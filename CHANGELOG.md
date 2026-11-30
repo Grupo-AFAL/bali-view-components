@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **websocket-driver 0.8.2 → 0.9.1** y websocket-extensions 0.1.5 → 0.3.0 en el `Gemfile.lock` de desarrollo, por el aviso crítico GHSA-pf93-24xc-xgxc. La gema no lo declara; solo cambia el bundle con el que corre el CI.
+
 ## [v3.30.0] - 2026-11-25
 
 ### Added
