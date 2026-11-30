@@ -37,6 +37,14 @@ module Bali
            { 'data-inner-html' => '<span class="flex items-center gap-2"><span class="badge badge-error badge-xs"></span> Inactive User</span>' }]
         ].freeze
 
+        ACCENTED_OPTIONS = [
+          ['Gerente de Crédito y Cobranza', 'credit'],
+          ['Jefe de Almacén', 'warehouse'],
+          ['Analista de Compras', 'purchasing'],
+          ['Coordinador de Logística', 'logistics'],
+          ['Auxiliar de Nómina', 'payroll']
+        ].freeze
+
         # Team members with avatars and roles for the rich HTML demo
         TEAM_MEMBERS = [
           { name: 'Sarah Chen', role: 'Engineering Lead', initials: 'SC', color: 'bg-primary' },
@@ -248,6 +256,16 @@ module Bali
           render_with_template(
             template: 'bali/form/slim_select/previews/search_highlight',
             locals: { model: form_record, options: OPTIONS }
+          )
+        end
+
+        # @label Accented options
+        # The local search ignores case and accents: «credito», «CREDITO» and «almacen» find
+        # «Gerente de Crédito y Cobranza» and «Jefe de Almacén».
+        def accented_options
+          render_with_template(
+            template: 'bali/form/slim_select/previews/default',
+            locals: { model: form_record, options: ACCENTED_OPTIONS }
           )
         end
 

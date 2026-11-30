@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.30.1] - 2026-11-30
+
+### Fixed
+
+- **`SlimSelect`: el buscador local ignora los acentos, además de las mayúsculas** (#PR). El filtro
+  de SlimSelect (3.x y 4.x) solo pasaba a minúsculas los dos lados, así que «credito», «CREDITO»
+  y «almacen» no encontraban «Gerente de Crédito y Cobranza» ni «Jefe de Almacén», y
+  «Crédito» sí. Ahora el controlador le pasa a SlimSelect un `searchFilter` que pliega los dos
+  lados (minúsculas, NFD y sin marcas diacríticas) y sigue buscando por subcadena en el texto de
+  la opción, nunca en su `data-inner-html`. La ñ y la ü se pliegan igual: «compania» encuentra
+  «Compañía». Nada que configurar. El buscador remoto (`ajax_url`) no cambia: ahí filtra el
+  servidor de cada app. Con `search_highlight: true`, un término sin acento encuentra la opción
+  pero no la resalta: el resaltado es de SlimSelect y compara el texto tal cual. Preview nueva:
+  «Accented options».
+
 ## [v3.30.0] - 2026-11-25
 
 ### Added

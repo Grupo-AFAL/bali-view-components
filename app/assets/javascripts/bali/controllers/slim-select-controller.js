@@ -3,6 +3,7 @@ import { get, post } from '@rails/request.js'
 import { topLayerHost, enterTopLayer, leaveTopLayer } from '../utils/top-layer.js'
 import { optionalPeer } from '../utils/optional-peer.js'
 import { inLanguageOf } from '../utils/language.js'
+import { accentInsensitiveSearch } from '../utils/accent-insensitive-search.js'
 
 // What a text value left unset falls back to, in the `lang` of the page. A select written by
 // hand carries none of the values slim_select_fields.rb writes from
@@ -142,7 +143,8 @@ export class SlimSelectController extends Controller {
           // beneath the search row.
           modal: 'off'
         },
-        events: {}
+        // Only the local search reads it: a remote one (`ajaxUrl`) is filtered by the server.
+        events: { searchFilter: accentInsensitiveSearch }
       }
 
       if (this.hasContentWidthValue && this.contentWidthValue) {
