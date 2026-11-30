@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`SlimSelect`: el buscador local ignora los acentos, además de las mayúsculas** (#PR). El filtro
+- **`SlimSelect`: el buscador local ignora los acentos, además de las mayúsculas** (#1712). El filtro
   de SlimSelect (3.x y 4.x) solo pasaba a minúsculas los dos lados, así que «credito», «CREDITO»
   y «almacen» no encontraban «Gerente de Crédito y Cobranza» ni «Jefe de Almacén», y
   «Crédito» sí. Ahora el controlador le pasa a SlimSelect un `searchFilter` que pliega los dos
