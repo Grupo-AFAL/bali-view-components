@@ -23,6 +23,13 @@ module Bali
       #
       # @param map_class [String, nil] Classes for the map itself, 450px tall by default:
       #   `map_class: "h-56"` makes it shorter, without `!`.
+      # @param cards_class [String, nil] Classes for the column of cards, only rendered with
+      #   `with_card`: `cards_class: "lg:flex-[2] md:max-h-[640px] md:overflow-y-auto"` gives it
+      #   its own width and scroll. Without it a host had to reach the column through Bali's
+      #   internal class names, which break silently the day they are renamed.
+      # @param locations_class [String, nil] Classes for the column that holds the map beside
+      #   the cards, e.g. `lg:flex-[3]` for a 2:3 split. Ignored without cards: the map is then
+      #   the component itself, and `class:` already reaches it.
       def initialize(
         center_latitude: DEFAULT_CENTER_LAT,
         center_longitude: DEFAULT_CENTER_LNG,
@@ -30,6 +37,8 @@ module Bali
         clustered: false,
         fit_to_locations: false,
         map_class: nil,
+        cards_class: nil,
+        locations_class: nil,
         **options
       )
         @center_latitude = center_latitude
@@ -38,6 +47,8 @@ module Bali
         @clustered = clustered
         @fit_to_locations = fit_to_locations
         @map_class = map_class
+        @cards_class = cards_class
+        @locations_class = locations_class
         @options = options
       end
 
@@ -58,7 +69,7 @@ module Bali
       private
 
       attr_reader :center_latitude, :center_longitude, :zoom, :clustered, :fit_to_locations,
-                  :map_class, :options
+                  :map_class, :cards_class, :locations_class, :options
 
       def component_options
         opts = prepend_class_name(options, BASE_CLASSES)

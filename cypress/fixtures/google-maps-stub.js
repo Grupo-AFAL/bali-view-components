@@ -150,6 +150,21 @@
   OverlayView.prototype.getProjection = function () {
     return null
   }
+  // A clusterer is an MVCObject, so its `clusteringend` is heard with addListener. With no
+  // projection it never draws, so the spec fires the event itself (`endClustering`).
+  OverlayView.prototype.addListener = function (event, handler) {
+    const listeners = this.fakeListeners || (this.fakeListeners = {})
+    if (!listeners[event]) listeners[event] = []
+    listeners[event].push(handler)
+    return {
+      remove () {
+        listeners[event] = listeners[event].filter((listener) => listener !== handler)
+      }
+    }
+  }
+  OverlayView.prototype.emit = function (event) {
+    ((this.fakeListeners || {})[event] || []).forEach((handler) => handler())
+  }
 
   // The window is drawn the way Maps JavaScript API 3.66 draws it, as far as its
   // colours go: a white bubble whatever the map's colorScheme, and a close icon
@@ -167,6 +182,11 @@
       this.content = options.content
       this.isOpen = false
       registry.infoWindows.push(this)
+    }
+
+    // Where a window opened without an anchor points.
+    setPosition (position) {
+      this.position = position
     }
 
     open (map, marker) {
@@ -500,6 +520,13 @@
           lng: () => marker.position.lng
         }
       })
+    },
+
+    // The clusterer has drawn again: in the real one, after the `idle` that follows a zoom.
+    // `shown` are the markers the redraw put back on the map, out of clusters.
+    endClustering (clusterer, shown = []) {
+      shown.forEach((index) => { registry.markers[index].map = registry.maps[registry.maps.length - 1] })
+      clusterer.emit('clusteringend')
     },
 
     // The close button shuts the window and then fires `closeclick`.

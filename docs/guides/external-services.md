@@ -116,6 +116,8 @@ new maps.Map(element, { center, zoom: 15, mapId })
 | `zoom` | Integer | 12 | Initial zoom level (1-20) |
 | `clustered` | Boolean | false | Enable marker clustering |
 | `map_class` | String | nil | Classes for the map, 450px tall by default: `map_class: "h-56"` makes it shorter, without `!` |
+| `cards_class` | String | nil | Classes for the column of cards (only with `with_card`), e.g. `"lg:flex-[2] md:max-h-[640px] md:overflow-y-auto"` for its own width and scroll |
+| `locations_class` | String | nil | Classes for the column that holds the map beside the cards, e.g. `"lg:flex-[3]"` for a 2:3 split |
 
 ### Location Markers
 
@@ -159,7 +161,10 @@ map.dataset.locationsMapLocationsValue = JSON.stringify([{ lat: 32.531, lng: -11
 
 ### Cards (Optional)
 
-Display clickable cards alongside the map that highlight when clicking markers:
+Cards alongside the map work both ways. A click on a marker highlights its card and
+scrolls the list to it; a click on a card — or Enter or Space while it has focus — centers
+the map on its marker and opens the marker's info window, as a click on the marker would.
+A card goes with the marker at its exact `latitude`/`longitude`:
 
 ```erb
 <%= render Bali::LocationsMap::Component.new do |c| %>
@@ -173,6 +178,18 @@ Display clickable cards alongside the map that highlight when clicking markers:
   <% end %>
 <% end %>
 ```
+
+- **Links and buttons in a card keep their own click.** Only a click on the rest of the
+  card opens the marker.
+- **Keyboard.** A card with coordinates takes focus (`tabindex="0"`, with a focus ring) and
+  carries `aria-current="true"` while the map shows its marker. A card without them stays
+  a plain card: no focus, no pointer, no action.
+- **No info view.** The map still centers on the marker and the card is highlighted.
+- **Clustering.** A marker inside a cluster is revealed first: the map zooms in past the
+  clusterer's `maxZoom` (16 by default) and opens the window once the cluster splits.
+- **Narrow screens.** Below 768 px (`minWindowWidth`) the cards stack above the map. A card
+  click still opens its marker and scrolls the map into view; a marker click there opens
+  its info window without moving the list to the card.
 
 ### Troubleshooting
 
