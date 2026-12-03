@@ -101,9 +101,9 @@ test('the issue catalogue and the BPMN-grounded criteria are on by default; the 
     assert.ok(isRuleOn({}, id), `${id} on`)
   }
   // EVI-01, ACT-06 and COM-13 of the criteria matrix turn on R12, R16 and B11.
-  for (const id of ['R12', 'R16', 'B11', 'COM-19', 'COM-20', 'COM-12', 'COM-02', 'DEC-03', 'EST-05', 'EST-01', 'VIS-10', 'EVI-03', 'EVI-05']) assert.ok(isRuleOn({}, id), `${id} on`)
+  for (const id of ['R12', 'R16', 'B11', 'B12', 'B13', 'COM-19', 'COM-20', 'COM-12', 'COM-02', 'DEC-03', 'EST-05', 'EST-01', 'VIS-10', 'EVI-03', 'EVI-05']) assert.ok(isRuleOn({}, id), `${id} on`)
   for (const id of ['R04', 'R14', 'R15', 'R17', 'R19', 'R20', 'B07']) assert.equal(isRuleOn({}, id), false, `${id} off`)
-  assert.equal(DEFAULT_ENABLED.size, 40)
+  assert.equal(DEFAULT_ENABLED.size, 42)
 })
 
 test('every rule of the criteria matrix names its codes, its chapter and its source', () => {
@@ -131,6 +131,40 @@ test('messages come from the translation table', () => {
   messageBefore(broken, 'Message')
   const es = translator({ rule_R08_message: 'Indica qué comunicación espera «%{name}».' })
   assert.equal(evaluate(broken, {}, es).find((i) => i.rule === 'R08').message, 'Indica qué comunicación espera «Message».')
+})
+
+// The example's outer split «Is it valid?» holds the inner split «Supplier
+// known?», whose two paths reach the merge on their own.
+test('COM-20 names the inner split whose paths skipped their own merge', () => {
+  const issue = run(exampleDocument(RULE_EXAMPLES.rules['COM-20'].failing)).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Is it valid\?», the paths that «Supplier known\?» opens reach «Unnamed» separately/)
+})
+
+test('COM-20 says the branch split without a gateway when there is no inner split to name', () => {
+  const d = exampleDocument(RULE_EXAMPLES.rules['COM-20'].failing)
+  by(d, 'g2').type = 'task'
+  const issue = run(d).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Is it valid\?», a path splits without a gateway/)
+  assert.ok(run(d).some((i) => i.rule === 'R02' && i.element_id === 'g2'), 'R02 flags the activity that splits')
+})
+
+test('B12 quotes the answer two ways out of a decision share, whatever its case', () => {
+  const d = clean()
+  d.edges.find((e) => e.id === 'f4').label = ' yes '
+  const issue = run(d).find((i) => i.rule === 'B12')
+  assert.equal(issue.element_id, 'g')
+  assert.match(issue.message, /«Is it valid\?» say the same thing \(«yes»\)/)
+  d.edges.find((e) => e.id === 'f4').label = 'No'
+  assert.equal(rulesHit(d).has('B12'), false)
+})
+
+test('B13 flags each sequence flow that crosses into an external participant, and no message flow', () => {
+  const d = exampleDocument(RULE_EXAMPLES.rules.B13.failing)
+  const issues = run(d).filter((i) => i.rule === 'B13')
+  assert.deepEqual(issues.map((i) => i.element_id).sort(), ['f5', 'f6'])
+  assert.match(issues.find((i) => i.element_id === 'f5').message, /^The arrow from «Schedule payment» to «Confirm transfer»/)
+  d.edges = d.edges.map((e) => (e.id === 'f5' || e.id === 'f6' ? { ...e, type: 'message_flow' } : e))
+  assert.equal(rulesHit(d).has('B13'), false)
 })
 
 test('no element needs a description any more: a decision states its criterion in its name (R08, COM-08)', () => {

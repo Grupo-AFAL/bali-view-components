@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`BpmnEditor`: dos reglas nuevas, las dos error y encendidas por omisión.** **B12**: dos
+  salidas de una misma decisión (split exclusivo o inclusivo) con la misma etiqueta — nada
+  dice cuál toma el flujo (BPMN 2.0 §10.6.2). **B13**: un flujo de secuencia que cruza a un
+  participante externo (BPMN 2.0 §8.4.13, §9.3); el editor ya se negaba a dibujarlo, pero un
+  diagrama importado podía traerlo sin que nada lo marcara. **Qué hacer:** nada; una app que
+  no las quiera las apaga con `rules: { disabled: %i[B12 B13] }`. Llaves nuevas de textos:
+  `rule_B12`, `rule_B13`, `rule_title_B12`, `rule_title_B13`, `rule_COM-20_implicit`.
+
+### Changed
+
+- **`BpmnEditor`: los mensajes de las reglas dicen qué pasa y qué hacer, en palabras de quien
+  no sabe BPMN.** 36 mensajes reescritos (los 14 de gateways y decisiones, y 22 más), en
+  español y en inglés: nombran el elemento, explican el término cuando no hay otro («flecha de
+  mensaje (punteada)», «retrabajo») y terminan en la acción. Cinco títulos cambian (COM-19,
+  COM-20, COM-22, R05, B06). Los mensajes del paquete opcional de reglas y el de COM-20 —
+  donde BPMN admitiría el diagrama y lo que lo pide es la guía — agregan «Es un criterio de la
+  guía de modelado de la organización». Una app que reescribe un mensaje con `messages:` no
+  cambia.
+- **`BpmnEditor`: COM-20 nombra el gateway interior** cuyos caminos se saltaron su cierre
+  (`%{inner}`), en vez de hablar de «una bifurcación anidada». Si la rama se divide sin
+  gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`.
+
 ### Security
 
 - **websocket-driver 0.8.2 → 0.9.1** y websocket-extensions 0.1.5 → 0.3.0 en el `Gemfile.lock` de desarrollo, por el aviso crítico GHSA-pf93-24xc-xgxc. La gema no lo declara; solo cambia el bundle con el que corre el CI.

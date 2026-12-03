@@ -8,6 +8,20 @@ import { wordsOf, contains, isInfinitive } from '../../wording.js'
 import { words, isJoin, isSplit, kind, CLOSING, externalLanes, each, say } from '../helpers.js'
 import { END_KEYS, FLOW_NODE_KEYS, GATEWAY_KEYS, NODE_KEYS, START_KEYS, YES_NO_KEYS, byKind, byType } from '../applies.js'
 
+// COM-20's inner split: the nearest splitting gateway above the merge's
+// sources, inside the outer split, that reaches all of them. Null when they
+// share none: the branch split without a gateway (an activity or an event
+// with two ways out, R02's).
+function innerSplit (ctx, sources, opening) {
+  for (let id = ctx.structure.dominator(sources[0]); id && id !== String(opening.id); id = ctx.structure.dominator(id)) {
+    const node = ctx.byId.get(id)
+    if (!isGateway(node) || ctx.structure.forwardOut(node).length < 2) continue
+    const reached = ctx.structure.reach(id)
+    if (sources.every((source) => reached.has(source))) return node
+  }
+  return null
+}
+
 export const CRITERIA_RULES = [
   {
     // Each merge closes the split that opened its paths with the matching
@@ -45,11 +59,15 @@ export const CRITERIA_RULES = [
       for (const e of ctx.structure.forwardIn(join)) {
         branches.forEach((reached, i) => {
           if (String(e.source) === String(opening.id) ? String(ctx.structure.forwardOut(opening)[i].id) === String(e.id) : reached.has(String(e.source))) {
-            used.set(i, (used.get(i) || 0) + 1)
+            used.set(i, [...(used.get(i) || []), String(e.source)])
           }
         })
       }
-      return [...used.values()].some((count) => count > 1) ? [{ element_id: join.id, vars: { name: ctx.name(join), opening: ctx.name(opening) } }] : []
+      const skipped = [...used.values()].find((sources) => sources.length > 1)
+      if (!skipped) return []
+      const vars = { name: ctx.name(join), opening: ctx.name(opening) }
+      const inner = innerSplit(ctx, skipped, opening)
+      return [inner ? { element_id: join.id, vars: { ...vars, inner: ctx.name(inner) } } : { element_id: join.id, key: 'implicit', vars }]
     })
   },
   {

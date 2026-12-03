@@ -586,6 +586,8 @@ On by default — the standard catalogue of #1489:
 | B09 | No duplicate sequence flows | bpmnlint `no-duplicate-sequence-flows` |
 | B10 | An instantiating event-based gateway has no incoming flow | BPMN 2.0 §10.6.6 |
 | B11 | A decision (exclusive, Yes/No or inclusive split) is phrased as a question, and does not start with a verb («Autorizar solicitud») | Camunda modeling guidelines; AFAL COM-13, DEC-01 |
+| B12 | No two ways out of a decision (exclusive or inclusive split) carry the same label — **error** | BPMN 2.0 §10.6.2; Method and Style |
+| B13 | No sequence flow crosses into an external participant; a diagram drawn in the editor cannot have one (the editor refuses it), an imported one can — **error** | BPMN 2.0 §8.4.13, §9.3 |
 
 From AFAL's BPMN criteria matrix (Criterios BPMN Rev.01), the rules the matrix grounds
 in BPMN 2.0, also on by default. Their id is the code of the criterion; `criteria` lists
@@ -594,7 +596,7 @@ every code a rule covers:
 | ID | Rule | Criteria | Severity |
 |---|---|---|---|
 | COM-19 | A merge closes its split with the matching gateway: Yes/No → XOR, XOR → XOR, OR → OR, AND → AND (the opening is the merge's immediate dominator) | COM-15…COM-19 | error |
-| COM-20 | Nested splits close from the inside out | COM-20 | error |
+| COM-20 | Nested splits close from the inside out: each branch of the outer split reaches its merge through one connection. The message names the inner split (`%{inner}`); `rule_COM-20_implicit` when the branch splits without a gateway | COM-20 | error |
 | COM-12 | A parallel split's outgoing flows carry no labels | COM-12 | error |
 | COM-02 | The Yes/No decision has exactly two ways out (R03 asks for their labels) | COM-02, COM-07 | error |
 | DEC-03 | The Yes/No decision's ways out answer its question (Yes / No) | DEC-03 | warning |

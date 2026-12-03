@@ -23,6 +23,12 @@ export const isDecision = (ctx, node) => (node.type === 'exclusive_gateway' || n
 export const CLOSING = { exclusive_gateway: 'exclusive_gateway', inclusive_gateway: 'inclusive_gateway', parallel_gateway: 'parallel_gateway', event_based_gateway: 'exclusive_gateway' }
 // Elements of an external participant: another process, joined by message flows.
 export const externalLanes = (ctx) => new Set((ctx.doc.lanes || []).filter((l) => l.kind === 'external').map((l) => String(l.id)))
+// The participant an element belongs to: an external lane is one of its own,
+// every other lane is the process (B02, B13).
+export function participant (ctx, node) {
+  const lane = (ctx.doc.lanes || []).find((l) => String(l.id) === String(node.lane_id))
+  return lane && lane.kind === 'external' ? `external:${lane.id}` : 'process'
+}
 
 // A translated string inside a check.
 export function say (ctx, key) {

@@ -657,6 +657,26 @@
       "optional": false
     },
     {
+      "id": "B12",
+      "severity": "error",
+      "section": "decisions",
+      "appliesTo": [
+        "binary_decision",
+        "exclusive_gateway",
+        "inclusive_gateway"
+      ],
+      "optional": false
+    },
+    {
+      "id": "B13",
+      "severity": "error",
+      "section": "external",
+      "appliesTo": [
+        "sequence_flow"
+      ],
+      "optional": false
+    },
+    {
       "id": "COM-19",
       "severity": "error",
       "section": "gateways",

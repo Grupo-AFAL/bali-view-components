@@ -109,6 +109,11 @@ export function flowStructure (ctx) {
     forwardOut: (node) => forwardOut.get(String(node.id)) || [],
     forwardIn: (node) => forwardIn.get(String(node.id)) || [],
     reach,
+    // The last element every forward path to `id` goes through; null at the top.
+    dominator (id) {
+      const found = idom.get(String(id))
+      return found && found !== ROOT ? found : null
+    },
     // The split a merge closes: its immediate dominator when that is a
     // splitting gateway, else null (paths that meet without a common split).
     opening (node) {

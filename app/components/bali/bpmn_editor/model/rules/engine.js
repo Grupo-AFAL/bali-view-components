@@ -5,7 +5,7 @@
 // (`registerBpmnRule`) or sends `issues` computed on the server.
 //
 // The built-in catalogue is catalog/*.js: the issue's R01–R26, the BPMN
-// structure rules B01–B11 and the criteria of AFAL's matrix that it grounds
+// structure rules B01–B13 and the criteria of AFAL's matrix that it grounds
 // in BPMN 2.0. AFAL's own guidelines are an optional package
 // (bali-view-components/bpmn-editor/afal-rules) that registers its rules.
 //
@@ -82,7 +82,7 @@ function context (doc, config, t, options = {}) {
 // stylistic B07. A registered rule is on until the host disables it.
 export const DEFAULT_ENABLED = new Set([
   'R01', 'R02', 'R03', 'R05', 'R06', 'R07', 'R08', 'R09', 'R10', 'R11', 'R12', 'R13', 'R16', 'R18', 'R21',
-  'R22', 'R23', 'R24', 'R25', 'R26', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B08', 'B09', 'B10', 'B11',
+  'R22', 'R23', 'R24', 'R25', 'R26', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B08', 'B09', 'B10', 'B11', 'B12', 'B13',
   'COM-19', 'COM-20', 'COM-12', 'COM-02', 'DEC-03', 'EST-05', 'EST-01', 'VIS-10', 'EVI-03', 'EVI-05'
 ])
 
