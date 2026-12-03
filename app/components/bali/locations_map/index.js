@@ -5,6 +5,14 @@ import { hostColorScheme, observeHostColorScheme } from '../../../assets/javascr
 const TIJUANA_LAT = 32.5036383
 const TIJUANA_LNG = -117.0308968
 
+// What markerclusterer's default algorithm clusters up to when it does not say (2.x).
+const DEFAULT_CLUSTER_MAX_ZOOM = 16
+
+// Inside a card these keep their own click and keys instead of opening the card's marker.
+const INTERACTIVE_ELEMENTS = 'a[href], button, input, select, textarea, label, summary, ' +
+  '[role="button"], [role="link"], [role="checkbox"], [role="menuitem"], [role="tab"], ' +
+  '[contenteditable=""], [contenteditable="true"], [tabindex]'
+
 export class LocationsMapController extends Controller {
   static targets = ['map', 'location', 'card']
   // Written by component.rb#controller_values.
@@ -122,9 +130,8 @@ export class LocationsMapController extends Controller {
   }
 
   addMarkers = () => {
-    this.markers = this.locations.map(location =>
-      this.generateMarker(location)
-    )
+    this.places = this.locations.map(location => this.generatePlace(location))
+    this.markers = this.places.map(({ marker }) => marker)
 
     if (this.enableClusteringValue) {
       this.markerCluster = new this.MarkerClusterer({ map: this.map, markers: this.markers })
@@ -132,14 +139,17 @@ export class LocationsMapController extends Controller {
   }
 
   removeMarkers = () => {
-    this.openInfoWindow?.close()
-    this.openInfoWindow = null
+    this.cancelReveal()
+    this.closeInfoWindow()
     this.markerCluster?.setMap(null)
     this.markerCluster = null
     this.markers.forEach(marker => { marker.map = null })
+    this.places = []
   }
 
-  generateMarker = location => {
+  // A place is a marker with what opening it takes: where it is and its info window, if the
+  // location has an info view. A marker click and a card click both open it through focusPlace.
+  generatePlace = location => {
     const position = { lat: location.lat, lng: location.lng }
 
     const marker = new this.googleMarkers.AdvancedMarkerElement({
@@ -150,38 +160,123 @@ export class LocationsMapController extends Controller {
     })
 
     const infoViewContent = document.getElementById(location.infoViewId)?.innerHTML
+    const infowindow = infoViewContent ? new this.googleMaps.InfoWindow({ content: infoViewContent }) : null
+    const place = { marker, position, infowindow }
 
-    if (infoViewContent) {
-      const infowindow = new this.googleMaps.InfoWindow({ content: infoViewContent })
+    if (infowindow && this.hasCardTarget) infowindow.addListener('closeclick', this.unselectCards)
 
-      if (this.hasCardTarget && window.innerWidth > this.minWindowWidthValue) {
-        infowindow.addListener('closeclick', this.unselectCards)
-
-        marker.addListener('click', (e) => {
-          e.stop()
-
-          this.unselectCards()
-          this.selectCards(e.latLng.lat(), e.latLng.lng())
-        })
-      }
-
+    // A click listener is what makes an AdvancedMarkerElement clickable (pointer cursor and all),
+    // so a marker that would open nothing gets none: without cards, one with no info view stays
+    // as inert as it always was. With cards it selects its card, which is worth a click.
+    if (infowindow || this.hasCardTarget) {
       marker.addListener('click', (e) => {
         e.stop()
-
-        if (this.openInfoWindow) {
-          this.openInfoWindow.close()
-          this.openInfoWindow = null
-        }
-
-        this.map.setCenter(position)
-
-        infowindow.open(this.map, marker)
-        this.openInfoWindow = infowindow
-        this.openInfoWindowAnchor = marker
+        this.focusPlace(place)
       })
     }
 
-    return marker
+    return place
+  }
+
+  // Card → marker, the mirror of a marker click (wired by card/component.rb). Works at every
+  // width: below `minWindowWidth` the layout stacks the map under the cards, so the map is
+  // scrolled into view or the click would look like it did nothing. Marker → card stays off
+  // there (see focusPlace).
+  focusCard (event) {
+    const card = event.currentTarget
+
+    if (event.type === 'keydown') {
+      // Enter on a link or a button inside the card belongs to that link or button.
+      if (event.target !== card) return
+      // Space would scroll the page as well.
+      event.preventDefault()
+    } else {
+      // A link, button or field inside the card keeps its own click.
+      const interactive = event.target.closest(INTERACTIVE_ELEMENTS)
+      if (interactive && interactive !== card && card.contains(interactive)) return
+      // Selecting text in the card is not asking for the map.
+      if (window.getSelection()?.toString()) return
+    }
+
+    const place = this.placeAt(parseFloat(card.dataset.latitude), parseFloat(card.dataset.longitude))
+    if (!place) return
+
+    this.focusPlace(place, { fromCard: true })
+
+    if (!this.wideEnoughForCards()) {
+      this.mapTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }
+
+  // The same match selectCards makes: a card goes with the marker at its exact coordinates.
+  placeAt = (lat, lng) => this.places?.find(({ position }) => position.lat === lat && position.lng === lng)
+
+  focusPlace = ({ marker, position, infowindow }, { fromCard = false } = {}) => {
+    this.cancelReveal()
+    this.closeInfoWindow()
+
+    if (this.hasCardTarget) {
+      this.unselectCards()
+      // A marker click scrolls the list to its card only beside the map: below `minWindowWidth`
+      // the cards are above it, and scrolling to one would carry the person away from the
+      // marker they just tapped. A card click selects the card that was clicked, which is in view.
+      if (fromCard || this.wideEnoughForCards()) this.selectCards(position.lat, position.lng, { scroll: !fromCard })
+    }
+
+    this.map.setCenter(position)
+    this.revealMarker(marker, () => this.openInfoWindowAt(infowindow, marker, position))
+  }
+
+  // Measured on every click, not once when the markers are built: a window resized after the
+  // page loaded gets the behaviour of the width it has now.
+  wideEnoughForCards = () => this.hasCardTarget && window.innerWidth > this.minWindowWidthValue
+
+  // markerclusterer takes a clustered marker off the map (`marker.map` is null), and an info window
+  // anchored to it would have nowhere to open. Its default algorithm (SuperClusterAlgorithm,
+  // markerclusterer 2.6.2) clusters up to `maxZoom` and draws every marker past it, so the map
+  // zooms in to there — never out — and the window opens once the clusterer has redrawn.
+  revealMarker = (marker, open) => {
+    if (!this.markerCluster || marker.map) return open()
+
+    const maxZoom = this.markerCluster.algorithm?.maxZoom ?? DEFAULT_CLUSTER_MAX_ZOOM
+    // Already past it, the marker is hidden for another reason (a redraw still pending, a twin on
+    // the same spot) that no zoom brings back, so the window opens on its point (openInfoWindowAt).
+    if (this.map.getZoom() > maxZoom) return open()
+
+    // Added before setZoom, which is what makes the clusterer redraw on the next `idle`.
+    this.pendingReveal = this.markerCluster.addListener('clusteringend', () => {
+      this.cancelReveal()
+      open()
+    })
+    this.map.setZoom(maxZoom + 1)
+  }
+
+  // A second click before the clusterer redraws must not open the first place's window too.
+  cancelReveal = () => {
+    this.pendingReveal?.remove()
+    this.pendingReveal = null
+  }
+
+  openInfoWindowAt = (infowindow, marker, position) => {
+    if (!infowindow) return
+
+    if (marker.map) {
+      infowindow.open(this.map, marker)
+    } else {
+      // Still hidden after the redraw (two markers on the same spot, say): the window opens on
+      // the point itself rather than not at all.
+      infowindow.setPosition(position)
+      infowindow.open(this.map)
+    }
+
+    this.openInfoWindow = infowindow
+    this.openInfoWindowAnchor = marker.map ? marker : undefined
+  }
+
+  closeInfoWindow = () => {
+    this.openInfoWindow?.close()
+    this.openInfoWindow = null
+    this.openInfoWindowAnchor = null
   }
 
   markerContentElement = location => {
@@ -227,17 +322,24 @@ export class LocationsMapController extends Controller {
     }).filter(({ lat, lng }) => Number.isFinite(lat) && Number.isFinite(lng))
   }
 
+  // `aria-current="true"` and not `aria-pressed`: aria-pressed only means something on a button,
+  // and a card is no button (card/component.rb). aria-current marks the item of a set that
+  // matches the current context — here, the location the map is showing.
   unselectCards = () => {
-    this.cardTargets.forEach(card => { card.classList.remove('is-selected') })
+    this.cardTargets.forEach(card => {
+      card.classList.remove('is-selected')
+      card.removeAttribute('aria-current')
+    })
   }
 
-  selectCards = (lat, lng) => {
-    let scrolledIntoView = false
+  selectCards = (lat, lng, { scroll = true } = {}) => {
+    let scrolledIntoView = !scroll
 
     for (const card of this.cardTargets) {
       if (parseFloat(card.dataset.latitude) !== lat || parseFloat(card.dataset.longitude) !== lng) continue
 
       card.classList.add('is-selected')
+      card.setAttribute('aria-current', 'true')
       if (!scrolledIntoView) {
         card.scrollIntoView({ behavior: 'smooth', block: 'center' })
         scrolledIntoView = true

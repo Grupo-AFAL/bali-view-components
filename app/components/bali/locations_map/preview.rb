@@ -95,13 +95,20 @@ module Bali
       end
 
       # @label With Cards
-      # Displays location cards alongside the map. Cards highlight when clicking markers.
+      # Displays location cards alongside the map, wired both ways: a click on a
+      # marker highlights its card, and a click on a card — or Enter or Space
+      # while it has focus — centers the map on its marker and opens its info
+      # window. The link in the first card keeps its own click. The last card has
+      # no coordinates, so it is a plain card: no focus, no action.
       # @param zoom number
       # @param clustered toggle
       def with_cards(zoom: 12, clustered: false)
         render Bali::LocationsMap::Component.new(zoom: zoom, clustered: clustered) do |c|
           LOCATIONS.each_with_index do |location_attrs, index|
-            c.with_card(**location_attrs) { tag.p("Card #{index + 1}") }
+            c.with_card(**location_attrs.slice(:latitude, :longitude)) do
+              link = tag.a('Details', href: '#card-details', class: 'link link-primary') if index.zero?
+              safe_join([ tag.p("Card #{index + 1}"), link ].compact)
+            end
             c.with_location(**location_attrs)
           end
 
@@ -112,6 +119,8 @@ module Bali
           c.with_location(latitude: 32.516284591574724, longitude: -117.0129754500983) do |location|
             location.with_info_view { tag.p('This is an info view') }
           end
+
+          c.with_card { tag.p('Card without coordinates') }
         end
       end
     end

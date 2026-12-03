@@ -172,6 +172,67 @@ class BaliLocationsMapComponentTest < ComponentTestCase
     assert_selector('div[data-longitude="20.5"]')
   end
 
+  # A card with coordinates opens its marker (focusCard in index.js), from a click or the keyboard.
+  def test_card_with_coordinates_is_wired_to_its_marker
+    render_inline(@component) do |c|
+      c.with_card(latitude: 10.5, longitude: 20.5) { "Card" }
+      c.with_location(latitude: 10.5, longitude: 20.5)
+    end
+
+    card = page.find('div[data-locations-map-target="card"]')
+    assert_equal("0", card[:tabindex])
+    assert_equal(
+      %w[click->locations-map#focusCard keydown.enter->locations-map#focusCard
+         keydown.space->locations-map#focusCard],
+      card["data-action"].split
+    )
+    assert_includes(card[:class].split, "focus-visible:outline-2")
+    assert_includes(card[:class].split, "cursor-pointer")
+  end
+
+  # No `role="button"`: it would hide the links and buttons inside the card from assistive tech.
+  def test_card_takes_no_button_role
+    render_inline(@component) do |c|
+      c.with_card(latitude: 10.5, longitude: 20.5) { "Card" }
+    end
+
+    assert_no_selector("[role]")
+    assert_no_selector("[aria-current]")
+  end
+
+  def test_card_without_coordinates_stays_a_plain_card
+    render_inline(@component) do |c|
+      c.with_card { "Card" }
+      c.with_card(latitude: 10.5) { "Half a point" }
+    end
+
+    assert_selector('div[data-locations-map-target="card"]', count: 2)
+    assert_no_selector("[tabindex]")
+    assert_no_selector("[data-action]")
+    assert_no_selector(".cursor-pointer")
+  end
+
+  def test_card_keeps_the_hosts_actions_and_data
+    data = { action: "click->other#run", testid: "card" }
+
+    render_inline(@component) do |c|
+      c.with_card(latitude: 10.5, longitude: 20.5, data: data) { "Card" }
+    end
+
+    card = page.find('[data-testid="card"]')
+    assert_includes(card["data-action"].split, "click->other#run")
+    assert_includes(card["data-action"].split, "click->locations-map#focusCard")
+    assert_equal("click->other#run", data[:action], "the host's hash is left as it was")
+  end
+
+  def test_card_takes_the_hosts_tabindex
+    render_inline(@component) do |c|
+      c.with_card(latitude: 10.5, longitude: 20.5, tabindex: -1) { "Card" }
+    end
+
+    assert_selector('[data-locations-map-target="card"][tabindex="-1"]')
+  end
+
   def test_options_passthrough_accepts_custom_classes
     render_inline(Bali::LocationsMap::Component.new(class: "custom-class"))
     assert_selector("div.locations-map-component.custom-class")

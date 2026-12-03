@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`LocationsMap`: una tarjeta abre su marcador.** Un clic en una tarjeta de `with_card` —o
+  Enter o Espacio con la tarjeta enfocada— hace lo mismo que un clic en el marcador que está
+  en sus `latitude`/`longitude` exactas: centra el mapa en él, abre su ventana de información
+  (cierra la que estuviera abierta) y deja seleccionada esa tarjeta (`is-selected`) y ninguna
+  otra. Marcador y tarjeta comparten el mismo camino en el controlador.
+  - Un enlace, botón, campo, `summary` o `[role=button]` dentro de la tarjeta conserva su
+    propio clic y no mueve el mapa; tampoco lo mueve seleccionar texto.
+  - Solo la tarjeta con coordenadas es interactiva: `tabindex="0"`, cursor de mano, anillo de
+    foco (`focus-visible:outline-primary`) y `aria-current="true"` mientras el mapa muestra su
+    marcador. Sin `role="button"`: escondería a la tecnología de asistencia los enlaces de la
+    tarjeta. Una tarjeta sin coordenadas sigue siendo una tarjeta sin acción. Un `tabindex:` o
+    un `data: { action: }` de la app se respetan.
+  - Si el marcador no tiene `info_view`, el mapa se centra y la tarjeta se selecciona igual.
+  - Con `clustered: true`, un marcador escondido en un grupo se revela primero: el mapa se
+    acerca (nunca se aleja) un nivel más allá del `maxZoom` del algoritmo del clusterer (16
+    por omisión) y abre la ventana cuando el clusterer lo vuelve a pintar.
+  - En pantallas angostas (por debajo de `minWindowWidth`, 768 px), donde el mapa queda debajo
+    de las tarjetas, el clic en la tarjeta también abre el marcador y desplaza la página hasta
+    el mapa. El clic en un marcador ahí sigue sin desplazar la lista hasta su tarjeta.
+  - Preview: `bali/locations_map/with_cards` ahora trae un enlace dentro de una tarjeta y una
+    tarjeta sin coordenadas.
+
+### Changed
+
+- **`LocationsMap`: con tarjetas, un marcador sin `info_view` responde al clic** (centra el
+  mapa y selecciona su tarjeta); antes no tenía listener. Sin tarjetas no cambia: un marcador
+  sin `info_view` sigue sin acción. El ancho de `minWindowWidth` se mide en cada clic y no una
+  sola vez al construir los marcadores, así que una ventana que se ensancha después de cargar
+  ya selecciona tarjetas.
+
+### Fixed
+
+- **`LocationsMap`: los atributos de un marcador ya no llegan al `<div>` de la tarjeta en la
+  preview `with_cards`**, que le pasaba `color:`, `label:`, etc. a `with_card` como atributos
+  HTML. Y `with_card` ya no escribe en el hash de `data:` que le da la app (`detach_data`).
+
 ### Security
 
 - **websocket-driver 0.8.2 → 0.9.1** y websocket-extensions 0.1.5 → 0.3.0 en el `Gemfile.lock` de desarrollo, por el aviso crítico GHSA-pf93-24xc-xgxc. La gema no lo declara; solo cambia el bundle con el que corre el CI.
