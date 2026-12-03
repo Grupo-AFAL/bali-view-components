@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **rack 3.2.8 → 3.2.9** en el `Gemfile.lock` de desarrollo, por los avisos GHSA-58mf-c3jj-277p (alto), GHSA-frgv-948x-h96g y GHSA-r243-pfwh-7rpx, publicados el 03/12/2026. La gema no lo declara; solo cambia el bundle con el que corre el CI.
 - **websocket-driver 0.8.2 → 0.9.1** y websocket-extensions 0.1.5 → 0.3.0 en el `Gemfile.lock` de desarrollo, por el aviso crítico GHSA-pf93-24xc-xgxc. La gema no lo declara; solo cambia el bundle con el que corre el CI.
 
 ## [v3.30.0] - 2026-11-25
