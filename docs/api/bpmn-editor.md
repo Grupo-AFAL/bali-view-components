@@ -563,7 +563,7 @@ On by default — the standard catalogue of #1489:
 | R06 | The start event names its trigger (not "Start") | Camunda modeling guidelines |
 | R07 | Each end event names the end state (not "End") | Camunda modeling guidelines |
 | R08 | A message or timer event names the communication or the term, not just its kind («Mensaje», «Tiempo»). No element needs a description: a decision's criterion is its name (R09, B11) | AFAL EVM-04, EVM-06 |
-| R09 | Every flow element has a name (merging gateways exempt) | bpmnlint `label-required` |
+| R09 | Every flow element has a name (merging gateways and parallel splits exempt) | bpmnlint `label-required`; AFAL COM-06, COM-08, DEC-01 |
 | R10 | Every lane holds at least one activity | #1489 |
 | R11 | A sub-process references something | #1489 |
 | R12 | A start event and at least one end event | bpmnlint; AFAL EVI-01 |

@@ -215,6 +215,21 @@ test('no element needs a description any more: a decision states its criterion i
   assert.deepEqual(run(d), [])
 })
 
+// COM-06, COM-08 and DEC-01 ask a name of decisions; a parallel split decides nothing.
+test('R09: an unnamed split needs a name when it decides, and a parallel split does not', () => {
+  const named = (type) => {
+    const d = clean()
+    Object.assign(by(d, 'g'), { type, name: '' })
+    if (type === 'parallel_gateway') for (const e of d.edges) delete e.label
+    return run(d).some((i) => i.rule === 'R09' && i.element_id === 'g')
+  }
+  assert.equal(named('parallel_gateway'), false)
+  for (const type of ['exclusive_gateway', 'inclusive_gateway', 'event_based_gateway', 'complex_gateway']) assert.equal(named(type), true, type)
+  const yesNo = clean()
+  Object.assign(by(yesNo, 'g'), { name: '', marker_visible: false })
+  assert.ok(run(yesNo).some((i) => i.rule === 'R09' && i.element_id === 'g'), 'the Yes/No decision')
+})
+
 test('a merging gateway needs neither name nor description', () => {
   const d = clean()
   d.nodes.push(node('m', 'exclusive_gateway', 'l2', 700, 330, { name: '' }), node('t3', 'task', 'l2', 580, 330, { name: 'Pay in cash' }))
