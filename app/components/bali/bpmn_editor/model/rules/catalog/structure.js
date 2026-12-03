@@ -4,8 +4,22 @@
 // that cannot tell its ways apart, a sequence flow between two processes.
 import { isArtifactLike, edgeType } from '../../catalog.js'
 import { wordsOf, isInfinitive } from '../../wording.js'
-import { words, kind, isDecision, each, participant } from '../helpers.js'
+import { words, kind, isDecision, each } from '../helpers.js'
+import { participantOf } from '../../document.js'
 import { ARTIFACT_KEYS, INSTANTIATING_GATEWAY_KEYS, ASSOCIATION, DECISION_KEYS, MESSAGE_FLOW, SEQUENCE_FLOW, byKind, byType } from '../applies.js'
+
+// The first label two of `edges` share, as the first of them writes it; labels
+// compare as `words` does (trimmed, any case). Unlabelled edges are R03's.
+function repeatedLabel (edges) {
+  const seen = new Set()
+  for (const edge of edges) {
+    const label = words(edge.label)
+    if (!label) continue
+    if (seen.has(label)) return String(edges.find((e) => words(e.label) === label).label).trim()
+    seen.add(label)
+  }
+  return null
+}
 
 export const STRUCTURE_RULES = [
   {
@@ -29,7 +43,7 @@ export const STRUCTURE_RULES = [
     check: (_doc, ctx) => (ctx.doc.edges || []).filter((e) => edgeType(e) === 'message_flow').flatMap((e) => {
       const source = ctx.byId.get(String(e.source))
       const target = ctx.byId.get(String(e.target))
-      return source && target && participant(ctx, source) === participant(ctx, target) ? [{ element_id: e.id, vars: { name: ctx.name(source) } }] : []
+      return source && target && participantOf(ctx.doc, source) === participantOf(ctx.doc, target) ? [{ element_id: e.id, vars: { name: ctx.name(source) } }] : []
     })
   },
   {
@@ -130,17 +144,14 @@ export const STRUCTURE_RULES = [
     })
   },
   {
-    // Two ways out of one decision with the same answer: nothing says which
-    // one the flow takes.
     id: 'B12',
     section: 'decisions',
     severity: 'error',
     appliesTo: DECISION_KEYS,
     source: 'BPMN 2.0 §10.6.2 (the conditions of an exclusive split); Method and Style: label each gate with its own condition',
     check: (_doc, ctx) => ctx.nodes.filter((n) => isDecision(ctx, n)).flatMap((n) => {
-      const labels = ctx.out(n).map((e) => words(e.label))
-      const twin = ctx.out(n).find((e, i) => labels[i] && labels.indexOf(labels[i]) < i)
-      return twin ? [{ element_id: n.id, vars: { name: ctx.name(n), label: String(twin.label).trim() } }] : []
+      const label = repeatedLabel(ctx.out(n))
+      return label ? [{ element_id: n.id, vars: { name: ctx.name(n), label } }] : []
     })
   },
   {
@@ -154,7 +165,7 @@ export const STRUCTURE_RULES = [
     check: (_doc, ctx) => ctx.flows.flatMap((e) => {
       const source = ctx.byId.get(String(e.source))
       const target = ctx.byId.get(String(e.target))
-      return source && target && participant(ctx, source) !== participant(ctx, target)
+      return source && target && participantOf(ctx.doc, source) !== participantOf(ctx.doc, target)
         ? [{ element_id: e.id, vars: { name: ctx.name(source), target: ctx.name(target) } }]
         : []
     })

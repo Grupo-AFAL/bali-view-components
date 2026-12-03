@@ -13,8 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   salidas de una misma decisión (split exclusivo o inclusivo) con la misma etiqueta — nada
   dice cuál toma el flujo (BPMN 2.0 §10.6.2). **B13**: un flujo de secuencia que cruza a un
   participante externo (BPMN 2.0 §8.4.13, §9.3); el editor ya se negaba a dibujarlo, pero un
-  diagrama importado podía traerlo sin que nada lo marcara. **Qué hacer:** nada; una app que
-  no las quiera las apaga con `rules: { disabled: %i[B12 B13] }`. Llaves nuevas de textos:
+  diagrama importado podía traerlo sin que nada lo marcara. **Al actualizar:** un diagrama
+  ya guardado que caiga en alguna de las dos amanece con un error nuevo en «Pendientes». El
+  editor lo sigue guardando (ninguna regla bloquea el guardado), pero «Finalizar flujo» se
+  niega mientras esté, y una app que bloquea algo propio por errores — publicar, ligar, contar
+  — lo verá bloqueado hasta corregirlo. **Qué hacer:** nada; una app que no las quiera las
+  apaga con `rules: { disabled: %i[B12 B13] }`. Llaves nuevas de textos:
   `rule_B12`, `rule_B13`, `rule_title_B12`, `rule_title_B13`, `rule_COM-20_implicit`.
 
 ### Changed

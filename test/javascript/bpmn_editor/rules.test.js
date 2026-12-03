@@ -165,7 +165,7 @@ test('B12 quotes the answer two ways out of a decision share, whatever its case'
   d.edges.find((e) => e.id === 'f4').label = ' yes '
   const issue = run(d).find((i) => i.rule === 'B12')
   assert.equal(issue.element_id, 'g')
-  assert.match(issue.message, /«Is it valid\?» say the same thing \(«yes»\)/)
+  assert.match(issue.message, /«Is it valid\?» say the same thing \(«Yes»\)/, 'as the first of the two writes it')
   d.edges.find((e) => e.id === 'f4').label = 'No'
   assert.equal(rulesHit(d).has('B12'), false)
 })
@@ -183,7 +183,7 @@ test('B12 holds for an inclusive split and among three ways out, and leaves unla
   assert.deepEqual([rulesHit(d).has('B12'), rulesHit(d).has('R03')], [false, true])
 })
 
-test('B13 flags each sequence flow that crosses into an external participant, and no message flow', () => {
+test('B13 flags each sequence flow that crosses an external participant, in or out, and no message flow', () => {
   const d = exampleDocument(RULE_EXAMPLES.rules.B13.failing)
   const issues = run(d).filter((i) => i.rule === 'B13')
   assert.deepEqual(issues.map((i) => i.element_id).sort(), ['f5', 'f6'])
@@ -199,6 +199,14 @@ test('B13: two external lanes are two participants; one external lane is one', (
     node('s1', 'task', 'x2', 300, 630, { name: 'Issue receipt' }))
   d.edges.push(flow('inside', 'b1', 'b2'), flow('across', 'b2', 's1'))
   assert.deepEqual(run(d).filter((i) => i.rule === 'B13').map((i) => i.element_id), ['across'])
+})
+
+test('B13: a node in no lane belongs to the process', () => {
+  const d = clean()
+  d.lanes.push({ id: 'x1', name: 'Bank', kind: 'external', order: 3, size: 180 })
+  d.nodes.push(node('loose', 'task', null, 300, 450, { name: 'Check the statement' }), node('b1', 'task', 'x1', 500, 450, { name: 'Confirm transfer' }))
+  d.edges.push(flow('to-process', 't1', 'loose'), flow('to-bank', 'loose', 'b1'))
+  assert.deepEqual(run(d).filter((i) => i.rule === 'B13').map((i) => i.element_id), ['to-bank'])
 })
 
 test('no element needs a description any more: a decision states its criterion in its name (R08, COM-08)', () => {

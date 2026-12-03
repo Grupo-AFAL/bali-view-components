@@ -17,7 +17,7 @@ import {
   layoutLanes, laneAt, nodeBox, boxesOverlap, laneRequiredSize, axisFor, sortedLanes, laneSize, insideLane,
   HEADER, LANE_PADDING, DEFAULT_LANE_SIZE, MIN_LANE_SIZE, orientationOf
 } from './geometry.js'
-import { newId, findNode, outgoing, incoming } from './document.js'
+import { newId, findNode, outgoing, incoming, participantOf } from './document.js'
 
 // What the editor refuses on the spot. The editor derives it from the
 // enabled rules (rules/engine.js blockPolicy), so turning a rule off also lifts
@@ -303,13 +303,6 @@ export function updateEdge (doc, id, patch) {
 }
 
 // ── connections ────────────────────────────────────────────────────────────
-
-// The participant a node belongs to for message flows: an external lane is a
-// participant of its own; every internal lane is part of the one process.
-function participantOf (doc, node) {
-  const lane = node.lane_id != null ? doc.lanes.find((l) => sameId(l.id, node.lane_id)) : null
-  return lane && lane.kind === 'external' ? `external:${lane.id}` : 'process'
-}
 
 // Why a connection may not be made, or null. `ignoreEdgeId` excludes an edge
 // being reconnected from the counts.
