@@ -117,9 +117,9 @@ export function flowStructure (ctx) {
     // The split a merge closes: its immediate dominator when that is a
     // splitting gateway, else null (paths that meet without a common split).
     opening (node) {
-      const dominator = idom.get(String(node.id))
-      const split = dominator && dominator !== ROOT ? ctx.byId.get(dominator) : null
-      return split && isGateway(split) && (forwardOut.get(dominator) || []).length > 1 ? split : null
+      const dominator = this.dominator(node.id)
+      const split = dominator && ctx.byId.get(dominator)
+      return split && isGateway(split) && forwardOut.get(dominator).length > 1 ? split : null
     },
     cycles: () => stronglyConnected(ids, out)
   }

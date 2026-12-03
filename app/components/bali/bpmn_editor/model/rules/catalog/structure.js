@@ -138,14 +138,8 @@ export const STRUCTURE_RULES = [
     appliesTo: DECISION_KEYS,
     source: 'BPMN 2.0 §10.6.2 (the conditions of an exclusive split); Method and Style: label each gate with its own condition',
     check: (_doc, ctx) => ctx.nodes.filter((n) => isDecision(ctx, n)).flatMap((n) => {
-      const seen = new Set()
-      const twin = ctx.out(n).find((e) => {
-        const label = words(e.label)
-        if (!label) return false
-        if (seen.has(label)) return true
-        seen.add(label)
-        return false
-      })
+      const labels = ctx.out(n).map((e) => words(e.label))
+      const twin = ctx.out(n).find((e, i) => labels[i] && labels.indexOf(labels[i]) < i)
       return twin ? [{ element_id: n.id, vars: { name: ctx.name(n), label: String(twin.label).trim() } }] : []
     })
   },

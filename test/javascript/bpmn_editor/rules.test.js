@@ -148,6 +148,18 @@ test('COM-20 says the branch split without a gateway when there is no inner spli
   assert.ok(run(d).some((i) => i.rule === 'R02' && i.element_id === 'g2'), 'R02 flags the activity that splits')
 })
 
+// The inner split «Supplier known?» leads straight to the merge on one side:
+// it is a source of the merge itself, first or last as the edges come.
+test('COM-20 names the inner split that leads straight to the merge, whatever the order of the edges', () => {
+  const d = exampleDocument(RULE_EXAMPLES.rules['COM-20'].failing)
+  d.nodes = d.nodes.filter((n) => n.id !== 't3')
+  d.edges = d.edges.filter((e) => e.id !== 'a').map((e) => (e.id === 'i1' ? { ...e, target: 'j' } : e))
+  for (const edges of [d.edges, [...d.edges].reverse()]) {
+    const issue = run({ ...d, edges }).find((i) => i.rule === 'COM-20')
+    assert.match(issue.message, /the paths that «Supplier known\?» opens reach/)
+  }
+})
+
 test('B12 quotes the answer two ways out of a decision share, whatever its case', () => {
   const d = clean()
   d.edges.find((e) => e.id === 'f4').label = ' yes '
@@ -158,6 +170,19 @@ test('B12 quotes the answer two ways out of a decision share, whatever its case'
   assert.equal(rulesHit(d).has('B12'), false)
 })
 
+test('B12 holds for an inclusive split and among three ways out, and leaves unlabelled ones to R03', () => {
+  const d = clean()
+  d.nodes.push(node('t3', 'task', 'l1', 560, 160, { name: 'Ask for a credit note' }))
+  d.edges.push(flow('f6', 'g', 't3', { label: 'No' }), flow('f7', 't3', 'e2'))
+  d.edges = d.edges.filter((e) => e.id !== 'f4').concat(flow('f4', 'g', 'e2', { label: 'Partly' }))
+  by(d, 'g').type = 'inclusive_gateway'
+  assert.equal(rulesHit(d).has('B12'), false, 'three different answers')
+  d.edges.find((e) => e.id === 'f4').label = 'no'
+  assert.equal(run(d).find((i) => i.rule === 'B12').element_id, 'g')
+  for (const e of d.edges.filter((e) => e.source === 'g')) e.label = ''
+  assert.deepEqual([rulesHit(d).has('B12'), rulesHit(d).has('R03')], [false, true])
+})
+
 test('B13 flags each sequence flow that crosses into an external participant, and no message flow', () => {
   const d = exampleDocument(RULE_EXAMPLES.rules.B13.failing)
   const issues = run(d).filter((i) => i.rule === 'B13')
@@ -165,6 +190,15 @@ test('B13 flags each sequence flow that crosses into an external participant, an
   assert.match(issues.find((i) => i.element_id === 'f5').message, /^The arrow from «Schedule payment» to «Confirm transfer»/)
   d.edges = d.edges.map((e) => (e.id === 'f5' || e.id === 'f6' ? { ...e, type: 'message_flow' } : e))
   assert.equal(rulesHit(d).has('B13'), false)
+})
+
+test('B13: two external lanes are two participants; one external lane is one', () => {
+  const d = clean()
+  d.lanes.push({ id: 'x1', name: 'Bank', kind: 'external', order: 3, size: 180 }, { id: 'x2', name: 'Supplier', kind: 'external', order: 4, size: 180 })
+  d.nodes.push(node('b1', 'task', 'x1', 300, 450, { name: 'Confirm transfer' }), node('b2', 'task', 'x1', 500, 450, { name: 'Send statement' }),
+    node('s1', 'task', 'x2', 300, 630, { name: 'Issue receipt' }))
+  d.edges.push(flow('inside', 'b1', 'b2'), flow('across', 'b2', 's1'))
+  assert.deepEqual(run(d).filter((i) => i.rule === 'B13').map((i) => i.element_id), ['across'])
 })
 
 test('no element needs a description any more: a decision states its criterion in its name (R08, COM-08)', () => {

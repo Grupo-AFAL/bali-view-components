@@ -8,12 +8,13 @@ import { wordsOf, contains, isInfinitive } from '../../wording.js'
 import { words, isJoin, isSplit, kind, CLOSING, externalLanes, each, say } from '../helpers.js'
 import { END_KEYS, FLOW_NODE_KEYS, GATEWAY_KEYS, NODE_KEYS, START_KEYS, YES_NO_KEYS, byKind, byType } from '../applies.js'
 
-// COM-20's inner split: the nearest splitting gateway above the merge's
-// sources, inside the outer split, that reaches all of them. Null when they
+// COM-20's inner split: the nearest splitting gateway at or above the
+// merge's sources, inside the outer split, that reaches all of them — the
+// first source itself when the gateway leads straight to the merge. Null when they
 // share none: the branch split without a gateway (an activity or an event
 // with two ways out, R02's).
 function innerSplit (ctx, sources, opening) {
-  for (let id = ctx.structure.dominator(sources[0]); id && id !== String(opening.id); id = ctx.structure.dominator(id)) {
+  for (let id = sources[0]; id && id !== String(opening.id); id = ctx.structure.dominator(id)) {
     const node = ctx.byId.get(id)
     if (!isGateway(node) || ctx.structure.forwardOut(node).length < 2) continue
     const reached = ctx.structure.reach(id)
