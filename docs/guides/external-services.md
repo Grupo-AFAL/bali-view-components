@@ -116,6 +116,8 @@ new maps.Map(element, { center, zoom: 15, mapId })
 | `zoom` | Integer | 12 | Initial zoom level (1-20) |
 | `clustered` | Boolean | false | Enable marker clustering |
 | `map_class` | String | nil | Classes for the map, 450px tall by default: `map_class: "h-56"` makes it shorter, without `!` |
+| `cards_class` | String | nil | Classes for the column of cards (only with `with_card`), e.g. `"lg:flex-[2] md:max-h-[640px] md:overflow-y-auto"` for its own width and scroll |
+| `locations_class` | String | nil | Classes for the column that holds the map beside the cards, e.g. `"lg:flex-[3]"` for a 2:3 split |
 
 ### Location Markers
 

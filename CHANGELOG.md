@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.31.0] - 2026-12-03
+
 ### Added
+
+- **`LocationsMap`: `cards_class:` y `locations_class:`** para las dos columnas que el
+  componente pinta con `with_card`: la de tarjetas y la que tiene el mapa. Igual que
+  `map_class:` para el mapa. Una app que quería darle ancho o desplazamiento propio a la
+  columna de tarjetas (`cards_class: "lg:flex-[2] md:max-h-[640px] md:overflow-y-auto"`) tenía
+  que alcanzarla con los nombres internos de clase del componente, que se rompen sin aviso el
+  día que cambian. Sin tarjetas no hay columnas y los dos se ignoran.
 
 - **`LocationsMap`: una tarjeta abre su marcador.** Un clic en una tarjeta de `with_card` —o
   Enter o Espacio con la tarjeta enfocada— hace lo mismo que un clic en el marcador que está

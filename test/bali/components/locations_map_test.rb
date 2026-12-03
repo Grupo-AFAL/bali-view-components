@@ -43,6 +43,27 @@ class BaliLocationsMapComponentTest < ComponentTestCase
     assert_no_selector(".locations-map-component.h-56")
   end
 
+  def test_cards_class_and_locations_class_land_on_their_columns
+    render_inline(Bali::LocationsMap::Component.new(cards_class: "lg:flex-[2] overflow-y-auto",
+                                                    locations_class: "lg:flex-[3]")) do |c|
+      c.with_card(latitude: 1.0, longitude: 2.0) { "Card" }
+      c.with_location(latitude: 1.0, longitude: 2.0)
+    end
+
+    assert_selector(".locations-map-component--cards.overflow-y-auto")
+    assert_selector('.locations-map-component--cards[class~="lg:flex-[2]"]')
+    assert_selector('.locations-map-component--locations[class~="lg:flex-[3]"]')
+    assert_no_selector('.locations-map-component[class~="lg:flex-[2]"]')
+  end
+
+  def test_columns_keep_their_classes_without_cards_class
+    render_inline(Bali::LocationsMap::Component.new) do |c|
+      c.with_card(latitude: 1.0, longitude: 2.0) { "Card" }
+    end
+
+    assert_selector('.locations-map-component--cards[class="locations-map-component--cards flex-1 mr-3 max-md:mr-0"]')
+  end
+
   def test_default_rendering_includes_stimulus_controller_data_attributes
     render_inline(@component)
     assert_selector('[data-controller="locations-map"]')
