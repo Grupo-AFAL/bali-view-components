@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **rack 3.2.8 → 3.2.9** y addressable 2.9.1 → 2.10.0 en el `Gemfile.lock` de desarrollo. rack, por los tres avisos del lector multipart que `bundler-audit` marca desde el 2026-12-03: GHSA-58mf-c3jj-277p (alta, consumo de CPU), CVE-2026-142590 (media, CRLF en los nombres de parámetros) y CVE-2026-142594 (baja, boundary por substring). addressable, por los avisos de GitHub que corrige la 2.10.0 (Dependabot los marca; aún no están en la base de `bundler-audit`). El gemspec no fija ninguna de las dos: solo cambia el bundle con el que corren el CI y la app dummy, y cada anfitrión sube rack en su propio lock.
 - **websocket-driver 0.8.2 → 0.9.1** y websocket-extensions 0.1.5 → 0.3.0 en el `Gemfile.lock` de desarrollo, por el aviso crítico GHSA-pf93-24xc-xgxc. La gema no lo declara; solo cambia el bundle con el que corre el CI.
 
 ## [v3.30.0] - 2026-11-25
