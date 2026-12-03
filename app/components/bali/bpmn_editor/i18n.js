@@ -344,6 +344,7 @@ export const DEFAULT_I18N = {
   lane_resize: 'Resize the lane',
   lane_resize_all: 'Resize every lane',
   unnamed: 'Unnamed',
+  unnamed_merge: 'Unnamed merge',
   block_connection: 'The connection breaks the one-in, one-out rule. Use a gateway to split or merge paths.',
   block_lane: 'The operation goes beyond the lane.',
   block_lane_has_nodes: 'The lane has elements. Move or delete them before deleting the lane.',

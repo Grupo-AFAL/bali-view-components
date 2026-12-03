@@ -5,7 +5,7 @@
 // in the optional bpmn-editor/afal-rules package (rules/afal.js).
 import { isGateway, isFlowNode, isBinaryDecision, paletteKeyFor } from '../../catalog.js'
 import { wordsOf, contains, isInfinitive } from '../../wording.js'
-import { words, isJoin, isSplit, kind, CLOSING, externalLanes, each, say } from '../helpers.js'
+import { words, isJoin, isSplit, kind, CLOSING, externalLanes, each, say, mergeName } from '../helpers.js'
 import { END_KEYS, FLOW_NODE_KEYS, GATEWAY_KEYS, NODE_KEYS, START_KEYS, YES_NO_KEYS, byKind, byType } from '../applies.js'
 
 // COM-20's inner split: the nearest splitting gateway at or above the
@@ -39,7 +39,7 @@ export const CRITERIA_RULES = [
       const opening = ctx.structure.opening(join)
       const expected = opening && CLOSING[opening.type]
       if (!expected || join.type === expected) return []
-      return [{ element_id: join.id, vars: { name: ctx.name(join), kind: ctx.gatewayKind(join), opening: ctx.name(opening), expected: say(ctx, `palette_${expected}`) } }]
+      return [{ element_id: join.id, vars: { name: mergeName(ctx, join), kind: ctx.gatewayKind(join), opening: ctx.name(opening), expected: say(ctx, `palette_${expected}`) } }]
     })
   },
   {
@@ -66,7 +66,7 @@ export const CRITERIA_RULES = [
       }
       const skipped = [...used.values()].find((sources) => sources.length > 1)
       if (!skipped) return []
-      const vars = { name: ctx.name(join), opening: ctx.name(opening) }
+      const vars = { name: mergeName(ctx, join), opening: ctx.name(opening) }
       const inner = innerSplit(ctx, skipped, opening)
       return [inner ? { element_id: join.id, vars: { ...vars, inner: ctx.name(inner) } } : { element_id: join.id, key: 'implicit', vars }]
     })

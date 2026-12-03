@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`BpmnEditor`: COM-20 nombra el gateway interior** cuyos caminos se saltaron su cierre
   (`%{inner}`), en vez de hablar de «una bifurcación anidada». Si la rama se divide sin
   gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`.
+- **`BpmnEditor`: COM-19 y COM-20 llaman «Cierre sin nombre» al gateway de unión sin nombre**
+  (R09 no les pide nombre), en vez de «Sin nombre». Llave nueva de textos: `unnamed_merge`.
 
 ### Security
 

@@ -137,7 +137,7 @@ test('messages come from the translation table', () => {
 // known?», whose two paths reach the merge on their own.
 test('COM-20 names the inner split whose paths skipped their own merge', () => {
   const issue = run(exampleDocument(RULE_EXAMPLES.rules['COM-20'].failing)).find((i) => i.rule === 'COM-20')
-  assert.match(issue.message, /^Inside «Is it valid\?», the paths that «Supplier known\?» opens reach «Unnamed» separately/)
+  assert.match(issue.message, /^Inside «Is it valid\?», the paths that «Supplier known\?» opens reach «Unnamed merge» separately/)
 })
 
 test('COM-20 says the branch split without a gateway when there is no inner split to name', () => {

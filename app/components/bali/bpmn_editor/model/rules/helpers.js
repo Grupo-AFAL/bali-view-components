@@ -30,6 +30,10 @@ export function participant (ctx, node) {
   return lane && lane.kind === 'external' ? `external:${lane.id}` : 'process'
 }
 
+// A merging gateway goes unnamed (R09 leaves it be): COM-19 and COM-20 call
+// it what it is rather than «Unnamed».
+export const mergeName = (ctx, node) => (words(node.name) ? ctx.name(node) : say(ctx, 'unnamed_merge'))
+
 // A translated string inside a check.
 export function say (ctx, key) {
   return ctx.translate ? ctx.translate(key) : key

@@ -790,6 +790,7 @@ es:
         lane_resize: "Cambiar el tamaño del carril"
         lane_resize_all: "Cambiar el largo de todos los carriles"
         unnamed: "Sin nombre"
+        unnamed_merge: "Cierre sin nombre"
         block_connection: "La conexión no cumple la regla de entradas y salidas. Usa un gateway para bifurcar o unificar rutas."
         block_lane: "La operación excede el espacio válido del carril."
         block_lane_has_nodes: "El carril contiene elementos. Muévelos o elimínalos antes de eliminar el carril."
