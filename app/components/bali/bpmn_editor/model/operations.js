@@ -28,12 +28,26 @@ export const DEFAULT_POLICY = {
   insideLane: true, // R26
   minLanes: 2, // R21
   messageFlowParticipants: true, // B02
+  sequenceParticipants: true, // B13
   associationArtifact: true, // B03
   noSequenceOnArtifacts: true // B04
 }
 
 const blocked = (error, vars) => ({ error, vars })
 const sameId = (a, b) => String(a) === String(b)
+
+// Sequence flows that cross from one participant to another (B13). An edit
+// that adds one is refused; one the document already had is left to B13.
+function crossingFlows (doc) {
+  const byId = new Map(doc.nodes.map((n) => [String(n.id), n]))
+  return doc.edges.filter((e) => {
+    if (edgeType(e) !== 'sequence_flow') return false
+    const source = byId.get(String(e.source))
+    const target = byId.get(String(e.target))
+    return source && target && participantOf(doc, source) !== participantOf(doc, target)
+  }).length
+}
+const addsCrossing = (before, after, policy) => policy.sequenceParticipants && crossingFlows(after) > crossingFlows(before)
 
 // ── lanes ──────────────────────────────────────────────────────────────────
 
@@ -93,8 +107,10 @@ export function addLane (doc, { name, kind = 'internal' } = {}) {
   return { doc: { ...doc, lanes: [...doc.lanes, lane] }, id: lane.id }
 }
 
-export function updateLane (doc, laneId, patch) {
-  return { doc: { ...doc, lanes: doc.lanes.map((l) => (sameId(l.id, laneId) ? { ...l, ...patch } : l)) } }
+export function updateLane (doc, laneId, patch, { policy = DEFAULT_POLICY } = {}) {
+  const next = { ...doc, lanes: doc.lanes.map((l) => (sameId(l.id, laneId) ? { ...l, ...patch } : l)) }
+  if (addsCrossing(doc, next, policy)) return blocked('block_sequence_participants')
+  return { doc: next }
 }
 
 // New order of lanes (ids, first to last); nodes travel with their lane.
@@ -234,6 +250,7 @@ export function moveNodes (doc, ids, delta, { policy = DEFAULT_POLICY } = {}) {
   })
   if (failed) return blocked(failed)
   const next = fitLanes({ ...doc, nodes, edges: clearWaypointsOf(doc.edges, idSet) })
+  if (addsCrossing(doc, next, policy)) return blocked('block_sequence_participants')
   return { doc: next }
 }
 
@@ -324,7 +341,7 @@ export function connectionError (doc, sourceId, targetId, { type = 'sequence_flo
   }
   // A sequence flow stays inside one process; crossing to an external
   // participant is what a message flow is for (BPMN 2.0 §9.3).
-  if (policy.messageFlowParticipants && participantOf(doc, source) !== participantOf(doc, target)) return 'block_sequence_participants'
+  if (policy.sequenceParticipants && participantOf(doc, source) !== participantOf(doc, target)) return 'block_sequence_participants'
   if (isStart(target)) return 'block_start_target'
   if (isEnd(source)) return 'block_end_source'
   if (policy.oneInOneOut) {

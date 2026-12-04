@@ -24,9 +24,12 @@ export const CLOSING = { exclusive_gateway: 'exclusive_gateway', inclusive_gatew
 // Elements of an external participant: another process, joined by message flows.
 export const externalLanes = (ctx) => new Set((ctx.doc.lanes || []).filter((l) => l.kind === 'external').map((l) => String(l.id)))
 
-// A merging gateway goes unnamed (R09 leaves it be): COM-19 and COM-20 call
-// it what it is rather than «Unnamed».
-export const mergeName = (ctx, node) => (words(node.name) ? ctx.name(node) : say(ctx, 'unnamed_merge'))
+// A merging gateway, and a parallel split, go unnamed (R09 leaves them be):
+// COM-19 and COM-20 call them what they are rather than «Unnamed». Without a
+// translator (a headless evaluate) the name stays '' as ctx.name gives it.
+const gatewayName = (key) => (ctx, node) => (words(node.name) || !ctx.translates ? ctx.name(node) : say(ctx, key))
+export const mergeName = gatewayName('unnamed_merge')
+export const splitName = gatewayName('unnamed_split')
 
 // A translated string inside a check.
 export function say (ctx, key) {

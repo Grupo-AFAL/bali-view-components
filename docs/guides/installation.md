@@ -101,7 +101,7 @@ Bali is not published to RubyGems. Add to your `Gemfile`, pinning a tag:
 gem "lucide-rails"
 gem "view_component-contrib"
 
-gem "bali_view_components", github: "Grupo-AFAL/bali-view-components", tag: "v3.30.0"
+gem "bali_view_components", github: "Grupo-AFAL/bali-view-components", tag: "v3.31.0"
 ```
 
 Run bundler:
@@ -132,10 +132,10 @@ whatever anyone publishes under that name tomorrow — so pin the same tag as th
 [One tag, two packages](release-channels.md#one-tag-two-packages) has the two lines.
 
 ```bash
-yarn add bali-view-components@github:Grupo-AFAL/bali-view-components#v3.30.0 \
+yarn add bali-view-components@github:Grupo-AFAL/bali-view-components#v3.31.0 \
   @hotwired/stimulus @hotwired/turbo-rails daisyui
 # or, on npm 12, which refuses a git dependency without `allow-git=root` in .npmrc
-npm install github:Grupo-AFAL/bali-view-components#v3.30.0 \
+npm install github:Grupo-AFAL/bali-view-components#v3.31.0 \
   @hotwired/stimulus @hotwired/turbo-rails daisyui
 ```
 

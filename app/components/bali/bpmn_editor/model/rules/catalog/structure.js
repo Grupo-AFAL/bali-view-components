@@ -8,14 +8,18 @@ import { words, kind, isDecision, each } from '../helpers.js'
 import { participantOf } from '../../document.js'
 import { ARTIFACT_KEYS, INSTANTIATING_GATEWAY_KEYS, ASSOCIATION, DECISION_KEYS, MESSAGE_FLOW, SEQUENCE_FLOW, byKind, byType } from '../applies.js'
 
-// The first label two of `edges` share, as the first of them writes it; labels
-// compare as `words` does (trimmed, any case). Unlabelled edges are R03's.
+// A label as a reader tells it apart: trimmed, any case, any accent («Sí» and
+// «Si» read the same).
+const plainLabel = (label) => words(label).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ')
+
+// The first label two of `edges` share, as the first of them writes it.
+// Unlabelled edges are R03's.
 function repeatedLabel (edges) {
   const seen = new Set()
   for (const edge of edges) {
-    const label = words(edge.label)
+    const label = plainLabel(edge.label)
     if (!label) continue
-    if (seen.has(label)) return String(edges.find((e) => words(e.label) === label).label).trim()
+    if (seen.has(label)) return String(edges.find((e) => plainLabel(e.label) === label).label).trim()
     seen.add(label)
   }
   return null
@@ -155,8 +159,9 @@ export const STRUCTURE_RULES = [
     })
   },
   {
-    // The editor refuses to draw it (operations.js); an imported diagram can
-    // still bring one.
+    // While B13 is on the editor refuses to draw one, to move an element
+    // across participants with its flows, or to turn a lane external under
+    // them (operations.js); an imported diagram can still bring one.
     id: 'B13',
     section: 'external',
     severity: 'error',

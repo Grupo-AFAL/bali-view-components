@@ -7,19 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.31.0] - 2026-12-04
+
 ### Added
 
 - **`BpmnEditor`: dos reglas nuevas, las dos error y encendidas por omisión.** **B12**: dos
-  salidas de una misma decisión (split exclusivo o inclusivo) con la misma etiqueta — nada
-  dice cuál toma el flujo (BPMN 2.0 §10.6.2). **B13**: un flujo de secuencia que cruza a un
-  participante externo (BPMN 2.0 §8.4.13, §9.3); el editor ya se negaba a dibujarlo, pero un
-  diagrama importado podía traerlo sin que nada lo marcara. **Al actualizar:** un diagrama
-  ya guardado que caiga en alguna de las dos amanece con un error nuevo en «Pendientes». El
-  editor lo sigue guardando (ninguna regla bloquea el guardado), pero «Finalizar flujo» se
-  niega mientras esté, y una app que bloquea algo propio por errores — publicar, ligar, contar
-  — lo verá bloqueado hasta corregirlo. **Qué hacer:** nada; una app que no las quiera las
-  apaga con `rules: { disabled: %i[B12 B13] }`. Llaves nuevas de textos:
-  `rule_B12`, `rule_B13`, `rule_title_B12`, `rule_title_B13`, `rule_COM-20_implicit`.
+  salidas de una misma decisión (split exclusivo o inclusivo) con la misma etiqueta — sin
+  distinguir mayúsculas, espacios ni acentos («Sí» y «Si» cuentan igual) — nada dice cuál toma
+  el flujo (BPMN 2.0 §10.6.2). **B13**: un flujo de secuencia que cruza a un participante
+  externo (BPMN 2.0 §8.4.13, §9.3). Mientras B13 esté encendida el editor se niega a dibujarlo,
+  a mover un elemento con sus flujos a otro participante y a marcar como externo un carril
+  bajo ellos; un diagrama importado puede traerlo y B13 lo marca. El bloqueo de dibujo ahora
+  depende de B13 (antes, de B02). **Al actualizar:** un diagrama ya guardado que caiga en
+  alguna de las dos amanece con un error nuevo en «Pendientes». El editor lo sigue guardando
+  (ninguna regla bloquea el guardado), pero «Finalizar flujo» se niega mientras esté, y una
+  app que bloquea algo propio por errores — publicar, ligar, contar — lo verá bloqueado hasta
+  corregirlo. **Qué hacer:** nada; una app que no las quiera las apaga con
+  `rules: { disabled: %i[B12 B13] }`, lo que también levanta el bloqueo. Llaves nuevas de
+  textos: `rule_B12`, `rule_B13`, `rule_title_B12`, `rule_title_B13`, `rule_COM-20_implicit`,
+  `unnamed_split`.
 
 ### Changed
 
@@ -33,7 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cambia.
 - **`BpmnEditor`: COM-20 nombra el gateway interior** cuyos caminos se saltaron su cierre
   (`%{inner}`), en vez de hablar de «una bifurcación anidada». Si la rama se divide sin
-  gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`.
+  gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`. El gateway
+  interior es el elemento más cercano por el que pasan todos esos caminos, no uno más arriba
+  cuyos caminos ya se unieron. Un mensaje propio de la app para COM-20 que use `%{inner}` no se
+  aplica al caso sin gateway, que usa el texto de la gema.
+- **`BpmnEditor`: COM-19 y COM-20 llaman «Apertura sin nombre» / «Cierre sin nombre» al
+  gateway que no lo tiene**, en vez de «Sin nombre».
 - **`BpmnEditor`: R09 ya no pide nombre al gateway paralelo que divide**: no decide nada, y la
   guía de la organización solo exige nombre a las decisiones (COM-06, COM-08, DEC-01) — el
   exclusivo, el inclusivo y la decisión Sí/No que dividen lo siguen pidiendo.

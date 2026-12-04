@@ -587,7 +587,7 @@ On by default — the standard catalogue of #1489:
 | B10 | An instantiating event-based gateway has no incoming flow | BPMN 2.0 §10.6.6 |
 | B11 | A decision (exclusive, Yes/No or inclusive split) is phrased as a question, and does not start with a verb («Autorizar solicitud») | Camunda modeling guidelines; AFAL COM-13, DEC-01 |
 | B12 | No two ways out of a decision (exclusive or inclusive split) carry the same label — **error** | BPMN 2.0 §10.6.2; Method and Style |
-| B13 | No sequence flow crosses into an external participant; a diagram drawn in the editor cannot have one (the editor refuses it), an imported one can — **error** | BPMN 2.0 §8.4.13, §9.3 |
+| B13 | No sequence flow crosses into an external participant; while B13 is on, the editor refuses to draw one, to move an element across participants with its flows or to make a lane external under them; an imported diagram can bring one — **error** | BPMN 2.0 §8.4.13, §9.3 |
 
 From AFAL's BPMN criteria matrix (Criterios BPMN Rev.01), the rules the matrix grounds
 in BPMN 2.0, also on by default. Their id is the code of the criterion; `criteria` lists

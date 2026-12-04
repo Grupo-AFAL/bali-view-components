@@ -373,3 +373,74 @@ test('no visible text names AFAL or a spreadsheet, in any rule source or UI stri
   assert.match(sourceText('ORG COM-02, COM-07', es), /^Guía de modelado de la organización COM-02, COM-07$/)
   for (const [key, value] of Object.entries(DEFAULT_I18N)) assert.doesNotMatch(String(value), forbidden, key)
 })
+
+// COM-20 over a branch where a parallel split G was already joined (X) and a
+// task T then has two ways out that reach the merge M separately.
+const joinedThenSplit = () => {
+  const d = clean()
+  d.lanes = [{ id: 'l1', name: 'Accounts', kind: 'internal', order: 1, size: 600 }]
+  d.nodes = [
+    node('s', 'start_event', 'l1', 40, 100), node('o', 'exclusive_gateway', 'l1', 120, 100, { name: 'Is it urgent?' }),
+    node('g', 'parallel_gateway', 'l1', 200, 100, { name: '' }), node('a', 'task', 'l1', 300, 60, { name: 'Check invoice' }),
+    node('b', 'task', 'l1', 300, 160, { name: 'Check order' }), node('x', 'parallel_gateway', 'l1', 400, 100, { name: '' }),
+    node('t', 'task', 'l1', 500, 100, { name: 'Review payment' }), node('p', 'task', 'l1', 600, 60, { name: 'Pay supplier' }),
+    node('q', 'task', 'l1', 600, 160, { name: 'File receipt' }), node('c', 'task', 'l1', 300, 400, { name: 'Pay now' }),
+    node('m', 'exclusive_gateway', 'l1', 700, 100, { name: '' }), node('e', 'end_event', 'l1', 800, 100)
+  ]
+  d.edges = [flow('1', 's', 'o'), flow('2', 'o', 'g', { label: 'No' }), flow('3', 'o', 'c', { label: 'Yes' }), flow('4', 'g', 'a'), flow('5', 'g', 'b'),
+    flow('6', 'a', 'x'), flow('7', 'b', 'x'), flow('8', 'x', 't'), flow('9', 't', 'p'), flow('10', 't', 'q'), flow('11', 'p', 'm'),
+    flow('12', 'q', 'm'), flow('13', 'c', 'm'), flow('14', 'm', 'e')]
+  return d
+}
+
+test('COM-20 does not blame a gateway whose paths were already joined further down', () => {
+  const issue = run(joinedThenSplit()).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Is it urgent\?», a path splits without a gateway and its parts reach «Unnamed merge» separately/)
+})
+
+test('COM-20 names the nearest split the skipped paths share, and an unnamed one as a split', () => {
+  const d = joinedThenSplit()
+  d.edges = d.edges.filter((e) => !['8', '9', '10', '11', '12'].includes(e.id))
+    .concat(flow('8', 'x', 'm'), flow('9', 't', 'p'), flow('11', 'p', 'm'), flow('12', 'q', 'm'))
+  // g → a, b; a → x → m; b → t → p → m: g is where the skipped paths part.
+  d.edges = d.edges.filter((e) => e.id !== '7').concat(flow('7', 'b', 't'))
+  d.edges = d.edges.filter((e) => e.id !== '12')
+  const issue = run(d).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /the paths that «Unnamed split» opens reach «Unnamed merge» separately/)
+})
+
+test('COM-20: a host text that names %{inner} does not reach the hit without a gateway', () => {
+  const config = { ...ALL_ON, messages: { 'COM-20': 'Split %{inner} skips %{name}' } }
+  const issue = run(joinedThenSplit(), config).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Is it urgent\?», a path splits without a gateway/)
+})
+
+test('without a translator an unnamed merge is named as ctx.name names it, not by a key', () => {
+  const issue = evaluate(joinedThenSplit(), { ...ALL_ON, messages: { 'COM-20': '[%{name}] in [%{opening}]' } }).find((i) => i.rule === 'COM-20')
+  assert.equal(issue.message, '[] in [Is it urgent?]')
+})
+
+test('ctx.structure.opening works detached from the structure', () => {
+  registerBpmnRule({ id: 'APP-OPENING', severity: 'warning', check: (_d, ctx) => {
+    const { opening } = ctx.structure
+    return ctx.nodes.filter((n) => n.id === 'm').map((n) => ({ element_id: n.id, message: String(opening(n).id) }))
+  } })
+  try {
+    assert.equal(run(joinedThenSplit()).find((i) => i.rule === 'APP-OPENING').message, 'o')
+  } finally {
+    unregisterBpmnRule('APP-OPENING')
+  }
+})
+
+test('B12 does not tell answers apart by their accents', () => {
+  const d = clean()
+  d.edges.find((e) => e.source === 'g' && e.label === 'Yes').label = 'Sí'
+  d.edges.find((e) => e.source === 'g' && e.label === 'No').label = 'Si'
+  assert.match(run(d).find((i) => i.rule === 'B12').message, /«Sí»/)
+})
+
+test('the editor blocks a sequence flow across participants by B13, not B02', () => {
+  assert.equal(blockPolicy({ disabled: ['B02'] }).sequenceParticipants, true)
+  assert.equal(blockPolicy({ disabled: ['B13'] }).sequenceParticipants, false)
+  assert.equal(blockPolicy({ disabled: ['B13'] }).messageFlowParticipants, true)
+})

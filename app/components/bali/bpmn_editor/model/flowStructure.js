@@ -103,23 +103,25 @@ export function flowStructure (ctx) {
     return found
   }
 
+  // The last element every forward path to `id` goes through; null at the top.
+  const dominator = (id) => {
+    const found = idom.get(String(id))
+    return found && found !== ROOT ? found : null
+  }
+
   return {
     back,
     isBack: (edge) => back.has(edge),
     forwardOut: (node) => forwardOut.get(String(node.id)) || [],
     forwardIn: (node) => forwardIn.get(String(node.id)) || [],
     reach,
-    // The last element every forward path to `id` goes through; null at the top.
-    dominator (id) {
-      const found = idom.get(String(id))
-      return found && found !== ROOT ? found : null
-    },
+    dominator,
     // The split a merge closes: its immediate dominator when that is a
     // splitting gateway, else null (paths that meet without a common split).
     opening (node) {
-      const dominator = this.dominator(node.id)
-      const split = dominator && ctx.byId.get(dominator)
-      return split && isGateway(split) && forwardOut.get(dominator).length > 1 ? split : null
+      const above = dominator(node.id)
+      const split = above && ctx.byId.get(above)
+      return split && isGateway(split) && forwardOut.get(above).length > 1 ? split : null
     },
     cycles: () => stronglyConnected(ids, out)
   }
