@@ -421,10 +421,11 @@ test('without a translator an unnamed merge is named as ctx.name names it, not b
 })
 
 test('ctx.structure.opening works detached from the structure', () => {
-  registerBpmnRule({ id: 'APP-OPENING', severity: 'warning', check: (_d, ctx) => {
+  const check = (_d, ctx) => {
     const { opening } = ctx.structure
     return ctx.nodes.filter((n) => n.id === 'm').map((n) => ({ element_id: n.id, message: String(opening(n).id) }))
-  } })
+  }
+  registerBpmnRule({ id: 'APP-OPENING', severity: 'warning', check })
   try {
     assert.equal(run(joinedThenSplit()).find((i) => i.rule === 'APP-OPENING').message, 'o')
   } finally {

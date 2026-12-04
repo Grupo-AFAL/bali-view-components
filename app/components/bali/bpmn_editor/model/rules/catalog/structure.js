@@ -8,8 +8,8 @@ import { words, kind, isDecision, each } from '../helpers.js'
 import { participantOf } from '../../document.js'
 import { ARTIFACT_KEYS, INSTANTIATING_GATEWAY_KEYS, ASSOCIATION, DECISION_KEYS, MESSAGE_FLOW, SEQUENCE_FLOW, byKind, byType } from '../applies.js'
 
-// A label as a reader tells it apart: trimmed, any case, any accent («Sí» and
-// «Si» read the same).
+// A label as a reader tells it apart: trimmed, any case, any accent (a letter
+// with or without its accent reads the same).
 const plainLabel = (label) => words(label).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ')
 
 // The first label two of `edges` share, as the first of them writes it.

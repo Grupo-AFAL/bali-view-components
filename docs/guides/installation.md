@@ -478,7 +478,7 @@ See [External Services](external-services.md) for the full setup.
 ```bash
 bundle exec rails console
 > Bali::VERSION
-=> "3.30.0"  # the tag you pinned in Step 1, without the leading v
+=> "3.31.0"  # the tag you pinned in Step 1, without the leading v
 ```
 
 ### 2. Check Component Rendering
