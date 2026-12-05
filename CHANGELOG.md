@@ -39,7 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   en un solo paso de deshacer: un carril `external` se pinta gris y se exporta como participante
   propio, igual que con la casilla; `assignee: nil` lo quita; un carril que no existe o un `kind`
   desconocido se ignoran. `Data::LANE_KINDS` tiene ahora su espejo en JavaScript
-  (`model/document.js`).
+  (`model/document.js`). **En solo lectura** (`editable: false`) con `lane_panel`, hacer clic
+  en un carril lo selecciona y abre el panel con el frame en `editable=false`, sin «Subir» ni
+  «Bajar» ni otro control que modifique; un clic en un nodo sigue solo marcándolo. Sin
+  `lane_panel`, la lectura no cambia: un carril no se selecciona.
 
 ### Changed
 

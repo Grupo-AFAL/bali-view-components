@@ -263,14 +263,16 @@ function LaneProperties ({ lane, api, t, editable, laneFields, urls, canMove, ex
       {urls.lane_panel
         ? <HostLanePanel key={lane.id} lane={lane} url={urls.lane_panel} editable={editable} />
         : <BuiltInLaneFields lane={lane} api={api} t={t} editable={editable} urls={urls} externalLanes={externalLanes} />}
-      <div className='flex gap-1'>
-        <button type='button' className='btn btn-outline btn-xs gap-1' disabled={!editable || !canMove.up} onClick={() => api.moveLane(lane.id, -1)}>
-          <Icon name='arrowUp' size={12} />{t('move_up')}
-        </button>
-        <button type='button' className='btn btn-outline btn-xs gap-1' disabled={!editable || !canMove.down} onClick={() => api.moveLane(lane.id, 1)}>
-          <Icon name='arrowDown' size={12} />{t('move_down')}
-        </button>
-      </div>
+      {editable && (
+        <div className='flex gap-1' data-testid='bpmn-lane-move'>
+          <button type='button' className='btn btn-outline btn-xs gap-1' disabled={!canMove.up} onClick={() => api.moveLane(lane.id, -1)}>
+            <Icon name='arrowUp' size={12} />{t('move_up')}
+          </button>
+          <button type='button' className='btn btn-outline btn-xs gap-1' disabled={!canMove.down} onClick={() => api.moveLane(lane.id, 1)}>
+            <Icon name='arrowDown' size={12} />{t('move_down')}
+          </button>
+        </div>
+      )}
       <CustomFields fields={laneFields} values={lane.fields} editable={editable} t={t}
         onChange={(values) => api.updateLane(lane.id, { fields: values }, `lanefields:${lane.id}`)} />
     </>

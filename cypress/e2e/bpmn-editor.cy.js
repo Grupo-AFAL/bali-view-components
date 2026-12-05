@@ -454,6 +454,24 @@ describe('BPMN editor island', () => {
       cy.get('.react-flow__node[data-id="lane:l1"] [data-testid="bpmn-lane"]').should('have.class', 'is-external')
         .and('not.contain', 'Proveedor interno')
     })
+
+    // A reader sees who the lane is when the app draws it, and nothing that
+    // changes the diagram; without `lane_panel` a reader's lane opens nothing.
+    it('opens the app’s read-only lane panel for a reader, and only for a lane', () => {
+      cy.visit(`${EDITABLE}?read_only=true`)
+      cy.get('.react-flow__node[data-id="lane:l2"] .bpmn-lane-header').click()
+      cy.get('[data-testid="bpmn-properties"]').should('not.exist')
+
+      cy.visit(`${EDITABLE}?read_only=true&lane_panel=true`)
+      cy.get('.react-flow__node[data-id="lane:l2"] .bpmn-lane-header').click()
+      cy.get('[data-testid="bpmn-lane-panel"]').should('have.attr', 'src').and('include', 'lane_id=l2').and('include', 'editable=false')
+      cy.get('[data-testid="dummy-lane-panel-read-only"]').should('contain', 'Cuentas por pagar')
+      cy.get('[data-testid="bpmn-lane-move"]').should('not.exist')
+      cy.get('[data-testid="bpmn-properties"]').find('input:enabled, textarea:enabled, select:enabled, .btn-error').should('not.exist')
+
+      nodeNamed('Validar factura').click()
+      cy.get('[data-testid="bpmn-properties"]').should('not.exist')
+    })
   })
 })
 
