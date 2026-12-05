@@ -22,3 +22,24 @@ export function safeUrl (url) {
     return null
   }
 }
+
+// `urls[:lane_panel]` for one lane: the host draws who the lane is
+// (chrome/PropertiesPanel.jsx) and answers with `bali-bpmn:lane-update`.
+// Every param is sent, empty when the lane has no value, so the host reads
+// one shape. Null when the URL is not a path or http(s).
+export function lanePanelUrl (url, lane, editable, base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost') {
+  if (!safeUrl(url)) return null
+  const assignee = lane.assignee || {}
+  const params = {
+    lane_id: lane.id,
+    name: lane.name,
+    kind: lane.kind === 'external' ? 'external' : 'internal',
+    assignee_id: assignee.id,
+    assignee_group: assignee.group,
+    assignee_label: assignee.label,
+    editable: editable ? 'true' : 'false'
+  }
+  const target = new URL(url, base)
+  for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value == null ? '' : String(value))
+  return target.origin === new URL(base).origin ? target.pathname + target.search + target.hash : target.toString()
+}

@@ -53,6 +53,9 @@ export function newId (doc, prefix) {
   return id
 }
 
+// Mirrors Bali::BpmnEditor::Data::LANE_KINDS (contract_test.rb).
+export const LANE_KINDS = ['internal', 'external']
+
 export const findNode = (doc, id) => doc.nodes.find((n) => String(n.id) === String(id)) || null
 export const findLane = (doc, id) => doc.lanes.find((l) => String(l.id) === String(id)) || null
 export const findEdge = (doc, id) => doc.edges.find((e) => String(e.id) === String(id)) || null

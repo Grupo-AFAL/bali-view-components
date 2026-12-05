@@ -65,6 +65,7 @@ Rails.application.routes.draw do
         resource :host_event, only: :create
         resources :references, only: %i[index new create]
         resources :lane_assignees, only: %i[index new create]
+        resource :lane_panel, only: %i[show update]
       end
     end
 

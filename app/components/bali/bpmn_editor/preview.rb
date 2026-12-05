@@ -57,6 +57,7 @@ module Bali
       # @param page select "Sheet for the compact layout and the outputs" { choices: [letter_landscape, letter_portrait, a4_landscape, a4_portrait, legal_landscape, legal_portrait] }
       # @param lock_orientation select "No switch: false offers it, true keeps the document's, horizontal or vertical turns the document to it" { choices: ["false", "true", horizontal, vertical] }
       # @param external_lanes toggle "Offer the external participant checkbox"
+      # @param lane_panel toggle "The app draws the lane's name, kind and responsible (urls: { lane_panel: })"
       # @param confirm_linked_delete toggle "Ask before deleting a sub-process linked to the app (one from «Por colocar»)"
       # @param autosave toggle "Save after every change (off: only «Guardar borrador»)"
       # @param optional_rules toggle "Load the optional rule package"
@@ -79,12 +80,12 @@ module Bali
                      page: "letter_landscape", lock_orientation: "false", external_lanes: true, autosave: true,
                      confirm_linked_delete: false, optional_rules: false, rule_severity: "default", server: "normal", theme: "light",
                      locale: :es, name: "", watermark: "", fresh: true, activity_shape: "card", legend: true, minimap: true,
-                     title: "", title_badge: "")
+                     title: "", title_badge: "", lane_panel: false)
         flow = ProcessFlow.for_sample(sample.to_s, locale: locale, fresh: fresh, orientation: orientation.to_s)
         render_with_template(
           template: "bali/bpmn_editor/previews/playground",
           locals: { flow: flow, locale: locale, theme: theme.to_s, optional_rules: optional_rules, server: server.to_s,
-                    activity_shape: activity_shape.to_s,
+                    activity_shape: activity_shape.to_s, lane_panel: lane_panel,
                     options: { legend: legend, controls: { minimap: minimap }, palette: palette.to_sym, layout: layout.to_sym, page: PAGES.fetch(page.to_s),
                                lock_orientation: LOCKS.fetch(lock_orientation.to_s) { lock_orientation.to_sym },
                                external_lanes: external_lanes,

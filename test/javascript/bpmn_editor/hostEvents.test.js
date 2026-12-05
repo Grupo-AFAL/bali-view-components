@@ -67,3 +67,62 @@ test('a path or http(s) URL from the host is kept as sent', () => {
   assert.equal(docRef.current.nodes[0].reference.url, '/procedures/1')
   assert.equal(docRef.current.lanes[0].assignee.url, 'https://example.com/p/2')
 })
+
+// `bali-bpmn:lane-update`: the answer of the app's lane panel (urls.lane_panel).
+const laneUpdate = (handlers, detail) => handlers['bali-bpmn:lane-update']({ detail })
+
+test('a lane update from the app sets the name, the kind and the assignee in one step', () => {
+  const applied = []
+  const docRef = { current: lanes({ id: 'l1', name: 'Old', kind: 'internal' }) }
+  const handlers = hostEventHandlers({
+    reload: () => {},
+    apply: (operation) => { applied.push(operation); const result = operation(docRef.current); docRef.current = result.doc; return result },
+    docRef
+  })
+
+  laneUpdate(handlers, { client_lane_id: 'l1', name: 'Supplier', kind: 'external', assignee: { id: 'party:4', label: 'Supplier', group: 'External', url: '/parties/4' } })
+
+  assert.equal(applied.length, 1)
+  assert.deepEqual(docRef.current.lanes[0], { id: 'l1', name: 'Supplier', kind: 'external', assignee: { id: 'party:4', label: 'Supplier', group: 'External', url: '/parties/4' } })
+})
+
+test('a lane update with assignee null removes it, and a key left out keeps what the lane has', () => {
+  const { docRef, handlers } = editor(lanes({ id: 'l1', name: 'Treasury', kind: 'internal', assignee: { id: '2', label: 'Finance' } }))
+
+  laneUpdate(handlers, { client_lane_id: 'l1', assignee: null })
+
+  assert.deepEqual(docRef.current.lanes[0], { id: 'l1', name: 'Treasury', kind: 'internal', assignee: null })
+})
+
+test('a lane update for a lane that is not there, or with a kind the editor does not draw, is dropped', () => {
+  const doc = lanes({ id: 'l1', name: 'Treasury', kind: 'internal' })
+  const { docRef, handlers } = editor(doc)
+
+  laneUpdate(handlers, { client_lane_id: 'l9', name: 'Ghost', kind: 'internal', assignee: null })
+  laneUpdate(handlers, { client_lane_id: 'l1', name: 'Partner', kind: 'partner', assignee: null })
+  laneUpdate(handlers, { name: 'No lane' })
+
+  assert.equal(docRef.current, doc)
+})
+
+test('a lane update keeps an assignee URL only when it is a path or http(s)', () => {
+  const { docRef, handlers } = editor(lanes({ id: 'l1', name: '' }))
+
+  laneUpdate(handlers, { client_lane_id: 'l1', name: 'Finance', kind: 'internal', assignee: { id: '2', label: 'Finance', url: 'javascript:alert(1)' } })
+
+  assert.equal(docRef.current.lanes[0].assignee.url, null)
+})
+
+test('turning a lane external under a sequence flow that would cross to it is refused, as the checkbox is', () => {
+  const doc = {
+    lanes: [{ id: 'l1', name: 'Sales', kind: 'internal' }, { id: 'l2', name: 'Billing', kind: 'internal' }],
+    nodes: [{ id: 'a', type: 'task', lane_id: 'l1', x: 0, y: 0 }, { id: 'b', type: 'task', lane_id: 'l2', x: 200, y: 0 }],
+    edges: [{ id: 'e1', type: 'sequence_flow', source: 'a', target: 'b' }],
+    annotations: []
+  }
+  const { docRef, handlers } = editor(doc)
+
+  laneUpdate(handlers, { client_lane_id: 'l2', name: 'Billing', kind: 'external', assignee: null })
+
+  assert.equal(docRef.current, doc)
+})

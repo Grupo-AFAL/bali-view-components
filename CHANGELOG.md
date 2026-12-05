@@ -26,6 +26,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rules: { disabled: %i[B12 B13] }`, lo que también levanta el bloqueo. Llaves nuevas de
   textos: `rule_B12`, `rule_B13`, `rule_title_B12`, `rule_title_B13`, `rule_COM-20_implicit`,
   `unnamed_split`.
+- **`BpmnEditor`: la app puede dibujar el panel del carril (`urls: { lane_panel: }`).** Opt-in:
+  sin la llave nada cambia. Con ella, el panel de un carril seleccionado ya no dibuja «Nombre»,
+  la casilla «Participante externo» ni la búsqueda de responsable: carga
+  `<turbo-frame id="bpmn-lane-panel">` desde esa URL con `lane_id`, `name`, `kind`
+  (`internal`/`external`), `assignee_id`, `assignee_group`, `assignee_label` (vacíos si no hay)
+  y `editable` (`true`/`false`; también en solo lectura) en la consulta, y lo recarga al cambiar
+  de carril o cuando el carril cambia. «Subir», «Bajar» y los `fields:` de carril siguen debajo,
+  dibujados por Bali. La app responde con el helper nuevo
+  `bali_bpmn_lane_update(target:, client_lane_id:, name:, kind:, assignee:)` (o el
+  `CustomEvent` `bali-bpmn:lane-update` despachado sobre el elemento del editor), que se aplica
+  en un solo paso de deshacer: un carril `external` se pinta gris y se exporta como participante
+  propio, igual que con la casilla; `assignee: nil` lo quita; un carril que no existe o un `kind`
+  desconocido se ignoran. `Data::LANE_KINDS` tiene ahora su espejo en JavaScript
+  (`model/document.js`).
 
 ### Changed
 
