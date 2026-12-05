@@ -18,7 +18,8 @@ module Bali
     #
     # Without `editable:` or without `urls[:save]` it is a viewer.
     class Component < ApplicationViewComponent
-      URL_KEYS = %i[save diagram finalize references new_reference lane_assignees new_lane_assignee import annotations].freeze
+      URL_KEYS = %i[save diagram finalize references new_reference lane_assignees new_lane_assignee lane_panel import
+                    annotations].freeze
       RULE_KEYS = %i[disabled enabled severities messages options].freeze
       # Mirrors RULE_PROFILES in model/rules/engine.js (contract_test.rb).
       RULE_PROFILES = %i[structure].freeze
@@ -125,7 +126,10 @@ module Bali
       #   (numbers, min <= max) for number fields; anything else raises.
       # @param urls [Hash] island endpoints, keys in URL_KEYS — see docs/api/bpmn-editor.md. The
       #   drawers' forms (new_reference, new_lane_assignee, import) submit with `drawer: true`,
-      #   or the drawer stays open after their answer.
+      #   or the drawer stays open after their answer. `lane_panel:` hands the selected lane's
+      #   name, kind and responsible to the app: a Turbo Frame `bpmn-lane-panel` loaded from it
+      #   with `lane_id`, `name`, `kind`, `assignee_id`, `assignee_group`, `assignee_label` and
+      #   `editable` in its query, answered with `bali_bpmn_lane_update`.
       # @param name [String] the diagram's name: title of the image and print outputs, file
       #   names, and the main participant of the .bpmn export.
       # @param title [String] what is being edited, in the editor's own bar between its left

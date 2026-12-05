@@ -3171,7 +3171,7 @@ summary — where the number is the content and the label is its caption. That i
 BPMN 2.0 diagrams with lanes, drawn and edited in a React Flow island built like the Gantt.
 The component knows BPMN; the app knows its business. It takes one document
 (`Bali::BpmnEditor::Data`), saves the **whole** document back to `urls[:save]` with its version
-(200 / 409 / 422), checks modelling rules (R01–R26 and B01–B11, configurable) and reaches the app
+(200 / 409 / 422), checks modelling rules (R01–R26 and B01–B13, configurable) and reaches the app
 through drawers, remote searches and the `bali-bpmn:*` events. Without `editable:` or without
 `urls[:save]` it is a viewer. **It needs JavaScript.**
 

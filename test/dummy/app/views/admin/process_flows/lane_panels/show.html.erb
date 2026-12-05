@@ -1,0 +1,22 @@
+<% en = params[:locale] == "en" %>
+<turbo-frame id="bpmn-lane-panel">
+  <% if params[:editable] == "true" %>
+    <%= form_with url: admin_process_flow_lane_panel_path(params[:process_flow_id], editor_id: params[:editor_id],
+                                                          lane_id: params[:lane_id], locale: params[:locale]),
+                  method: :patch, scope: :lane, builder: Bali::FormBuilder, data: { turbo_stream: true, testid: "dummy-lane-panel" },
+                  class: "flex flex-col gap-2" do |f| %>
+      <%= f.text_group :name, label: (en ? "Name" : "Nombre"), value: params[:name] %>
+      <%= f.select_group :kind, [ [ en ? "Internal" : "Interno", "internal" ], [ en ? "External" : "Externo", "external" ] ],
+                         { selected: params[:kind], label: (en ? "Kind" : "Tipo") } %>
+      <%= f.select_group :assignee_id, @assignees.map { |a| [ a[:label], a[:id] ] },
+                         { selected: params[:assignee_id], include_blank: (en ? "No one" : "Nadie"),
+                           label: (en ? "Responsible" : "Responsable") } %>
+      <%= f.submit_group(en ? "Apply" : "Aplicar") %>
+    <% end %>
+  <% else %>
+    <dl class="text-sm" data-testid="dummy-lane-panel-read-only">
+      <dt class="font-semibold"><%= params[:name].presence || "—" %></dt>
+      <dd><%= params[:assignee_label].presence || (en ? "No responsible" : "Sin responsable") %></dd>
+    </dl>
+  <% end %>
+</turbo-frame>

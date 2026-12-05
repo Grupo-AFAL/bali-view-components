@@ -70,6 +70,10 @@ class BaliBpmnEditorContractTest < ActiveSupport::TestCase
     assert_equal Bali::BpmnEditor::Data::NAVIGABLE_SCHEMES, js_list("model/urls.js", "NAVIGABLE_SCHEMES")
   end
 
+  def test_lane_kinds
+    assert_equal Bali::BpmnEditor::Data::LANE_KINDS, js_list("model/document.js", "LANE_KINDS")
+  end
+
   def test_field_types
     assert_equal Bali::BpmnEditor::Component::FIELD_TYPES, js_list("chrome/PropertiesPanel.jsx", "FIELD_TYPES")
   end

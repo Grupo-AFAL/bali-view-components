@@ -63,6 +63,7 @@ module Bali
       ORIENTATIONS = %w[horizontal vertical].freeze
       # Mirrors ACTIVITY_SHAPES in model/geometry.js (contract_test.rb).
       ACTIVITY_SHAPES = %w[card chevron].freeze
+      # Mirrors LANE_KINDS in model/document.js (contract_test.rb).
       LANE_KINDS = %w[internal external].freeze
       # Mirrors EDGE_TYPES in model/catalog.js (contract_test.rb).
       EDGE_TYPES = %w[sequence_flow message_flow association].freeze

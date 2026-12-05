@@ -12,9 +12,9 @@ module Bali
   #         client_node_id: params[:client_node_id],
   #         reference: { id: procedure.id, label: procedure.name, url: procedure_path(procedure) }) %>
   module BpmnEditorHelper
-    EVENTS = %w[reference-created lane-assignee-created reload compare].freeze
+    EVENTS = %w[reference-created lane-assignee-created lane-update reload compare].freeze
 
-    # The generic form the three helpers below write; a host may call it for
+    # The generic form the helpers below write; a host may call it for
     # an event of EVENTS with its own detail.
     #
     # @param event [String] one of EVENTS
@@ -41,6 +41,19 @@ module Bali
     def bali_bpmn_lane_assignee_created(client_lane_id:, assignee:, target:)
       bali_bpmn_event("lane-assignee-created", target: target, client_lane_id: client_lane_id.to_s,
                                                assignee: normalize_reference(assignee))
+    end
+
+    # The answer of the app's lane panel (`urls[:lane_panel]`): the lane's name, kind
+    # ("internal" or "external") and responsible, applied as one undo step. `assignee: nil`
+    # removes it.
+    def bali_bpmn_lane_update(client_lane_id:, name:, kind:, assignee:, target:)
+      kind = kind.to_s
+      if Bali::BpmnEditor::Data::LANE_KINDS.exclude?(kind)
+        raise ArgumentError, "a lane kind must be one of #{Bali::BpmnEditor::Data::LANE_KINDS.inspect}, got #{kind.inspect}"
+      end
+
+      bali_bpmn_event("lane-update", target: target, client_lane_id: client_lane_id.to_s, name: name.to_s, kind: kind,
+                                     assignee: assignee && normalize_reference(assignee))
     end
 
     def bali_bpmn_reload(target:)

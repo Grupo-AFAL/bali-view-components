@@ -29,6 +29,20 @@ class BaliBpmnEditorHelperTest < ActionView::TestCase
     assert_equal "reload", stream(bali_bpmn_reload(target: "x"))["event"]
   end
 
+  def test_lane_update_carries_name_kind_and_assignee_and_nil_removes_it
+    detail = JSON.parse(stream(bali_bpmn_lane_update(target: "x", client_lane_id: 3, name: "Supplier", kind: :external,
+                                                     assignee: { id: "party:4", label: "Supplier", group: "External" }))["detail"])
+
+    assert_equal({ "client_lane_id" => "3", "name" => "Supplier", "kind" => "external",
+                   "assignee" => { "id" => "party:4", "label" => "Supplier", "group" => "External" } }, detail)
+    assert_nil JSON.parse(stream(bali_bpmn_lane_update(target: "x", client_lane_id: "l1", name: "", kind: "internal",
+                                                       assignee: nil))["detail"]).fetch("assignee")
+  end
+
+  def test_lane_update_refuses_a_kind_the_editor_does_not_draw
+    assert_raises(ArgumentError) { bali_bpmn_lane_update(target: "x", client_lane_id: "l1", name: "A", kind: "partner", assignee: nil) }
+  end
+
   def test_the_app_opens_switches_and_closes_the_comparison
     assert_equal({ "index" => 1, "mode" => "overlay" }, JSON.parse(stream(bali_bpmn_event("compare", target: "x", index: 1, mode: "overlay"))["detail"]))
     assert_equal({ "mode" => nil }, JSON.parse(stream(bali_bpmn_event("compare", target: "x", mode: nil))["detail"]))

@@ -7,6 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.31.0] - 2026-12-04
+
+### Added
+
+- **`BpmnEditor`: dos reglas nuevas, las dos error y encendidas por omisión.** **B12**: dos
+  salidas de una misma decisión (split exclusivo o inclusivo) con la misma etiqueta — sin
+  distinguir mayúsculas, espacios ni acentos («Sí» y «Si» cuentan igual) — nada dice cuál toma
+  el flujo (BPMN 2.0 §10.6.2). **B13**: un flujo de secuencia que cruza a un participante
+  externo (BPMN 2.0 §8.4.13, §9.3). Mientras B13 esté encendida el editor se niega a dibujarlo,
+  a mover un elemento con sus flujos a otro participante y a marcar como externo un carril
+  bajo ellos; un diagrama importado puede traerlo y B13 lo marca. El bloqueo de dibujo ahora
+  depende de B13 (antes, de B02). **Al actualizar:** un diagrama ya guardado que caiga en
+  alguna de las dos amanece con un error nuevo en «Pendientes». El editor lo sigue guardando
+  (ninguna regla bloquea el guardado), pero «Finalizar flujo» se niega mientras esté, y una
+  app que bloquea algo propio por errores — publicar, ligar, contar — lo verá bloqueado hasta
+  corregirlo. **Qué hacer:** nada; una app que no las quiera las apaga con
+  `rules: { disabled: %i[B12 B13] }`, lo que también levanta el bloqueo. Llaves nuevas de
+  textos: `rule_B12`, `rule_B13`, `rule_title_B12`, `rule_title_B13`, `rule_COM-20_implicit`,
+  `unnamed_split`.
+- **`BpmnEditor`: la app puede dibujar el panel del carril (`urls: { lane_panel: }`).** Opt-in:
+  sin la llave nada cambia. Con ella, el panel de un carril seleccionado ya no dibuja «Nombre»,
+  la casilla «Participante externo» ni la búsqueda de responsable: carga
+  `<turbo-frame id="bpmn-lane-panel">` desde esa URL con `lane_id`, `name`, `kind`
+  (`internal`/`external`), `assignee_id`, `assignee_group`, `assignee_label` (vacíos si no hay)
+  y `editable` (`true`/`false`; también en solo lectura) en la consulta, y lo recarga al cambiar
+  de carril o cuando el carril cambia. «Subir», «Bajar» y los `fields:` de carril siguen debajo,
+  dibujados por Bali. La app responde con el helper nuevo
+  `bali_bpmn_lane_update(target:, client_lane_id:, name:, kind:, assignee:)` (o el
+  `CustomEvent` `bali-bpmn:lane-update` despachado sobre el elemento del editor), que se aplica
+  en un solo paso de deshacer: un carril `external` se pinta gris y se exporta como participante
+  propio, igual que con la casilla; `assignee: nil` lo quita; un carril que no existe o un `kind`
+  desconocido se ignoran. `Data::LANE_KINDS` tiene ahora su espejo en JavaScript
+  (`model/document.js`). **En solo lectura** (`editable: false`) con `lane_panel`, hacer clic
+  en un carril lo selecciona y abre el panel con el frame en `editable=false`, sin «Subir» ni
+  «Bajar» ni otro control que modifique; un clic en un nodo sigue solo marcándolo. Sin
+  `lane_panel`, la lectura no cambia: un carril no se selecciona.
+
+### Changed
+
+- **`BpmnEditor`: los mensajes de las reglas dicen qué pasa y qué hacer, en palabras de quien
+  no sabe BPMN.** 36 mensajes reescritos (los 14 de gateways y decisiones, y 22 más), en
+  español y en inglés: nombran el elemento, explican el término cuando no hay otro («flecha de
+  mensaje (punteada)», «retrabajo») y terminan en la acción. Cinco títulos cambian (COM-19,
+  COM-20, COM-22, R05, B06). Los mensajes del paquete opcional de reglas y el de COM-20 —
+  donde BPMN admitiría el diagrama y lo que lo pide es la guía — agregan «Es un criterio de la
+  guía de modelado de la organización». Una app que reescribe un mensaje con `messages:` no
+  cambia.
+- **`BpmnEditor`: COM-20 nombra el gateway interior** cuyos caminos se saltaron su cierre
+  (`%{inner}`), en vez de hablar de «una bifurcación anidada». Si la rama se divide sin
+  gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`. El gateway
+  interior es el elemento más cercano por el que pasan todos esos caminos, no uno más arriba
+  cuyos caminos ya se unieron. Un mensaje propio de la app para COM-20 que use `%{inner}` no se
+  aplica al caso sin gateway, que usa el texto de la gema.
+- **`BpmnEditor`: COM-19 y COM-20 llaman «Apertura sin nombre» / «Cierre sin nombre» al
+  gateway que no lo tiene**, en vez de «Sin nombre».
+- **`BpmnEditor`: R09 ya no pide nombre al gateway paralelo que divide**: no decide nada, y la
+  guía de la organización solo exige nombre a las decisiones (COM-06, COM-08, DEC-01) — el
+  exclusivo, el inclusivo y la decisión Sí/No que dividen lo siguen pidiendo.
+- **`BpmnEditor`: COM-19 y COM-20 llaman «Cierre sin nombre» al gateway de unión sin nombre**
+  (R09 no les pide nombre), en vez de «Sin nombre». Llave nueva de textos: `unnamed_merge`.
+
 ### Security
 
 - **rack 3.2.8 → 3.2.9** en el `Gemfile.lock` de desarrollo, por GHSA-58mf-c3jj-277p (alto: CPU exhaustion en el parser multipart), GHSA-frgv-948x-h96g y GHSA-r243-pfwh-7rpx. La gema no lo declara; solo cambia el bundle con el que corre el CI.

@@ -109,7 +109,7 @@ authorize every endpoint on the server anyway.
 | `controls:` | all but `minimap:` | `{ key => true \| false }`: which pieces of the chrome show — see [Controls](#controls). An unknown key or a value that is not true or false raises |
 | `rules:` | `{}` | `{ disabled:, enabled:, severities:, messages:, options: }` — see [Rules](#rules). `:structure` keeps only what holds for any diagram with lanes — `R11`, `R18`, `R25`, `R26`, `B09`, `VIS-10` and the inside-a-lane block — for a map of processes or an architecture, which is no process model. `false` runs no rule at all: no pending issues, no immediate blocks while drawing, no "Rules" button — and "Finalize" checks nothing on the client (the host's `urls[:finalize]` still may) |
 | `fields:` | `{}` | `{ nodes: { type => [field] }, lanes: [field] }`, the properties panel's own fields — see [Fields](#fields). An unknown key raises |
-| `urls:` | `{}` | `save`, `diagram`, `finalize`, `references`, `new_reference`, `lane_assignees`, `new_lane_assignee`, `import`, `annotations`. An unknown key raises |
+| `urls:` | `{}` | `save`, `diagram`, `finalize`, `references`, `new_reference`, `lane_assignees`, `new_lane_assignee`, `lane_panel`, `import`, `annotations`. An unknown key raises |
 | `name:` | `nil` | Title of the image and print outputs, the file names, the main participant of the `.bpmn` |
 | `title:` / `title_badge:` | `nil` | What is being edited, in the editor's own bar, centred in the room between its left controls (save status, pending, rules) and its right ones (history, outputs, save), with an optional badge (`"Modo edición"`), e.g. `"Macroproceso: Operación de Restaurantes"`. The bar stays in full screen, so it names the diagram there too. A long title is cut with «…» and read whole on hover; when less than 17rem is left on the bar's row it moves to the next one, with whatever controls follow it that fit. `title_badge:` needs `title:`; `title:` raises with `full_page:` (use its `title:`) and with `chrome: :minimal` (no bar) |
 | `watermark:` | `nil` | Text across the image and print outputs, e.g. `"Borrador"` |
@@ -563,7 +563,7 @@ On by default — the standard catalogue of #1489:
 | R06 | The start event names its trigger (not "Start") | Camunda modeling guidelines |
 | R07 | Each end event names the end state (not "End") | Camunda modeling guidelines |
 | R08 | A message or timer event names the communication or the term, not just its kind («Mensaje», «Tiempo»). No element needs a description: a decision's criterion is its name (R09, B11) | AFAL EVM-04, EVM-06 |
-| R09 | Every flow element has a name (merging gateways exempt) | bpmnlint `label-required` |
+| R09 | Every flow element has a name (merging gateways and parallel splits exempt) | bpmnlint `label-required`; AFAL COM-06, COM-08, DEC-01 |
 | R10 | Every lane holds at least one activity | #1489 |
 | R11 | A sub-process references something | #1489 |
 | R12 | A start event and at least one end event | bpmnlint; AFAL EVI-01 |
@@ -586,6 +586,8 @@ On by default — the standard catalogue of #1489:
 | B09 | No duplicate sequence flows | bpmnlint `no-duplicate-sequence-flows` |
 | B10 | An instantiating event-based gateway has no incoming flow | BPMN 2.0 §10.6.6 |
 | B11 | A decision (exclusive, Yes/No or inclusive split) is phrased as a question, and does not start with a verb («Autorizar solicitud») | Camunda modeling guidelines; AFAL COM-13, DEC-01 |
+| B12 | No two ways out of a decision (exclusive or inclusive split) carry the same label — **error** | BPMN 2.0 §10.6.2; Method and Style |
+| B13 | No sequence flow crosses into an external participant; while B13 is on, the editor refuses to draw one, to move an element across participants with its flows or to make a lane external under them; an imported diagram can bring one — **error** | BPMN 2.0 §8.4.13, §9.3 |
 
 From AFAL's BPMN criteria matrix (Criterios BPMN Rev.01), the rules the matrix grounds
 in BPMN 2.0, also on by default. Their id is the code of the criterion; `criteria` lists
@@ -594,7 +596,7 @@ every code a rule covers:
 | ID | Rule | Criteria | Severity |
 |---|---|---|---|
 | COM-19 | A merge closes its split with the matching gateway: Yes/No → XOR, XOR → XOR, OR → OR, AND → AND (the opening is the merge's immediate dominator) | COM-15…COM-19 | error |
-| COM-20 | Nested splits close from the inside out | COM-20 | error |
+| COM-20 | Nested splits close from the inside out: each branch of the outer split reaches its merge through one connection. The message names the inner split (`%{inner}`); `rule_COM-20_implicit` when the branch splits without a gateway | COM-20 | error |
 | COM-12 | A parallel split's outgoing flows carry no labels | COM-12 | error |
 | COM-02 | The Yes/No decision has exactly two ways out (R03 asks for their labels) | COM-02, COM-07 | error |
 | DEC-03 | The Yes/No decision's ways out answer its question (Yes / No) | DEC-03 | warning |
@@ -740,6 +742,29 @@ A limit given as `nil` is no limit.
 4. **Lane responsible** — a grouped search at `urls[:lane_assignees]?group=…&q=` (the
    groups are whatever `group` the app returns) and a drawer at `urls[:new_lane_assignee]`
    answered with `bali_bpmn_lane_assignee_created(target:, client_lane_id:, assignee:)`.
+   **Or the whole lane, drawn by the app** — with `urls[:lane_panel]` the panel of a
+   selected lane draws no «Name», no «External participant» checkbox and no responsible
+   search: it loads `<turbo-frame id="bpmn-lane-panel">` from `urls[:lane_panel]` with
+   `lane_id`, `name`, `kind` (`internal` / `external`), `assignee_id`, `assignee_group`,
+   `assignee_label` (empty when the lane has none) and `editable` (`true` / `false`; a
+   read-only editor loads it too) added to its query; any params the app wrote in the URL
+   are kept, which is how its form learns the editor's DOM id. Picking another lane
+   loads it anew, and so does the same lane changed (an answer, an undo). «Move up»,
+   «Move down» and the lanes' `fields:` stay under it, drawn by the editor. Read-only, a
+   click on a lane selects it and opens the panel with the frame at `editable=false`, with
+   no «Move up» / «Move down» and nothing that changes the diagram (a click on a node still
+   only marks it); without `lane_panel` a reader's click on a lane selects nothing. The app answers
+   with `bali_bpmn_lane_update(target:, client_lane_id:, name:, kind:, assignee:)` —
+   `assignee: nil` removes it — applied as one step of undo; an external lane turns grey
+   and is exported as its own participant, as with the checkbox, and a kind that would put
+   a sequence flow across participants is refused while B13 is on. A `CustomEvent`
+   `bali-bpmn:lane-update` works too, dispatched on the editor element itself: one
+   dispatched from inside the frame bubbles past the editor with another target and is
+   not heard.
+
+   ```ruby
+   urls: { save: …, lane_panel: flow_lane_panel_path(flow, editor_id: dom_id(flow, :bpmn)) }
+   ```
 5. **Import BPMN** — the toolbar button opens `urls[:import]?editor_id=…` in the drawer;
    the app turns the file into a document and answers `bali_bpmn_reload(target:
    params[:editor_id])`. Parsing BPMN is the app's: the dummy's drawer
@@ -751,7 +776,7 @@ A limit given as `nil` is no limit.
 
 The helpers (`Bali::BpmnEditorHelper`) render the `bali_bpmn_event` Turbo Stream
 action: `bali_bpmn_reference_created`, `bali_bpmn_lane_assignee_created`,
-`bali_bpmn_reload`, and `bali_bpmn_event(event, target:, **detail)`, the generic form they
+`bali_bpmn_lane_update`, `bali_bpmn_reload`, and `bali_bpmn_event(event, target:, **detail)`, the generic form they
 write. `target:` is required — the editor's DOM id, which it hands the drawer as
 `editor_id` — and the event reaches that editor only: two editors on a page can hold the
 same ids. A target that is not on the page is reported on the console and dropped. A
@@ -792,7 +817,10 @@ Dispatched on the component element, bubbling:
 
 Listened for: `bali-bpmn:reload`, `bali-bpmn:reference-created`
 (`{ client_node_id, reference }`), `bali-bpmn:lane-assignee-created`
-(`{ client_lane_id, assignee }`), `bali-bpmn:select` (`{ node_id }`, `null` to clear —
+(`{ client_lane_id, assignee }`), `bali-bpmn:lane-update` (`{ client_lane_id, name, kind,
+assignee }` — the answer of `urls[:lane_panel]`; `assignee: null` removes it, a key left
+out keeps the lane's, an unknown lane or a `kind` other than `internal` / `external` is
+dropped), `bali-bpmn:select` (`{ node_id }`, `null` to clear —
 the node is selected and brought into view if it is not; it is not echoed back as a
 `selection-change`), `bali-bpmn:badges` (`{ visible }` — shows or hides the badges, with
 no `badges-change` back), `bali-bpmn:compare` (`{ index, mode }` — opens the comparison

@@ -432,6 +432,46 @@ describe('BPMN editor island', () => {
       cy.get('.bpmn-legend button').then(($toggle) => { if ($toggle.attr('aria-expanded') === 'false') cy.wrap($toggle).click() })
       cy.get('[data-testid="bpmn-legend"]').should('contain', 'Actividad').and('not.contain', 'participante externo')
     })
+
+    // `urls: { lane_panel: }`: the app draws who the lane is in a frame, and
+    // its answer (bali_bpmn_lane_update) is one step of undo.
+    it('hands the lane’s name, kind and responsible to the app’s frame and applies its answer', () => {
+      cy.visit(`${EDITABLE}?lane_panel=true`)
+      cy.get('.react-flow__node[data-id="lane:l1"] .bpmn-lane-header').click()
+      cy.get('[data-testid="bpmn-lane-external"]').should('not.exist')
+      cy.get('[data-testid="bpmn-lane-panel"]').should('have.attr', 'src').and('include', 'lane_id=l1')
+        .and('include', 'kind=external').and('include', 'assignee_id=&').and('include', 'editable=true')
+      cy.get('[data-testid="bpmn-properties"]').contains('button', 'Subir').should('exist')
+
+      cy.get('[data-testid="dummy-lane-panel"] select[name="lane[kind]"]').select('internal')
+      cy.get('[data-testid="dummy-lane-panel"] input[name="lane[name]"]').clear().type('Proveedor interno')
+      cy.get('[data-testid="dummy-lane-panel"] [type="submit"]').click()
+      cy.get('.react-flow__node[data-id="lane:l1"] [data-testid="bpmn-lane"]').should('not.have.class', 'is-external')
+        .and('contain', 'Proveedor interno')
+      cy.get('[data-testid="bpmn-lane-panel"]').should('have.attr', 'src').and('include', 'kind=internal')
+
+      cy.get('body').type('{ctrl}z')
+      cy.get('.react-flow__node[data-id="lane:l1"] [data-testid="bpmn-lane"]').should('have.class', 'is-external')
+        .and('not.contain', 'Proveedor interno')
+    })
+
+    // A reader sees who the lane is when the app draws it, and nothing that
+    // changes the diagram; without `lane_panel` a reader's lane opens nothing.
+    it('opens the app’s read-only lane panel for a reader, and only for a lane', () => {
+      cy.visit(`${EDITABLE}?read_only=true`)
+      cy.get('.react-flow__node[data-id="lane:l2"] .bpmn-lane-header').click()
+      cy.get('[data-testid="bpmn-properties"]').should('not.exist')
+
+      cy.visit(`${EDITABLE}?read_only=true&lane_panel=true`)
+      cy.get('.react-flow__node[data-id="lane:l2"] .bpmn-lane-header').click()
+      cy.get('[data-testid="bpmn-lane-panel"]').should('have.attr', 'src').and('include', 'lane_id=l2').and('include', 'editable=false')
+      cy.get('[data-testid="dummy-lane-panel-read-only"]').should('contain', 'Cuentas por pagar')
+      cy.get('[data-testid="bpmn-lane-move"]').should('not.exist')
+      cy.get('[data-testid="bpmn-properties"]').find('input:enabled, textarea:enabled, select:enabled, .btn-error').should('not.exist')
+
+      nodeNamed('Validar factura').click()
+      cy.get('[data-testid="bpmn-properties"]').should('not.exist')
+    })
   })
 })
 

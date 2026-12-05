@@ -101,9 +101,9 @@ test('the issue catalogue and the BPMN-grounded criteria are on by default; the 
     assert.ok(isRuleOn({}, id), `${id} on`)
   }
   // EVI-01, ACT-06 and COM-13 of the criteria matrix turn on R12, R16 and B11.
-  for (const id of ['R12', 'R16', 'B11', 'COM-19', 'COM-20', 'COM-12', 'COM-02', 'DEC-03', 'EST-05', 'EST-01', 'VIS-10', 'EVI-03', 'EVI-05']) assert.ok(isRuleOn({}, id), `${id} on`)
+  for (const id of ['R12', 'R16', 'B11', 'B12', 'B13', 'COM-19', 'COM-20', 'COM-12', 'COM-02', 'DEC-03', 'EST-05', 'EST-01', 'VIS-10', 'EVI-03', 'EVI-05']) assert.ok(isRuleOn({}, id), `${id} on`)
   for (const id of ['R04', 'R14', 'R15', 'R17', 'R19', 'R20', 'B07']) assert.equal(isRuleOn({}, id), false, `${id} off`)
-  assert.equal(DEFAULT_ENABLED.size, 40)
+  assert.equal(DEFAULT_ENABLED.size, 42)
 })
 
 test('every rule of the criteria matrix names its codes, its chapter and its source', () => {
@@ -133,10 +133,101 @@ test('messages come from the translation table', () => {
   assert.equal(evaluate(broken, {}, es).find((i) => i.rule === 'R08').message, 'Indica qué comunicación espera «Message».')
 })
 
+// The example's outer split «Is it valid?» holds the inner split «Supplier
+// known?», whose two paths reach the merge on their own.
+test('COM-20 names the inner split whose paths skipped their own merge', () => {
+  const issue = run(exampleDocument(RULE_EXAMPLES.rules['COM-20'].failing)).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Is it valid\?», the paths that «Supplier known\?» opens reach «Unnamed merge» separately/)
+})
+
+test('COM-20 says the branch split without a gateway when there is no inner split to name', () => {
+  const d = exampleDocument(RULE_EXAMPLES.rules['COM-20'].failing)
+  by(d, 'g2').type = 'task'
+  const issue = run(d).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Is it valid\?», a path splits without a gateway/)
+  assert.ok(run(d).some((i) => i.rule === 'R02' && i.element_id === 'g2'), 'R02 flags the activity that splits')
+})
+
+// The inner split «Supplier known?» leads straight to the merge on one side:
+// it is a source of the merge itself, first or last as the edges come.
+test('COM-20 names the inner split that leads straight to the merge, whatever the order of the edges', () => {
+  const d = exampleDocument(RULE_EXAMPLES.rules['COM-20'].failing)
+  d.nodes = d.nodes.filter((n) => n.id !== 't3')
+  d.edges = d.edges.filter((e) => e.id !== 'a').map((e) => (e.id === 'i1' ? { ...e, target: 'j' } : e))
+  for (const edges of [d.edges, [...d.edges].reverse()]) {
+    const issue = run({ ...d, edges }).find((i) => i.rule === 'COM-20')
+    assert.match(issue.message, /the paths that «Supplier known\?» opens reach/)
+  }
+})
+
+test('B12 quotes the answer two ways out of a decision share, whatever its case', () => {
+  const d = clean()
+  d.edges.find((e) => e.id === 'f4').label = ' yes '
+  const issue = run(d).find((i) => i.rule === 'B12')
+  assert.equal(issue.element_id, 'g')
+  assert.match(issue.message, /«Is it valid\?» say the same thing \(«Yes»\)/, 'as the first of the two writes it')
+  d.edges.find((e) => e.id === 'f4').label = 'No'
+  assert.equal(rulesHit(d).has('B12'), false)
+})
+
+test('B12 holds for an inclusive split and among three ways out, and leaves unlabelled ones to R03', () => {
+  const d = clean()
+  d.nodes.push(node('t3', 'task', 'l1', 560, 160, { name: 'Ask for a credit note' }))
+  d.edges.push(flow('f6', 'g', 't3', { label: 'No' }), flow('f7', 't3', 'e2'))
+  d.edges = d.edges.filter((e) => e.id !== 'f4').concat(flow('f4', 'g', 'e2', { label: 'Partly' }))
+  by(d, 'g').type = 'inclusive_gateway'
+  assert.equal(rulesHit(d).has('B12'), false, 'three different answers')
+  d.edges.find((e) => e.id === 'f4').label = 'no'
+  assert.equal(run(d).find((i) => i.rule === 'B12').element_id, 'g')
+  for (const e of d.edges.filter((e) => e.source === 'g')) e.label = ''
+  assert.deepEqual([rulesHit(d).has('B12'), rulesHit(d).has('R03')], [false, true])
+})
+
+test('B13 flags each sequence flow that crosses an external participant, in or out, and no message flow', () => {
+  const d = exampleDocument(RULE_EXAMPLES.rules.B13.failing)
+  const issues = run(d).filter((i) => i.rule === 'B13')
+  assert.deepEqual(issues.map((i) => i.element_id).sort(), ['f5', 'f6'])
+  assert.match(issues.find((i) => i.element_id === 'f5').message, /^The arrow from «Schedule payment» to «Confirm transfer»/)
+  d.edges = d.edges.map((e) => (e.id === 'f5' || e.id === 'f6' ? { ...e, type: 'message_flow' } : e))
+  assert.equal(rulesHit(d).has('B13'), false)
+})
+
+test('B13: two external lanes are two participants; one external lane is one', () => {
+  const d = clean()
+  d.lanes.push({ id: 'x1', name: 'Bank', kind: 'external', order: 3, size: 180 }, { id: 'x2', name: 'Supplier', kind: 'external', order: 4, size: 180 })
+  d.nodes.push(node('b1', 'task', 'x1', 300, 450, { name: 'Confirm transfer' }), node('b2', 'task', 'x1', 500, 450, { name: 'Send statement' }),
+    node('s1', 'task', 'x2', 300, 630, { name: 'Issue receipt' }))
+  d.edges.push(flow('inside', 'b1', 'b2'), flow('across', 'b2', 's1'))
+  assert.deepEqual(run(d).filter((i) => i.rule === 'B13').map((i) => i.element_id), ['across'])
+})
+
+test('B13: a node in no lane belongs to the process', () => {
+  const d = clean()
+  d.lanes.push({ id: 'x1', name: 'Bank', kind: 'external', order: 3, size: 180 })
+  d.nodes.push(node('loose', 'task', null, 300, 450, { name: 'Check the statement' }), node('b1', 'task', 'x1', 500, 450, { name: 'Confirm transfer' }))
+  d.edges.push(flow('to-process', 't1', 'loose'), flow('to-bank', 'loose', 'b1'))
+  assert.deepEqual(run(d).filter((i) => i.rule === 'B13').map((i) => i.element_id), ['to-bank'])
+})
+
 test('no element needs a description any more: a decision states its criterion in its name (R08, COM-08)', () => {
   const d = clean()
   for (const n of d.nodes) delete n.documentation
   assert.deepEqual(run(d), [])
+})
+
+// COM-06, COM-08 and DEC-01 ask a name of decisions; a parallel split decides nothing.
+test('R09: an unnamed split needs a name when it decides, and a parallel split does not', () => {
+  const named = (type) => {
+    const d = clean()
+    Object.assign(by(d, 'g'), { type, name: '' })
+    if (type === 'parallel_gateway') for (const e of d.edges) delete e.label
+    return run(d).some((i) => i.rule === 'R09' && i.element_id === 'g')
+  }
+  assert.equal(named('parallel_gateway'), false)
+  for (const type of ['exclusive_gateway', 'inclusive_gateway', 'event_based_gateway', 'complex_gateway']) assert.equal(named(type), true, type)
+  const yesNo = clean()
+  Object.assign(by(yesNo, 'g'), { name: '', marker_visible: false })
+  assert.ok(run(yesNo).some((i) => i.rule === 'R09' && i.element_id === 'g'), 'the Yes/No decision')
 })
 
 test('a merging gateway needs neither name nor description', () => {
@@ -281,4 +372,76 @@ test('no visible text names AFAL or a spreadsheet, in any rule source or UI stri
   }
   assert.match(sourceText('ORG COM-02, COM-07', es), /^Guía de modelado de la organización COM-02, COM-07$/)
   for (const [key, value] of Object.entries(DEFAULT_I18N)) assert.doesNotMatch(String(value), forbidden, key)
+})
+
+// COM-20 over a branch where a parallel split G was already joined (X) and a
+// task T then has two ways out that reach the merge M separately.
+const joinedThenSplit = () => {
+  const d = clean()
+  d.lanes = [{ id: 'l1', name: 'Accounts', kind: 'internal', order: 1, size: 600 }]
+  d.nodes = [
+    node('s', 'start_event', 'l1', 40, 100), node('o', 'exclusive_gateway', 'l1', 120, 100, { name: 'Is it urgent?' }),
+    node('g', 'parallel_gateway', 'l1', 200, 100, { name: '' }), node('a', 'task', 'l1', 300, 60, { name: 'Check invoice' }),
+    node('b', 'task', 'l1', 300, 160, { name: 'Check order' }), node('x', 'parallel_gateway', 'l1', 400, 100, { name: '' }),
+    node('t', 'task', 'l1', 500, 100, { name: 'Review payment' }), node('p', 'task', 'l1', 600, 60, { name: 'Pay supplier' }),
+    node('q', 'task', 'l1', 600, 160, { name: 'File receipt' }), node('c', 'task', 'l1', 300, 400, { name: 'Pay now' }),
+    node('m', 'exclusive_gateway', 'l1', 700, 100, { name: '' }), node('e', 'end_event', 'l1', 800, 100)
+  ]
+  d.edges = [flow('1', 's', 'o'), flow('2', 'o', 'g', { label: 'No' }), flow('3', 'o', 'c', { label: 'Yes' }), flow('4', 'g', 'a'), flow('5', 'g', 'b'),
+    flow('6', 'a', 'x'), flow('7', 'b', 'x'), flow('8', 'x', 't'), flow('9', 't', 'p'), flow('10', 't', 'q'), flow('11', 'p', 'm'),
+    flow('12', 'q', 'm'), flow('13', 'c', 'm'), flow('14', 'm', 'e')]
+  return d
+}
+
+test('COM-20 does not blame a gateway whose paths were already joined further down', () => {
+  const issue = run(joinedThenSplit()).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Is it urgent\?», a path splits without a gateway and its parts reach «Unnamed merge» separately/)
+})
+
+test('COM-20 names the nearest split the skipped paths share, and an unnamed one as a split', () => {
+  const d = joinedThenSplit()
+  d.edges = d.edges.filter((e) => !['8', '9', '10', '11', '12'].includes(e.id))
+    .concat(flow('8', 'x', 'm'), flow('9', 't', 'p'), flow('11', 'p', 'm'), flow('12', 'q', 'm'))
+  // g → a, b; a → x → m; b → t → p → m: g is where the skipped paths part.
+  d.edges = d.edges.filter((e) => e.id !== '7').concat(flow('7', 'b', 't'))
+  d.edges = d.edges.filter((e) => e.id !== '12')
+  const issue = run(d).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /the paths that «Unnamed split» opens reach «Unnamed merge» separately/)
+})
+
+test('COM-20: a host text that names %{inner} does not reach the hit without a gateway', () => {
+  const config = { ...ALL_ON, messages: { 'COM-20': 'Split %{inner} skips %{name}' } }
+  const issue = run(joinedThenSplit(), config).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Is it urgent\?», a path splits without a gateway/)
+})
+
+test('without a translator an unnamed merge is named as ctx.name names it, not by a key', () => {
+  const issue = evaluate(joinedThenSplit(), { ...ALL_ON, messages: { 'COM-20': '[%{name}] in [%{opening}]' } }).find((i) => i.rule === 'COM-20')
+  assert.equal(issue.message, '[] in [Is it urgent?]')
+})
+
+test('ctx.structure.opening works detached from the structure', () => {
+  const check = (_d, ctx) => {
+    const { opening } = ctx.structure
+    return ctx.nodes.filter((n) => n.id === 'm').map((n) => ({ element_id: n.id, message: String(opening(n).id) }))
+  }
+  registerBpmnRule({ id: 'APP-OPENING', severity: 'warning', check })
+  try {
+    assert.equal(run(joinedThenSplit()).find((i) => i.rule === 'APP-OPENING').message, 'o')
+  } finally {
+    unregisterBpmnRule('APP-OPENING')
+  }
+})
+
+test('B12 does not tell answers apart by their accents', () => {
+  const d = clean()
+  d.edges.find((e) => e.source === 'g' && e.label === 'Yes').label = 'Sí'
+  d.edges.find((e) => e.source === 'g' && e.label === 'No').label = 'Si'
+  assert.match(run(d).find((i) => i.rule === 'B12').message, /«Sí»/)
+})
+
+test('the editor blocks a sequence flow across participants by B13, not B02', () => {
+  assert.equal(blockPolicy({ disabled: ['B02'] }).sequenceParticipants, true)
+  assert.equal(blockPolicy({ disabled: ['B13'] }).sequenceParticipants, false)
+  assert.equal(blockPolicy({ disabled: ['B13'] }).messageFlowParticipants, true)
 })
