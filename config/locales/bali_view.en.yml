@@ -867,7 +867,7 @@ en:
         rule_R08_message: "Say which communication «%{name}» waits for or sends, for example «Payment confirmation received»."
         rule_R08_timer: "Say the term «%{name}» waits for, for example «3 days after the request»."
         rule_R09: "An element has no name (it is marked on the diagram). Give it one: an action for an activity, a question for a decision, a fact for an event."
-        rule_R10: "The lane «%{name}» has no activities. Move there the ones that role does, or delete the lane."
+        rule_R10: "Lane «%{name}» has no activities. Move the ones that belong to it there, or delete it."
         rule_R11: "«%{name}» is not linked to anything. Select it and choose what it stands for in the properties panel."
         rule_R12: "The flow needs a start event and at least one end event."
         rule_R13_in: "«%{name}» has no incoming arrow: connect the step that comes before it, or delete it if it is not needed."

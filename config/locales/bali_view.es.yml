@@ -864,7 +864,7 @@ es:
         rule_R08_message: "Indica qué comunicación espera o envía «%{name}», por ejemplo «Confirmación de pago recibida»."
         rule_R08_timer: "Indica el plazo que espera «%{name}», por ejemplo «3 días después de la solicitud»."
         rule_R09: "Un elemento no tiene nombre (está marcado en el diagrama). Escríbele uno: una acción si es actividad, una pregunta si es decisión, un hecho si es evento."
-        rule_R10: "El carril «%{name}» no tiene actividades. Mueve ahí las que hace ese puesto, o elimina el carril."
+        rule_R10: "El carril «%{name}» no tiene actividades. Mueve ahí las que le corresponden, o elimínalo."
         rule_R11: "«%{name}» no está vinculado a nada. Selecciónalo y elige en el panel de propiedades lo que representa."
         rule_R12: "El flujo necesita un evento de inicio y al menos uno de fin."
         rule_R13_in: "«%{name}» no tiene flecha de entrada: conéctale el paso que va antes, o elimínalo si sobra."

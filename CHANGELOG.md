@@ -53,6 +53,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   donde BPMN admitiría el diagrama y lo que lo pide es la guía — agregan «Es un criterio de la
   guía de modelado de la organización». Una app que reescribe un mensaje con `messages:` no
   cambia.
+- **`BpmnEditor`: R10 ya no llama «puesto» a quien ocupa el carril**, ni lo nombra: «El carril
+  «%{name}» no tiene actividades. Mueve ahí las que le corresponden, o elimínalo.» (en inglés,
+  «Lane «%{name}» has no activities. Move the ones that belong to it there, or delete it.»). Un
+  carril puede ser un área, un rol o un participante externo. Era el único mensaje de regla que
+  llamaba «puesto» al carril; R22 sigue sugiriendo nombrarlo «con el puesto o área que hace el
+  trabajo», que es un consejo de nombre, no el carril.
 - **`BpmnEditor`: COM-20 nombra el gateway interior** cuyos caminos se saltaron su cierre
   (`%{inner}`), en vez de hablar de «una bifurcación anidada». Si la rama se divide sin
   gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`. El gateway
