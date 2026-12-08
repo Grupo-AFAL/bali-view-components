@@ -355,7 +355,7 @@ function Editor ({
   const issues = useMemo(() => issuesByElement(issueList), [issueList])
   const baseNodes = useMemo(() => buildRfNodes(doc, { layout, editable: interactive, issues, selected: selectedSet }), [doc, layout, interactive, issues, selectedSet])
   // Lanes share one length: while the end of one is dragged every lane
-  // follows it (gobierno-corporativo's onLaneResizing), not only on release.
+  // follows it during the drag (onLaneResizing), not only on release.
   const nodes = useMemo(() => {
     if (!dragPositions && liveLength == null && !liveSize) return baseNodes
     const key = layout.axis.crossSize

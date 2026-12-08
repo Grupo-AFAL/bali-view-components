@@ -56,9 +56,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`BpmnEditor`: R10 ya no llama «puesto» a quien ocupa el carril**, ni lo nombra: «El carril
   «%{name}» no tiene actividades. Mueve ahí las que le corresponden, o elimínalo.» (en inglés,
   «Lane «%{name}» has no activities. Move the ones that belong to it there, or delete it.»). Un
-  carril puede ser un área, un rol o un participante externo. Era el único mensaje de regla que
-  llamaba «puesto» al carril; R22 sigue sugiriendo nombrarlo «con el puesto o área que hace el
-  trabajo», que es un consejo de nombre, no el carril.
+  carril puede ser un área, un rol o un participante externo.
+- **`BpmnEditor`: los mensajes de las reglas usan términos BPMN, no el vocabulario de una
+  organización.** R22 pide nombrar el carril «con el rol que hace el trabajo» (antes «con el
+  puesto o área»; en inglés, sin «or area»). SUB-05 (`_in`, `_out`), VIS-02 y ACT-03
+  (`_operative`) dicen «subproceso» / «sub-process» donde decían «procedimiento» /
+  «procedure». La ayuda del carril en la paleta (`palette_lane_editor`) ya no menciona
+  «Subir/Bajar». Una app que reescribe un mensaje con `messages:` no cambia.
 - **`BpmnEditor`: COM-20 nombra el gateway interior** cuyos caminos se saltaron su cierre
   (`%{inner}`), en vez de hablar de «una bifurcación anidada». Si la rama se divide sin
   gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`. El gateway

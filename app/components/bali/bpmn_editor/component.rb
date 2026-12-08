@@ -133,8 +133,8 @@ module Bali
       # @param name [String] the diagram's name: title of the image and print outputs, file
       #   names, and the main participant of the .bpmn export.
       # @param title [String] what is being edited, in the editor's own bar between its left
-      #   and right controls, there in full screen too (e.g. "Macroproceso: Operación de
-      #   Restaurantes"); a long one is cut with «…» and read whole on hover. Raises with
+      #   and right controls, there in full screen too (e.g. "Proceso: Alta de
+      #   proveedor"); a long one is cut with «…» and read whole on hover. Raises with
       #   `full_page:` (its header has the title) and with `chrome: :minimal` (no bar).
       #   Island value `title` in index.js.
       # @param title_badge [String] a badge beside `title:` (e.g. "Modo edición"); needs `title:`.

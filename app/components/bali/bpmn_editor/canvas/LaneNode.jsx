@@ -64,8 +64,8 @@ function LaneNode ({ id, data, selected, width, height }) {
       {editable && (
         // Keyed on the size: a NodeResizeControl keeps the box it measured when
         // it mounted, so after a resize the next drag started from the old
-        // geometry and did nothing (gobierno-corporativo hit the same, and
-        // remounts it the same way).
+        // geometry and did nothing; remounting it with each size makes it
+        // measure again.
         <Fragment key={`${width}x${height}`}>
           <NodeResizeControl
             position={horizontal ? 'bottom' : 'right'}

@@ -43,7 +43,7 @@ describe('selecting a chevron activity', () => {
 })
 
 describe('the title in the editor’s bar', () => {
-  const title = 'Macroproceso: Operación de Restaurantes'
+  const title = 'Proceso: Alta de proveedor'
   const withTitle = (name) => `${PLAYGROUND}?title=${encodeURIComponent(name)}&title_badge=${encodeURIComponent('Modo edición')}`
 
   it('is cut with «…» on a narrow screen instead of pushing the editor out', () => {
