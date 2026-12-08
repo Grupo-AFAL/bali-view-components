@@ -53,6 +53,9 @@ export function newId (doc, prefix) {
   return id
 }
 
+// Mirrors Bali::BpmnEditor::Data::LANE_KINDS (contract_test.rb).
+export const LANE_KINDS = ['internal', 'external']
+
 export const findNode = (doc, id) => doc.nodes.find((n) => String(n.id) === String(id)) || null
 export const findLane = (doc, id) => doc.lanes.find((l) => String(l.id) === String(id)) || null
 export const findEdge = (doc, id) => doc.edges.find((e) => String(e.id) === String(id)) || null
@@ -67,4 +70,12 @@ export function forSave (doc) {
   const body = { ...rest }
   for (const key of APPEARANCE_COLLECTIONS) body[key] = (rest[key] || []).map(withoutAppearance)
   return body
+}
+
+// The participant a node belongs to: an external lane is a participant of its
+// own; every internal lane, and a node in none, is part of the one process.
+// The editor's blocks (operations.js) and rules B02 and B13 judge by it.
+export function participantOf (doc, node) {
+  const lane = node.lane_id != null ? (doc.lanes || []).find((l) => String(l.id) === String(node.lane_id)) : null
+  return lane && lane.kind === 'external' ? `external:${lane.id}` : 'process'
 }

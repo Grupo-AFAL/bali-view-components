@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { paletteKeyFor, typeChoices, isActivity, isEvent, isGateway, isResizable, hasOwnSize, nodeSize, MIN_NODE_SIZE, MAX_NODE_SIZE } from '../model/catalog.js'
 import { namedByReference } from '../model/document.js'
+import { lanePanelUrl } from '../model/urls.js'
 import { hasExternalLabel, labelPosition, labelVertical, LABEL_POSITIONS, LABEL_ORIENTATIONS } from '../model/labels.js'
 import Icon from './icons.jsx'
 import IssueLine from './IssueLine.jsx'
@@ -225,8 +226,7 @@ function EdgeProperties ({ edge, doc, api, t, editable }) {
   )
 }
 
-function LaneProperties ({ lane, api, t, editable, laneFields, urls, canMove, externalLanes }) {
-  const external = lane.kind === 'external'
+function BuiltInLaneFields ({ lane, api, t, editable, urls, externalLanes }) {
   return (
     <>
       <Field label={t('props_name')}>
@@ -235,7 +235,7 @@ function LaneProperties ({ lane, api, t, editable, laneFields, urls, canMove, ex
       </Field>
       {externalLanes && (
         <label className='flex cursor-pointer items-start gap-2' data-testid='bpmn-lane-external'>
-          <input type='checkbox' className='checkbox checkbox-sm mt-0.5' checked={external} disabled={!editable}
+          <input type='checkbox' className='checkbox checkbox-sm mt-0.5' checked={lane.kind === 'external'} disabled={!editable}
             onChange={(e) => api.updateLane(lane.id, { kind: e.target.checked ? 'external' : 'internal' })} />
           <span className='text-sm'>{t('props_lane_external')}
             <span className='block text-xs text-base-content/60'>{t('props_lane_external_hint')}</span>
@@ -243,14 +243,26 @@ function LaneProperties ({ lane, api, t, editable, laneFields, urls, canMove, ex
         </label>
       )}
       {urls.lane_assignees && <ReferencePicker lane={lane} api={api} t={t} editable={editable} urls={urls} />}
-      <div className='flex gap-1'>
-        <button type='button' className='btn btn-outline btn-xs gap-1' disabled={!editable || !canMove.up} onClick={() => api.moveLane(lane.id, -1)}>
-          <Icon name='arrowUp' size={12} />{t('move_up')}
-        </button>
-        <button type='button' className='btn btn-outline btn-xs gap-1' disabled={!editable || !canMove.down} onClick={() => api.moveLane(lane.id, 1)}>
-          <Icon name='arrowDown' size={12} />{t('move_down')}
-        </button>
-      </div>
+    </>
+  )
+}
+
+// With `urls.lane_panel` the host draws who the lane is — its name, kind and
+// responsible — in a Turbo Frame, and answers with `bali-bpmn:lane-update`
+// (model/hostEvents.js). Keyed by lane: picking another one loads it anew;
+// the same lane changed (an answer, an undo) changes its src, which reloads it.
+function HostLanePanel ({ lane, url, editable }) {
+  const src = lanePanelUrl(url, lane, editable)
+  if (!src) return null
+  return <turbo-frame id='bpmn-lane-panel' src={src} data-testid='bpmn-lane-panel' />
+}
+
+function LaneProperties ({ lane, api, t, editable, laneFields, urls, externalLanes }) {
+  return (
+    <>
+      {urls.lane_panel
+        ? <HostLanePanel key={lane.id} lane={lane} url={urls.lane_panel} editable={editable} />
+        : <BuiltInLaneFields lane={lane} api={api} t={t} editable={editable} urls={urls} externalLanes={externalLanes} />}
       <CustomFields fields={laneFields} values={lane.fields} editable={editable} t={t}
         onChange={(values) => api.updateLane(lane.id, { fields: values }, `lanefields:${lane.id}`)} />
     </>
@@ -290,7 +302,6 @@ export default function PropertiesPanel ({ t, doc, selection, api, editable, not
   const nodes = selection.nodes.map((id) => doc.nodes.find((n) => String(n.id) === id)).filter(Boolean)
   const edge = selection.edges.length === 1 ? doc.edges.find((e) => String(e.id) === selection.edges[0]) : null
   const lane = selection.lanes.length === 1 ? doc.lanes.find((l) => String(l.id) === selection.lanes[0]) : null
-  const order = [...doc.lanes].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0)).map((l) => String(l.id))
   let title = t('props_title')
   let body = <p className='text-sm text-base-content/60'>{t('props_empty')}</p>
   if (view === 'participants') {
@@ -321,8 +332,7 @@ export default function PropertiesPanel ({ t, doc, selection, api, editable, not
     body = <EdgeProperties edge={edge} doc={doc} api={api} t={t} editable={editable} />
   } else if (lane) {
     title = t('props_lane_title')
-    const index = order.indexOf(String(lane.id))
-    body = <LaneProperties lane={lane} api={api} t={t} editable={editable} laneFields={laneFields} urls={urls} canMove={{ up: index > 0, down: index < order.length - 1 }} externalLanes={externalLanes} />
+    body = <LaneProperties lane={lane} api={api} t={t} editable={editable} laneFields={laneFields} urls={urls} externalLanes={externalLanes} />
   }
   const single = nodes.length === 1 ? nodes[0] : nodes.length ? null : edge || lane
   const pending = single && view !== 'participants' ? issues.filter((issue) => String(issue.element_id) === String(single.id)) : []

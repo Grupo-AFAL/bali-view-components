@@ -7,9 +7,112 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.31.0] - 2026-12-04
+
+### Added
+
+- **`BpmnEditor`: dos reglas nuevas, las dos error y encendidas por omisión.** **B12**: dos
+  salidas de una misma decisión (split exclusivo o inclusivo) con la misma etiqueta — sin
+  distinguir mayúsculas, espacios ni acentos («Sí» y «Si» cuentan igual) — nada dice cuál toma
+  el flujo (BPMN 2.0 §10.6.2). **B13**: un flujo de secuencia que cruza a un participante
+  externo (BPMN 2.0 §8.4.13, §9.3). Mientras B13 esté encendida el editor se niega a dibujarlo,
+  a mover un elemento con sus flujos a otro participante y a marcar como externo un carril
+  bajo ellos; un diagrama importado puede traerlo y B13 lo marca. El bloqueo de dibujo ahora
+  depende de B13 (antes, de B02). **Al actualizar:** un diagrama ya guardado que caiga en
+  alguna de las dos amanece con un error nuevo en «Pendientes». El editor lo sigue guardando
+  (ninguna regla bloquea el guardado), pero «Finalizar flujo» se niega mientras esté, y una
+  app que bloquea algo propio por errores — publicar, ligar, contar — lo verá bloqueado hasta
+  corregirlo. **Qué hacer:** nada; una app que no las quiera las apaga con
+  `rules: { disabled: %i[B12 B13] }`, lo que también levanta el bloqueo. Llaves nuevas de
+  textos: `rule_B12`, `rule_B13`, `rule_title_B12`, `rule_title_B13`, `rule_COM-20_implicit`,
+  `unnamed_split`.
+- **`BpmnEditor`: la app puede dibujar el panel del carril (`urls: { lane_panel: }`).** Opt-in:
+  sin la llave nada cambia. Con ella, el panel de un carril seleccionado ya no dibuja «Nombre»,
+  la casilla «Participante externo» ni la búsqueda de responsable: carga
+  `<turbo-frame id="bpmn-lane-panel">` desde esa URL con `lane_id`, `name`, `kind`
+  (`internal`/`external`), `assignee_id`, `assignee_group`, `assignee_label` (vacíos si no hay)
+  y `editable` (`true`/`false`; también en solo lectura) en la consulta, y lo recarga al cambiar
+  de carril o cuando el carril cambia. Los `fields:` de carril siguen debajo, dibujados por Bali. La app responde con el helper nuevo
+  `bali_bpmn_lane_update(target:, client_lane_id:, name:, kind:, assignee:)` (o el
+  `CustomEvent` `bali-bpmn:lane-update` despachado sobre el elemento del editor), que se aplica
+  en un solo paso de deshacer: un carril `external` se pinta gris y se exporta como participante
+  propio, igual que con la casilla; `assignee: nil` lo quita; un carril que no existe o un `kind`
+  desconocido se ignoran. `Data::LANE_KINDS` tiene ahora su espejo en JavaScript
+  (`model/document.js`). **En solo lectura** (`editable: false`) con `lane_panel`, hacer clic
+  en un carril lo selecciona y abre el panel con el frame en `editable=false`, sin «Subir» ni
+  «Bajar» ni otro control que modifique; un clic en un nodo sigue solo marcándolo. Sin
+  `lane_panel`, la lectura no cambia: un carril no se selecciona.
+
+### Changed
+
+- **`BpmnEditor`: los mensajes de las reglas dicen qué pasa y qué hacer, en palabras de quien
+  no sabe BPMN.** 36 mensajes reescritos (los 14 de gateways y decisiones, y 22 más), en
+  español y en inglés: nombran el elemento, explican el término cuando no hay otro («flecha de
+  mensaje (punteada)», «retrabajo») y terminan en la acción. Cinco títulos cambian (COM-19,
+  COM-20, COM-22, R05, B06). Los mensajes del paquete opcional de reglas y el de COM-20 —
+  donde BPMN admitiría el diagrama y lo que lo pide es la guía — agregan «Es un criterio de la
+  guía de modelado de la organización». Una app que reescribe un mensaje con `messages:` no
+  cambia.
+- **`BpmnEditor`: R10 ya no llama «puesto» a quien ocupa el carril**, ni lo nombra: «El carril
+  «%{name}» no tiene actividades. Mueve ahí las que le corresponden, o elimínalo.» (en inglés,
+  «Lane «%{name}» has no activities. Move the ones that belong to it there, or delete it.»). Un
+  carril puede ser un área, un rol o un participante externo.
+- **`BpmnEditor`: los mensajes de las reglas usan términos BPMN, no el vocabulario de una
+  organización.** R22 pide nombrar el carril «con el rol que hace el trabajo» (antes «con el
+  puesto o área»; en inglés, sin «or area»). SUB-05 (`_in`, `_out`), VIS-02 y ACT-03
+  (`_operative`) dicen «subproceso» / «sub-process» donde decían «procedimiento» /
+  «procedure». La ayuda del carril en la paleta (`palette_lane_editor`) ya no menciona
+  «Subir/Bajar». Una app que reescribe un mensaje con `messages:` no cambia.
+- **`BpmnEditor`: el subproceso se llama «subproceso», no «procedimiento».** Cambian, en
+  español y en inglés («sub-process» en vez de «procedure»): `palette_sub_process_when`
+  («Reutilizar un subproceso documentado aparte»), `rule_title_SUB-05` («Subproceso sin entrada y
+  salida etiquetadas»), `rules_section_subprocesses` («Subprocesos», antes «Subprocesos /
+  Procedimientos relacionados»), `props_name_from_reference` («El nombre oficial del subproceso
+  relacionado…») y `compare_detail_reference` («cambió el subproceso vinculado»). Una app que
+  reescribe estos textos con `i18n:` no cambia.
+- **`BpmnEditor`: COM-20 nombra el gateway interior** cuyos caminos se saltaron su cierre
+  (`%{inner}`), en vez de hablar de «una bifurcación anidada». Si la rama se divide sin
+  gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`. El gateway
+  interior es el elemento más cercano por el que pasan todos esos caminos, no uno más arriba
+  cuyos caminos ya se unieron. Un mensaje propio de la app para COM-20 que use `%{inner}` no se
+  aplica al caso sin gateway, que usa el texto de la gema.
+- **`BpmnEditor`: COM-19 y COM-20 llaman «Apertura sin nombre» / «Cierre sin nombre» al
+  gateway que no lo tiene**, en vez de «Sin nombre».
+- **`BpmnEditor`: R09 ya no pide nombre al gateway paralelo que divide**: no decide nada, y la
+  guía de la organización solo exige nombre a las decisiones (COM-06, COM-08, DEC-01) — el
+  exclusivo, el inclusivo y la decisión Sí/No que dividen lo siguen pidiendo.
+- **`BpmnEditor`: COM-19 y COM-20 llaman «Cierre sin nombre» al gateway de unión sin nombre**
+  (R09 no les pide nombre), en vez de «Sin nombre». Llave nueva de textos: `unnamed_merge`.
+- **`BpmnEditor`: un carril nunca es más angosto que su título.** Antes «Administración de
+  Mantenimiento» se leía «ADMINIST…» en un carril vertical. Ahora el largo mínimo del carril
+  en el eje del título (el ancho en vertical, el alto en horizontal) es el título completo
+  más el padding de la cabecera y el lugar del marcador de pendientes (se reserva aunque no
+  haya pendiente, para que el carril no cambie de tamaño cuando aparece uno). Se aplica al
+  crear un carril, al renombrarlo (en la cabecera, en el panel o con el
+  `bali-bpmn:lane-update` de la app), al girar el diagrama, en «Autoajustar», y el control de
+  tamaño no deja bajar de ahí; los carriles siguientes y sus elementos se recorren. Un nombre
+  más corto no encoge el carril. **Al abrir** un diagrama guardado con un carril más angosto
+  que su título, se ensancha en memoria (los elementos de ese carril no se mueven) y queda
+  guardado así con la siguiente edición; en solo lectura nunca se guarda. **Nombres muy
+  largos:** el título crece hasta 300 px en una línea; uno más largo se parte en dos líneas
+  en vez de ensanchar más el carril, y pasadas las dos termina en «…». El marcador de
+  pendientes de un carril horizontal pasa a ir después del nombre, a lo largo del carril,
+  como en el vertical. El ancho se mide con `canvas.measureText` en la fuente de la página
+  (`laneMinSize` en `model/geometry.js`).
+
+### Removed
+
+- **`BpmnEditor`: el panel del carril ya no tiene «Subir» / «Bajar»**, con `lane_panel` y
+  sin él. En carriles verticales en realidad movían a izquierda y derecha, y arrastrar la
+  cabecera del carril sobre otro ya lo reordena (un paso de deshacer). No había atajo de
+  teclado para reordenar carriles, y no lo hay ahora. Se van las llaves de textos `move_up` y
+  `move_down` y la operación `moveLane` del modelo; una app que las sobrescribía con `i18n:`
+  no se rompe: la llave solo deja de usarse.
+
 ### Security
 
 - **rack 3.2.8 → 3.2.9** en el `Gemfile.lock` de desarrollo, por GHSA-58mf-c3jj-277p (alto: CPU exhaustion en el parser multipart), GHSA-frgv-948x-h96g y GHSA-r243-pfwh-7rpx. La gema no lo declara; solo cambia el bundle con el que corre el CI.
+- **websocket-driver 0.9.1 → 0.9.2** en el `Gemfile.lock` de desarrollo, por GHSA-q3c8-h5pg-2836 y GHSA-xr87-hm5c-qpwp (altos: consumo de memoria). La gema no lo declara; solo cambia el bundle con el que corre el CI.
 - **websocket-driver 0.8.2 → 0.9.1** y websocket-extensions 0.1.5 → 0.3.0 en el `Gemfile.lock` de desarrollo, por el aviso crítico GHSA-pf93-24xc-xgxc. La gema no lo declara; solo cambia el bundle con el que corre el CI.
 
 ## [v3.30.0] - 2026-11-25

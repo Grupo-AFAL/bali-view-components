@@ -5,8 +5,29 @@
 // in the optional bpmn-editor/afal-rules package (rules/afal.js).
 import { isGateway, isFlowNode, isBinaryDecision, paletteKeyFor } from '../../catalog.js'
 import { wordsOf, contains, isInfinitive } from '../../wording.js'
-import { words, isJoin, isSplit, kind, CLOSING, externalLanes, each, say } from '../helpers.js'
+import { words, isJoin, isSplit, kind, CLOSING, externalLanes, each, say, mergeName, splitName } from '../helpers.js'
 import { END_KEYS, FLOW_NODE_KEYS, GATEWAY_KEYS, NODE_KEYS, START_KEYS, YES_NO_KEYS, byKind, byType } from '../applies.js'
+
+// COM-20's inner split: the nearest element every one of the merge's sources
+// goes through (their nearest common dominator), when it is a splitting
+// gateway inside the outer split — the first source itself when the gateway
+// leads straight to the merge. A gateway further up whose paths were already
+// joined below does not count: the paths that skipped the merge part at that
+// nearest element. Null when it is not a gateway: the branch split without one
+// (an activity or an event with two ways out, R02's).
+function chainOf (ctx, id) {
+  const chain = []
+  for (let at = id; at; at = ctx.structure.dominator(at)) chain.push(String(at))
+  return chain
+}
+
+function innerSplit (ctx, sources, opening) {
+  const others = sources.slice(1).map((source) => new Set(chainOf(ctx, source)))
+  const common = chainOf(ctx, sources[0]).find((id) => others.every((chain) => chain.has(id)))
+  if (!common || common === String(opening.id)) return null
+  const node = ctx.byId.get(common)
+  return isGateway(node) && ctx.structure.forwardOut(node).length > 1 ? node : null
+}
 
 export const CRITERIA_RULES = [
   {
@@ -24,7 +45,7 @@ export const CRITERIA_RULES = [
       const opening = ctx.structure.opening(join)
       const expected = opening && CLOSING[opening.type]
       if (!expected || join.type === expected) return []
-      return [{ element_id: join.id, vars: { name: ctx.name(join), kind: ctx.gatewayKind(join), opening: ctx.name(opening), expected: say(ctx, `palette_${expected}`) } }]
+      return [{ element_id: join.id, vars: { name: mergeName(ctx, join), kind: ctx.gatewayKind(join), opening: splitName(ctx, opening), expected: say(ctx, `palette_${expected}`) } }]
     })
   },
   {
@@ -45,11 +66,15 @@ export const CRITERIA_RULES = [
       for (const e of ctx.structure.forwardIn(join)) {
         branches.forEach((reached, i) => {
           if (String(e.source) === String(opening.id) ? String(ctx.structure.forwardOut(opening)[i].id) === String(e.id) : reached.has(String(e.source))) {
-            used.set(i, (used.get(i) || 0) + 1)
+            used.set(i, [...(used.get(i) || []), String(e.source)])
           }
         })
       }
-      return [...used.values()].some((count) => count > 1) ? [{ element_id: join.id, vars: { name: ctx.name(join), opening: ctx.name(opening) } }] : []
+      const skipped = [...used.values()].find((sources) => sources.length > 1)
+      if (!skipped) return []
+      const vars = { name: mergeName(ctx, join), opening: splitName(ctx, opening) }
+      const inner = innerSplit(ctx, skipped, opening)
+      return [inner ? { element_id: join.id, vars: { ...vars, inner: splitName(ctx, inner) } } : { element_id: join.id, key: 'implicit', vars }]
     })
   },
   {

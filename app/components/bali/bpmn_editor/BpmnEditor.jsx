@@ -15,6 +15,7 @@ import { layoutLanes, nodeBox, poolOrigin, activityShapeOf, ORIENTATIONS } from 
 import { ActivityShapeContext } from './shapes.jsx'
 import { routeAll, boxesById, distanceToRoute, findJumps } from './model/routing.js'
 import { buildRfNodes, buildRfEdges, isLaneNodeId, laneIdOf, laneNodeId } from './model/flow.js'
+import { selectionOpensPanel } from './model/selection.js'
 import { PALETTE_ITEMS, isFlowNode, isArtifactLike, edgeType } from './model/catalog.js'
 import * as ops from './model/operations.js'
 import * as history from './model/history.js'
@@ -116,6 +117,8 @@ function Editor ({
   const validating = rules !== false
   // Notes on a read-only diagram, saved on their own (Component `annotatable:`).
   const notesOnly = !editable && Boolean(annotatable) && Boolean(urls && urls.annotations)
+  // A reader may pick a lane only when the app draws who it is (`urls.lane_panel`).
+  const readsLanes = !editable && Boolean(urls && urls.lane_panel)
   // The compact layout and the print/export sheet (Component `layout:`, `page:`).
   const layoutOptions = useMemo(() => ({
     mode: layoutMode === 'straight' ? 'straight' : 'compact',
@@ -337,13 +340,13 @@ function Editor ({
   // markers. Server issues (the document's `issues`) join them.
   const edgeLabels = useMemo(() => placeEdgeLabels(liveDoc, routes), [liveDoc, routes])
   const jumps = useMemo(() => findJumps(routes), [routes])
-  // A selection opens the properties panel while editing, or to write notes;
-  // a reader's selection (a click, `selected_id:`, `bali-bpmn:select`) only marks the node.
+  // Which selection opens the properties panel: model/selection.js.
   // Narrow, a selection does not open the properties panel by itself: it
   // would cover the whole canvas and the quick menu beside the element. The
   // view toolbar's «Properties» opens it.
-  const selectionPanel = (editable || notesOnly) && (!narrow || panel === 'properties')
-  const panelOpen = panel === 'participants' || (selectionPanel && (selection.nodes.length > 0 || selection.edges.length > 0 || selection.lanes.length > 0))
+  const opensPanel = selectionOpensPanel(selection, { editable, notesOnly, readsLanes })
+  const selectionPanel = opensPanel && (!narrow || panel === 'properties')
+  const panelOpen = panel === 'participants' || selectionPanel
   const fit = useMemo(() => fitOptions({ legendOpen: legendOpen && legend && legend.length > 0, panelOpen, minZoom, minimal }), [legendOpen, legend, panelOpen, minZoom, minimal])
 
   // The palette the host allows, for VIS-10 (an imported element it does not offer).
@@ -352,7 +355,7 @@ function Editor ({
   const issues = useMemo(() => issuesByElement(issueList), [issueList])
   const baseNodes = useMemo(() => buildRfNodes(doc, { layout, editable: interactive, issues, selected: selectedSet }), [doc, layout, interactive, issues, selectedSet])
   // Lanes share one length: while the end of one is dragged every lane
-  // follows it (gobierno-corporativo's onLaneResizing), not only on release.
+  // follows it during the drag (onLaneResizing), not only on release.
   const nodes = useMemo(() => {
     if (!dragPositions && liveLength == null && !liveSize) return baseNodes
     const key = layout.axis.crossSize
@@ -539,8 +542,7 @@ function Editor ({
     resizeNode: (id, size) => apply((d) => ops.resizeNode(d, id, size)),
     changeNodeType: (id, key) => apply((d) => ops.changeNodeType(d, id, PALETTE_ITEMS[key] && PALETTE_ITEMS[key].node, { names })),
     updateEdge: (id, patch, coalesce) => apply((d) => ops.updateEdge(d, id, patch), { coalesce, arrange: !coalesce }),
-    updateLane: (id, patch, coalesce) => apply((d) => ops.updateLane(d, id, patch), { coalesce, arrange: !coalesce }),
-    moveLane: (id, step) => apply((d) => ops.moveLane(d, id, step)),
+    updateLane: (id, patch, coalesce) => apply((d) => ops.updateLane(d, id, patch, { policy }), { coalesce, arrange: !coalesce }),
     align: (dir) => apply((d) => ops.alignNodes(d, selection.nodes, dir, { policy })),
     // Notes move nothing: no arrangement, so a reader's note never shifts the diagram.
     addNote: (targetId) => apply((d) => ops.addAnnotation(d, targetId), { arrange: false }),
@@ -680,6 +682,7 @@ function Editor ({
   }, [editable, select, announceSelection, hostElement])
 
   const onNodeClick = useCallback((event, rfNode) => {
+    if (rfNode.type === 'lane' && readsLanes) { select({ lanes: [laneIdOf(rfNode.id)] }); return }
     if (rfNode.type !== 'bpmn') return
     if (interactive && tool && tool.kind === 'connect') {
       if (!tool.source) setTool({ ...tool, source: rfNode.id })
@@ -688,7 +691,7 @@ function Editor ({
       return
     }
     activateNode(rfNode.id)
-  }, [interactive, tool, connectNodes, activateNode])
+  }, [interactive, tool, connectNodes, activateNode, readsLanes, select])
 
   const onNodeDoubleClick = useCallback((_event, rfNode) => {
     if (rfNode.type !== 'bpmn') return
@@ -864,11 +867,11 @@ function Editor ({
       onDone={(value) => {
         setRenamingId(null)
         if (value == null || value === (element.name || '')) return
-        if (isLane) apply((d) => ops.updateLane(d, element.id, { name: value }))
+        if (isLane) apply((d) => ops.updateLane(d, element.id, { name: value }, { policy }))
         else apply((d) => ops.updateNode(d, element.id, { name: value }))
       }}
     />
-  ), [apply])
+  ), [apply, policy])
   const renderEdgeRename = useCallback((edge, point) => (
     <EdgeLabelRenderer>
       <div className='nodrag nopan absolute' style={{ transform: `translate(-50%, -50%) translate(${point.x}px, ${point.y}px)`, pointerEvents: 'all' }}>
@@ -1060,7 +1063,7 @@ function Editor ({
 
   const hasSelection = selection.nodes.length || selection.edges.length || selection.lanes.length
   useEffect(() => { if (!hasSelection && panel === 'properties') setPanel(null) }, [hasSelection, panel])
-  const showPanel = !connecting && (panel === 'participants' || (selectionPanel && hasSelection))
+  const showPanel = !connecting && (panel === 'participants' || selectionPanel)
 
   const canvas = useMemo(() => ({
     t,
@@ -1288,7 +1291,7 @@ function Editor ({
                   editable={editable}
                   onParticipants={shown.participants && doc.lanes.length ? () => setPanel((p) => (p === 'participants' ? null : 'participants')) : null}
                   participantsOpen={panel === 'participants'}
-                  onProperties={narrow && (editable || notesOnly) && hasSelection ? () => setPanel((p) => (p === 'properties' ? null : 'properties')) : null}
+                  onProperties={narrow && opensPanel ? () => setPanel((p) => (p === 'properties' ? null : 'properties')) : null}
                   propertiesOpen={panel === 'properties'}
                   navigating={mode === 'navigate'}
                   onNavigate={shown.navigate ? () => { setMode((m) => (m === 'navigate' ? 'edit' : 'navigate')); setTool(null) } : null}

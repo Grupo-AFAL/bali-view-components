@@ -15,9 +15,9 @@ import {
 } from './catalog.js'
 import {
   layoutLanes, laneAt, nodeBox, boxesOverlap, laneRequiredSize, axisFor, sortedLanes, laneSize, insideLane,
-  HEADER, LANE_PADDING, DEFAULT_LANE_SIZE, MIN_LANE_SIZE, orientationOf
+  HEADER, LANE_PADDING, DEFAULT_LANE_SIZE, MIN_LANE_SIZE, laneMinSize, orientationOf
 } from './geometry.js'
-import { newId, findNode, outgoing, incoming } from './document.js'
+import { newId, findNode, outgoing, incoming, participantOf } from './document.js'
 
 // What the editor refuses on the spot. The editor derives it from the
 // enabled rules (rules/engine.js blockPolicy), so turning a rule off also lifts
@@ -28,12 +28,26 @@ export const DEFAULT_POLICY = {
   insideLane: true, // R26
   minLanes: 2, // R21
   messageFlowParticipants: true, // B02
+  sequenceParticipants: true, // B13
   associationArtifact: true, // B03
   noSequenceOnArtifacts: true // B04
 }
 
 const blocked = (error, vars) => ({ error, vars })
 const sameId = (a, b) => String(a) === String(b)
+
+// Sequence flows that cross from one participant to another (B13). An edit
+// that adds one is refused; one the document already had is left to B13.
+function crossingFlows (doc) {
+  const byId = new Map(doc.nodes.map((n) => [String(n.id), n]))
+  return doc.edges.filter((e) => {
+    if (edgeType(e) !== 'sequence_flow') return false
+    const source = byId.get(String(e.source))
+    const target = byId.get(String(e.target))
+    return source && target && participantOf(doc, source) !== participantOf(doc, target)
+  }).length
+}
+const addsCrossing = (before, after, policy) => policy.sequenceParticipants && crossingFlows(after) > crossingFlows(before)
 
 // ── lanes ──────────────────────────────────────────────────────────────────
 
@@ -54,8 +68,12 @@ export function resizeLane (doc, laneId, size) {
   const next = Math.max(MIN_LANE_SIZE[layout.orientation], Math.round(size))
   const required = laneRequiredSize(doc, layout, laneId)
   const final = Math.max(next, required)
-  const delta = final - entry.size
-  if (!delta) return { doc }
+  return { doc: sizeLane(doc, layout, entry, final), clamped: final !== next }
+}
+
+function sizeLane (doc, layout, entry, size) {
+  const delta = size - entry.size
+  if (!delta) return doc
   const after = new Set(layout.entries.filter((e) => e.offset > entry.offset).map((e) => String(e.id)))
   const moved = new Set()
   const nodes = doc.nodes.map((n) => {
@@ -64,17 +82,29 @@ export function resizeLane (doc, laneId, size) {
     return shiftNodeMain(n, delta, layout.axis)
   })
   return {
-    doc: {
-      ...doc,
-      lanes: doc.lanes.map((l) => (sameId(l.id, laneId) ? { ...l, size: final } : l)),
-      nodes,
-      edges: clearWaypointsOf(doc.edges, moved)
-    },
-    clamped: final !== next
+    ...doc,
+    lanes: doc.lanes.map((l) => (sameId(l.id, entry.id) ? { ...l, size } : l)),
+    nodes,
+    edges: clearWaypointsOf(doc.edges, moved)
   }
 }
 
-// Grows every lane that is too small for its nodes (after a create or a move).
+// Grows every lane narrower than its title (laneMinSize) and nothing else: a
+// document opens with its nodes where it left them, even one outside its lane
+// (R26 reports it).
+export function fitLaneTitles (doc) {
+  let current = doc
+  for (const lane of sortedLanes(doc)) {
+    const layout = layoutLanes(current)
+    const entry = layout.byId.get(String(lane.id))
+    const min = laneMinSize(entry.lane, layout.orientation)
+    if (min > entry.size) current = sizeLane(current, layout, entry, min)
+  }
+  return current
+}
+
+// Grows every lane that is too small for its title or its nodes (after a
+// create, a move or a rename).
 export function fitLanes (doc) {
   let current = doc
   for (const lane of sortedLanes(doc)) {
@@ -89,12 +119,15 @@ export function fitLanes (doc) {
 export function addLane (doc, { name, kind = 'internal' } = {}) {
   const orientation = orientationOf(doc)
   const order = doc.lanes.reduce((max, l) => Math.max(max, Number(l.order) || 0), 0) + 1
-  const lane = { id: newId(doc, 'lane_'), name: name || '', kind, order, size: DEFAULT_LANE_SIZE[orientation] }
+  const lane = { id: newId(doc, 'lane_'), name: name || '', kind, order }
+  lane.size = Math.max(DEFAULT_LANE_SIZE[orientation], laneMinSize(lane, orientation))
   return { doc: { ...doc, lanes: [...doc.lanes, lane] }, id: lane.id }
 }
 
-export function updateLane (doc, laneId, patch) {
-  return { doc: { ...doc, lanes: doc.lanes.map((l) => (sameId(l.id, laneId) ? { ...l, ...patch } : l)) } }
+export function updateLane (doc, laneId, patch, { policy = DEFAULT_POLICY } = {}) {
+  const next = { ...doc, lanes: doc.lanes.map((l) => (sameId(l.id, laneId) ? { ...l, ...patch } : l)) }
+  if (addsCrossing(doc, next, policy)) return blocked('block_sequence_participants')
+  return { doc: 'name' in patch ? fitLaneTitles(next) : next }
 }
 
 // New order of lanes (ids, first to last); nodes travel with their lane.
@@ -126,16 +159,6 @@ export function reorderLanes (doc, orderedIds) {
       edges: clearWaypointsOf(doc.edges, moved)
     }
   }
-}
-
-// Moves a lane one slot up/down (or left/right in vertical lanes).
-export function moveLane (doc, laneId, step) {
-  const ids = sortedLanes(doc).map((l) => String(l.id))
-  const index = ids.indexOf(String(laneId))
-  const target = index + step
-  if (index < 0 || target < 0 || target >= ids.length) return { doc }
-  ;[ids[index], ids[target]] = [ids[target], ids[index]]
-  return reorderLanes(doc, ids)
 }
 
 export function movePool (doc, dx, dy) {
@@ -234,6 +257,7 @@ export function moveNodes (doc, ids, delta, { policy = DEFAULT_POLICY } = {}) {
   })
   if (failed) return blocked(failed)
   const next = fitLanes({ ...doc, nodes, edges: clearWaypointsOf(doc.edges, idSet) })
+  if (addsCrossing(doc, next, policy)) return blocked('block_sequence_participants')
   return { doc: next }
 }
 
@@ -304,13 +328,6 @@ export function updateEdge (doc, id, patch) {
 
 // ── connections ────────────────────────────────────────────────────────────
 
-// The participant a node belongs to for message flows: an external lane is a
-// participant of its own; every internal lane is part of the one process.
-function participantOf (doc, node) {
-  const lane = node.lane_id != null ? doc.lanes.find((l) => sameId(l.id, node.lane_id)) : null
-  return lane && lane.kind === 'external' ? `external:${lane.id}` : 'process'
-}
-
 // Why a connection may not be made, or null. `ignoreEdgeId` excludes an edge
 // being reconnected from the counts.
 export function connectionError (doc, sourceId, targetId, { type = 'sequence_flow', policy = DEFAULT_POLICY, ignoreEdgeId = null } = {}) {
@@ -331,7 +348,7 @@ export function connectionError (doc, sourceId, targetId, { type = 'sequence_flo
   }
   // A sequence flow stays inside one process; crossing to an external
   // participant is what a message flow is for (BPMN 2.0 §9.3).
-  if (policy.messageFlowParticipants && participantOf(doc, source) !== participantOf(doc, target)) return 'block_sequence_participants'
+  if (policy.sequenceParticipants && participantOf(doc, source) !== participantOf(doc, target)) return 'block_sequence_participants'
   if (isStart(target)) return 'block_start_target'
   if (isEnd(source)) return 'block_end_source'
   if (policy.oneInOneOut) {
@@ -433,7 +450,7 @@ export function setOrientation (doc, orientation) {
   const newAxis = axisFor(orientation)
   const lanes = doc.lanes.map((l) => {
     const size = laneSize(l, from) * (orientation === 'vertical' ? 4 / 3 : 3 / 4)
-    return { ...l, size: Math.ceil(Math.max(MIN_LANE_SIZE[orientation], size) / 10) * 10 }
+    return { ...l, size: Math.ceil(Math.max(laneMinSize(l, orientation), size) / 10) * 10 }
   })
   const newLayout = layoutLanes({ ...doc, orientation, lanes })
   const nodes = doc.nodes.map((n) => {

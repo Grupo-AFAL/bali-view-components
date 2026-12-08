@@ -5,7 +5,7 @@
 // (`registerBpmnRule`) or sends `issues` computed on the server.
 //
 // The built-in catalogue is catalog/*.js: the issue's R01–R26, the BPMN
-// structure rules B01–B11 and the criteria of AFAL's matrix that it grounds
+// structure rules B01–B13 and the criteria of AFAL's matrix that it grounds
 // in BPMN 2.0. AFAL's own guidelines are an optional package
 // (bali-view-components/bpmn-editor/afal-rules) that registers its rules.
 //
@@ -65,6 +65,7 @@ function context (doc, config, t, options = {}) {
     verbs: () => ({ verbs: plainList('action_verbs'), endings: plainList('infinitive_endings'), exceptions: plainList('not_infinitives') }),
     name: (node) => (node && String(node.name || '').trim()) || (t ? t('unnamed') : ''),
     translate: (key) => (t ? t(key) : key),
+    translates: Boolean(t),
     gatewayKind: (node) => (t ? t(isBinaryDecision(node) ? 'palette_binary_decision' : `palette_${node.type}`) : node.type),
     yes: words(t ? t('label_yes') : 'yes'),
     no: words(t ? t('label_no') : 'no'),
@@ -82,7 +83,7 @@ function context (doc, config, t, options = {}) {
 // stylistic B07. A registered rule is on until the host disables it.
 export const DEFAULT_ENABLED = new Set([
   'R01', 'R02', 'R03', 'R05', 'R06', 'R07', 'R08', 'R09', 'R10', 'R11', 'R12', 'R13', 'R16', 'R18', 'R21',
-  'R22', 'R23', 'R24', 'R25', 'R26', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B08', 'B09', 'B10', 'B11',
+  'R22', 'R23', 'R24', 'R25', 'R26', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B08', 'B09', 'B10', 'B11', 'B12', 'B13',
   'COM-19', 'COM-20', 'COM-12', 'COM-02', 'DEC-03', 'EST-05', 'EST-01', 'VIS-10', 'EVI-03', 'EVI-05'
 ])
 
@@ -208,7 +209,10 @@ export function evaluate (doc, config = {}, t = null, options = {}) {
       const custom = messages[rule.id]
       const key = hit.key ? `rule_${rule.id}_${hit.key}` : `rule_${rule.id}`
       let message = hit.message
+      // A host's text for the rule fits its plain hit; a variant (hit.key)
+      // whose variables the text names but the hit lacks keeps its own.
       if (!message && custom) message = interpolate(custom, vars)
+      if (message && hit.key && /%\{\w+\}/.test(message)) message = null
       if (!message && t) message = t(key, vars)
       found.push({
         rule: rule.id,
@@ -264,6 +268,7 @@ export function blockPolicy (config) {
     insideLane: isRuleOn(config, 'R26'),
     minLanes: isRuleOn(config, 'R21') ? ruleOption(config, 'min_lanes', 2) : 0,
     messageFlowParticipants: isRuleOn(config, 'B02'),
+    sequenceParticipants: isRuleOn(config, 'B13'),
     associationArtifact: isRuleOn(config, 'B03'),
     noSequenceOnArtifacts: isRuleOn(config, 'B04')
   }

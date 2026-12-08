@@ -92,8 +92,8 @@ class BaliBpmnEditorComponentTest < ComponentTestCase
   end
 
   def test_the_title_and_its_badge_travel_only_when_given
-    render_inline(component(title: "Macroproceso: Operación de Restaurantes", title_badge: "Modo edición"))
-    assert_equal "Macroproceso: Operación de Restaurantes", island["data-bpmn-editor-title-value"]
+    render_inline(component(title: "Proceso: Alta de proveedor", title_badge: "Modo edición"))
+    assert_equal "Proceso: Alta de proveedor", island["data-bpmn-editor-title-value"]
     assert_equal "Modo edición", island["data-bpmn-editor-title-badge-value"]
 
     render_inline(component(title: "", title_badge: nil))

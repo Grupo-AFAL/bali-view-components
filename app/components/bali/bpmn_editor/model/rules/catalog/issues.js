@@ -104,14 +104,18 @@ export const ISSUE_RULES = [
     }
   },
   {
-    // bpmnlint's label-required, minus merging gateways: the guidelines leave joins unnamed.
+    // bpmnlint's label-required, minus merging gateways and parallel splits:
+    // the guidelines ask a name of decisions (COM-06, COM-08, DEC-01) and
+    // leave joins unnamed, and a parallel split decides nothing.
     id: 'R09',
     section: 'decisions',
     criteria: ['COM-06', 'COM-08', 'DEC-01'],
     severity: 'error',
     appliesTo: FLOW_NODE_KEYS,
-    source: 'bpmnlint: label-required',
-    check: (_doc, ctx) => each(ctx.nodes, (n) => isFlowNode(n) && !(isGateway(n) && isJoin(ctx, n)) && !words(n.name), (n) => ({ element_id: n.id }))
+    source: 'bpmnlint: label-required; ORG COM-06, COM-08, DEC-01 (decisions)',
+    check: (_doc, ctx) => each(ctx.nodes,
+      (n) => isFlowNode(n) && !(isGateway(n) && isJoin(ctx, n)) && !(n.type === 'parallel_gateway' && isSplit(ctx, n)) && !words(n.name),
+      (n) => ({ element_id: n.id }))
   },
   {
     id: 'R10',

@@ -536,3 +536,26 @@ test('changeNodeType to a type its connections do not suit leaves it to the rule
   assert.equal(rules(before).includes('B01'), false)
   assert.ok(rules(d).includes('B01'), `an event-based gateway that leads to tasks: ${rules(d)}`)
 })
+
+test('a sequence flow across participants is refused while B13 is on, whatever B02 says', () => {
+  const d = twoLanes()
+  d.lanes[1].kind = 'external'
+  d.edges = d.edges.filter((e) => e.id !== 'f2')
+  assert.equal(ops.connectionError(d, 't1', 't2', { policy: { ...ops.DEFAULT_POLICY, messageFlowParticipants: false } }), 'block_sequence_participants')
+  assert.equal(ops.connectionError(d, 't1', 't2', { policy: { ...ops.DEFAULT_POLICY, sequenceParticipants: false } }), null)
+})
+
+test('making a lane external under its sequence flows is refused while B13 is on', () => {
+  assert.equal(ops.updateLane(twoLanes(), 'l2', { kind: 'external' }).error, 'block_sequence_participants')
+  const lifted = ops.updateLane(twoLanes(), 'l2', { kind: 'external' }, { policy: { ...ops.DEFAULT_POLICY, sequenceParticipants: false } })
+  assert.equal(lifted.doc.lanes[1].kind, 'external')
+  assert.equal(ops.updateLane(twoLanes(), 'l2', { name: 'Treasury' }).doc.lanes[1].name, 'Treasury')
+})
+
+test('moving a connected element into an external lane is refused while B13 is on', () => {
+  const d = twoLanes()
+  d.lanes.push({ id: 'x', name: 'Bank', kind: 'external', order: 3, size: 180 })
+  assert.equal(ops.moveNodes(d, ['t2'], { x: 0, y: 180 }).error, 'block_sequence_participants')
+  assert.equal(byId(ops.moveNodes(d, ['t2'], { x: 0, y: 180 }, { policy: { ...ops.DEFAULT_POLICY, sequenceParticipants: false } }).doc, 't2').lane_id, 'x')
+  assert.ok(ops.moveNodes(d, ['t2'], { x: 40, y: 0 }).doc, 'a move inside its lane goes through')
+})

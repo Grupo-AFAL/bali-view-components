@@ -76,21 +76,26 @@
   cursor: move;
   user-select: none;
 }
-.bpmn-lane-horizontal .bpmn-lane-header { border-right: 1px solid var(--bpmn-border); }
+/* The title runs along the lane in both orientations, and so does the pending
+ * marker after it: a lane is never shorter than both (model/geometry.js
+ * laneMinSize, whose TITLE_ROOM is this padding plus the marker). */
+.bpmn-lane-horizontal .bpmn-lane-header { border-right: 1px solid var(--bpmn-border); flex-direction: column; padding: 8px 0; }
 .bpmn-lane-vertical .bpmn-lane-header { border-bottom: 1px solid var(--bpmn-border); padding: 0 28px; }
 .bpmn-lane.is-external .bpmn-lane-header { background: color-mix(in oklab, var(--color-base-content) 13%, var(--color-base-100)); }
 .bpmn-lane.is-selected .bpmn-lane-header,
 .bpmn-lane.is-highlighted .bpmn-lane-header { box-shadow: inset 0 0 0 2px var(--bpmn-select); }
 .bpmn-lane-name { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; line-height: 1.2; overflow: hidden; }
 .bpmn-lane-horizontal .bpmn-lane-name { writing-mode: vertical-rl; transform: rotate(180deg); max-height: 100%; }
-/* The pending marker is laid out beside the name, never over it: across the
- * upright name of a horizontal lane (the header is wide enough for both),
- * after the name of a vertical lane — so the name keeps its whole length. */
+/* The pending marker is laid out after the name, never over it. */
 .bpmn-lane-issue { flex: none; }
 .bpmn-lane-header { gap: 2px; }
 .bpmn-lane-header > .bpmn-lane-name { min-width: 0; min-height: 0; }
-/* A name longer than its header ends in an ellipsis (the whole name is the header's title). */
-.bpmn-lane-title { max-width: 100%; max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The lane is as long as its title (laneMinSize) up to MAX_TITLE_LINE; a longer
+ * title wraps to a second line, and past it ends in an ellipsis. */
+.bpmn-lane-title {
+  max-width: 100%; max-height: 100%; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
 /* lane.appearance (model/appearance.js). The badge comes after the name in
  * the DOM, so it is read after it, and `order: -1` draws it first: across a
  * horizontal lane's 44 px header the name keeps its whole length. */
@@ -99,7 +104,6 @@
 .bpmn-lane-horizontal.has-color .bpmn-lane-header::before { inset: 0 auto 0 0; width: 4px; }
 .bpmn-lane-vertical.has-color .bpmn-lane-header::before { inset: 0 0 auto 0; height: 4px; }
 .bpmn-lane.is-dimmed .bpmn-lane-header { opacity: .45; }
-.bpmn-lane-horizontal.has-badge .bpmn-lane-header { flex-direction: column; }
 .bpmn-lane-tags { order: -1; display: flex; align-items: center; gap: 4px; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; }
 .bpmn-lane-badge {
   flex: 0 1 auto; min-width: 0; min-height: 0;
@@ -110,8 +114,8 @@
 }
 /* React Flow centres a line control on the edge (translate -50%), which puts
  * half of it inside the NEXT lane — painted later at the same z-index, so the
- * neighbour covers it and the handle stops answering (fixed the same way in
- * gobierno-corporativo, commit 301b3a7e). Anchored inside the lane instead. */
+ * neighbour covers it and the handle stops answering. Anchored inside the lane
+ * instead. */
 .bpmn-lane-resize.react-flow__resize-control.line { border-color: transparent; transform: none; }
 .bpmn-lane-resize.react-flow__resize-control.line.bottom { top: auto; bottom: 0; height: 8px; border-bottom-width: 3px; cursor: ns-resize; }
 .bpmn-lane-resize.react-flow__resize-control.line.right { left: auto; right: 0; width: 8px; border-right-width: 3px; cursor: ew-resize; }
