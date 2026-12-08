@@ -1008,7 +1008,10 @@ are laid on.
   follows it move along.
 - **Lanes**: add, rename in the header (double-click), drag the header over another
   lane to reorder or elsewhere to move them all, resize one lane or the common length,
-  mark external (grey lane, white activities).
+  mark external (grey lane, white activities). A lane is never shorter than its title
+  along the header (`laneMinSize`, `model/geometry.js`): naming it, the app's
+  `lane-update` and opening a diagram saved narrower widen it, and the resize control
+  stops there. A title longer than 300 px wraps to two lines, then ends in «…».
 - **Connections**: drag from a node's dot, or the "Connect" tool (also the quick menu's
   arrow and the palette's connectors). While connecting, a banner over the canvas says
   what to pick next — «Esc» or «Cancel» end it —, the source stands out, a dashed line

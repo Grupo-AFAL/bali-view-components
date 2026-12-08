@@ -4,9 +4,17 @@
 // would turn it. Apart from document.js, which operations.js imports.
 import { normalize } from './document.js'
 import { needsLayout } from './layout.js'
-import { setOrientation } from './operations.js'
+import { setOrientation, fitLaneTitles } from './operations.js'
 
+// A lane saved narrower than its title (before lanes followed their titles,
+// or drawn by another tool) opens wide enough for it, the lanes after it and
+// their nodes moved along. Only in memory: the document is saved that way with
+// the next edit, and a reader's is never saved.
 export function load (data, layoutOptions) {
+  return fitLaneTitles(turned(data, layoutOptions))
+}
+
+function turned (data, layoutOptions) {
   const forced = layoutOptions && layoutOptions.orientation
   if (!forced) return normalize(data, layoutOptions)
   // Without coordinates it is laid out in that orientation, not turned after.

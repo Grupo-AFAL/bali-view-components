@@ -474,6 +474,22 @@ describe('BPMN editor island', () => {
       nodeNamed('Validar factura').click()
       cy.get('[data-testid="bpmn-properties"]').should('not.exist')
     })
+
+    // A lane is never narrower than its title (model/geometry.js laneMinSize):
+    // the app's answer widens it, and the name reads whole, not «ADMINIST…».
+    it('widens a vertical lane to its whole title when the app renames it', () => {
+      cy.viewport(1440, 1000)
+      cy.visit(`${EDITABLE}?lane_panel=true&orientation=vertical`)
+      // The header sits on top of a vertical lane, under the canvas toolbar's row.
+      cy.get('.react-flow__node[data-id="lane:l1"] .bpmn-lane-header').click('bottom')
+      cy.get('[data-testid="dummy-lane-panel"] input[name="lane[name]"]').clear().type('Administración de Mantenimiento')
+      cy.get('[data-testid="dummy-lane-panel"] [type="submit"]').click()
+      cy.get('.react-flow__node[data-id="lane:l1"] .bpmn-lane-title').should('have.text', 'Administración de Mantenimiento').and(($title) => {
+        const title = $title[0]
+        expect(title.scrollWidth, 'the title is cut').to.be.at.most(title.clientWidth + 1)
+        expect(title.scrollHeight, 'the title is clipped').to.be.at.most(title.clientHeight + 1)
+      })
+    })
   })
 })
 

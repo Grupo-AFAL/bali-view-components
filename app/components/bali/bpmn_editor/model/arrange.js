@@ -18,7 +18,7 @@
 // Pure and idempotent: arranging an arranged document returns it unchanged
 // (same object), so an edit and its arrangement are one undo step.
 import { isFlowNode, isArtifactLike } from './catalog.js'
-import { layoutLanes, nodeBox, MIN_LANE_SIZE, orientationOf } from './geometry.js'
+import { layoutLanes, nodeBox, laneMinSize, orientationOf } from './geometry.js'
 import { nodeLabelBox, badgeBox } from './labels.js'
 import { routeDiagram, STUB, CHANNEL } from './router.js'
 
@@ -362,7 +362,7 @@ export function fitLanesToContent (doc) {
       contentEnd = contentEnd == null ? e : Math.max(contentEnd, e)
     }
     let inner = 0
-    let size = MIN_LANE_SIZE[orientation]
+    let size = laneMinSize(entry.lane, orientation)
     if (contentStart != null) {
       // Where the content starts inside the lane once fitted: LANE_PAD from the top.
       inner = snap(offset + LANE_PAD - contentStart)

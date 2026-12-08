@@ -15,7 +15,7 @@ import {
 } from './catalog.js'
 import {
   layoutLanes, laneAt, nodeBox, boxesOverlap, laneRequiredSize, axisFor, sortedLanes, laneSize, insideLane,
-  HEADER, LANE_PADDING, DEFAULT_LANE_SIZE, MIN_LANE_SIZE, orientationOf
+  HEADER, LANE_PADDING, DEFAULT_LANE_SIZE, MIN_LANE_SIZE, laneMinSize, orientationOf
 } from './geometry.js'
 import { newId, findNode, outgoing, incoming, participantOf } from './document.js'
 
@@ -68,8 +68,12 @@ export function resizeLane (doc, laneId, size) {
   const next = Math.max(MIN_LANE_SIZE[layout.orientation], Math.round(size))
   const required = laneRequiredSize(doc, layout, laneId)
   const final = Math.max(next, required)
-  const delta = final - entry.size
-  if (!delta) return { doc }
+  return { doc: sizeLane(doc, layout, entry, final), clamped: final !== next }
+}
+
+function sizeLane (doc, layout, entry, size) {
+  const delta = size - entry.size
+  if (!delta) return doc
   const after = new Set(layout.entries.filter((e) => e.offset > entry.offset).map((e) => String(e.id)))
   const moved = new Set()
   const nodes = doc.nodes.map((n) => {
@@ -78,17 +82,29 @@ export function resizeLane (doc, laneId, size) {
     return shiftNodeMain(n, delta, layout.axis)
   })
   return {
-    doc: {
-      ...doc,
-      lanes: doc.lanes.map((l) => (sameId(l.id, laneId) ? { ...l, size: final } : l)),
-      nodes,
-      edges: clearWaypointsOf(doc.edges, moved)
-    },
-    clamped: final !== next
+    ...doc,
+    lanes: doc.lanes.map((l) => (sameId(l.id, entry.id) ? { ...l, size } : l)),
+    nodes,
+    edges: clearWaypointsOf(doc.edges, moved)
   }
 }
 
-// Grows every lane that is too small for its nodes (after a create or a move).
+// Grows every lane narrower than its title (laneMinSize) and nothing else: a
+// document opens with its nodes where it left them, even one outside its lane
+// (R26 reports it).
+export function fitLaneTitles (doc) {
+  let current = doc
+  for (const lane of sortedLanes(doc)) {
+    const layout = layoutLanes(current)
+    const entry = layout.byId.get(String(lane.id))
+    const min = laneMinSize(entry.lane, layout.orientation)
+    if (min > entry.size) current = sizeLane(current, layout, entry, min)
+  }
+  return current
+}
+
+// Grows every lane that is too small for its title or its nodes (after a
+// create, a move or a rename).
 export function fitLanes (doc) {
   let current = doc
   for (const lane of sortedLanes(doc)) {
@@ -103,14 +119,15 @@ export function fitLanes (doc) {
 export function addLane (doc, { name, kind = 'internal' } = {}) {
   const orientation = orientationOf(doc)
   const order = doc.lanes.reduce((max, l) => Math.max(max, Number(l.order) || 0), 0) + 1
-  const lane = { id: newId(doc, 'lane_'), name: name || '', kind, order, size: DEFAULT_LANE_SIZE[orientation] }
+  const lane = { id: newId(doc, 'lane_'), name: name || '', kind, order }
+  lane.size = Math.max(DEFAULT_LANE_SIZE[orientation], laneMinSize(lane, orientation))
   return { doc: { ...doc, lanes: [...doc.lanes, lane] }, id: lane.id }
 }
 
 export function updateLane (doc, laneId, patch, { policy = DEFAULT_POLICY } = {}) {
   const next = { ...doc, lanes: doc.lanes.map((l) => (sameId(l.id, laneId) ? { ...l, ...patch } : l)) }
   if (addsCrossing(doc, next, policy)) return blocked('block_sequence_participants')
-  return { doc: next }
+  return { doc: 'name' in patch ? fitLaneTitles(next) : next }
 }
 
 // New order of lanes (ids, first to last); nodes travel with their lane.
@@ -433,7 +450,7 @@ export function setOrientation (doc, orientation) {
   const newAxis = axisFor(orientation)
   const lanes = doc.lanes.map((l) => {
     const size = laneSize(l, from) * (orientation === 'vertical' ? 4 / 3 : 3 / 4)
-    return { ...l, size: Math.ceil(Math.max(MIN_LANE_SIZE[orientation], size) / 10) * 10 }
+    return { ...l, size: Math.ceil(Math.max(laneMinSize(l, orientation), size) / 10) * 10 }
   })
   const newLayout = layoutLanes({ ...doc, orientation, lanes })
   const nodes = doc.nodes.map((n) => {

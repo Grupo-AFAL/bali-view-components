@@ -1,7 +1,7 @@
 import { Fragment, memo } from 'react'
 import { NodeResizeControl } from '@xyflow/react'
 import { IssueMarker } from '../shapes.jsx'
-import { MIN_LANE_SIZE } from '../model/geometry.js'
+import { laneMinSize } from '../model/geometry.js'
 import { appearanceOf } from '../model/appearance.js'
 import { textOn } from '../model/contrast.js'
 import { useCanvas } from './CanvasContext.js'
@@ -71,8 +71,8 @@ function LaneNode ({ id, data, selected, width, height }) {
             position={horizontal ? 'bottom' : 'right'}
             variant='line'
             className='bpmn-lane-resize'
-            minHeight={horizontal ? MIN_LANE_SIZE.horizontal : 80}
-            minWidth={horizontal ? 200 : MIN_LANE_SIZE.vertical}
+            minHeight={horizontal ? laneMinSize(lane, orientation) : 80}
+            minWidth={horizontal ? 200 : laneMinSize(lane, orientation)}
             onResizeEnd={(_event, params) => canvas.onLaneResize(id, 'main', params)}
           />
           <NodeResizeControl

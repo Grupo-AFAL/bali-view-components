@@ -43,6 +43,66 @@ export function sortedLanes (doc) {
     .map(({ lane }) => lane)
 }
 
+// ── the lane's title ────────────────────────────────────────────────────────
+// A lane is never narrower than its title on the MAIN axis, which is the one
+// the title runs along in both orientations (rotated in a horizontal lane's
+// header, upright on top of a vertical one). The editor only ever grows a lane
+// for it — on load, on a rename, when the app answers `lane-update` — and the
+// resize control stops there; nothing shrinks a lane when its name gets shorter.
+//
+// The header draws the title in upper case, 600 12px with .02em of tracking
+// (flow.css .bpmn-lane-header).
+const TITLE_FONT_SIZE = 12
+const TITLE_TRACKING = 0.02 * TITLE_FONT_SIZE
+// Room the header keeps around the title on the main axis: its padding at both
+// ends (flow.css) plus the pending marker and its gap (20 + 2). The marker's
+// room is kept whether or not the lane has an issue: an issue coming or going
+// would otherwise resize the lane and move every lane after it.
+export const TITLE_ROOM = { horizontal: 16 + 22, vertical: 56 + 22 }
+// The longest line a title gets. A longer one wraps to a second line instead of
+// widening the lane further, and past two lines it ends in an ellipsis (the
+// panel and the header's tooltip still show it whole).
+export const MAX_TITLE_LINE = 300
+// Without a canvas (Node, the tests): the average advance of an upper-case
+// letter of the system UI font at 600 12px, measured in Chromium over Spanish
+// and English lane names (7.6–8.7).
+const ESTIMATED_ADVANCE = 8.1
+
+let measureContext
+const measured = new Map()
+
+function measureWithCanvas (text) {
+  if (typeof document === 'undefined') return null
+  if (measureContext === undefined) {
+    const canvas = document.createElement('canvas')
+    measureContext = canvas.getContext && canvas.getContext('2d')
+    if (measureContext) {
+      const family = window.getComputedStyle(document.body).fontFamily || 'sans-serif'
+      measureContext.font = `600 ${TITLE_FONT_SIZE}px ${family}`
+    }
+  }
+  return measureContext ? measureContext.measureText(text).width : null
+}
+
+// Width of a lane's title on one line, in px, as the header draws it.
+export function titleWidth (name) {
+  const text = String(name ?? '').trim().toLocaleUpperCase()
+  if (!text) return 0
+  if (measured.has(text)) return measured.get(text)
+  const glyphs = measureWithCanvas(text) ?? text.length * ESTIMATED_ADVANCE
+  const width = Math.ceil(glyphs + text.length * TITLE_TRACKING)
+  measured.set(text, width)
+  return width
+}
+
+// The least a lane may measure on the main axis: what its whole title needs
+// (on at most two lines of MAX_TITLE_LINE), never under MIN_LANE_SIZE.
+export function laneMinSize (lane, orientation) {
+  const line = Math.min(titleWidth(lane && lane.name), MAX_TITLE_LINE)
+  const title = line ? Math.ceil((line + TITLE_ROOM[orientation]) / 10) * 10 : 0
+  return Math.max(MIN_LANE_SIZE[orientation], title)
+}
+
 export function laneSize (lane, orientation) {
   const size = Number(lane.size)
   return size > 0 ? size : DEFAULT_LANE_SIZE[orientation]
@@ -146,12 +206,13 @@ export function contentBounds (doc, layout = layoutLanes(doc)) {
   return { x, y, w: right - x, h: bottom - y }
 }
 
-// The size a lane needs on the main axis to hold its nodes (labels included).
+// The size a lane needs on the main axis to hold its title and its nodes
+// (labels included).
 export function laneRequiredSize (doc, layout, laneId) {
   const entry = layout.byId.get(String(laneId))
   if (!entry) return 0
   const { main } = layout.axis
-  let need = MIN_LANE_SIZE[layout.orientation]
+  let need = laneMinSize(entry.lane, layout.orientation)
   for (const node of doc.nodes || []) {
     if (String(node.lane_id) !== String(laneId)) continue
     const box = nodeFootprint(node)

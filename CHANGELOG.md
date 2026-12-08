@@ -66,6 +66,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exclusivo, el inclusivo y la decisión Sí/No que dividen lo siguen pidiendo.
 - **`BpmnEditor`: COM-19 y COM-20 llaman «Cierre sin nombre» al gateway de unión sin nombre**
   (R09 no les pide nombre), en vez de «Sin nombre». Llave nueva de textos: `unnamed_merge`.
+- **`BpmnEditor`: un carril nunca es más angosto que su título.** Antes «Administración de
+  Mantenimiento» se leía «ADMINIST…» en un carril vertical. Ahora el largo mínimo del carril
+  en el eje del título (el ancho en vertical, el alto en horizontal) es el título completo
+  más el padding de la cabecera y el lugar del marcador de pendientes (se reserva aunque no
+  haya pendiente, para que el carril no cambie de tamaño cuando aparece uno). Se aplica al
+  crear un carril, al renombrarlo (en la cabecera, en el panel o con el
+  `bali-bpmn:lane-update` de la app), al girar el diagrama, en «Autoajustar», y el control de
+  tamaño no deja bajar de ahí; los carriles siguientes y sus elementos se recorren. Un nombre
+  más corto no encoge el carril. **Al abrir** un diagrama guardado con un carril más angosto
+  que su título, se ensancha en memoria (los elementos de ese carril no se mueven) y queda
+  guardado así con la siguiente edición; en solo lectura nunca se guarda. **Nombres muy
+  largos:** el título crece hasta 300 px en una línea; uno más largo se parte en dos líneas
+  en vez de ensanchar más el carril, y pasadas las dos termina en «…». El marcador de
+  pendientes de un carril horizontal pasa a ir después del nombre, a lo largo del carril,
+  como en el vertical. El ancho se mide con `canvas.measureText` en la fuente de la página
+  (`laneMinSize` en `model/geometry.js`).
 
 ### Removed
 
