@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`BpmnEditor`: el subproceso se llama «subproceso», no «procedimiento».** El editor es
+  BPMN genérico y no debe usar el vocabulario de una organización. Cambian, en español y en
+  inglés («sub-process» en vez de «procedure»): `palette_sub_process_when` («Reutilizar un
+  subproceso documentado aparte»), `rule_title_SUB-05` («Subproceso sin entrada y salida
+  etiquetadas»), `rules_section_subprocesses` («Subprocesos», antes «Subprocesos /
+  Procedimientos relacionados»), `props_name_from_reference` («El nombre oficial del
+  subproceso relacionado…») y `compare_detail_reference` («cambió el subproceso vinculado»).
+  Una app que reescribe estos textos con `i18n:` no cambia.
+
 ### Security
 
 - **rack 3.2.8 → 3.2.9** en el `Gemfile.lock` de desarrollo, por GHSA-58mf-c3jj-277p (alto: CPU exhaustion en el parser multipart), GHSA-frgv-948x-h96g y GHSA-r243-pfwh-7rpx. La gema no lo declara; solo cambia el bundle con el que corre el CI.
