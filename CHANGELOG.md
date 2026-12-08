@@ -105,6 +105,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - **rack 3.2.8 → 3.2.9** en el `Gemfile.lock` de desarrollo, por GHSA-58mf-c3jj-277p (alto: CPU exhaustion en el parser multipart), GHSA-frgv-948x-h96g y GHSA-r243-pfwh-7rpx. La gema no lo declara; solo cambia el bundle con el que corre el CI.
+- **websocket-driver 0.9.1 → 0.9.2** en el `Gemfile.lock` de desarrollo, por GHSA-q3c8-h5pg-2836 y GHSA-xr87-hm5c-qpwp (altos: consumo de memoria). La gema no lo declara; solo cambia el bundle con el que corre el CI.
 - **websocket-driver 0.8.2 → 0.9.1** y websocket-extensions 0.1.5 → 0.3.0 en el `Gemfile.lock` de desarrollo, por el aviso crítico GHSA-pf93-24xc-xgxc. La gema no lo declara; solo cambia el bundle con el que corre el CI.
 
 ## [v3.30.0] - 2026-11-25
