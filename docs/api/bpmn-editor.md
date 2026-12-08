@@ -749,10 +749,10 @@ A limit given as `nil` is no limit.
    `assignee_label` (empty when the lane has none) and `editable` (`true` / `false`; a
    read-only editor loads it too) added to its query; any params the app wrote in the URL
    are kept, which is how its form learns the editor's DOM id. Picking another lane
-   loads it anew, and so does the same lane changed (an answer, an undo). «Move up»,
-   «Move down» and the lanes' `fields:` stay under it, drawn by the editor. Read-only, a
+   loads it anew, and so does the same lane changed (an answer, an undo). The lanes'
+   `fields:` stay under it, drawn by the editor. Read-only, a
    click on a lane selects it and opens the panel with the frame at `editable=false`, with
-   no «Move up» / «Move down» and nothing that changes the diagram (a click on a node still
+   nothing that changes the diagram (a click on a node still
    only marks it); without `lane_panel` a reader's click on a lane selects nothing. The app answers
    with `bali_bpmn_lane_update(target:, client_lane_id:, name:, kind:, assignee:)` —
    `assignee: nil` removes it — applied as one step of undo; an external lane turns grey

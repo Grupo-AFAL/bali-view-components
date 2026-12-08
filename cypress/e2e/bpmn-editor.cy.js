@@ -441,7 +441,9 @@ describe('BPMN editor island', () => {
       cy.get('[data-testid="bpmn-lane-external"]').should('not.exist')
       cy.get('[data-testid="bpmn-lane-panel"]').should('have.attr', 'src').and('include', 'lane_id=l1')
         .and('include', 'kind=external').and('include', 'assignee_id=&').and('include', 'editable=true')
-      cy.get('[data-testid="bpmn-properties"]').contains('button', 'Subir').should('exist')
+      // Lanes are reordered by dragging their header: the panel has no «Subir» / «Bajar».
+      cy.get('[data-testid="bpmn-lane-move"]').should('not.exist')
+      cy.get('[data-testid="bpmn-properties"]').contains('button', 'Subir').should('not.exist')
 
       cy.get('[data-testid="dummy-lane-panel"] select[name="lane[kind]"]').select('internal')
       cy.get('[data-testid="dummy-lane-panel"] input[name="lane[name]"]').clear().type('Proveedor interno')

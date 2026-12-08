@@ -1060,8 +1060,6 @@ es:
         port_right: "Derecha"
         port_bottom: "Abajo"
         port_left: "Izquierda"
-        move_up: "Subir"
-        move_down: "Bajar"
         participants_title: "Participantes"
         participants_activities: "%{count} actividades"
         external_short: "PE"

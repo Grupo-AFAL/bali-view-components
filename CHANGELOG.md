@@ -32,8 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<turbo-frame id="bpmn-lane-panel">` desde esa URL con `lane_id`, `name`, `kind`
   (`internal`/`external`), `assignee_id`, `assignee_group`, `assignee_label` (vacíos si no hay)
   y `editable` (`true`/`false`; también en solo lectura) en la consulta, y lo recarga al cambiar
-  de carril o cuando el carril cambia. «Subir», «Bajar» y los `fields:` de carril siguen debajo,
-  dibujados por Bali. La app responde con el helper nuevo
+  de carril o cuando el carril cambia. Los `fields:` de carril siguen debajo, dibujados por Bali. La app responde con el helper nuevo
   `bali_bpmn_lane_update(target:, client_lane_id:, name:, kind:, assignee:)` (o el
   `CustomEvent` `bali-bpmn:lane-update` despachado sobre el elemento del editor), que se aplica
   en un solo paso de deshacer: un carril `external` se pinta gris y se exporta como participante
@@ -67,6 +66,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exclusivo, el inclusivo y la decisión Sí/No que dividen lo siguen pidiendo.
 - **`BpmnEditor`: COM-19 y COM-20 llaman «Cierre sin nombre» al gateway de unión sin nombre**
   (R09 no les pide nombre), en vez de «Sin nombre». Llave nueva de textos: `unnamed_merge`.
+
+### Removed
+
+- **`BpmnEditor`: el panel del carril ya no tiene «Subir» / «Bajar»**, con `lane_panel` y
+  sin él. En carriles verticales en realidad movían a izquierda y derecha, y arrastrar la
+  cabecera del carril sobre otro ya lo reordena (un paso de deshacer). No había atajo de
+  teclado para reordenar carriles, y no lo hay ahora. Se van las llaves de textos `move_up` y
+  `move_down` y la operación `moveLane` del modelo; una app que las sobrescribía con `i18n:`
+  no se rompe: la llave solo deja de usarse.
 
 ### Security
 

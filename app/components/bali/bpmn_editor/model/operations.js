@@ -144,16 +144,6 @@ export function reorderLanes (doc, orderedIds) {
   }
 }
 
-// Moves a lane one slot up/down (or left/right in vertical lanes).
-export function moveLane (doc, laneId, step) {
-  const ids = sortedLanes(doc).map((l) => String(l.id))
-  const index = ids.indexOf(String(laneId))
-  const target = index + step
-  if (index < 0 || target < 0 || target >= ids.length) return { doc }
-  ;[ids[index], ids[target]] = [ids[target], ids[index]]
-  return reorderLanes(doc, ids)
-}
-
 export function movePool (doc, dx, dy) {
   const pool = doc.pool || {}
   return { doc: { ...doc, pool: { ...pool, x: Math.round((Number(pool.x) || 0) + dx), y: Math.round((Number(pool.y) || 0) + dy) } } }

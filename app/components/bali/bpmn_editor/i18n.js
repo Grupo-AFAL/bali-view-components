@@ -614,8 +614,6 @@ export const DEFAULT_I18N = {
   port_right: 'Right',
   port_bottom: 'Bottom',
   port_left: 'Left',
-  move_up: 'Move up',
-  move_down: 'Move down',
   participants_title: 'Participants',
   participants_activities: '%{count} activities',
   external_short: 'EP',

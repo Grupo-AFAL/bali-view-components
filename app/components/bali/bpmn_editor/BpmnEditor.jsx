@@ -543,7 +543,6 @@ function Editor ({
     changeNodeType: (id, key) => apply((d) => ops.changeNodeType(d, id, PALETTE_ITEMS[key] && PALETTE_ITEMS[key].node, { names })),
     updateEdge: (id, patch, coalesce) => apply((d) => ops.updateEdge(d, id, patch), { coalesce, arrange: !coalesce }),
     updateLane: (id, patch, coalesce) => apply((d) => ops.updateLane(d, id, patch, { policy }), { coalesce, arrange: !coalesce }),
-    moveLane: (id, step) => apply((d) => ops.moveLane(d, id, step)),
     align: (dir) => apply((d) => ops.alignNodes(d, selection.nodes, dir, { policy })),
     // Notes move nothing: no arrangement, so a reader's note never shifts the diagram.
     addNote: (targetId) => apply((d) => ops.addAnnotation(d, targetId), { arrange: false }),
