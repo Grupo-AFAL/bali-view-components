@@ -63,6 +63,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`_operative`) dicen «subproceso» / «sub-process» donde decían «procedimiento» /
   «procedure». La ayuda del carril en la paleta (`palette_lane_editor`) ya no menciona
   «Subir/Bajar». Una app que reescribe un mensaje con `messages:` no cambia.
+- **`BpmnEditor`: el subproceso se llama «subproceso», no «procedimiento».** Cambian, en
+  español y en inglés («sub-process» en vez de «procedure»): `palette_sub_process_when`
+  («Reutilizar un subproceso documentado aparte»), `rule_title_SUB-05` («Subproceso sin entrada y
+  salida etiquetadas»), `rules_section_subprocesses` («Subprocesos», antes «Subprocesos /
+  Procedimientos relacionados»), `props_name_from_reference` («El nombre oficial del subproceso
+  relacionado…») y `compare_detail_reference` («cambió el subproceso vinculado»). Una app que
+  reescribe estos textos con `i18n:` no cambia.
 - **`BpmnEditor`: COM-20 nombra el gateway interior** cuyos caminos se saltaron su cierre
   (`%{inner}`), en vez de hablar de «una bifurcación anidada». Si la rama se divide sin
   gateway (una actividad con dos salidas, R02), usa `rule_COM-20_implicit`. El gateway

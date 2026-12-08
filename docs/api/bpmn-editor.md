@@ -515,7 +515,7 @@ canvas at `--bpmn-fill`, so it darkens with a dark theme and the name inside kee
 | `--bpmn-decision` | `var(--bpmn-activity)` | The Yes/No decision (an exclusive gateway without its X) |
 | `--bpmn-gateway` | `#d97706` | Gateways and intermediate events |
 | `--bpmn-end` | `#d32f2f` | End events |
-| `--bpmn-sub-process` | a grey of the theme | Related procedures |
+| `--bpmn-sub-process` | a grey of the theme | Collapsed sub-processes |
 | `--bpmn-fill` | `45%` | How much of each colour its fill takes |
 
 The defaults are declared in `@layer base` under `:where()`, so any rule of the app's sheet
