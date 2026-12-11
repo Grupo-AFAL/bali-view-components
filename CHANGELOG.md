@@ -7,25 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Dependencies
+### Added
 
-- **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →
-  2.3.17, `pagy` 43.8.2 → 43.8.9, `puma` 8.0.4 → 8.2.0, `brakeman` 8.1.0 → 8.1.1, `cypress` 16.3.0
-  → 16.5.0, y `@babel/core`, `@babel/eslint-parser` y `@babel/preset-env` → 8.1.5. Por alertas de
-  seguridad de Dependabot, `cross-spawn` 7.0.6 → 7.1.2 y `minimatch` 11.0.5 → 11.0.12. El gemspec no
-  cambia; ninguna app tiene que hacer nada. Reemplaza a los PRs de Dependabot #1705, #1706, #1707,
-  #1710, #1711, #1720, #1722, #1723, #1724 y #1725.
-- **daisyUI 5.7.50 → 5.8.3 en la app de pruebas**, la versión que ya corren las seis apps de la
-  flota. Con tailwindcss-ruby 4.3.4, la 5.7.50 perdía al compilar las reglas que suben al frente
-  el elemento de un `join` con foco o con el cursor encima; daisyUI 5.8.0 las conserva. El
-  `package.json` de la gema sigue pidiendo `>=5.7.0 <6`; ninguna app tiene que hacer nada.
-- **tailwindcss-ruby 4.3.4 → 4.3.5, sin tope.** El `< 4.3.5` del `Gemfile` existía por esas mismas
-  reglas del `join`; con daisyUI 5.8 ya no hace falta, y el paso de anfitrión de v3.24.0 («no
-  aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
-  dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
+- **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
+  controlador arma el widget después de un `import()`, así que en el turno en que un select entra
+  a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
+  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión; con `:once`, la acción
+  que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
+  `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
+  widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
 
 ### Changed
 
+- **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
+  importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
+  López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
+  más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
+  sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
+  `searchFilter` en una subclase del controlador puede quitar ese rodeo.
 - **`DataTable`: el pie (resumen y paginación) va dentro de la tarjeta de `with_table` (#1656).**
   Con la superficie que trae el contenido (`with_table`, `with_content(surface: true)`), el pie
   se dibuja ahora dentro de esa tarjeta, bajo la tabla; antes quedaba fuera, sobre el gris de
@@ -40,6 +39,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
+  (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
+  `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro
+  mes. Ahora es la medianoche, en el navegador, del día que muestra el campo. Las reglas ya
+  guardadas no cambian: las que escribió la versión anterior conservan su fecha corrida. **Qué
+  hacer:** nada. Una subclase del controlador que corregía el mes ya no lo necesita; el `UNTIL`
+  sigue siendo un instante en UTC, así que quien lo lea como fecha en la zona del servidor sigue
+  necesitando su propia conversión.
+- **`RecurrentEventRuleForm`: los siete días de la frecuencia semanal caben en un renglón en un
+  cajón de teléfono** (#1675). Cada día medía 32 px fijos: en un `Bali::Drawer` a 390 px el
+  sábado bajaba solo a otro renglón, y a 320 px bajaban dos días. Ahora los días se encogen con el
+  ancho que tengan, de 32 px hasta 24 px (24.8 px en el cajón a 320 px); en un contenedor más
+  angosto que eso vuelven a repartirse en dos renglones. La separación entre días bajo `sm` pasa de
+  6 a 4 px. **Qué hacer:** nada. Una app que achicaba los días con variantes arbitrarias sobre
+  `.weekday-checkboxes-container` puede quitarlas; con ellas puestas, a 320 px los días de 28 px
+  quedan casi pegados (0.8 px entre ellos).
+- **`RecurrentEventRuleForm`: «Opciones anuales», «Opciones mensuales» y «Repetir los días»**
+  (#1658). Las tres leyendas en español llevaban las mayúsculas del inglés («Opciones Anuales»,
+  «Repetir en Días»). **Qué hacer:** nada; una app que sobrescribía `yearly_options`,
+  `monthly_options` o `repeat_on_days` de `es.bali_view.recurrent_event_rule_form` con estos
+  textos puede quitar la sobrescritura.
+- **`SlimSelect` ya no anuncia «1 resultados disponibles»** (#1659). La cuenta que lee el lector de
+  pantalla tras una búsqueda pasa a «Resultados disponibles: {count}» («Results available:
+  {count}» en inglés), que vale para cualquier número: SlimSelect tiene un solo texto para todas
+  las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
+  controlador para un select escrito a mano. **Qué hacer:** nada; quien sobrescriba esa clave con
+  este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
 - **`Pagination` se dibuja en una página fuera de rango de una lista de una sola página
   (#1615).** Con `?page=5` de una lista de 3 registros, Pagy sirve una página vacía cuyo
   `previous` apunta a la última, pero Bali sólo dibujaba el paginador con más de una página y la
@@ -69,6 +95,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   banda «Sin agrupar (N)»: pasen `group:` a las filas o no pasen `form:`. En
   gobierno-corporativo, `group_band_labeler` ya nombra esas bandas «Sin valor», y las dos
   columnas de `GROUP_BAND_BLANK` pueden dejar de viajar ya rotuladas.
+
+### Dependencies
+
+- **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →
+  2.3.17, `pagy` 43.8.2 → 43.8.9, `puma` 8.0.4 → 8.2.0, `brakeman` 8.1.0 → 8.1.1, `cypress` 16.3.0
+  → 16.5.0, y `@babel/core`, `@babel/eslint-parser` y `@babel/preset-env` → 8.1.5. Por alertas de
+  seguridad de Dependabot, `cross-spawn` 7.0.6 → 7.1.2 y `minimatch` 11.0.5 → 11.0.12. El gemspec no
+  cambia; ninguna app tiene que hacer nada. Reemplaza a los PRs de Dependabot #1705, #1706, #1707,
+  #1710, #1711, #1720, #1722, #1723, #1724 y #1725.
+- **daisyUI 5.7.50 → 5.8.3 en la app de pruebas**, la versión que ya corren las seis apps de la
+  flota. Con tailwindcss-ruby 4.3.4, la 5.7.50 perdía al compilar las reglas que suben al frente
+  el elemento de un `join` con foco o con el cursor encima; daisyUI 5.8.0 las conserva. El
+  `package.json` de la gema sigue pidiendo `>=5.7.0 <6`; ninguna app tiene que hacer nada.
+- **tailwindcss-ruby 4.3.4 → 4.3.5, sin tope.** El `< 4.3.5` del `Gemfile` existía por esas mismas
+  reglas del `join`; con daisyUI 5.8 ya no hace falta, y el paso de anfitrión de v3.24.0 («no
+  aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
+  dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
 ## [v3.32.0] - 2026-12-11
 

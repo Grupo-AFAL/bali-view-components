@@ -225,7 +225,7 @@ describe('ConditionController: the blank of a select value', () => {
         expect($shown.toArray().map((option) => option.textContent.trim())).to.deep.equal(labels)
       })
       cy.get('.ss-content.ss-open .ss-search input').type('e')
-      cy.get('.ss-content.ss-open .ss-status').should('have.text', `${matching} results available`)
+      cy.get('.ss-content.ss-open .ss-status').should('have.text', `Results available: ${matching}`)
     })
   }
 

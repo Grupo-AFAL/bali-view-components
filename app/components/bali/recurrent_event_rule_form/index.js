@@ -106,7 +106,7 @@ export class RecurrentEventRuleController extends Controller {
       .forEach((input) => {
         if (input.dataset.rruleAttr === 'until') {
           const [year, month, day] = input.value.split('-')
-          options[input.dataset.rruleAttr] = new Date(year, month, day)
+          options[input.dataset.rruleAttr] = new Date(year, month - 1, day)
         } else if (input.dataset.rruleAttr !== 'byweekday') {
           options[input.dataset.rruleAttr] = parseInt(input.value)
         } else if (input.type !== 'checkbox' || input.checked) {
