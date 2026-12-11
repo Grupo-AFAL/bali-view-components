@@ -49,7 +49,7 @@ describe('Kanban board', () => {
   })
 
   it('lays :flow columns on one horizontally scrolling row', () => {
-    cy.get('.kanban-component > div').first().should($board => {
+    cy.get('.kanban-board').should($board => {
       const board = $board[0]
       expect(getComputedStyle(board).display).to.eq('flex')
       expect(getComputedStyle(board).overflowX).to.eq('auto')
@@ -551,5 +551,102 @@ describe('Kanban board, confirmed by the server', () => {
       'Release notes moved to Review, position 1 of 1',
       'Write API docs moved to To Do, position 3 of 3'
     ])
+  })
+})
+
+// `height: :full` (Full Height): a ShowPage with `height: :full` in a box of 600px, and two
+// plain `div`s between its body and the board. The result is all there is to measure, as in
+// show-page-full-height.cy.js: the chain is `height: 100%` and flex, with nothing computed.
+describe('Kanban board, height: :full', () => {
+  const PREVIEW = '/bali/kanban/full_height'
+  const rect = ($el) => $el[0].getBoundingClientRect()
+
+  // The page body is the bounded thing to measure against: with no bound at all the body would
+  // wrap the board and the two would end together while filling nothing, so what the page leaves
+  // of the box has to be asserted first.
+  const expectTheBoardToReachTheBottom = () => {
+    cy.get('.show-page-body--full > div > div > .kanban-component--full').should('have.length', 1)
+    cy.get('#full-height-box').then(($box) => cy.get('.show-page-body--full').then(($body) => {
+      expect(rect($body).bottom, 'the page body reaches the bottom of the box')
+        .to.be.closeTo(rect($box).bottom, 1)
+      cy.get('.kanban-board').then(($board) => {
+        expect(rect($board).bottom, 'the board reaches the bottom of the page body')
+          .to.be.closeTo(rect($body).bottom, 1)
+      })
+    }))
+  }
+
+  // `scrollHeight` counts what overflows whether or not the box clips it, so a board taller than
+  // the box shows here even though nothing scrolls on the screen yet.
+  const expectTheBoxNotToScroll = () => cy.get('#full-height-box').should(($box) => {
+    expect($box[0].scrollHeight, 'the box does not scroll').to.be.at.most($box[0].clientHeight + 1)
+  })
+
+  const expectTheLongColumnToScroll = () =>
+    cy.contains('.kanban-column', 'Backlog').find('.kanban-column-list').should(($list) => {
+      expect(getComputedStyle($list[0]).overflowY, 'overflow-y').to.eq('auto')
+      expect($list[0].scrollHeight, 'the Backlog cards scroll inside the list')
+        .to.be.greaterThan($list[0].clientHeight + 100)
+    })
+
+  beforeEach(() => {
+    cy.viewport(1280, 800)
+  })
+
+  it('the board bottom meets the page body bottom within 1px', () => {
+    cy.visit(PREVIEW)
+    cy.get('.kanban-board').should('have.css', 'display', 'grid')
+
+    expectTheBoardToReachTheBottom()
+  })
+
+  it('the long column scrolls inside, the box does not', () => {
+    cy.visit(PREVIEW)
+
+    expectTheBoxNotToScroll()
+    expectTheLongColumnToScroll()
+    cy.contains('.kanban-column', 'To Do').find('.kanban-column-list').should(($list) => {
+      expect($list[0].scrollHeight, 'the short column has nothing to scroll')
+        .to.be.at.most($list[0].clientHeight + 1)
+    })
+  })
+
+  // The two tests above run the default `:grid`. A `:flow` board is a flex row, which stretches
+  // its columns another way and, being a scroll container, does not need the board's
+  // `min-height: 0` the grid does.
+  it('fills the same when the columns lie on one row', () => {
+    cy.visit(`${PREVIEW}?layout=flow`)
+    cy.get('.kanban-board').should('have.css', 'display', 'flex')
+
+    expectTheBoardToReachTheBottom()
+    expectTheBoxNotToScroll()
+    expectTheLongColumnToScroll()
+  })
+
+  // The chain measures nothing, so with no bounded ancestor there is nothing to fill: the board
+  // grows with its cards and the lists with it, as a board with no `height:` does.
+  it('grows with its cards when the box has no height', () => {
+    cy.visit(PREVIEW)
+    cy.get('#full-height-box').invoke('css', 'height', 'auto')
+
+    cy.get('.kanban-board').should(($board) => {
+      expect(rect($board).height, 'board height').to.be.greaterThan(900)
+    })
+    cy.contains('.kanban-column', 'Backlog').find('.kanban-column-list').should(($list) => {
+      expect($list[0].scrollHeight, 'the Backlog list shows every card').to.be.at.most($list[0].clientHeight + 1)
+    })
+  })
+
+  // Below `lg` the chain is not applied and the board caps as `:viewport` does: the viewport less
+  // `--bali-kanban-offset`, 17rem by default.
+  it('keeps the viewport cap below lg', () => {
+    cy.viewport(375, 800)
+    cy.visit(PREVIEW)
+
+    cy.get('.kanban-component--full').should('have.css', 'display', 'block')
+    cy.get('.kanban-board').then(($board) => {
+      const rem = parseFloat(getComputedStyle($board[0].ownerDocument.documentElement).fontSize)
+      expect(rect($board).height, 'board height').to.be.closeTo(800 - 17 * rem, 1)
+    })
   })
 })

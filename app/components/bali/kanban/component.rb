@@ -19,6 +19,12 @@ module Bali
       # and why `height:` is opt-in rather than a default.
       VIEWPORT_HEIGHT_CLASS = "h-[calc(100vh-var(--bali-kanban-offset,17rem))]"
 
+      # What `:full` keeps of `:viewport` below `lg`: the cap an app has today on a phone, where
+      # the flex chain index.css builds from `lg` up does not apply. A constant of its own and
+      # not the one above with a prefix, because Tailwind generates only the classes it reads
+      # whole in the source, in Bali's build and in the host apps'.
+      FULL_HEIGHT_CLASS = "max-lg:h-[calc(100vh-var(--bali-kanban-offset,17rem))]"
+
       renders_many :columns, ->(title:, status:, color: :ghost, count: nil, **opts) do
         Column::Component.new(
           title: title, status: status, color: color, count: count,
@@ -36,8 +42,16 @@ module Bali
       #   :flow lays every column on one horizontally scrolling row (w-72 each)
       # @param height [Symbol, String, nil] nil (default: the board grows with its
       #   content), :viewport (cap to the visible viewport minus
-      #   `--bali-kanban-offset`, 17rem by default), or a height utility class.
+      #   `--bali-kanban-offset`, 17rem by default), :full, or a height utility class.
       #   A bounded board scrolls each column's card list internally.
+      #
+      #   `:full` fills what the page leaves of its nearest ancestor with a definite height,
+      #   and measures nothing: `height: 100%` and a flex chain, like ShowPage's `height: :full`
+      #   and SplitView's. Put the board in a `Bali::ShowPage::Component` with `height: :full`
+      #   (itself in an AppLayout with `viewport_locked: true`), or in any box of a definite
+      #   height. The elements between that page body and the board need nothing from the app.
+      #   With no bounded ancestor the board grows with its cards. From `lg` up; below it the
+      #   board caps like `:viewport`.
       # rubocop:disable Metrics/ParameterLists
       def initialize(
         resource_name: nil,
@@ -55,6 +69,7 @@ module Bali
         @response_kind = response_kind
         @layout = validate_layout(layout)
         @height_class = height_class_for(height)
+        @full_height = height == :full
         @options = options
         # Per board: two boards on one page would otherwise describe their cards with one hint.
         @keyboard_hint_id = "#{options[:id] || "kanban-#{SecureRandom.hex(4)}"}-keyboard-hint"
@@ -64,6 +79,8 @@ module Bali
 
       attr_reader :resource_name, :group_name, :list_param_name, :response_kind, :layout,
                   :height_class, :options, :keyboard_hint_id
+
+      def full_height? = @full_height
 
       def validate_layout(layout)
         return layout if LAYOUTS.include?(layout)
@@ -76,11 +93,12 @@ module Bali
         case height
         when nil then nil
         when :viewport then VIEWPORT_HEIGHT_CLASS
+        when :full then FULL_HEIGHT_CLASS
         when String then height
         else
           raise ArgumentError,
                 "Unknown Bali::Kanban height: #{height.inspect}. " \
-                "Use :viewport, a height utility class, or nil"
+                "Use :viewport, :full, a height utility class, or nil"
         end
       end
 
@@ -102,7 +120,7 @@ module Bali
       def board_attributes
         {
           id: options[:id],
-          class: "kanban-component",
+          class: class_names("kanban-component", ("kanban-component--full" if full_height?)),
           data: {
             controller: "kanban",
             action: "bali:sortable-list:end->kanban#moved bali:sortable-list:revert->kanban#reverted",
@@ -113,8 +131,10 @@ module Bali
         }
       end
 
+      # `kanban-board` is the hook index.css hangs `:full` from, and the one an app's own rules
+      # can use: the root also holds the live region and the keyboard hint.
       def container_classes
-        class_names(layout_classes, height_class, options[:class])
+        class_names("kanban-board", layout_classes, height_class, options[:class])
       end
 
       def layout_classes

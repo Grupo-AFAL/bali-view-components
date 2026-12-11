@@ -1,5 +1,5 @@
 /* Bali Kanban — the lane, the card on it and its focus ring, the card list's
- * min-height and the empty-column affordance.
+ * min-height, the empty-column affordance and, at the end, `height: :full`.
  *
  * Imported into @layer components, so a host utility beats the lane's and
  * the card's fill, border and shadow without `!` (`with_column(class:
@@ -90,4 +90,41 @@
 
 .kanban-column-footer {
   border-top: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent);
+}
+
+/* ── height: :full ────────────────────────────────────────────────────────
+ * ShowPage's recipe (show_page/index.css) carried down from its body to the
+ * board: `height: 100%` and a flex chain with `min-height: 0` on every link,
+ * nothing measured, so with no bounded ancestor the board grows with its cards.
+ * Only from `lg` up; below it the container keeps `:viewport`'s cap (`max-lg:`
+ * in component.rb) and the page scrolls as it always did.
+ *
+ * Every element between a `height: :full` page body and the board is a link,
+ * and a link of `height: auto` is where the fill dies. Kanban gives each one
+ * its flex with a descendant `:has()`, so an app does not touch the wrappers it,
+ * or another component, puts there (DataTable's `with_content`). It matches
+ * exactly the ancestors of the board below the body: `:has()` looks down, so the
+ * board itself is not one of them.
+ *
+ * `flex: 1 1 0%` and not `1 0 auto`, the failure app_layout/index.css measured
+ * on SplitView: a basis of `auto` sizes the link by its content and `shrink: 0`
+ * never brings it back. The board's `min-height: 0` is not decoration either: a
+ * grid board is not a scroll container, so its automatic minimum is its content
+ * (measured on the preview, a board that ran to 1046px in a body that ends at
+ * 616 without it). A `:flow` board is one, and does without. The columns hand
+ * the bound down to their lists, which scroll (`overflow-y-auto` in
+ * column/component.html.erb).
+ */
+@media (width >= 64rem) {
+  .kanban-component--full {
+    @apply flex flex-col flex-1 h-full min-h-0;
+  }
+
+  .kanban-component--full > .kanban-board {
+    @apply flex-1 min-h-0;
+  }
+
+  .show-page-body--full :has(.kanban-component--full) {
+    @apply flex flex-col flex-1 min-h-0;
+  }
 }

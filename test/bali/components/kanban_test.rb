@@ -529,8 +529,7 @@ class BaliKanbanComponentTest < ComponentTestCase
       k.with_column(title: "Todo", status: "todo")
     end
 
-    container_class = page.find(".kanban-component > div:not(.sr-only)")[:class]
-    assert_includes(container_class, "h-[calc(100vh-var(--bali-kanban-offset,17rem))]")
+    assert_includes(page.find(".kanban-board")[:class], "h-[calc(100vh-var(--bali-kanban-offset,17rem))]")
   end
 
   def test_height_accepts_a_custom_class
@@ -546,13 +545,41 @@ class BaliKanbanComponentTest < ComponentTestCase
       k.with_column(title: "Todo", status: "todo")
     end
 
-    container_class = page.find(".kanban-component > div:not(.sr-only)")[:class]
-    refute_match(/\bh-/, container_class)
+    refute_match(/\bh-/, page.find(".kanban-board")[:class])
+    assert_no_selector(".kanban-component--full")
+  end
+
+  # From `lg` the board's height is index.css's, a flex chain with nothing measured; Ruby's part
+  # is the cap below it, which keeps what `:viewport` gives a phone. `max-lg:` and not the bare
+  # `h-[calc(...)]`, whose guessed offset would apply on a desktop too. A token compare, because
+  # the capped class contains the bare one.
+  def test_full_height_marks_the_board_and_caps_only_below_lg
+    render_inline(Bali::Kanban::Component.new(height: :full)) do |k|
+      k.with_column(title: "Todo", status: "todo")
+    end
+
+    assert_selector(".kanban-component.kanban-component--full")
+    tokens = page.find(".kanban-board")[:class].split
+    assert_includes(tokens, "max-lg:h-[calc(100vh-var(--bali-kanban-offset,17rem))]")
+    refute_includes(tokens, Bali::Kanban::Component::VIEWPORT_HEIGHT_CLASS)
+  end
+
+  # The hook index.css and the apps' own rules hang from, on every board and not only on a
+  # `:full` one: a rule keyed on the root alone could not tell the board from the live region
+  # and the hint beside it.
+  def test_the_inner_container_is_always_the_kanban_board
+    render_inline(Bali::Kanban::Component.new(class: "gap-8")) do |k|
+      k.with_column(title: "Todo", status: "todo")
+    end
+
+    assert_selector(".kanban-component > .kanban-board.grid.gap-8")
+    assert_no_selector(".kanban-component--full")
   end
 
   def test_unknown_height_raises
-    error = assert_raises(ArgumentError) { Bali::Kanban::Component.new(height: :full) }
+    error = assert_raises(ArgumentError) { Bali::Kanban::Component.new(height: :fill) }
     assert_match(/Unknown Bali::Kanban height/, error.message)
+    assert_match(/:full/, error.message)
   end
 
   # The flex-col + min-h-0 pair is what makes a height-capped board scroll per
