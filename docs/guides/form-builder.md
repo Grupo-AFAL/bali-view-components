@@ -488,6 +488,29 @@ text, never its `data-inner-html`. `search_highlight` is SlimSelect's and marks 
 as typed, in one piece and with its accents, so an option found by its words or without its
 accents shows unmarked. A remote select leaves the search to the endpoint.
 
+**Ready event:** the controller builds the widget after an `import()`, so `.ss-main` is not
+there yet in the turn a select goes into the page. When it is, the controller element emits
+`bali:slim-select:ready`, which bubbles. It fires on every connect — a Turbo restore or a move
+in the DOM connects the controller again — so an action that moves the focus takes `:once`:
+
+```erb
+<template data-rule-target="field">
+  <div data-action="bali:slim-select:ready->rule#focus:once">
+    <%= f.slim_select_field :group_id, groups %>
+  </div>
+</template>
+```
+
+```javascript
+add () {
+  this.listTarget.append(this.fieldTarget.content.cloneNode(true))
+}
+
+focus (event) {
+  event.target.querySelector('.ss-main').focus()
+}
+```
+
 **The blank:** on a flat list, `include_blank:` and `prompt:` both become SlimSelect's
 placeholder, which its list leaves out. `include_blank:` offers the blank as a value, so the
 ✕ goes back to it; `prompt:` is a hint shown until there is a value, and leaves the ✕ off.

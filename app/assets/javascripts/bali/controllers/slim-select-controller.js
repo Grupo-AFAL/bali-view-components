@@ -41,6 +41,10 @@ const TEXTS = {
   }
 }
 
+// Hardcoded instead of `this.identifier`: a host that registers its own subclass under another
+// identifier keeps the event's name.
+const EVENT_PREFIX = 'bali:slim-select'
+
 const optionsIn = data => data.flatMap(item => item.options || [item])
 
 export class SlimSelectController extends Controller {
@@ -217,6 +221,10 @@ export class SlimSelectController extends Controller {
       this.deselectToPlaceholder()
       this.announceErrors()
       this.joinTopLayerOnOpen()
+
+      // `connect()` awaits the import, so `.ss-main` does not exist yet in the turn the element
+      // goes into the page: this is the moment a host can focus it.
+      this.dispatch('ready', { prefix: EVENT_PREFIX })
     } catch (error) {
       optionObserver?.disconnect()
       console.error('[SlimSelect] Failed to initialize:', error)

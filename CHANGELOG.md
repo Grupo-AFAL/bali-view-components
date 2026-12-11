@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
+  controlador arma el widget después de un `import()`, así que en el turno en que un select entra
+  a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
+  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión, así que una acción que
+  mueve el foco lleva `:once`. Ejemplo en `docs/guides/form-builder.md`. Paso de anfitrión: quien
+  espere el widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
+
 ### Changed
 
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
