@@ -4,7 +4,9 @@ module Bali
   module Kanban
     module Column
       class Component < ApplicationViewComponent
-        renders_many :cards, Card::Component
+        renders_many :cards, ->(**options) do
+          Card::Component.new(**options, column_disabled: disabled, keyboard_hint_id: keyboard_hint_id)
+        end
 
         # daisyUI paints `badge-ghost` base-200, 1.04–1.13:1 on the base-300 lane (1.21–1.31
         # with this tint), and declares it in @layer utilities, where kanban/index.css can't reach.
@@ -18,13 +20,15 @@ module Bali
         # @param status [String] Status value sent as list_id on drop (e.g., "planned")
         # @param color [Symbol] Semantic colour of the header indicator (Bali::Color::NAMES)
         # @param custom_color [String, nil] Hex colour for the header indicator
-        # @param count [Integer, nil] Item count badge (auto-counted from cards if nil)
+        # @param count [Integer, nil] Item count badge (auto-counted from cards if nil). The board
+        #   counts from it as cards move, so it may be more than the cards rendered.
         # @param disabled [Boolean] Disable dragging cards out of this column
         # @param sortable_config [Hash] SortableList options passed from parent Kanban
         # @param layout [Symbol] Board layout, passed from parent Kanban (:grid or :flow)
+        # @param keyboard_hint_id [String, nil] Id of the board's keyboard hint, passed from parent Kanban
         # rubocop:disable Metrics/ParameterLists
         def initialize(title:, status:, color: :ghost, custom_color: nil, count: nil,
-                       disabled: false, sortable_config: {}, layout: :grid, **options)
+                       disabled: false, sortable_config: {}, layout: :grid, keyboard_hint_id: nil, **options)
           # rubocop:enable Metrics/ParameterLists
           @title = title
           @status = status
@@ -36,13 +40,14 @@ module Bali
           @disabled = disabled
           @sortable_config = sortable_config
           @layout = layout
+          @keyboard_hint_id = keyboard_hint_id
           @options = options
         end
 
         private
 
         attr_reader :title, :status, :color, :custom_color, :count, :disabled,
-                    :sortable_config, :layout, :options
+                    :sortable_config, :layout, :keyboard_hint_id, :options
 
         def display_count
           count || cards.size
@@ -60,20 +65,17 @@ module Bali
             class: (GHOST_BADGE_CLASSES if color == Bali::Color::GHOST) }
         end
 
+        # Rendered at zero too, hidden: the board counts cards in and out of it as they move
+        # (kanban/index.js), and a column emptied by a drag fills up again.
         def count_options
-          { text: display_count.to_s, color: :ghost, size: :sm, class: GHOST_BADGE_CLASSES }
+          { text: display_count.to_s, color: :ghost, size: :sm, class: GHOST_BADGE_CLASSES,
+            hidden: display_count.zero?, data: { kanban_count: display_count } }
         end
 
         def sortable_options
-          {
-            group_name: sortable_config[:group_name] || "kanban",
-            list_id: status,
-            list_param_name: sortable_config[:list_param_name] || "status",
-            resource_name: sortable_config[:resource_name],
-            response_kind: sortable_config[:response_kind] || :html,
-            disabled: disabled,
-            animation: 150
-          }
+          Kanban::Component::DEFAULTS
+            .merge(sortable_config.slice(:group_name, :list_param_name, :resource_name, :response_kind).compact)
+            .merge(list_id: status, disabled: disabled, animation: 150)
         end
 
         # `min-h-0` lets the column shrink below its content when the board caps

@@ -1,3 +1,4 @@
+import { expectTemplatesInert } from '../support/confirmation'
 import { contrastRatio, paintedContrast, paintedLuminance } from '../support/painted_contrast'
 import { hover, press, release, unhover } from '../support/tap'
 import { eachTheme } from '../support/themes'
@@ -151,6 +152,61 @@ describe('Kanban lanes and cards', () => {
     })
   })
 
+  // The cards are SortableList items, which take the grab cursor from sortable_list/index.css.
+  it('gives the grab cursor only to a card that can be dragged', () => {
+    board('scrollable_board')
+    firstCard('To Do').should(($card) => expect(style($card[0]).cursor, 'a card of a live column').to.equal('grab'))
+    firstCard('Blocked').should(($card) => expect(style($card[0]).cursor, 'a card of a disabled column').to.equal('auto'))
+  })
+
+  // That grab is in @layer components, so the app's own `with_card(class: "cursor-pointer")`
+  // wins without `!`.
+  it("lets the app's cursor utility on a card beat the grab", () => {
+    board('scrollable_board')
+    firstCard('To Do').invoke('addClass', 'cursor-pointer')
+    firstCard('To Do').should(($card) => expect(style($card[0]).cursor).to.equal('pointer'))
+  })
+
+  // The arrows move a focused card, so the focus has to show: on the lane, where the offset
+  // draws the ring, at the 3:1 WCAG 1.4.11 asks of it, and inside the list's padding, past
+  // which the scrolling list clips what its cards paint.
+  it('rings a focused card at 3:1 against its lane, inside the list, on every theme', () => {
+    const NON_TEXT = 3
+    const ringReach = (card) => parseFloat(style(card).outlineWidth) + parseFloat(style(card).outlineOffset)
+    board('scrollable_board')
+    firstCard('To Do').then(($card) => $card[0].focus())
+
+    eachTheme((theme) => {
+      firstCard('To Do').should(($card) => {
+        const card = $card[0]
+        settled(card)
+        expect(card.matches(':focus-visible'), 'keyboard focus').to.equal(true)
+        expect(style(card).outlineStyle, 'ring drawn').to.equal('solid')
+        expect(paintedContrast(card, { over: card.parentElement, property: 'outlineColor' }), `${theme}: the ring against its lane`)
+          .to.be.at.least(NON_TEXT)
+      })
+    })
+
+    firstCard('To Do').should(($card) => {
+      const room = roomAround($card[0])
+      const reach = ringReach($card[0])
+      expect(reach, 'the ring stands off the card').to.be.above(0)
+      expect(room.top, 'room above the first card').to.be.at.least(reach)
+      expect(room.left, 'room left of the card').to.be.at.least(reach)
+      expect(room.right, 'room right of the card').to.be.at.least(reach)
+    })
+
+    column('Backlog').find('.kanban-card').last().then(($card) => {
+      $card[0].focus()
+      $card[0].parentElement.scrollTop = $card[0].parentElement.scrollHeight
+    })
+    column('Backlog').find('.kanban-card').last().should(($card) => {
+      const list = $card[0].parentElement
+      expect(list.scrollTop + list.clientHeight, 'scrolled to its end').to.be.closeTo(list.scrollHeight, 1)
+      expect(roomAround($card[0]).bottom, 'room below the last card').to.be.at.least(ringReach($card[0]))
+    })
+  })
+
   it('drops the lift while SortableJS holds the card', () => {
     board('scrollable_board')
     waitForSortable()
@@ -292,6 +348,14 @@ describe('Kanban lanes and cards', () => {
       expect(list.scrollTop + list.clientHeight, 'scrolled to its end').to.be.closeTo(list.scrollHeight, 1)
       expect(roomAround(card).bottom, 'room below the last card').to.be.at.least(reach(card).bottom)
     })
+  })
+
+  // SortableList renders its failure toast as a <template> beside the list, inside the column.
+  it('the failure toast template leaves the column list and footer where they were', () => {
+    board('with_footer')
+    column('To Do').should(($column) => {
+      expect($column.children('template[data-sortable-list-failure-toast]')).to.have.length(1)
+    }).then(($column) => expectTemplatesInert($column[0]))
   })
 
   it('lines the cards, the empty column and the footer up with the header', () => {

@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 import { patch } from '@rails/request.js'
 import { interpolate } from '../../../assets/javascripts/bali/utils/interpolate.js'
+import { announce as announceTo } from '../../../assets/javascripts/bali/utils/live-region.js'
 
 // Turns grid gestures into a persisted layout: drag or arrow keys to reorder,
 // the remove button to drop a card, a glyph to resize.
@@ -12,21 +13,6 @@ import { interpolate } from '../../../assets/javascripts/bali/utils/interpolate.
 //
 // Entering edit mode is `EditModeController`'s job; the two are composed on one
 // element and share no state.
-// ONE ANNOUNCER, shared by both controllers because they share the announcer
-// NODE — the grid announces moves and removals, edit mode announces the mode
-// itself, and a live region only announces changes.
-//
-// Clearing first, exactly as `kanban` does: writing the same string twice is not
-// a DOM change, so arrowing a card twice in the same direction would be silent
-// the second time without this.
-function announceTo (target, message) {
-  if (!target || !message) return
-
-  target.textContent = ''
-  window.requestAnimationFrame(() => {
-    target.textContent = message
-  })
-}
 
 export class WidgetGridController extends Controller {
   static targets = ['grid', 'announcer']

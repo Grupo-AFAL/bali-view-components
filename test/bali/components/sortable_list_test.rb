@@ -80,8 +80,48 @@ class BaliSortableListComponentTest < ComponentTestCase
     assert_selector('div[data-sortable-list-list-id-value="10"]')
     assert_selector('div[data-sortable-list-list-param-name-value="custom_list_id"]')
     assert_selector('div[data-sortable-list-resource-name-value="tasks"]')
-    assert_selector('div[data-sortable-list-response-kind-value="turbo_stream"]')
+    assert_selector('div[data-sortable-list-response-kind-value="turbo-stream"]')
     assert_selector('div[data-sortable-list-position-param-name-value="custom_position"]')
+  end
+
+  # @rails/request.js only switches its Accept header on 'turbo-stream'; the
+  # underscored spelling falls through to `*/*` and Rails answers with HTML (#1730).
+  def test_turbo_stream_response_kind_is_written_the_way_request_js_reads_it
+    render_inline(Bali::SortableList::Component.new(response_kind: :turbo_stream))
+    assert_selector('div[data-sortable-list-response-kind-value="turbo-stream"]')
+  end
+
+  def test_turbo_stream_response_kind_as_a_string_is_left_alone
+    render_inline(Bali::SortableList::Component.new(response_kind: "turbo-stream"))
+    assert_selector('div[data-sortable-list-response-kind-value="turbo-stream"]')
+  end
+
+  def test_html_response_kind_is_written_as_html
+    render_inline(Bali::SortableList::Component.new(response_kind: :html))
+    assert_selector('div[data-sortable-list-response-kind-value="html"]')
+  end
+
+  def test_response_kind_defaults_to_html
+    render_inline(Bali::SortableList::Component.new)
+    assert_selector('div[data-sortable-list-response-kind-value="html"]')
+  end
+
+  # The controller clones it into #toast-notifications when the server rejects a move without a
+  # stream of its own. Inside the list it would be one more child for SortableJS to drag, for
+  # `:not(:has(*))` to see and for a column to count.
+  def test_renders_the_failure_toast_as_a_template_next_to_the_list
+    I18n.with_locale(:es) do
+      render_inline(Bali::SortableList::Component.new) do |c|
+        c.with_item(update_url: "/items/1") { "Item 1" }
+      end
+    end
+
+    assert_selector("template[data-sortable-list-failure-toast] + .sortable-list-component", visible: :all)
+    assert_no_selector(".sortable-list-component template", visible: :all)
+    # The parsed page drops a template's content, so it is read from the markup.
+    toast = rendered_content[%r{<template data-sortable-list-failure-toast="">(.*?)</template>}m, 1]
+    assert_includes(toast, "No se pudo guardar el movimiento")
+    assert_includes(toast, "alert-error")
   end
 
   def test_options_passthrough_accepts_custom_classes
@@ -99,22 +139,34 @@ class BaliSortableListComponentTest < ComponentTestCase
     assert_selector("div#my-sortable")
   end
 
-  def test_cursor_styling_adds_cursor_grab_to_items_when_no_handle_is_specified
+  # The grab cursor lives in index.css, which reads these two values off the list: the items of a
+  # list with no handle and not disabled take it. The list carries no cursor class of its own, so a
+  # host's `cursor-*` on an item beats the sheet.
+  def test_cursor_a_list_without_a_handle_writes_no_handle_value_and_no_cursor_class
     render_inline(Bali::SortableList::Component.new) do |c|
       c.with_item(update_url: "/items/1") { "Item 1" }
     end
-    # Parent should have the CSS class that targets items
-    assert_selector('div[class*="[&_.sortable-item]:cursor-grab"]')
+
+    list = page.find(".sortable-list-component")
+    assert_nil(list["data-sortable-list-handle-value"])
+    assert_equal("false", list["data-sortable-list-disabled-value"])
+    refute_match(/cursor/, list[:class])
   end
 
-  def test_cursor_styling_does_not_add_cursor_grab_to_items_when_handle_is_specified
+  def test_cursor_a_list_with_a_handle_writes_its_selector
     render_inline(Bali::SortableList::Component.new(handle: ".handle")) do |c|
       c.with_item(update_url: "/items/1") { "Item 1" }
     end
-    # Parent should NOT have the item cursor class
-    assert_no_selector('div[class*="[&_.sortable-item]:cursor-grab"]')
-    # But should still have the handle cursor class
-    assert_selector('div[class*="[&_.handle]:cursor-grab"]')
+
+    assert_selector('.sortable-list-component[data-sortable-list-handle-value=".handle"]')
+  end
+
+  def test_cursor_a_disabled_list_writes_disabled_true
+    render_inline(Bali::SortableList::Component.new(disabled: true)) do |c|
+      c.with_item(update_url: "/items/1") { "Item 1" }
+    end
+
+    assert_selector('.sortable-list-component[data-sortable-list-disabled-value="true"]')
   end
 end
 
@@ -139,6 +191,18 @@ class BaliSortableListItemComponentTest < ComponentTestCase
   def test_rendering_sets_item_pull_to_true_by_default
     render_inline(Bali::SortableList::Item::Component.new(update_url: "/items/1"))
     assert_selector('div[data-sortable-item-pull="true"]')
+  end
+
+  # The ids of its neighbours travel with a drop (`after_id`, `before_id`): placement.js reads them
+  # off this attribute.
+  def test_rendering_record_id_carries_the_sortable_item_id
+    render_inline(Bali::SortableList::Item::Component.new(update_url: "/items/1", record_id: 7))
+    assert_selector('div.sortable-item[data-sortable-item-id="7"]')
+  end
+
+  def test_rendering_without_record_id_carries_no_sortable_item_id
+    render_inline(Bali::SortableList::Item::Component.new(update_url: "/items/1"))
+    assert_no_selector("[data-sortable-item-id]")
   end
 
   def test_rendering_allows_disabling_item_pull

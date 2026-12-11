@@ -5,7 +5,7 @@ module Bali
     class Component < ApplicationViewComponent
       renders_many :items, Item::Component
 
-      BASE_CLASSES = "sortable-list-component p-0 [&_.handle]:cursor-grab"
+      BASE_CLASSES = "sortable-list-component p-0"
 
       DEFAULTS = {
         position_param_name: "position",
@@ -57,15 +57,8 @@ module Bali
 
       def build_options(opts)
         result = prepend_class_name(opts, BASE_CLASSES)
-        result = prepend_class_name(result, item_cursor_class) if item_cursor_class
         result = prepend_controller(result, "sortable-list")
         prepend_values(result, "sortable-list", controller_values)
-      end
-
-      def item_cursor_class
-        # When no handle is specified, items are draggable directly
-        # When a handle is specified, only the handle should show grab cursor
-        @handle.nil? ? "[&_.sortable-item]:cursor-grab" : nil
       end
 
       def controller_values
@@ -78,8 +71,15 @@ module Bali
           list_param_name: @list_param_name,
           position_param_name: @position_param_name,
           resource_name: @resource_name,
-          response_kind: @response_kind
+          response_kind: request_js_response_kind
         }
+      end
+
+      # @rails/request.js only knows 'turbo-stream' (hyphen): any other spelling
+      # leaves the PATCH with `Accept: */*`, and Rails answers it with HTML (#1730).
+      # index.js (`requestResponseKind`) does the same for an attribute written by hand.
+      def request_js_response_kind
+        @response_kind.to_s.tr("_", "-")
       end
     end
   end

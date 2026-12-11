@@ -2853,7 +2853,8 @@ weight matches what the `<td>` rendered.
 
 Each column's card stack is `role="list"` with an `aria-label` carrying the count
 (`"Backlog, 0 cards"` for an empty one), each card is `role="listitem"`, and the board
-renders one `role="status" aria-live="polite"` region that announces every drop.
+renders one `role="status" aria-live="polite"` region that announces every drop (and, from
+v3.32.0, a refused move that went back).
 
 The board also gains an outer `<div class="kanban-component">` to hold the controller and
 that region. The grid used to be the root element, so a host that made the Kanban a flex or
@@ -2879,8 +2880,12 @@ Two things to do in a host app:
    <% end %>
    ```
 
-The column label is server-rendered, so after a client-side drop it is exactly as stale as
-the count badge beside it. Both refresh together when the page re-renders.
+Up to v3.31 the column label was server-rendered, so after a client-side drop it was exactly
+as stale as the count badge beside it, and both refreshed when the page re-rendered. From v3.32.0
+the board updates the badge and the label on every drop, and puts them back when the server
+refuses the move; the starting count is still the host's: pass no `count:`, or the count of what
+the board shows. See
+[Counts, announcements and the keyboard](components.md#counts-announcements-and-the-keyboard).
 
 `SortableList`'s `bali:sortable-list:end` event now also carries `item`, `from`, `to`,
 `oldIndex` and `newIndex` alongside the `order` and `toListId` it always had. Additive —

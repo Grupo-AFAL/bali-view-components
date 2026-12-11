@@ -38,6 +38,7 @@
 @import "../../../components/bali/legend/index.css" layer(components);
 @import "../../../components/bali/alert/index.css" layer(components);
 @import "../../../components/bali/kanban/index.css" layer(components);
+@import "../../../components/bali/sortable_list/index.css" layer(components);
 @import "../../../components/bali/qr_scanner/index.css" layer(components);
 @import "../../../components/bali/locations_map/index.css" layer(components);
 
