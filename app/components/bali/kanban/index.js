@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
 import { interpolate } from '../../../assets/javascripts/bali/utils/interpolate.js'
+import { languageOf } from '../../../assets/javascripts/bali/utils/language.js'
 import { columnLabel } from './column_label.js'
 
 const MAX_CARD_LABEL_LENGTH = 60
@@ -65,7 +66,7 @@ export class KanbanController extends Controller {
     const label = columnLabel(this.columnLabels, {
       title: list.dataset.kanbanColumnTitle || '',
       count,
-      lang: this.element.closest('[lang]')?.lang
+      lang: languageOf(this.element)
     })
     if (label) list.setAttribute('aria-label', label)
   }
