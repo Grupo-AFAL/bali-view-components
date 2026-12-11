@@ -344,6 +344,21 @@ describe('Kanban board', () => {
       })
     })
 
+    // A column the page does not show — `display: none`, as in a tab that is not open, maybe
+    // another board of the same `group_name` — is out of a drag's reach, and of the arrows'.
+    it('passes over a column the page does not show', () => {
+      cy.contains('.kanban-column', 'In Progress').invoke('css', 'display', 'none')
+
+      card(20).focus().type('{rightArrow}')
+
+      expectCards('To Do', [21])
+      expectCards('In Progress', [30])
+      expectCards('Done', [20])
+      cy.wait('@move').then(({ request }) => {
+        expect(bodyOf(request)).to.match(/name="task\[status\]"\r\n\r\ndone\r\n/)
+      })
+    })
+
     // A bare attribute is a disabled list to Stimulus, and so to SortableJS: to the arrows too.
     ;['true', ''].forEach((value) => {
       it(`stays put when only disabled columns lie beyond (disabled-value="${value}")`, () => {

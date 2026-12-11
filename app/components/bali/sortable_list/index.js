@@ -145,13 +145,14 @@ export class SortableListController extends Controller {
   // disabled list in between is passed over, as a drag crosses it on its way to the next one; this
   // one is where the count starts (a disabled list never listens). Read off the attributes: a list
   // whose controller has not connected yet is still on the board. Never one inside the item, which
-  // travels with it.
+  // travels with it, nor one the page does not show (`display: none`, a tab that is not open), out
+  // of a pointer's reach even when another board shares the group name.
   nearestEnabledList (item, step) {
     if (!this.groupNameValue) return null
 
     const lists = Array.from(document.querySelectorAll(`[data-controller~="${this.identifier}"]`))
       .filter((list) => list.getAttribute(`data-${this.identifier}-group-name-value`) === this.groupNameValue)
-      .filter((list) => list === this.element || (this.canEnter(list) && !item.contains(list)))
+      .filter((list) => list === this.element || (this.canEnter(list) && isShown(list) && !item.contains(list)))
     const index = lists.indexOf(this.element)
     return index < 0 ? null : lists[index + step] ?? null
   }
@@ -382,6 +383,11 @@ export class SortableListController extends Controller {
 
 function itemsOf (list) {
   return Array.from(list.querySelectorAll(':scope > .sortable-item'))
+}
+
+// An element the page does not render, itself or through an ancestor, has no box at all.
+function isShown (element) {
+  return element.getClientRects().length > 0
 }
 
 // The component renders it right before the list, never inside: a child would be one more item
