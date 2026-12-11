@@ -38,6 +38,25 @@ describe('DropdownController', () => {
     expect($menu[0].ownerDocument.defaultView.getComputedStyle($menu[0]).display).to.equal('none')
   }
 
+  // The server's own markup for the dropdown, morphed in by a Turbo Stream: what a broadcast or
+  // a `turbo_stream.replace … method: :morph` does to it. A stream lands on the next frame, so
+  // the markup carries `data-streamed` and this waits for it.
+  const morphFromServer = (selector) => {
+    cy.location('href').then((href) => cy.request(href)).its('body').then((html) => {
+      cy.document().then((doc) => {
+        const live = doc.querySelector(selector)
+        const fresh = new doc.defaultView.DOMParser().parseFromString(html, 'text/html').querySelector(selector)
+        live.id ||= 'morphed-dropdown'
+        fresh.id = live.id
+        fresh.setAttribute('data-streamed', '')
+        doc.defaultView.Turbo.renderStreamMessage(
+          `<turbo-stream action="replace" method="morph" target="${live.id}"><template>${fresh.outerHTML}</template></turbo-stream>`
+        )
+      })
+    })
+    cy.get(`${selector}[data-streamed]`)
+  }
+
   context('CSS mode', () => {
     beforeEach(() => {
       cy.visit('/bali/dropdown/basic')
@@ -53,15 +72,42 @@ describe('DropdownController', () => {
       cy.get('@t').should('have.attr', 'aria-expanded', 'false')
     })
 
-    // A Turbo morph that rewrites `class` takes `dropdown-close` with it, and `:focus-within`
-    // opened the menu on focus again — #1231 back, now with `aria-expanded="false"`.
-    it('does not open on focus after its classes are rewritten', () => {
-      cy.get(cssDropdown).first().as('dropdown')
-      cy.get('@dropdown').then(($d) => $d[0].classList.remove('dropdown-close'))
+    // A Turbo morph writes the server's `class` back, without `dropdown-close`, and
+    // `:focus-within` opened the menu on focus again — #1231 back, with `aria-expanded="false"`.
+    it('does not open on focus after a morph', () => {
+      morphFromServer(cssDropdown)
 
-      cy.get('@dropdown').find(trigger).focus()
+      cy.get(cssDropdown).first().find(trigger).focus()
 
-      cy.get('@dropdown').find(menu).should(expectClosed)
+      cy.get(cssDropdown).first().find(menu).should(expectClosed)
+    })
+
+    // #1663: Escape hands the focus back to the trigger, so the focus is still inside when a
+    // morph takes `dropdown-close` away.
+    ;[['click', cssDropdown], ['hoverable', '.dropdown-hover']].forEach(([kind, dropdown]) => {
+      it(`stays closed through a morph after Escape (${kind})`, () => {
+        cy.get(dropdown).first().find(trigger).focus()
+        press('ArrowDown')
+        cy.focused().should('have.attr', 'role', 'menuitem')
+        press('Escape')
+        cy.focused().should('have.attr', 'data-dropdown-target', 'trigger')
+
+        morphFromServer(dropdown)
+
+        cy.focused().should('have.attr', 'data-dropdown-target', 'trigger')
+        cy.get(dropdown).first().find(menu).should(expectClosed)
+        cy.get(dropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'false')
+      })
+    })
+
+    it('stays open through a morph, with aria-expanded still saying so', () => {
+      cy.get(cssDropdown).first().find(trigger).click()
+      cy.get(cssDropdown).first().should('have.class', 'dropdown-open')
+
+      morphFromServer(cssDropdown)
+
+      cy.get(cssDropdown).first().should('have.class', 'dropdown-open')
+      cy.get(cssDropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'true')
     })
 
     ;['Enter', ' '].forEach((key) => {
@@ -660,6 +706,51 @@ describe('DropdownController', () => {
             cy.get(`${dropdown} ${trigger}`).click()
 
             cy.get(`${dropdown} ${menu}`).should('be.visible').and(expectOnScreen)
+          })
+        })
+
+        // #1697: the nudge is an inline style the server does not render, so a morph took it
+        // away with the menu open, and the panel kept that place through its 0.2s fade-out.
+        it('keeps the nudge through a morph and while it closes', () => {
+          const dropdown = '#viewport-edge-start'
+          cy.visit('/bali/dropdown/alignments')
+          cy.get(`${dropdown} ${trigger}`).click()
+          cy.get(`${dropdown} ${menu}`).should('be.visible').and(expectOnScreen)
+
+          morphFromServer(dropdown)
+          cy.get(`${dropdown} ${menu}`).should(expectOnScreen)
+
+          cy.get(`${dropdown} ${menu}`).then(($menu) => {
+            const win = $menu[0].ownerDocument.defaultView
+            const rights = []
+            const sample = (resolve, start) => {
+              rights.push($menu[0].getBoundingClientRect().right)
+              if (win.performance.now() - start < 300) win.requestAnimationFrame(() => sample(resolve, start))
+              else resolve(rights)
+            }
+            // Dispatched here rather than with `press`, so the sampling starts on the same frame.
+            win.document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+            expect(win.document.getElementById('viewport-edge-start')).to.have.class('dropdown-close')
+            return new Cypress.Promise((resolve) => sample(resolve, win.performance.now()))
+          }).then((rights) => {
+            expect(Math.max(...rights), 'right edge while it fades out').to.be.at.most(width - 4.5)
+          })
+        })
+
+        // #1697: under AppLayout the page does not scroll, `<main>` does, and its scrollbar
+        // made it narrower than the document the panel was kept inside.
+        it('opens inside the container that scrolls, not only inside the viewport', () => {
+          cy.visit('/bali/dropdown/alignments')
+          cy.get(`#viewport-edge-scrolling ${trigger}`).click()
+
+          cy.get(`#viewport-edge-scrolling ${menu}`).should('be.visible').and(($menu) => {
+            expect($menu[0].getAnimations({ subtree: true })).to.have.length(0)
+            const scroller = $menu[0].ownerDocument.getElementById('viewport-edge-scroller')
+            const inner = scroller.getBoundingClientRect().left + scroller.clientLeft
+            const { left, right } = $menu[0].getBoundingClientRect()
+            expect(left, 'left edge').to.be.at.least(inner + 4.5)
+            expect(right, 'right edge').to.be.at.most(inner + scroller.clientWidth - 4.5)
+            expect(scroller.scrollWidth, 'sideways scroll').to.equal(scroller.clientWidth)
           })
         })
       })

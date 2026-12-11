@@ -15,6 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   y `data: { bali_confirm_title:, bali_confirm_accept: }` le da título y botón al diálogo. Sin
   `confirm:` no pregunta nada (no hay pregunta por omisión). Quien puso la pregunta en
   `form: { data: { turbo_confirm: } }` puede pasarla a `confirm:`; lo de antes sigue funcionando.
+- **`Dropdown` conserva abierto o cerrado a través de un morph (#1663, #1697).** Un
+  `turbo_stream … method: :morph` o un refresco por morph le reponía al envoltorio el `class` del
+  servidor: un menú cerrado con Escape, con el foco aún en el disparador, volvía a verse por
+  `:focus-within` con `aria-expanded="false"`, y uno abierto perdía el empujón que lo mantiene en
+  pantalla. Ahora el controlador repone `dropdown-open`/`dropdown-close`, `aria-expanded` y el
+  empujón después del morph. No aplica a `popover: true`. La app que cancelaba esos atributos en
+  `turbo:before-morph-attribute` (afal-apps, `meetings/keep_choices_controller.js`) puede dejar
+  de hacerlo.
+- **El empujón de `Dropdown` mide contra el contenedor que se desplaza, no contra la ventana
+  (#1697).** Bajo `AppLayout` se desplaza `<main>`, y su barra de desplazamiento lo hace más
+  angosto que el documento: el panel empujado al borde de la ventana lo desbordaba 10 px y
+  `<main>` se desplazaba de lado. Ahora el panel queda dentro del ancestro más cercano con
+  `overflow` distinto de `visible`, y también dentro de la ventana.
 
 ### Dependencies
 

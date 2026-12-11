@@ -77,6 +77,8 @@ describe('Dropdown local overlay items', () => {
     cy.get('#bali-confirm-cancel-btn').click()
 
     cy.get('dialog[data-bali-confirm]').should('not.match', ':modal')
+    // Bounded, or the assertion runs before the request could have left (testing-traps.md).
+    cy.wait(300)
     cy.get('@post').should('not.have.been.called')
   })
 })

@@ -96,7 +96,9 @@ module Bali
       # ---------------
       # `align: :end` against the left edge and `align: :start` against the right one: daisyUI
       # anchors the menu to the trigger alone and would open both off screen. The controller
-      # nudges each back inside, 5px from the edge as tippy does in popover mode (#1231).
+      # nudges each back inside, 5px from the edge as tippy does in popover mode (#1231) — or
+      # from the edge of the nearest container that scrolls, as `<main>` does under AppLayout
+      # (#1697).
       def viewport_edges
         render_with_template
       end

@@ -6,6 +6,9 @@ import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-pe
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
 const VIEWPORT_PADDING = 5
 
+// The open state of the CSS mode lives in these two classes on the wrapper — see `close()`.
+const MARKS = ['dropdown-open', 'dropdown-close']
+
 export class DropdownController extends Controller {
   static targets = ['trigger', 'menu']
   static values = {
@@ -27,6 +30,8 @@ export class DropdownController extends Controller {
       document.addEventListener('click', this.handleOutsideClick)
     }
     this.listenOn(this.element)
+    this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
+    this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
     if (this.popoverValue) {
       this.openOnMount = false
       // Ahead of setupPopover's `await`: tippy.js can be a chunk away, and a click in the
@@ -46,6 +51,8 @@ export class DropdownController extends Controller {
     }
     this.stopListeningOn(this.element)
     if (this.menu) this.stopListeningOn(this.menu)
+    this.element.removeEventListener('turbo:before-morph-element', this.rememberMarks)
+    this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
     this.element.removeEventListener('mousedown', this.holdTriggerFocus)
     this.element.removeEventListener('click', this.handleTriggerClick, true)
 
@@ -190,15 +197,45 @@ export class DropdownController extends Controller {
   handleFocusIn = (event) => {
     if (this.popoverValue) return
 
-    // Focus arriving from outside is the reader coming back. A hover menu loses its
+    // Focus arriving from outside is the reader coming back, and a hover menu loses its
     // explicit-close mark, or an outside click would leave it shut for the rest of the page's
-    // life; a closed click menu gets it back, in case a Turbo morph rewrote `class` and
-    // `:focus-within` is about to open it again. Focus arriving from INSIDE is Escape handing
-    // the trigger its focus back, and that changes nothing.
-    if (!this.owns(event.relatedTarget)) {
-      this.element.classList.toggle('dropdown-close', this.opensOnClick && !this.isOpen)
+    // life. Focus arriving from INSIDE is Escape handing the trigger its focus back, and that
+    // changes nothing.
+    if (!this.opensOnClick && !this.owns(event.relatedTarget)) {
+      this.element.classList.remove('dropdown-close')
     }
     this.syncExpanded()
+  }
+
+  // A morph writes the server's attributes back without reconnecting the controller: the
+  // wrapper's `class` without either mark, the trigger's `aria-expanded="false"`, the panel's
+  // `style` without its nudge. A menu closed with Escape, whose trigger keeps the focus,
+  // showed again through `:focus-within` with `aria-expanded="false"` (#1663); an open one
+  // went back to where daisyUI hangs it, past the edge (#1697). The marks are read before the
+  // wrapper is morphed, because after it they are gone.
+  rememberMarks = (event) => {
+    if (event.target !== this.element) return
+
+    this.marks = MARKS.filter((mark) => this.element.classList.contains(mark))
+  }
+
+  // Not in popover mode: the morph puts a second panel in the wrapper, where tippy took the
+  // first from, and `dropdown-open` would keep that one on screen too.
+  restoreAfterMorph = (event) => {
+    if (this.tippy || !this.isOwnMarkup(event.target)) return
+
+    if (event.target === this.element && this.marks) {
+      MARKS.forEach((mark) => this.element.classList.toggle(mark, this.marks.includes(mark)))
+      this.marks = null
+    }
+    this.syncExpanded()
+    if (this.isOpen) this.keepInViewport()
+  }
+
+  // An `update` stream morphs the wrapper's children and not the wrapper itself.
+  isOwnMarkup (node) {
+    return node === this.element || node === this.menu ||
+      (this.hasTriggerTarget && node === this.triggerTarget)
   }
 
   handleFocusOut = (event) => {
@@ -388,11 +425,34 @@ export class DropdownController extends Controller {
     const { left, right } = this.menu.getBoundingClientRect()
     const centre = (left + right) / 2
     const half = this.menu.offsetWidth / 2
-    const spillLeft = VIEWPORT_PADDING - (centre - half)
-    const spillRight = centre + half - (document.documentElement.clientWidth - VIEWPORT_PADDING)
+    const visible = this.visibleBounds()
+    const spillLeft = visible.left + VIEWPORT_PADDING - (centre - half)
+    const spillRight = centre + half - (visible.right - VIEWPORT_PADDING)
     const shift = spillLeft > 0 ? spillLeft : -Math.max(spillRight, 0)
 
     if (shift) this.menu.style.transform = `translateX(${shift}px)`
+  }
+
+  // The viewport, narrowed to the nearest ancestor that clips or scrolls. Under AppLayout that
+  // is `<main>`, and its classic scrollbar is width the document still counts: measured in
+  // Chrome at 390px, `main.clientWidth` 375 against a document of 390, so a panel stopped at
+  // the document's edge made `<main>` scroll 10px sideways (#1697). A `position: fixed`
+  // ancestor is clipped by none of the ones above it.
+  visibleBounds () {
+    const bounds = { left: 0, right: document.documentElement.clientWidth }
+
+    for (let node = this.element.parentElement; node && node !== document.body; node = node.parentElement) {
+      const style = window.getComputedStyle(node)
+      // An inline element or `display: contents` carries `overflow` with no box to clip by:
+      // `clientWidth` 0.
+      if (style.overflowX !== 'visible' && node.clientWidth) {
+        const left = node.getBoundingClientRect().left + node.clientLeft
+        return { left: Math.max(bounds.left, left), right: Math.min(bounds.right, left + node.clientWidth) }
+      }
+      if (style.position === 'fixed') break
+    }
+
+    return bounds
   }
 
   // `dropdown-close` is daisyUI's own escape hatch and the only thing that makes Escape
