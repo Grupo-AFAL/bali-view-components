@@ -3,6 +3,7 @@ import { get, post } from '@rails/request.js'
 import { topLayerHost, enterTopLayer, leaveTopLayer } from '../utils/top-layer.js'
 import { optionalPeer } from '../utils/optional-peer.js'
 import { inLanguageOf } from '../utils/language.js'
+import { matchesEveryWord } from '../utils/word-search.js'
 
 // What a text value left unset falls back to, in the `lang` of the page. A select written by
 // hand carries none of the values slim_select_fields.rb writes from
@@ -22,7 +23,7 @@ const TEXTS = {
     addableText: 'Press "Enter" to add {value}',
     deselectText: 'Clear',
     removeText: 'Remove',
-    resultsCountText: '{count} results available'
+    resultsCountText: 'Results available: {count}'
   },
   es: {
     placeholder: 'Selecciona una opción',
@@ -36,9 +37,13 @@ const TEXTS = {
     addableText: 'Presiona "Enter" para agregar {value}',
     deselectText: 'Borrar selección',
     removeText: 'Quitar',
-    resultsCountText: '{count} resultados disponibles'
+    resultsCountText: 'Resultados disponibles: {count}'
   }
 }
+
+// Hardcoded instead of `this.identifier`: a host that registers its own subclass under another
+// identifier keeps the event's name.
+const EVENT_PREFIX = 'bali:slim-select'
 
 const optionsIn = data => data.flatMap(item => item.options || [item])
 
@@ -142,7 +147,8 @@ export class SlimSelectController extends Controller {
           // beneath the search row.
           modal: 'off'
         },
-        events: {}
+        // Only the local search reads it: a remote one (`ajaxUrl`) is filtered by the server.
+        events: { searchFilter: matchesEveryWord }
       }
 
       if (this.hasContentWidthValue && this.contentWidthValue) {
@@ -215,6 +221,10 @@ export class SlimSelectController extends Controller {
       this.deselectToPlaceholder()
       this.announceErrors()
       this.joinTopLayerOnOpen()
+
+      // `connect()` awaits the import, so `.ss-main` does not exist yet in the turn the element
+      // goes into the page: this is the moment a host can focus it.
+      this.dispatch('ready', { prefix: EVENT_PREFIX })
     } catch (error) {
       optionObserver?.disconnect()
       console.error('[SlimSelect] Failed to initialize:', error)

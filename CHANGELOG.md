@@ -7,8 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
+  controlador arma el widget después de un `import()`, así que en el turno en que un select entra
+  a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
+  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión; con `:once`, la acción
+  que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
+  `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
+  widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
+
 ### Changed
 
+- **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
+  importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
+  López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
+  más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
+  sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
+  `searchFilter` en una subclase del controlador puede quitar ese rodeo.
 - **Activar un ítem de `Dropdown`/`ActionsDropdown` cierra el menú y devuelve el foco al
   disparador (#1597)**, también cuando no sale de la página (una descarga con `turbo: false`, un
   Turbo Stream). No en `hoverable: true`, ni en un ítem `menuitemcheckbox` o `aria-disabled`.
@@ -18,6 +34,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
+  (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
+  `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro
+  mes. Ahora es la medianoche, en el navegador, del día que muestra el campo. Las reglas ya
+  guardadas no cambian: las que escribió la versión anterior conservan su fecha corrida. **Qué
+  hacer:** nada. Una subclase del controlador que corregía el mes ya no lo necesita; el `UNTIL`
+  sigue siendo un instante en UTC, así que quien lo lea como fecha en la zona del servidor sigue
+  necesitando su propia conversión.
+- **`RecurrentEventRuleForm`: los siete días de la frecuencia semanal caben en un renglón en un
+  cajón de teléfono** (#1675). Cada día medía 32 px fijos: en un `Bali::Drawer` a 390 px el
+  sábado bajaba solo a otro renglón, y a 320 px bajaban dos días. Ahora los días se encogen con el
+  ancho que tengan, de 32 px hasta 24 px (24.8 px en el cajón a 320 px); en un contenedor más
+  angosto que eso vuelven a repartirse en dos renglones. La separación entre días bajo `sm` pasa de
+  6 a 4 px. **Qué hacer:** nada. Una app que achicaba los días con variantes arbitrarias sobre
+  `.weekday-checkboxes-container` puede quitarlas; con ellas puestas, a 320 px los días de 28 px
+  quedan casi pegados (0.8 px entre ellos).
+- **`RecurrentEventRuleForm`: «Opciones anuales», «Opciones mensuales» y «Repetir los días»**
+  (#1658). Las tres leyendas en español llevaban las mayúsculas del inglés («Opciones Anuales»,
+  «Repetir en Días»). **Qué hacer:** nada; una app que sobrescribía `yearly_options`,
+  `monthly_options` o `repeat_on_days` de `es.bali_view.recurrent_event_rule_form` con estos
+  textos puede quitar la sobrescritura.
+- **`SlimSelect` ya no anuncia «1 resultados disponibles»** (#1659). La cuenta que lee el lector de
+  pantalla tras una búsqueda pasa a «Resultados disponibles: {count}» («Results available:
+  {count}» en inglés), que vale para cualquier número: SlimSelect tiene un solo texto para todas
+  las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
+  controlador para un select escrito a mano. **Qué hacer:** nada; quien sobrescriba esa clave con
+  este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
 - **Un ítem `method: :post`, `:patch` o `:put` de `Dropdown`/`ActionsDropdown` pregunta su
   `confirm:` (#1715).** Antes se pintaba como un atributo `confirm` que nadie lee y el envío salía
   sin preguntar; ahora va al formulario como `data-turbo-confirm`, igual que en un ítem `:delete`,

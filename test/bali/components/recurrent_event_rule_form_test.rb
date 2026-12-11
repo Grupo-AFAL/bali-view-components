@@ -295,6 +295,16 @@ class BaliRecurrentEventRuleFormComponentTest < ComponentTestCase
     assert_text(/End|Termina/i)
   end
 
+  # Spanish capitalises only the first word of a heading (#1658).
+  def test_spanish_panel_legends_are_in_sentence_case
+    I18n.with_locale(:es) do
+      render_inline(component)
+      legends = page.all("legend", visible: :all).map { |legend| legend.text(:all).strip }
+
+      assert_equal([ "Repetir", "Opciones anuales", "Opciones mensuales", "Repetir los días", "Termina" ], legends)
+    end
+  end
+
   private
 
   # Each weekday circle as [accessible name, visible text, RRULE value] (#1632).

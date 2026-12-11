@@ -154,10 +154,10 @@ class BaliFiltersConditionComponentTest < ComponentTestCase
     end
     assert_selector('[data-controller="slim-select"][data-slim-select-deselect-text-value="Borrar selección"]')
     assert_selector('[data-controller="slim-select"][data-slim-select-remove-text-value="Quitar"]')
-    assert_selector('[data-controller="slim-select"][data-slim-select-results-count-text-value="{count} resultados disponibles"]')
+    assert_selector('[data-controller="slim-select"][data-slim-select-results-count-text-value="Resultados disponibles: {count}"]')
 
     translations = JSON.parse(page.find('[data-controller="condition"]')["data-condition-translations-value"])
-    assert_equal({ "deselect" => "Borrar selección", "remove" => "Quitar", "results_count" => "{count} resultados disponibles" },
+    assert_equal({ "deselect" => "Borrar selección", "remove" => "Quitar", "results_count" => "Resultados disponibles: {count}" },
                  translations["slim_select"])
   end
 
