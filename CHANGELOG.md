@@ -24,6 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
+### Added
+
+- **`radio_group`: opciones como filas tipo tarjeta, con una cifra o un texto al lado** (#1635).
+  `html: { variant: :card }` dibuja cada opción como un renglón con borde, todo el renglón es el
+  objetivo del clic y se marca cuando su radio está elegido; `hint:` en el hash de cada opción
+  (su tercer elemento) pone una cifra o un texto corto al final del renglón. Sin esas dos opciones
+  la salida no cambia. Hoja nueva `bali/radio.css`, en `@layer components`. **Qué hacer:** nada;
+  quien dibujaba esas filas a mano (afal-apps, «Abrir a más personas») puede pasarse a
+  `radio_group`.
+
 ### Fixed
 
 - **`submit_group`: el renglón de acciones se parte cuando los botones no caben** (#1703). Le

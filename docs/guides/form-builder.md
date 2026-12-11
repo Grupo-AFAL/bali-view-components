@@ -723,6 +723,19 @@ with it.
 includes the daisyUI variants `size:` and `color:` and the list's
 `orientation:` (`:vertical`, the default, or `:horizontal`).
 
+`variant: :card` in `html:` draws each option as a bordered row, the whole row the
+click target, marked while its radio is checked; `:default` is the plain list. An
+option's own hash, its third element, takes `hint:` — a figure or a short text at the
+row's far end, read out as part of the option's name:
+
+```erb
+<%= f.radio_group :role_id, roles.map { |role| [ role.name, role.id, { hint: "#{role.people_count} people" } ] },
+                  html: { variant: :card, size: :sm, color: :primary } %>
+```
+
+The card's look is in `@layer components`, so `radio_label_class:` beats any of it
+without `!`.
+
 ### radio_buttons_group / radio_buttons_field
 
 A segmented toggle over grouped radio values.

@@ -33,6 +33,29 @@ class BaliFormBuilderRadioFieldsTest < FormBuilderTestCase
     assert_html(result, "label.label span")
   end
 
+  # A figure or a second line beside each option, read from the option's own hash:
+  # until #1635 the only way was a hand-written row per option.
+  def test_radio_group_renders_an_options_hint_beside_its_text
+    result = builder.radio_group(:status, [ [ "Coordinators", 1, { hint: "23 people" } ], [ "Guests", 2 ] ])
+
+    assert_html(result, "label[for=movie_status_1] span + span.radio-hint", text: "23 people")
+    refute_html(result, "label[for=movie_status_2] .radio-hint")
+    refute_html(result, "input[hint]")
+  end
+
+  def test_radio_group_card_variant_draws_each_option_as_a_row
+    result = builder.radio_group(:status, [ [ "Coordinators", 1, { hint: "23 people" } ] ],
+                                 html: { variant: :card, radio_label_class: "max-w-md" })
+
+    assert_html(result, "label.radio-card.max-w-md[for=movie_status_1] input.radio")
+    refute_html(result, "label.label")
+    refute_html(result, "input[variant]")
+  end
+
+  def test_radio_group_raises_on_a_variant_it_does_not_know
+    assert_raises(ArgumentError) { builder.radio_group(:status, [ [ "One", 1 ] ], html: { variant: :tile }) }
+  end
+
   # #radio_field
 
   def test_radio_field_renders_radio_inputs_for_each_value
