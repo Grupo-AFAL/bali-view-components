@@ -84,6 +84,41 @@ class BaliHoverCardComponentTest < ComponentTestCase
     end
   end
 
+  def fallback_placements_attribute(**options)
+    render_inline(Bali::HoverCard::Component.new(**options))
+    page.find("[data-controller='hovercard']")["data-hovercard-fallback-placements-value"]
+  end
+
+  def test_fallback_placements_default_for_a_side_placement_tries_the_other_side_then_below_and_above
+    assert_equal('["left-start","bottom","top"]', fallback_placements_attribute(placement: "right-start"))
+    assert_equal('["right-end","bottom","top"]', fallback_placements_attribute(placement: "left-end"))
+    assert_equal('["left","bottom","top"]', fallback_placements_attribute(placement: :right))
+  end
+
+  def test_fallback_placements_default_leaves_any_other_placement_to_popper
+    %w[auto top bottom-start auto-end].each do |placement|
+      assert_nil(fallback_placements_attribute(placement: placement), placement)
+    end
+  end
+
+  def test_fallback_placements_parameter_replaces_the_default_in_the_given_order
+    assert_equal('["top","bottom-start"]',
+                 fallback_placements_attribute(placement: "right-start", fallback_placements: %w[top bottom-start]))
+    assert_equal('["left"]', fallback_placements_attribute(placement: "top", fallback_placements: [ :left ]))
+  end
+
+  def test_fallback_placements_parameter_drops_unknown_placements
+    assert_equal('["bottom"]', fallback_placements_attribute(fallback_placements: %w[sideways bottom]))
+  end
+
+  def test_fallback_placements_parameter_empty_or_all_unknown_means_the_default
+    assert_equal('["left-start","bottom","top"]',
+                 fallback_placements_attribute(placement: "right-start", fallback_placements: []))
+    assert_equal('["left-start","bottom","top"]',
+                 fallback_placements_attribute(placement: "right-start", fallback_placements: %w[sideways]))
+    assert_nil(fallback_placements_attribute(placement: "top", fallback_placements: []))
+  end
+
   def test_open_on_click_parameter_when_false_default_uses_hover_trigger
     render_inline(@component)
     assert_includes(rendered_content, 'data-hovercard-trigger-value="mouseenter focusin"')

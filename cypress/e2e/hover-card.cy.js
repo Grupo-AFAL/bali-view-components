@@ -239,6 +239,34 @@ describe('HoverCard', () => {
     })
   })
 
+  // Popper's `flip` keeps a side placement on its sides and `preventOverflow` does not push it
+  // sideways: with no room on either side a `right-start` card opened off a phone's screen
+  // (#1655). The component gives side placements `bottom` and `top` to fall back on.
+  describe('with a side placement', () => {
+    const open = (width) => {
+      cy.viewport(width, 700)
+      cy.visit('/bali/hover_card/default?placement=right-start&open_on_click=true')
+      mounted()
+      trigger().find('button').click()
+    }
+
+    it('falls back below when neither side has room, as on a phone', () => {
+      open(390)
+
+      card().find('.tippy-box').should('have.attr', 'data-placement', 'bottom').then(($box) => {
+        const box = $box[0].getBoundingClientRect()
+        expect(box.left, 'left edge').to.be.at.least(0)
+        expect(box.right, 'right edge').to.be.at.most(390)
+      })
+    })
+
+    it('keeps the side it was given where there is room', () => {
+      open(1280)
+
+      card().find('.tippy-box').should('have.attr', 'data-placement', 'right-start')
+    })
+  })
+
   // The `focusin` and `mouseenter` that reach the trigger before tippy listens do not come
   // again until the user leaves it.
   describe('reached while tippy is still on its way', () => {

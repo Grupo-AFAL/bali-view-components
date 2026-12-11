@@ -24,6 +24,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
+### Changed
+
+- **`HoverCard`: una colocación lateral cae abajo o arriba cuando no cabe a ningún lado** (#1655).
+  Con `placement: "right-start"` (o cualquier `left*`/`right*`) y sin espacio a los lados, como en
+  un teléfono, la tarjeta abría fuera de la pantalla; ahora prueba el otro lado, luego `bottom` y
+  luego `top`. Donde cabe, se queda en su lado. Nuevo argumento `fallback_placements:` (valores de
+  `PLACEMENTS`) para dar otra lista. Ninguna app usa hoy una colocación lateral. **Qué hacer:**
+  nada; quien prefiera otra secuencia la pasa en `fallback_placements:`, y afal-apps puede volver a
+  `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.
+
 ### Fixed
 
 - **`Status`: la primera apertura del panel lo colocaba desplazado** (#1595). El controlador

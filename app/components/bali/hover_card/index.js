@@ -35,6 +35,9 @@ export class HovercardController extends Controller {
   static values = {
     url: String,
     placement: { type: String, default: 'auto' },
+    // Bali::HoverCard::Component#default_fallback_placements fills it for a side placement.
+    // Empty means Popper's own default, as it does there.
+    fallbackPlacements: Array,
     trigger: { type: String, default: 'mouseenter focus' },
     contentPadding: { type: Boolean, default: true },
     appendTo: { type: String, default: 'body' },
@@ -60,6 +63,7 @@ export class HovercardController extends Controller {
       appendTo: this.appendToProp(),
       content,
       placement: this.placementValue,
+      popperOptions: this.popperOptions,
       trigger: this.triggerValue,
       interactive: true,
       zIndex: this.hasZIndexValue ? this.zIndexValue : zIndexFor('tooltip'),
@@ -108,6 +112,13 @@ export class HovercardController extends Controller {
 
     return element =>
       topLayerHost(element) ?? document.querySelector(this.appendToValue) ?? document.body
+  }
+
+  // Merged by name into the `flip` tippy configures, so its `padding` stays.
+  get popperOptions () {
+    if (this.fallbackPlacementsValue.length === 0) return {}
+
+    return { modifiers: [{ name: 'flip', options: { fallbackPlacements: this.fallbackPlacementsValue } }] }
   }
 
   disconnect () {
