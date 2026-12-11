@@ -57,12 +57,13 @@ module Bali
         { id: 2, kind: 'table', asset: 'dim_customer', owner: 'Bruno Díaz', rows: '84K' },
         { id: 3, kind: 'view', asset: 'v_active_customers', owner: 'Carla Ruiz', rows: '61K' },
         { id: 4, kind: 'view', asset: 'v_monthly_revenue', owner: 'Diego Sosa', rows: '36' },
-        { id: 5, kind: 'restricted', asset: 'employee_payroll', owner: 'Elena Vidal', rows: '412' }
+        { id: 5, kind: 'restricted', asset: 'employee_payroll', owner: 'Elena Vidal', rows: '412' },
+        { id: 6, kind: nil, asset: 'tmp_import_2024', owner: 'Fabián Mora', rows: '9K' }
       ].freeze
 
       # GROUP BY totals: RAW keys, which is why the label is translated at paint time and not
-      # by feeding the translation into `with_row(group:)`.
-      GROUPING_ENUM_COUNTS = { 'table' => 96, 'view' => 41, 'restricted' => 7 }.freeze
+      # by feeding the translation into `with_row(group:)`. `nil` is the NULL band.
+      GROUPING_ENUM_COUNTS = { 'table' => 96, 'view' => 41, 'restricted' => 7, nil => 3 }.freeze
 
       BULK_ACTION_RECORDS = [
         { id: 1, product: 'MacBook Pro 14"', sku: 'MBP-14-M3', price: '$1,999', stock: 45, status: 'active' },
@@ -259,7 +260,8 @@ module Bali
       #
       # Both resolve the label AT PAINT TIME, so `with_row(group:)` still carries the raw
       # value and `group_counts:` keeps its keys: the counts below are the global ones
-      # (96, 41, 7), not the page's.
+      # (96, 41, 7, 3), not the page's. Only `group_label:` is asked about the NULL band, so
+      # only the second table can name it; a blank answer would leave it on "Ungrouped".
       def with_translated_groups
         render_with_template(
           template: 'bali/table/previews/with_translated_groups',

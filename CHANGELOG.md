@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   persona se quedaba sin forma de volver. Ahora basta con que haya página anterior o siguiente;
   lo mismo vale para `PaginationFooter` y el pie de `DataTable`. Las apps no tienen que hacer
   nada; el enlace propio «Ir a la primera página» de afal-apps (#1154) ya puede retirarse.
+- **`Table`: la banda de los vacíos (NULL) se puede nombrar, y se dibuja aunque toda la página
+  caiga en ella (#1614).** `group_label:` ahora también recibe `nil`; si devuelve `nil` o `""`,
+  la banda sigue diciendo «Sin agrupar». Y con un `form:` que está agrupando, una página cuyas
+  filas son todas `nil` ya no sale como tabla plana. **Paso de anfitrión:** un `group_label:`
+  que llame métodos sobre el valor debe tolerar `nil` (`value&.…`). En gobierno-corporativo,
+  `group_band_labeler` ya nombra esas bandas «Sin valor», y las dos columnas de
+  `GROUP_BAND_BLANK` pueden dejar de viajar ya rotuladas.
 
 ## [v3.32.0] - 2026-12-11
 

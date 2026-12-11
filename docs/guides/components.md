@@ -2055,8 +2055,10 @@ Caveats:
   overlap.
 - Rows given `group: nil` (or with no `group:` while other rows have one) are
   collected under a localized "Ungrouped" header (i18n
-  `bali_view.table.ungrouped`). When **no** row has a `group:`, the table renders
-  exactly as it does without the feature — no header rows.
+  `bali_view.table.ungrouped`) — or under the name `group_label:` gives it (below).
+  When **no** row has a `group:`, the table renders exactly as it does without the
+  feature — no header rows — unless its `form:` is applying a grouping: then a page
+  whose rows are all `nil` still gets its NULL band, count included.
 
 **Translating the band label** — the band is labelled with the raw group value, which for
 an enum is the database's (`table`, `view`). Do **not** translate it by passing the
@@ -2075,12 +2077,15 @@ painted instead:
 
 <%# The escape hatch, for a label that is not a key-per-value lookup %>
 <%= render Bali::Table::Component.new(group_counts: counts,
-                                      group_label: ->(value) { value.to_date.strftime("%B %Y") }) %>
+                                      group_label: ->(month) { month&.to_date&.strftime("%B %Y") }) %>
 ```
 
-`group_label:` wins over `group_i18n_scope:`. Neither sees `nil`, the SQL NULL band — that
-one already has its own translatable key. And because the label never reaches the row, the
-group's select-all token keeps deriving from the value rather than from its translation.
+`group_label:` wins over `group_i18n_scope:`. Only `group_label:` is asked about `nil`, the
+SQL NULL band — so the band of a column that is optional can say "No program" instead of the
+global "Ungrouped". A blank answer (`nil`, `""`) leaves it on `bali_view.table.ungrouped`, which
+is why the example uses `&.`: a callable that calls a method on the value raises on that band.
+And because the label never reaches the row, the group's select-all token keeps deriving from
+the value rather than from its translation.
 
 **Collapsible groups** — `collapsible_groups: true` turns every band into a disclosure
 button that folds and unfolds the rows of its run, driven by the `table-groups` Stimulus
