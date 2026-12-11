@@ -34,7 +34,7 @@ module Bali
           opts = prepend_data_attribute(opts, "clipboard-target", "button")
           opts = prepend_action(opts, "click->clipboard#copy")
           opts[:type] = :button
-          opts[:'aria-label'] ||= default_aria_label
+          opts[:'aria-label'] = default_aria_label if icon_only? && !host_label?
           opts
         end
 
@@ -43,6 +43,17 @@ module Bali
           return @square unless @square.nil?
 
           text.blank?
+        end
+
+        # A trigger with text, visible or `sr-only`, is named by it: an aria-label would
+        # replace the words a voice-control user reads on the button (WCAG 2.5.3).
+        def icon_only?
+          text.blank? && strip_tags(content.to_s).blank?
+        end
+
+        def host_label?
+          aria = options[:aria] || {}
+          [ options[:'aria-label'], options["aria-label"], aria[:label], aria["label"] ].any?(&:present?)
         end
 
         def default_aria_label

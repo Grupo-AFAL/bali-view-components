@@ -112,12 +112,45 @@ class BaliClipboardComponentTest < ComponentTestCase
     assert_selector("div.clipboard-source.my-source")
   end
 
-  def test_accessibility_includes_default_aria_label_on_trigger
+  def test_accessibility_labels_an_icon_only_trigger
     render_inline(@component) do |c|
-      c.with_trigger("Copy")
+      c.with_trigger { copy_icon }
       c.with_source("Text")
     end
     assert_selector('button[aria-label="Copy to clipboard"]')
+  end
+
+  def test_accessibility_names_a_text_trigger_by_its_text
+    render_inline(@component) do |c|
+      c.with_trigger("Copy the code", square: false)
+      c.with_source("Text")
+    end
+    assert_selector("button.clipboard-trigger:not([aria-label])", text: "Copy the code")
+  end
+
+  def test_accessibility_names_a_block_trigger_by_its_text
+    render_inline(@component) do |c|
+      c.with_trigger { "Copy the code" }
+      c.with_source("Text")
+    end
+    assert_selector("button.clipboard-trigger:not([aria-label])", text: "Copy the code")
+  end
+
+  def test_accessibility_names_a_trigger_by_its_screen_reader_text
+    render_inline(@component) do |c|
+      c.with_trigger { '<svg aria-hidden="true"></svg><span class="sr-only">Copy the code</span>'.html_safe }
+      c.with_source("Text")
+    end
+    assert_selector("button.clipboard-trigger:not([aria-label])")
+  end
+
+  def test_accessibility_keeps_a_host_label_given_through_the_aria_hash
+    render_inline(@component) do |c|
+      c.with_trigger(aria: { label: "Copy API key" }) { copy_icon }
+      c.with_source("abc123")
+    end
+    assert_selector('button[aria-label="Copy API key"]')
+    assert_equal 1, rendered_content.scan("aria-label=").size, rendered_content
   end
 
   def test_accessibility_allows_custom_aria_label_on_trigger
@@ -145,5 +178,11 @@ class BaliClipboardComponentTest < ComponentTestCase
 
   def test_base_classes_constants_defines_base_classes_on_success_content_component
     assert_includes(Bali::Clipboard::SuccessContent::Component::BASE_CLASSES, "hidden")
+  end
+
+  private
+
+  def copy_icon
+    vc_test_controller.view_context.render(Bali::Icon::Component.new("copy", size: :small))
   end
 end

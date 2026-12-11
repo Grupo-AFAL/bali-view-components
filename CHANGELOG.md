@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`Clipboard::Trigger` con texto se anuncia por su texto, no como «Copiar al portapapeles»**
+  (#1660). El `aria-label` por omisión tapaba el texto visible y fallaba WCAG 2.5.3: quien dice
+  «Copiar el código» por control de voz no encontraba el botón. Ahora sólo lo lleva el botón de
+  puro ícono, y un `aria: { label: }` del anfitrión ya no sale junto a un segundo `aria-label`. En
+  identity, el botón de la llave pública (`connected_applications/_form`) pasa a anunciarse
+  «Copiar llave pública». Nada que hacer; afal-apps puede quitar el `"aria-label":` que repite el
+  texto en `_join_code` y `screen_captures/show`.
+
 ### Dependencies
 
 - **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →

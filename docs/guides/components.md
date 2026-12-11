@@ -4853,6 +4853,11 @@ Copy-to-clipboard button with visual success feedback (shown for 2 seconds after
 **Options:**
 - `**options` - HTML attributes for the wrapper; customize feedback duration with `data: { clipboard_success_duration_value: 3000 }`
 
+**Accessible name.** A trigger that is only an icon is labelled «Copy to clipboard»
+(`bali_view.clipboard.copy_label`). A trigger with text, visible or `sr-only`, is named by that
+text and gets no `aria-label`, so a voice-control user can say what they read (WCAG 2.5.3).
+`aria-label:` or `aria: { label: }` on `with_trigger` still names it.
+
 #### DeleteLink
 
 Delete button that submits a DELETE request and automatically triggers the styled ConfirmDialog (danger variant) before submitting.
