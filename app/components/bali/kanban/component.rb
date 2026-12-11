@@ -45,13 +45,18 @@ module Bali
       #   `--bali-kanban-offset`, 17rem by default), :full, or a height utility class.
       #   A bounded board scrolls each column's card list internally.
       #
-      #   `:full` fills what the page leaves of its nearest ancestor with a definite height,
-      #   and measures nothing: `height: 100%` and a flex chain, like ShowPage's `height: :full`
-      #   and SplitView's. Put the board in a `Bali::ShowPage::Component` with `height: :full`
-      #   (itself in an AppLayout with `viewport_locked: true`), or in any box of a definite
-      #   height. The elements between that page body and the board need nothing from the app.
-      #   With no bounded ancestor the board grows with its cards. From `lg` up; below it the
-      #   board caps like `:viewport`.
+      #   `:full` fills what its page leaves of the screen and measures nothing: `height: 100%`
+      #   and a flex chain, like ShowPage's `height: :full` and SplitView's. Put the board in a
+      #   `Bali::ShowPage::Component` with `height: :full` (itself in an AppLayout with
+      #   `viewport_locked: true`). The plain elements between that page body and the board need
+      #   nothing: index.css makes each a link of the chain. One with its own `flex` keeps it and,
+      #   with no `flex-row`, becomes a column from `lg`; one with `block` leaves the element
+      #   inside it with no height to pass on, so give that one `h-full`. Outside a ShowPage
+      #   nothing carries the chain: the board has to be a direct child of the box that has the
+      #   height, or every element between them needs `h-full`. With no bounded ancestor the
+      #   board grows with its cards. From `lg` up; below it the board caps like `:viewport`.
+      # @param options [Hash] `id:` is rendered on the board's root and names its keyboard hint
+      #   (`<id>-keyboard-hint`); `class:` goes on the inner container.
       # rubocop:disable Metrics/ParameterLists
       def initialize(
         resource_name: nil,

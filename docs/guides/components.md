@@ -4190,7 +4190,7 @@ the classic "+ add card" action.
 <%= render Bali::Kanban::Component.new(resource_name: "task", group_name: "board",
       layout: :flow, height: :viewport) do |k| %>
   <% k.with_column(title: "To Do", status: "todo", color: :ghost) do |col| %>
-    <% col.with_card(update_url: task_path(task), label: task.title) { render TaskCard.new(task:) } %>
+    <% col.with_card(update_url: task_path(task), label: task.title, record_id: task.id) { render TaskCard.new(task:) } %>
     <% col.with_footer do %>
       <%= link_to "+ Add card", new_task_path(status: :todo) %>
     <% end %>
@@ -4206,7 +4206,9 @@ column on a single horizontally scrolling row (`w-72` each) — the shape for
 boards with 5+ status columns. `height:` is opt-in: `nil` (default) lets the
 board grow with its content; `:viewport` caps it to
 `calc(100vh - var(--bali-kanban-offset, 17rem))` — override
-`--bali-kanban-offset` on any ancestor to match your app's header chrome — and
+`--bali-kanban-offset` on any ancestor to match your app's header chrome —
+`:full` fills what its page leaves instead of guessing an offset (see
+[Filling the screen height](#filling-the-screen-height-height-full)), and
 any string is taken as a height utility class (`height: "h-[40rem]"`). On a
 height-capped board each column's card list scrolls internally; there is no
 separate `scrollable:` knob, and no per-column `max_height:` — bound the board,
@@ -4238,18 +4240,29 @@ render those cards with `data: { sortable_item_pull: "false" }` instead.
 ##### Wiring the drop PATCH
 
 A drop sends one `PATCH` to the dragged card's `update_url` — there is no
-board-level endpoint. With `resource_name: "task"` and the default
-`list_param_name: "status"` the body is:
+board-level endpoint. With `resource_name: "task"`, the default
+`list_param_name: "status"` and a card rendered with `record_id:`, the body is:
 
 ```
-task[position] = 3        # 1-based position within the target column
-task[status]   = "done"   # the target column's `status:`
+task[position]  = 3        # 1-based position within the target column
+task[status]    = "done"   # the target column's `status:`
+task[after_id]  = "41"     # record_id of the card it now sits below; "" at the top
+task[before_id] = "58"     # record_id of the card it now sits above; "" at the bottom
 ```
 
 `position` is **1-based** (SortableJS's `newIndex + 1`), which is what
 `acts_as_list` and `positioning` expect for `insert_at`. Without
-`resource_name:` the params arrive unnamespaced (`position`, `status`). The
-Rails side is one member route and a permit:
+`resource_name:` the params arrive unnamespaced (`position`, `status`,
+`after_id`, `before_id`).
+
+**With a filter on the board, place the card by `after_id` and `before_id`.**
+`position` counts the cards the board shows, and a filter hides some of the
+ones between. The two ids are the `record_id:` of the cards around the dropped
+one *in the browser* — the visible ones — read at the drop. A card without
+`record_id:` sends neither param (the body is exactly what it was before they
+existed), and a neighbour without one is `""`.
+
+The Rails side is one member route and a permit:
 
 ```ruby
 # config/routes.rb
@@ -4263,37 +4276,139 @@ def move
   task.update!(status: params.require(:task)[:status])
   task.insert_at(params.require(:task)[:position].to_i) # acts_as_list
 
-  head :ok # the board already moved the card client-side
+  head :no_content # the board already moved the card; any 2xx confirms it
 end
 ```
 
-`response_kind: :html` (default) expects any successful response and leaves the
-DOM as the drop left it. Use `response_kind: :turbo_stream` when the server
-re-renders — e.g. to refresh the per-column count badges and `aria-label`s,
-which are server-rendered and go stale after a client-side drop. Cards without
+**The card moves first and the server confirms.** `response_kind:` is
+`:turbo_stream` here (SortableList's own default is `:html`), on the board and on
+a standalone `Column`: the request asks for a turbo-stream, so a `respond_to`
+that declares `format.html` first still runs its `format.turbo_stream` branch.
+What counts as a confirmation, what happens to a refused move, the toast and
+the `bali:sortable-list:revert` event are written once, under
+[SortableList → The server confirms the move](#the-server-confirms-the-move).
+On a board a refusal also puts the counts back with the card, and the board's
+live region says so, also when the refused move was a reorder inside one column
+(both below). One limit is the board's own: a stream that re-renders a column
+while one of its cards is being saved takes the card's destination with it, and
+if the save then fails the card cannot come back — it left with the old column —
+so the column's own stream is the place to say what happened. The `bali/kanban/rejecting_board`
+scenario in Lookbook is a board that refuses some moves, with its own toast and without.
+
+To answer a refusal with your own toast, answer a 422 whose turbo-stream
+appends it — only that toast shows:
+
+```ruby
+def move
+  task = Task.find(params[:id])
+  return head :no_content if task.move_to(params.require(:task))
+
+  render turbo_stream: turbo_stream.append(
+    "toast-notifications",
+    Bali::Toast::Component.new(color: :error).with_content(t(".locked", title: task.title))
+  ), status: 422
+end
+```
+
+A server that re-renders — it answers a 2xx turbo-stream that replaces the
+board or a column — is a confirmation like any other 2xx. Cards without
 `update_url:` still drag (the DOM moves) but send nothing and do not lift under
 the pointer — fine for a demo, wrong for persistence.
 
 A column's header indicator is a `Bali::Tag`, so `color:` takes the same semantic names it does (`:neutral :primary :secondary :accent :info :success :warning :error :ghost`) and `custom_color:` takes a hex. A name outside that list raises — the private `BADGE_COLORS` table this component used to keep answered `:ghost` to anything it did not recognise.
 
+##### Counts, announcements and the keyboard
+
+**Counts follow the cards.** The badge in each column's header and the
+`aria-label` of its card list change in the browser when a card moves in or out
+and when a refused move puts it back. They change **by difference** — one less in
+the column the card leaves, one more in the one it enters — and never by
+recounting the cards on the page, so a column rendered with `count: 24` and two
+cards shows 25 after a drop. That makes the starting number the app's to get
+right: pass no `count:` (the column counts its cards) or the count of what the
+board shows — under a filter, the filtered one. A `count:` above the cards rendered
+is right for a column that shows only its latest cards (the `Rejecting Board`
+scenario in Lookbook renders `count: 24` beside two), but **a total passed under a
+filter stays a total**: the badge keeps saying 24 beside three visible cards, and
+moves go on from there. The badge is always rendered, with `data-kanban-count`, and
+`hidden` at zero — so a column emptied by a drag fills its badge again when a card
+arrives — and the list's
+`aria-label` follows the plural form of its count (`"Backlog, 0 cards"`,
+`"Backlog, 1 card"`) through `bali_view.kanban.column_label`.
+
 **A drop is announced.** Moving a card changes the DOM and nothing else — focus stays put, no
 text changes — so the board renders a `role="status" aria-live="polite"` region and writes
 into it on every drop: *"Design landing page moved to Done, position 1 of 2"*. The sentence
-comes from `bali_view.kanban.card_moved` and is interpolated in the browser.
+comes from `bali_view.kanban.card_moved` and is interpolated in the browser. A refusal is
+announced the same way, from `bali_view.kanban.card_reverted`: *"Couldn't move Design
+landing page; it went back to To Do"*. The board listens to the list's two events with
+`kanban#moved` and `kanban#reverted` (its own `data-action`, which an app does not write).
 
-`label:` on a card is what the announcement calls it. The default is the card's own text,
+`label:` on a card is what both sentences call it. The default is the card's own text,
 truncated to 60 characters, which reads badly on a card that leads with a date or an avatar
 rather than a title.
 
-Each column's card stack is `role="list"` with an `aria-label` carrying the count
-(`bali_view.kanban.column_label`), including `"Backlog, 0 cards"` — an empty column used to
-have no badge, no cards and no name at all. Each card is `role="listitem"`. That label is
-rendered on the server, so after a client-side drop it is as stale as the count badge next to
-it; both refresh when the page does.
+**Cards take the arrow keys.** A card is a SortableList item (`sortable-item`), so the
+[keyboard](#sortablelist) is the same: Up and Down within the column, Left and Right to the
+end of the nearest enabled column. A card that can move — it has `update_url:` and its column
+is not `disabled:` — renders `tabindex="0"` and an `aria-describedby` that points at a hidden
+sentence on the board saying so (`bali_view.kanban.keyboard_hint`), because nothing else
+tells a screen-reader user the arrows do anything. A card in a `disabled:` column is neither
+a tab stop nor described; one without `update_url:` in a live column is a tab stop the list
+itself adds, and its arrows move it in the DOM without saving, like a drag. The card has a
+focus ring (`:focus-visible`).
+
+The hint belongs to the board, whose id derives from the board's own: the board renders the
+`id:` you pass it (`Bali::Kanban::Component.new(id: "task-board")`), and its hint is
+`task-board-keyboard-hint`. **A card you render on its own** — a turbo-stream `append` into a
+column — knows neither the board nor its column, so tell it:
+`Bali::Kanban::Card::Component.new(update_url:, record_id:, keyboard_hint_id:
+"task-board-keyboard-hint", column_disabled: false)`. Without them the card still moves, with
+no description, and in a `disabled:` column it would be a tab stop.
+
+Each column's card stack is `role="list"` with an `aria-label` carrying the count,
+including `"Backlog, 0 cards"` — an empty column used to have no badge, no cards and no
+name at all. Each card is `role="listitem"`.
 
 The `kanban` Stimulus controller ships in the core bundle and `registerAll` picks it up. An
 app that registers controllers one at a time needs `application.register('kanban',
 KanbanController)`.
+
+##### Filling the screen height (`height: :full`)
+
+`height: :full` makes the board fill what its page leaves of the screen, with no
+`--bali-kanban-offset` to guess. Like ShowPage's and SplitView's `height: :full` it is
+`height: 100%` and a flex chain — nothing measured, no JavaScript — so every link of the chain
+has to be there, from `lg` (1024px) up:
+
+1. `Bali::AppLayout::Component.new(viewport_locked: true)`: its `<main>` and body container
+   become the bounded box.
+2. `Bali::ShowPage::Component.new(height: :full)`, rendered straight into `layout.with_body`:
+   its body (`.show-page-body--full`) fills what the header leaves.
+3. Whatever sits between that body and the board. Kanban gives every such element its flex with
+   a descendant `:has()` rule in `@layer components`, so a plain `div` of yours needs nothing.
+4. The board: `.kanban-component--full` and its `.kanban-board` container fill the body, every
+   column fills the board, and **each column's card list scrolls on its own**; the page does
+   not.
+
+Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
+17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with
+its cards. The `bali/kanban/full_height` scenario in Lookbook is the whole pairing.
+
+**What an element between the body and the board can be** (measured on that scenario, 1280×800):
+
+- A plain `div`, or one with `flex`, `flex-row` or `grid` of your own, passes the height down.
+  A utility of yours wins over the board's rule, with one consequence: a bare `flex` (no
+  direction) becomes a column from `lg`, and whatever sits beside the board stacks above it.
+  Write `flex-row` and a row stays a row.
+- `block` on a wrapper takes the flex away from the element inside it, and that element then
+  has no height to pass on: the board grows with its cards. Give it `h-full`, or make the
+  board the wrapper's direct child.
+- A ShowPage `sidebar:` is a `grid` between the body and your content: the board fills its row,
+  which is as tall as the body unless the sidebar is taller, and then the board grows with it.
+- **Outside a ShowPage nothing carries the chain**, because the rule is scoped to
+  `.show-page-body--full`. The board has to be a direct child of the box that has the height, or
+  every element between them needs `h-full`.
 
 #### ConfirmDialog
 
@@ -4854,17 +4969,19 @@ with no spacing at all. If you assemble the package's sheets by hand instead of 
 
 #### SortableList
 
-Drag-and-drop sortable list using SortableJS; supports handles, nested lists, and cross-list moves — this component powers the Kanban board. Dropping an item sends a PATCH to that item's `update_url` with its new `position` (and `list_id` for cross-list moves).
+Drag-and-drop sortable list using SortableJS; supports handles, nested lists, and cross-list moves — this component powers the Kanban board. Dropping an item moves it in the browser at once and sends a PATCH to that item's `update_url` with its new `position` (and `list_id` for cross-list moves). The server only confirms: a move it refuses goes back ([The server confirms the move](#the-server-confirms-the-move)).
 
-The keyboard is a first-class alternative to the drag: every item is focusable, and
-ArrowUp/ArrowDown moves the focused item one slot — persisting and dispatching exactly like a
-drop. Focus travels with the item, so repeated arrows keep moving it. Cross-list moves remain
-mouse-only.
+The keyboard is a first-class alternative to the drag: every item is focusable, and the arrows move the focused item — persisting and dispatching exactly like a drop. Focus travels with the item, so repeated arrows keep moving it.
+
+- **ArrowUp / ArrowDown** move it one slot within its list.
+- **ArrowLeft / ArrowRight** take it to the **end** of the nearest list of the same `group_name` before or after this one, in document order (not screen order: `dir="rtl"` does not flip them). A `disabled` list in between is passed over, as a drag crosses it. This holds for **every** SortableList with a `group_name`, not only the Kanban. From the first or last list, without a `group_name`, or from a list items cannot leave (`disabled`, `data-sortable-list-pull-value="false"`, or `item_pull: false` on the item) nothing moves and nothing is sent.
+- An arrow held with Alt, Ctrl, Meta or Shift is left to the browser: Alt+Left is Back.
+- Arrows only act when the item element itself has the focus, so a select or an input inside it keeps its own.
 
 ```erb
 <%= render Bali::SortableList::Component.new(group_name: 'tasks', list_id: list.id) do |s| %>
   <% @tasks.each do |task| %>
-    <% s.with_item(update_url: task_path(task)) do %>
+    <% s.with_item(update_url: task_path(task), data: { sortable_item_id: task.id }) do %>
       <%= task.name %>
     <% end %>
   <% end %>
@@ -4877,10 +4994,94 @@ mouse-only.
 - `list_param_name` - Name of the list param sent to the server (default: `"list_id"`)
 - `group_name` - Group name linking multiple lists so items can move between them (default: `nil`)
 - `list_id` - Identifier for this list in cross-list moves (default: `nil`)
-- `response_kind` - `:html` or `:turbo_stream` (default: `:html`)
+- `response_kind` - `:html` or `:turbo_stream` (default: `:html`; `Bali::Kanban`'s is `:turbo_stream`)
 - `handle` - CSS selector for the drag handle; without one, whole items are draggable (default: `nil`)
 - `disabled` - Disable dragging (default: `false`)
 - `animation` - Drag animation duration in milliseconds (default: `150`)
+
+##### The server confirms the move
+
+The item is where the user dropped it before the request goes out; the server's answer decides
+whether it stays. The `bali/sortable_list/confirmation` scenario in Lookbook runs all of it, and its
+"The server refuses every move" toggle makes the endpoint answer 422.
+
+**The request.** Every drop sends `position` (1-based), the target list's `list_id` (under
+`list_param_name`) and, **when the moved item carries `data-sortable-item-id`**, `after_id`
+and `before_id`: the ids of the items now above and below it — empty at an edge or beside an item
+with no id. They are read at the drop, and they are what to place the item by when a filter hides
+part of the list, because `position` only counts what is shown. An item with no id sends the
+params it always sent. `resource_name:` namespaces all of them (`task[after_id]`).
+`response_kind: :turbo_stream` makes the request ask for a turbo-stream
+(`Accept: text/vnd.turbo-stream.html, text/html, application/xhtml+xml`; it asked for `*/*` until
+#1730, and Rails answered the first format a `respond_to` declared), `:html` for HTML.
+
+**What confirms it:** a 2xx. With `:turbo_stream` a 2xx that **reached the page through a
+redirect** is not one: `fetch` follows redirects without telling the app, and a session that
+expired mid-drag answers 200 with the sign-in page, which saved nothing. With `:html` it is
+accepted, because redirecting back to the list's page is how an HTML list answers.
+
+**What puts it back:** any other status (a 4xx or a 5xx), a network error, or no answer in 20
+seconds. The item returns next to the item it followed — else before the one that followed it,
+else at the end of its list —, takes the focus back if it had it and the refusal dropped it on
+`<body>`, and the list fires **`bali:sortable-list:revert`**:
+
+```js
+document.addEventListener('bali:sortable-list:revert', ({ detail: { item, from, to, status } }) => {
+  // item   the element, back in its place
+  // from   the list it went back to
+  // to     the list it was taken out of at that moment
+  // status the HTTP status of the answer; 0 when there was none (network error, timeout)
+})
+```
+
+It is dispatched on the list the item left and bubbles. `to` is not always the failed move's
+destination: moves of the same item queued behind the failed one are discarded with it, and `to`
+is where the item sat when it was taken back. `status` is the answer's own: a redirected 2xx
+reports the final page's, 200, so test for `0` and for a refusal you know, not for `>= 400` alone.
+
+**The toast.** A refusal shows Bali's `bali_view.sortable_list.save_failed` ("Couldn't save the
+move") in `#toast-notifications`, unless the server said why itself. To say it, answer **422 with
+a turbo-stream that appends your own toast**, and only that one shows:
+
+```ruby
+render turbo_stream: turbo_stream.append(
+  "toast-notifications",
+  Bali::Toast::Component.new(color: :error).with_content("Task 7 is locked")
+), status: 422
+```
+
+Only a non-empty stream answered with a 2xx or a 422 counts: `@rails/request.js` renders no other
+status's stream, so a 403 or a 409 with a toast in its body shows Bali's, and
+`head :unprocessable_content` sends the stream's content type with no body, so it does too. The
+page needs the `#toast-notifications` container: `Bali::AppLayout` renders it whenever it is given
+`flash:`, even an empty one. Without it the item still goes back and the event still fires; nothing
+shows.
+
+**Moves are saved one at a time**, in drop order, per board — per `group_name`, or per list when
+there is none: a second drop waits for the first answer. If the first fails, a later move of the
+same item is never sent, and the item ends where it was before the first. While a move is pending
+the item carries `aria-busy="true"` and shows `cursor: progress` at once, and it dims after 300 ms
+(a step instead of a fade under `prefers-reduced-motion`). Those rules are in `@layer components`
+(`sortable_list/index.css`), so a utility of yours on the item wins.
+
+**Limits you can hit:**
+- **A timeout cannot tell whether the server saved.** The request is abandoned after 20 seconds and
+  the item goes back, though the write may have landed: make the endpoint idempotent, and let
+  the page's next render settle it. Safari 15.4 to 15.6 has no `AbortSignal.timeout`, so there a
+  save has no time limit.
+- **A list or an item the page replaced mid-flight cannot be put back.** When a stream or a
+  broadcast replaces it while its save is pending, a refusal restores nothing and raises no error;
+  the event still fires and the toast still shows: the replacement came with the server's own
+  state. A removed list fires the event on itself, detached, so a listener on the `document`
+  never hears it.
+- **A later move of another item can carry the id of an item that went back**, as its `after_id` or
+  `before_id`, if it was dropped beside the rejected spot before the refusal arrived.
+- **A throw inside a save is not swallowed:** it is reported with `window.reportError`, so an error
+  tracker sees it, and so does a system test that fails on browser errors.
+- **Each list renders a `<template>` right before it**, holding the toast above. It takes no room
+  (measured in a `space-y-*` parent), but it is a sibling: the list is no longer its parent's
+  `:first-child`. A turbo-stream that replaces only the list by id leaves the old template beside
+  the new one, which does no harm.
 
 #### WidgetGrid
 

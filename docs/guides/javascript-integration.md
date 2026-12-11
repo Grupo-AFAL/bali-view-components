@@ -196,6 +196,7 @@ nothing a user can see (#1026).
 | `bali:direct-upload:error` | the controller element (bubbles) | `{ message }` |
 | `bali:hovercard:show` / `bali:hovercard:hide` | the controller element (bubbles) | `{ tippy }` |
 | `bali:sortable-list:end` | the list element (bubbles) | `{ order, toListId, item, from, to, oldIndex, newIndex }` |
+| `bali:sortable-list:revert` | the list the item left (bubbles) | `{ item, from, to, status }` — the server refused the move and the item went back; see [The server confirms the move](components.md#the-server-confirms-the-move) |
 | `bali:interact:dragging` / `bali:interact:drag-end` | the dragged element (bubbles) | `{ element, params, position, startDelta, endDelta, width }` |
 | `bali:interact:resizing` / `bali:interact:resize-end` | the resized element (bubbles) | same, plus the live `width`/`position` while resizing |
 

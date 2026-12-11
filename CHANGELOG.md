@@ -7,6 +7,145 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`SortableList`: el servidor confirma cada movimiento y, si lo rechaza, el elemento regresa a
+  su lugar.** El elemento se mueve en el navegador al soltarlo y el PATCH sale detrás. Confirma
+  cualquier 2xx; con `response_kind: :turbo_stream`, un 2xx al que se llegó por una redirección
+  no cuenta (una sesión vencida a mitad del arrastre responde 200 con la pantalla de inicio de
+  sesión, y no guardó nada). Rechazan cualquier otra respuesta, un error de red y 20 s sin
+  respuesta: el elemento vuelve junto al que lo antecedía (o antes del que lo seguía, o al
+  final de su lista), recupera el foco si lo tenía, y la lista despacha
+  `bali:sortable-list:revert` con `{ item, from, to, status }` (`status` es el de la respuesta, 0
+  si no la hubo; `to` es la lista de la que se saca, que no siempre es el destino del movimiento
+  que falló: los movimientos posteriores del mismo elemento que esperaban en la cola se
+  descartan con él). Los guardados salen de uno en uno por tablero —por `group_name`, o por
+  lista si no hay—. Mientras un movimiento está pendiente el elemento lleva `aria-busy="true"` y
+  `cursor: progress` desde el primer momento, y se atenúa a los 300 ms (sin fundido con
+  `prefers-reduced-motion`). **Límites:** pasados los 20 s no se sabe si el servidor guardó;
+  Safari 15.4–15.6 no tiene `AbortSignal.timeout` y ahí el guardado no tiene límite de tiempo; si
+  un stream o un broadcast reemplaza la lista o el elemento mientras viaja el PATCH, no hay a
+  dónde regresar y no lanza ninguna excepción, pero el evento y el aviso salen igual; y un
+  movimiento de otro elemento puede llevar como `after_id` o `before_id` el id de uno que después
+  regresó.
+- **`SortableList`: un movimiento rechazado avisa.** Sin un stream propio, el aviso es el toast
+  `bali_view.sortable_list.save_failed` («No se pudo guardar el movimiento») en
+  `#toast-notifications`. Para decir el motivo, el servidor contesta **422 con un turbo-stream**
+  que agrega su propio toast (`turbo_stream.append "toast-notifications",
+  Bali::Toast::Component.new(color: :error).with_content("…")`) y sólo se ve ése. Cuenta un
+  stream no vacío con 2xx o 422: `@rails/request.js` no pinta el de ningún otro status, y
+  `head :unprocessable_content` manda el tipo del stream sin cuerpo, así que los dos muestran el
+  aviso por omisión. La página necesita `#toast-notifications` (`Bali::AppLayout` lo pinta cuando
+  recibe `flash:`, aun vacío); sin él el elemento regresa y el evento sale, pero no se ve nada.
+  Llave nueva de textos, en español y en inglés: `sortable_list.save_failed`.
+- **`SortableList` y `Kanban`: el PATCH nombra a las vecinas (`after_id` y `before_id`).** Un
+  elemento con `data-sortable-item-id` (en el Kanban, `record_id:` en la tarjeta) manda, además de
+  `position` y la lista, el id del elemento que queda arriba y el del que queda abajo, leídos al
+  soltar; vacíos en un extremo o junto a un elemento sin id. Con un filtro activo `position` sólo
+  cuenta lo que se ve: con esos dos ids el servidor puede colocar. Un elemento sin id manda
+  exactamente los parámetros de siempre. **Qué hacer:** nada; el servidor que quiera usarlos los
+  lee (`params[:task][:after_id]`).
+- **`Kanban`: el conteo de cada columna y el nombre de su lista siguen a las tarjetas.** La
+  insignia del encabezado y el `aria-label` de la lista (con la forma plural que toca: «Pendientes,
+  1 tarjeta») cambian en el navegador al mover una tarjeta y al regresar. Cambian **por
+  diferencia** —una menos en la columna que deja, una más en la que entra—, sin recontar: una
+  columna con `count: 24` y dos tarjetas pasa a 25 con un movimiento. El `count:` inicial es de la
+  app: ninguno (la columna cuenta sus tarjetas) o el de lo que el tablero muestra, y bajo un
+  filtro, el filtrado; un total sin filtrar se queda siendo total. El lector de pantalla oye
+  también el regreso («No se pudo mover X; regresó a Y», `bali_view.kanban.card_reverted`), incluso cuando
+  lo rechazado fue un reordenamiento dentro de una misma columna. **Al actualizar:** la insignia
+  se pinta siempre, con `data-kanban-count`, y va `hidden` en cero; antes una columna vacía no la
+  traía. **Qué hacer:** nada, salvo una regla de CSS o una prueba que diera por hecho que una
+  columna vacía no tiene insignia.
+- **`SortableList`: Izquierda y Derecha pasan el elemento a la lista vecina de su grupo.** En
+  **toda** `SortableList` con `group_name`, no sólo en el Kanban, la flecha lleva el elemento
+  enfocado al final de la lista habilitada más cercana del mismo grupo en esa dirección (en el
+  orden del documento); una lista `disabled` en medio se salta, como la cruza un arrastre.
+  Persiste y despacha `bali:sortable-list:end` igual que un drop. Desde la primera o la última
+  lista, sin `group_name`, o desde una lista de la que no se puede sacar (`disabled`,
+  `data-sortable-list-pull-value="false"`, `item_pull: false` en el elemento) no se mueve nada y
+  no sale ningún PATCH. Las flechas con Alt, Ctrl, Meta o Mayús se dejan al navegador (Alt+← es
+  «Atrás»). **Al actualizar:** hasta ahora sólo Arriba y Abajo hacían algo; en una lista con
+  `group_name` cuyos elementos reciben el foco, ← y → ahora los pasan de lista y guardan.
+  **Qué hacer:** nada, salvo donde un elemento no deba cambiar de lista con el teclado: lo que un
+  arrastre no puede cruzar tampoco lo cruza el teclado, así que `item_pull: false` (o un
+  `group_name` propio de esa lista) lo impide en los dos.
+- **`Kanban`: la tarjeta es un elemento ordenable, enfocable y con el id de su registro.** Lleva
+  la clase `sortable-item`; si se puede mover (`update_url:` y columna sin `disabled:`) lleva
+  `tabindex="0"` y un `aria-describedby` hacia un texto oculto del tablero que dice cómo moverla
+  con las flechas (`bali_view.kanban.keyboard_hint`, con el id `<id del tablero>-keyboard-hint`); lleva
+  `data-sortable-item-id` si recibe `record_id:`; y tiene anillo de foco (`:focus-visible`). El
+  tablero pinta el `id:` que se le pasa (lo aceptaba y no lo escribía). Una tarjeta que se
+  renderiza sola —un `turbo_stream.append` a una columna— no conoce al tablero: pasa
+  `keyboard_hint_id: "<id del tablero>-keyboard-hint"` y, si su columna es `disabled:`,
+  `column_disabled: true`. **Al actualizar:** un selector o una regla sobre `.sortable-item` ahora
+  alcanza a las tarjetas del Kanban, y un `cursor-*` propio en la tarjeta pierde contra el cursor
+  de agarre de la lista. Llaves nuevas de textos, en español y en inglés: `bali_view.kanban.keyboard_hint` y
+  `bali_view.kanban.card_reverted`.
+- **`Kanban`: `height: :full` llena lo que la página le deja de la pantalla.** Sin
+  `--bali-kanban-offset` que adivinar: es `height: 100%` y una cadena flex, como `height: :full`
+  de ShowPage y de SplitView, sin medir ni JavaScript. De `lg` en adelante el tablero llena el
+  cuerpo de un `Bali::ShowPage::Component` con `height: :full`, dentro de un
+  `Bali::AppLayout::Component` con `viewport_locked: true`; cada columna llena el tablero, la
+  lista de tarjetas de cada una se desplaza sola y la página no. Lo que haya entre el cuerpo de la
+  página y el tablero pasa a ser eslabón de la cadena por un `:has()` en `@layer components`: un
+  `div` liso no pide nada. **Qué hacer con los envoltorios propios:** un `flex` sin dirección se
+  vuelve columna desde `lg` (`flex-row` conserva la fila); `flex-row` y `grid` pasan la altura;
+  con `block`, el elemento de adentro se queda sin altura que pasar y el tablero crece con sus
+  tarjetas (darle `h-full`, o que el tablero sea su hijo directo). Fuera de un ShowPage la cadena
+  no existe: el tablero tiene que ser hijo directo de la caja que tiene la altura, o cada
+  elemento entre los dos llevar `h-full`. Debajo de `lg` se limita como `:viewport`. El
+  contenedor interior del tablero lleva siempre la clase `kanban-board`. Preview:
+  `bali/kanban/full_height`.
+
+### Changed
+
+- **`Kanban`: `response_kind` es `:turbo_stream` por omisión**, en el tablero y en una `Column`
+  suelta (era `:html`): sólo así un rechazo puede traer su propio toast. **Al actualizar:** un
+  endpoint de movimiento que contesta con `redirect_to` ve ahora regresar toda tarjeta con el
+  aviso por omisión, porque con `:turbo_stream` un 2xx que llegó por redirección es un rechazo.
+  **Qué hacer:** que la acción conteste un turbo-stream o `head :no_content`, o pasar
+  `response_kind: :html` al tablero.
+- **`SortableList`: toda respuesta que no sea 2xx regresa el elemento.** Antes, con cualquier
+  `response_kind`, un 404, un 422 o un 500 dejaba el elemento donde cayó y sin aviso; un error de
+  red salía como rechazo sin atrapar en la consola. **Al actualizar:** una acción que contestaba
+  un error y se daba por buena —un `head :unprocessable_entity` tras una validación fallida— ve
+  ahora regresar el elemento con el aviso por omisión. Una que tras un fallo repinta el tablero
+  con un 200 sigue contando como éxito; para que regrese, que conteste 422. **Qué hacer:** revisar
+  qué contesta cada `update_url` cuando no guarda.
+- **`SortableList`: cada lista lleva un `<template>` hermano, justo antes de ella**, con el toast
+  por omisión (dentro de la lista sería un hijo más que arrastrar y contar). No ocupa lugar —medido
+  en un padre con `space-y-*`— pero es un hermano más: la lista deja de ser `:first-child` de su
+  padre, y un selector `+` o `:nth-child` que la alcanzaba cuenta uno más. Un turbo-stream que
+  reemplaza sólo la lista por su id deja el `<template>` viejo junto al nuevo (no hace daño). La
+  clase de cursor de la lista pasa de `[&_.sortable-item]:cursor-grab` a
+  `[&_.sortable-item:not([aria-busy=true])]:cursor-grab`, y una lista `disabled` ya no la lleva.
+  La hoja nueva `sortable_list/index.css` da el estilo del elemento que guarda. **Al actualizar:**
+  reconstruir el CSS de la app (`rails tailwindcss:build`), y quien importa las hojas de
+  componente una por una agrega `components/bali/sortable_list/index.css` con `layer(components)`.
+- **`Kanban`: la acción `kanban#announce` se divide en `kanban#moved` y `kanban#reverted`**, una por
+  evento (`bali:sortable-list:end` y `bali:sortable-list:revert`). **Al actualizar:** sólo toca a
+  quien escribió a mano el `data-action` del tablero; el de Bali ya trae los dos. **Qué hacer:**
+  `bali:sortable-list:end->kanban#moved` y `bali:sortable-list:revert->kanban#reverted`.
+- **`SortableList`: una excepción dentro de un guardado se reporta con `window.reportError`**, así
+  que llega a la consola y a un rastreador de errores como cualquier error sin atrapar. **Al
+  actualizar:** una prueba de sistema del anfitrión que falla con los errores del navegador puede
+  ponerse roja por un fallo que antes no la tocaba.
+
+### Fixed
+
+- **`SortableList`: `response_kind: :turbo_stream` mandaba `Accept: */*`** (#1730).
+  `@rails/request.js` sólo reconoce `turbo-stream`, con guion, y el componente escribía
+  `turbo_stream`: la petición salía con `Accept: */*` y un `respond_to` contestaba el primer
+  formato que declaraba. Ahora el componente escribe `turbo-stream` (el atributo
+  `data-sortable-list-response-kind-value` vale `turbo-stream`), el controlador acepta también el
+  guion bajo escrito a mano, y la petición pide `text/vnd.turbo-stream.html, text/html,
+  application/xhtml+xml`. **Al actualizar:** un `respond_to` que declaraba `html` primero recibe
+  ahora la rama `turbo_stream`; si la HTML era la que guardaba (un `redirect_to`) o contestaba
+  distinto, ya no corre. **Qué hacer:** que `format.turbo_stream` guarde y conteste 2xx igual que
+  `format.html`; y una prueba que comparaba el atributo con `turbo_stream` ahora lo compara con
+  `turbo-stream`.
+
 ## [v3.31.0] - 2026-12-04
 
 ### Added
