@@ -199,9 +199,12 @@ module Bali
       end
 
       # The form is asked too: grouped by an optional column, a page whose rows are all NULL
-      # carries no other trace of the grouping, and came out as a flat table (#1614).
+      # carries no other trace of the grouping, and came out as a flat table (#1614). Asked only
+      # if it answers: `form:` is duck-typed, and the empty state needs nothing but
+      # `active_filters?` and `id` from it.
       def grouped?
-        rows.any? { |row| !row.group.nil? } || @form&.group_by_applied?
+        rows.any? { |row| !row.group.nil? } ||
+          (@form.respond_to?(:group_by_applied?) && @form.group_by_applied?)
       end
 
       # Consecutive rows sharing the same `group:` value collapse into one

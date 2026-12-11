@@ -962,6 +962,19 @@ class BaliTableComponentTest < ComponentTestCase
     assert_no_selector("tr.bali-table-group-row")
   end
 
+  # A `form:` that only answers what the empty state asks (`active_filters?`, `id`).
+  def test_grouping_a_form_that_knows_nothing_of_grouping_leaves_rows_flat
+    @options = { form: @filter_form }
+
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_row { "<td>A</td>".html_safe }
+    end
+
+    assert_selector("td", text: "A")
+    assert_no_selector("tr.bali-table-group-row")
+  end
+
   def test_grouping_rejects_a_group_label_that_is_not_callable
     error = assert_raises(ArgumentError) do
       Bali::Table::Component.new(group_label: "movies.genres")
