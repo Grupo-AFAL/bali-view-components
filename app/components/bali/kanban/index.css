@@ -1,5 +1,5 @@
-/* Bali Kanban — the lane, the card on it, the card list's min-height and the
- * empty-column affordance.
+/* Bali Kanban — the lane, the card on it and its focus ring, the empty-column
+ * affordance and, at the end, `height: :full`.
  *
  * Imported into @layer components, so a host utility beats the lane's and
  * the card's fill, border and shadow without `!` (`with_column(class:
@@ -20,13 +20,6 @@
  * The lane's transparent border paints nothing until forced colours repaint
  * its fill as Canvas, the page's colour; then it is the lane's only edge.
  *
- * `min-height: 0` is what lets the list actually scroll on a height-capped
- * board: the list is a `flex-1` item and a flex item's default `min-height:
- * auto` refuses to shrink below its content, so without this rule the column
- * grows and the page scrolls instead (#643). The empty state overrides it, and
- * a default and the state that overrides it must share a layer: a `min-h-0`
- * utility on the list would beat the empty-state rule no matter what.
- *
  * The empty state is `:not(:has(*))` — no element children — rather than a
  * render-time `cards.empty?` flag because the DOM changes under drag and
  * server-rendered flags do not: drag the last card out and the affordance has
@@ -39,10 +32,6 @@
 .kanban-column {
   background-color: var(--color-base-300);
   border: 1px solid transparent;
-}
-
-.kanban-column-list {
-  min-height: 0;
 }
 
 .kanban-column-list:not(:has(*)) {
@@ -78,6 +67,43 @@
   }
 }
 
+/* SortableList's arrows move the focused card, so the focus shows on every
+ * theme. The offset draws the ring on the lane, where kanban-surfaces.cy.js
+ * holds it to 3:1, and inside the list's padding, past which the scrolling list
+ * clips it. `:focus-visible`: a press that starts a drag focuses the card too,
+ * and draws no ring. */
+.kanban-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .kanban-column-footer {
   border-top: 1px solid color-mix(in oklab, var(--color-base-content) 12%, transparent);
+}
+
+/* ── height: :full ────────────────────────────────────────────────────────
+ * ShowPage's recipe (show_page/index.css) carried down from its body to the
+ * board: `height: 100%` and a flex chain with `min-height: 0` on every link,
+ * nothing measured, so with no bounded ancestor the board grows with its cards.
+ * Only from `lg` up; below it the container keeps `:viewport`'s cap (`max-lg:`
+ * in component.rb) and the page scrolls as it always did.
+ *
+ * The links between a ShowPage's `height: :full` body and the board are in
+ * show_page/index.css.
+ *
+ * `flex: 1 1 0%` and not `1 0 auto`, the failure app_layout/index.css measured
+ * on SplitView: a basis of `auto` sizes the link by its content and `shrink: 0`
+ * never brings it back. The board's `min-height: 0` is not decoration either: a
+ * grid board is not a scroll container, so its automatic minimum is its content.
+ * A `:flow` board is one, and does without. The columns hand the bound down to
+ * their lists, which scroll (`overflow-y-auto` in column/component.html.erb).
+ */
+@media (width >= 64rem) {
+  .kanban-component--full {
+    @apply flex flex-col flex-1 h-full min-h-0;
+  }
+
+  .kanban-component--full > .kanban-board {
+    @apply flex-1 min-h-0;
+  }
 }

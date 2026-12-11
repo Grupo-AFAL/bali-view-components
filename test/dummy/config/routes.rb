@@ -119,6 +119,8 @@ Rails.application.routes.draw do
   get "tab2", to: "tabs#tab2"
   get "tab3", to: "tabs#tab3"
   patch "sortable_list", to: "sortable_list#update"
+  # Where the Kanban previews' cards save their moves (`update_url: "/tasks/N"`).
+  resources :tasks, only: :update, controller: :kanban_moves
   resource :widget_layout, only: :update
 
   # Scaffolding for `cypress/e2e/modal-history.cy.js`. `modal_redirect#go` exists

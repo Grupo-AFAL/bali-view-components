@@ -548,9 +548,15 @@ Two things that are easy to get wrong:
 - **Writing the same string twice is not a change either.** Dropping a card back where it
   came from goes silent unless you clear the region first and set it on the next frame.
 
+The refusal needs the same channel: when the server rejects a move and the card goes back,
+nothing on the page tells a screen-reader user, so `Kanban` writes "Couldn't move *card*; it went
+back to *column*" into the same region. And a card whose moves are saved says so: it points its
+`aria-describedby` at a hidden sentence on the board, because the arrows are invisible to anyone
+who is not told.
+
 Name the drop targets too: `Kanban` gives each column `role="list"` with an `aria-label`
 carrying the count, including `"Backlog, 0 cards"` — an empty column that stays quiet is an
-unnamed list of nothing.
+unnamed list of nothing. The count in that label changes as cards move and come back.
 
 ---
 

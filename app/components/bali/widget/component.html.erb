@@ -37,9 +37,10 @@
     <%# A real <button>, so it takes focus and arrows can move the card. This is
         the whole keyboard path: SortableJS is pointer-only, and Bali's own
         keyboard reordering only acts on focused `.sortable-item` children, which
-        these cards deliberately are not. %>
+        these cards deliberately are not. Its `cursor-grab` is its own: `.btn` sets a cursor in
+        @layer utilities, which beats the grab sortable_list/index.css gives a `.handle`. %>
     <button type="button"
-            class="handle btn btn-circle btn-xs btn-ghost bg-base-100 shadow"
+            class="handle btn btn-circle btn-xs btn-ghost bg-base-100 shadow cursor-grab"
             aria-label="<%= t('bali_view.widgets.edit.reorder', widget: short_title) %>"
             aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
             data-action="keydown->bali-widget-grid#move">

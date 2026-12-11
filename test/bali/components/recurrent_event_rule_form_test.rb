@@ -219,22 +219,11 @@ class BaliRecurrentEventRuleFormComponentTest < ComponentTestCase
 
   def test_weekday_circles_fall_back_to_abbr_day_names_when_the_locale_has_no_initials
     abbr = %w[Dim Lun Mar Mer Jeu Ven Sam]
-    available = I18n.available_locales
-    default = I18n.default_locale
-    I18n.available_locales = available + [ :fr ]
-    # Drop the default-locale hop so fr does not borrow the English initials.
-    I18n.fallbacks.defaults = [ :fr ]
-    I18n.fallbacks.clear
-    I18n.backend.store_translations(:fr, date: { month_names: [ nil ] + (1..12).map { |n| "mois #{n}" }, abbr_day_names: abbr, day_names: %w[dimanche lundi mardi mercredi jeudi vendredi samedi] })
-    I18n.with_locale(:fr) do
+    translations = { date: { month_names: [ nil ] + (1..12).map { |n| "mois #{n}" }, abbr_day_names: abbr, day_names: %w[dimanche lundi mardi mercredi jeudi vendredi samedi] } }
+    with_a_host_locale(translations: translations) do
       render_inline(component)
       assert_equal(abbr, weekday_circles.map { |_, text, _| text })
     end
-  ensure
-    I18n.fallbacks.defaults = [ default ]
-    I18n.available_locales = available
-    I18n.fallbacks.clear
-    I18n.backend.reload!
   end
 
   def test_weekday_order_and_rrule_values_are_unchanged

@@ -71,6 +71,24 @@ module Bali
           }
         )
       end
+
+      # @label Confirmation
+      # The item moves at once and the server only confirms. While its save is pending the item
+      # carries `aria-busy="true"`. If the server refuses the move (an answer outside 2xx, a
+      # network error or a timeout, or a 2xx reached through a redirect when the list asks for a
+      # turbo-stream), the item goes back where it was, `bali:sortable-list:revert` fires on the
+      # list it left, and a toast lands in `#toast-notifications`, unless the server's
+      # turbo-stream brought its own.
+      #
+      # Items with a `record_id:` also send `task[after_id]` and `task[before_id]`: the ids of
+      # the items around the drop, which stay right when a filter hides part of the list.
+      # @param reject toggle "The server refuses every move"
+      def confirmation(reject: false)
+        render_with_template(
+          template: 'bali/sortable_list/previews/confirmation',
+          locals: { reject: reject }
+        )
+      end
     end
   end
 end

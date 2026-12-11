@@ -1,3 +1,12 @@
+<%# The toast the controller clones into #toast-notifications when the server refuses a move
+    without a turbo-stream of its own. Never inside the list: it would be one more child for
+    SortableJS to drag, for `:not(:has(*))` to see and for a column to count. Before the list,
+    not after it: Tailwind 4's `space-y-*` and `divide-y-*` mark every child but the last, so a
+    template after a list that closes its stack gave it the gap as a bottom margin
+    (sortable-list.cy.js measures it). %>
+<%= tag.template(data: { sortable_list_failure_toast: "" }) do %>
+  <%= render Bali::Toast::Component.new(color: :error) do %><%= t(".save_failed") %><% end %>
+<% end %>
 <%= tag.div(**options) do %>
   <%= content %>
 
