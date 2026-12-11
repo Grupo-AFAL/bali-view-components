@@ -54,8 +54,10 @@ class BaliRevealComponentTest < ComponentTestCase
     assert_selector("div.reveal-component.reveal-open-from-2xl")
   end
 
-  def test_without_open_from_the_root_has_no_breakpoint_class
-    render_inline(@component) { "Content" }
+  # `open_from: wide && :lg` hands over `false` when the condition fails.
+  def test_open_from_false_is_no_breakpoint
+    render_inline(Bali::Reveal::Component.new(open_from: false)) { "Content" }
+    assert_selector("div.reveal-component")
     refute_selector("div.reveal-component[class*='reveal-open-from']")
   end
 

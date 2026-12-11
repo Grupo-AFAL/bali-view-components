@@ -47,7 +47,7 @@ module Bali
       attr_reader :opened, :content_class, :open_from_class, :options
 
       def open_from_class_for(breakpoint)
-        return if breakpoint.nil?
+        return if breakpoint.blank?
 
         OPEN_FROM_CLASSES.fetch(breakpoint.to_sym) do
           raise ArgumentError,

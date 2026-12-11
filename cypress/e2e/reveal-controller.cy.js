@@ -179,6 +179,8 @@ describe('RevealController Cancel inside the content', () => {
     cy.get('#add-decision-form input[type="text"]').type('Approve the budget')
   })
 
+  // `hide()` did this before #1685; this guards the wiring the guide copies from the preview,
+  // `reset->reveal#hide` on the form.
   it('folds the reveal and empties the form', () => {
     cy.contains('#add-decision-form button', 'Cancel').click()
 
