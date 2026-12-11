@@ -24,6 +24,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
+### Fixed
+
+- **`submit-on-change`: `method` no ganaba sobre el `_method` del formulario de un registro
+  guardado** (#1686). Rails lee el verbo de `_method`, y el `form_with` de un registro guardado
+  trae `_method=patch`: con `method: "post"` hacia otra URL la petición llegaba como PATCH. Ahora
+  el envío del controlador manda también `_method` con el valor de `method` (salvo GET), después
+  de los campos, y es el que Rails lee. Con sólo `action`, el formulario conserva su método,
+  `_method` incluido. **Qué hacer:** nada.
+- **`submit-on-change`: con Atrás, el filtro mostraba la opción recién elegida sobre la página
+  anterior** (#1602). Turbo guarda en su caché el valor actual de cada control. Antes de que
+  guarde una página que se reemplaza, un formulario que envía por GET vuelve a lo que dibujó el
+  servidor (`form.reset()`), SlimSelect y campos de texto incluidos. Un formulario que guarda al
+  cambiar (POST/PATCH) se queda como está, y tampoco se toca la página cuando sólo navega un
+  `turbo-frame`. **Qué hacer:** nada; un `turbo_exempts_page_from_cache` puesto sólo por esto
+  puede quitarse. Siguen igual un formulario que llena un frame con `data-turbo-action="advance"`
+  (Turbo copia esa página al enviarlo) y la fecha de un `Datepicker` (flatpickr vuelve su campo
+  `type="hidden"`, que `reset()` no toca).
+- **`submit-on-change` con `action`/`method` dejaba de enviar tras un refresco por morph.** El
+  botón oculto que lleva `formaction` se agregaba una vez al conectar; el morph lo quitaba y el
+  siguiente cambio no mandaba nada, y la copia de la caché lo conservaba, así que cada Atrás
+  sumaba otro. Ahora se crea en cada envío y se quita enseguida.
+- **`TextareaController`: un morph de Turbo le quitaba la altura a `auto_grow` y vaciaba el
+  contador** (#1652). El morph pone los atributos del servidor sobre el mismo campo sin
+  reconectar el controlador: la altura volvía a `rows` con el texto cortado y sin barra, y el
+  contador de `char_counter` quedaba en blanco. Ahora el controlador los vuelve a calcular en
+  `turbo:morph-element`, en un refresco de página o en un Turbo Stream con `method="morph"`.
+  **Qué hacer:** nada; un rodeo que disparaba `input` tras `turbo:morph` puede quitarse.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added

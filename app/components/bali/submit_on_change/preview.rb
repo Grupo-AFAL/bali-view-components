@@ -54,6 +54,27 @@ module Bali
           locals: { model: form_record, with_action: false }
         )
       end
+
+      # @label Form of a saved record
+      # The form is a PATCH, as `form_with` writes it for a saved record: a hidden
+      # `_method=patch`. Its changes `method: post` to `/lookbook/noop`, which routes POST only,
+      # so a change that reached the server as a PATCH answers 404.
+      def saved_record
+        render_with_template(
+          template: "bali/submit_on_change/previews/saved_record",
+          locals: { model: form_record }
+        )
+      end
+
+      # @label Filtering a frame
+      # The form fills a Turbo Frame and advances the URL. The page stays on screen, so the
+      # select keeps the genre just chosen while the frame shows what it selected.
+      def frame
+        render_with_template(
+          template: "bali/submit_on_change/previews/frame",
+          locals: { model: form_record }
+        )
+      end
     end
   end
 end

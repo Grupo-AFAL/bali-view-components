@@ -42,13 +42,11 @@ export class SubmitOnChangeController extends Controller {
 
     this.submitAfterDelay = debounce(() => this.submitNow(), this.delay)
 
-    if (this.hasActionValue || this.hasMethodValue) {
-      this.submitterNode = this.createSubmitterNode()
-      this.element.appendChild(this.submitterNode)
-    }
+    document.addEventListener('turbo:before-cache', this.resetBeforeCache)
   }
 
   disconnect () {
+    document.removeEventListener('turbo:before-cache', this.resetBeforeCache)
     window.cancelAnimationFrame(this.readyFrame)
     clearTimeout(this.readyTimer)
     this.submitAfterDelay.cancel()
@@ -88,8 +86,35 @@ export class SubmitOnChangeController extends Controller {
     this.submitAfterDelay()
   }
 
+  // The submitter lives for this one call: Turbo and the browser both read it while
+  // `requestSubmit` dispatches. One left in the form was taken out by a morph refresh — the next
+  // change threw NotFoundError and sent nothing — and kept by Turbo's snapshot, so every Back
+  // added another.
   submitNow () {
-    this.element.requestSubmit(this.submitterNode)
+    if (!this.hasActionValue && !this.hasMethodValue) return this.element.requestSubmit()
+
+    const submitter = this.createSubmitterNode()
+    this.element.append(submitter)
+    this.element.requestSubmit(submitter)
+    submitter.remove()
+  }
+
+  // Turbo's snapshot keeps each control's CURRENT value (`PageSnapshot#clone`), and on a GET form
+  // that is the value just chosen to leave the page: Back showed it over the previous URL's
+  // results (#1602).
+  //
+  // Not on a form that saves as it changes: its value is persisted, and what it was rendered
+  // with is the stale one. And only for a visit that replaces the page — `_closeBeforeCache`'s
+  // guard in `modal/index.js`: a frame navigation promoted to a visit and a history entry with
+  // no visit behind it fire this too and leave the form on screen. That promoted visit cloned
+  // its snapshot as the form was submitted, out of this controller's reach.
+  resetBeforeCache = () => {
+    if (!this.submitsWithGet) return
+
+    const visit = window.Turbo?.navigator?.currentVisit
+    if (!visit?.willRender || visit.isPageRefresh) return
+
+    this.element.reset()
   }
 
   get delay () {
@@ -99,11 +124,20 @@ export class SubmitOnChangeController extends Controller {
   createSubmitterNode () {
     const input = document.createElement('input')
     input.type = 'submit'
-    input.className = 'hidden'
     // requestSubmit(submitter) validates unless the submitter opts out
     input.formNoValidate = true
     input.setAttribute('formaction', this.formAction)
     input.setAttribute('formmethod', this.formMethod)
+
+    // Rails takes the verb from `_method`, and the form of a saved record carries one (`patch`)
+    // that `formmethod` does not replace: `method: post` reached the server as a PATCH (#1686).
+    // The submitter's entry goes after every field, and the last `_method` is the one Rack reads.
+    // Not on a GET, which Rack never overrides and where it would only add to the URL.
+    if (this.hasMethodValue && !this.submitsWithGet) {
+      input.name = '_method'
+      input.value = this.methodValue
+    }
+
     return input
   }
 
@@ -117,5 +151,10 @@ export class SubmitOnChangeController extends Controller {
     return this.hasMethodValue
       ? this.methodValue
       : this.element.getAttribute('method')
+  }
+
+  // What Turbo sends, which reads the attribute and falls back to GET.
+  get submitsWithGet () {
+    return (this.formMethod || 'get').toLowerCase() === 'get'
   }
 }

@@ -644,10 +644,13 @@ filter forms. Two actions, so a select and a search box can share one controller
   widget over options with `data-inner-html`, which submitted a form nobody had
   touched. Set it to `false` only if your app relies on a submit in that frame.
 - `action` / `method` submit somewhere other than the form's own target, via a
-  hidden submitter with `formaction`/`formmethod` (the form's normal submit button
-  keeps its own destination). That submitter skips browser validation, so a `required`
-  field still empty does not stop the re-render; a form without `action`/`method`
-  submits itself and validates as usual.
+  submitter with `formaction`/`formmethod` created for each submit (the form's normal
+  submit button keeps its own destination). That submitter skips browser validation, so
+  a `required` field still empty does not stop the re-render; a form without
+  `action`/`method` submits itself and validates as usual.
+- `method` other than GET is also sent as `_method`, after every field, so it wins over
+  the hidden `_method=patch` Rails writes in the form of a saved record. With `action`
+  alone the form keeps its own method, `_method` included.
 
 ```html
 <form action="/movies" data-controller="submit-on-change"
@@ -661,6 +664,15 @@ filter forms. Two actions, so a select and a search box can share one controller
 
 Both actions are live in the `bali/submit_on_change/default` preview. The guard has
 nothing to drop there: SlimSelect 4.5 and 4.6 dispatch no `change` while they mount.
+
+Turbo caches the page it leaves with each control's current value, which on a filter
+is the one that just navigated away. So before Turbo caches a page it is replacing, a
+form that submits with GET is reset to what the server rendered, and Back shows the
+filter of the URL it returns to. A form that saves as it changes (POST, PATCH) is left
+as it is: the value it shows is the saved one. Not covered: a form that fills a
+`turbo-frame` with `data-turbo-action="advance"`, whose page Turbo copies as the form
+is submitted, and a datepicker's date — flatpickr turns its field into
+`type="hidden"`, which `reset()` leaves alone.
 
 If your app carries a local `auto_submit_controller.js`, this controller replaces
 it — see [Do you have a local copy?](#do-you-have-a-local-copy)
@@ -761,6 +773,10 @@ A `form.reset()` puts the field back where it started — the height AND the
 character count, which `reset` does not fire `input` for either — so a Turbo form
 that resets after a successful submit leaves neither a grown empty box nor a count
 in red over nothing.
+
+A Turbo morph — a page refresh or a stream with `method="morph"` — writes the server's
+attributes over the same field without reconnecting the controller, so it fits the
+height and recounts again on `turbo:morph-element`.
 
 ## `time-period-field`
 

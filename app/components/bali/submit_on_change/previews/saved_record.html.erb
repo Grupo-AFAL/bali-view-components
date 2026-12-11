@@ -1,0 +1,11 @@
+<%# `method: :patch` writes the same hidden `_method` a saved record's form carries, without
+    a saved row behind it. %>
+<%= form_with(model: model, url: request.path, method: :patch, builder: Bali::FormBuilder,
+              data: { controller: 'submit-on-change',
+                      submit_on_change_action_value: '/lookbook/noop',
+                      submit_on_change_method_value: 'post' }) do |form| %>
+  <div class="w-64">
+    <%= form.select_group :select, [['Drama', 1], ['Comedy', 2]], label: 'Genre',
+          html: { data: { action: 'submit-on-change#submit' } } %>
+  </div>
+<% end %>

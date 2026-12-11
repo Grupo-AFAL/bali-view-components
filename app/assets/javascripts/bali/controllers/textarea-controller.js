@@ -29,11 +29,28 @@ export class TextareaController extends Controller {
     this.updateCounter()
     this.setupAutoGrow()
     this.listenForReset()
+    this.element.addEventListener('turbo:morph-element', this.afterMorph)
   }
 
   disconnect () {
     this.form?.removeEventListener('reset', this.onReset)
+    this.element.removeEventListener('turbo:morph-element', this.afterMorph)
     this.firstBoxObserver?.disconnect()
+  }
+
+  // A morph writes the server's attributes and text over what this controller set, without
+  // reconnecting it: the field's inline height, `resize` and `overflow` — its text cut at one
+  // line, with no way to scroll it (#1652) — and the counter's count and colour. The event
+  // bubbles from every node the morph touched, the counter after the field.
+  //
+  // Not `fit()`: the floor it re-measures empties the field and puts the text back, which drops
+  // the undo stack of whoever is typing in it while the page refreshes.
+  afterMorph = ({ target }) => {
+    this.updateCounter()
+    if (!this.autoGrowValue || !this.hasInputTarget || target !== this.inputTarget) return
+
+    this.lockResize()
+    this.adjustHeight()
   }
 
   // Called on input event
@@ -71,10 +88,7 @@ export class TextareaController extends Controller {
   setupAutoGrow () {
     if (!this.autoGrowValue || !this.hasInputTarget) return
 
-    // Only the horizontal handle and axis are fixed here. Vertical overflow is
-    // adjustHeight's, because it depends on whether the cap is biting.
-    this.inputTarget.style.resize = 'none'
-    this.inputTarget.style.overflowX = 'hidden'
+    this.lockResize()
 
     // A field with no box measures 0, so neither bound can be taken until it gets one. Measuring
     // anyway recorded a floor of its two borders (2px against the 80px of two rows) that nothing
@@ -84,6 +98,13 @@ export class TextareaController extends Controller {
     } else {
       this.fit()
     }
+  }
+
+  // Only the horizontal handle and axis are fixed here. Vertical overflow is
+  // adjustHeight's, because it depends on whether the cap is biting.
+  lockResize () {
+    this.inputTarget.style.resize = 'none'
+    this.inputTarget.style.overflowX = 'hidden'
   }
 
   fit () {
