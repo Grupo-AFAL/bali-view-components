@@ -107,3 +107,35 @@ test('restore is a no-op on a detached list', () => {
   assert.deepEqual(board.ids(), ['a', 'c'])
   assert.equal(item.parentElement, away)
 })
+
+// Swapping the two precedences in restore would land b after x: the sibling it followed wins
+// over the one that followed it.
+test('restore prefers the previous sibling over the next one', () => {
+  const board = fakeList('a', 'b', 'c', 'd')
+  const other = fakeList('x')
+  const away = fakeList()
+  const item = board.item('b')
+  const anchor = anchorOf(item)
+
+  away.append(item)
+  board.insertBefore(other.item('x'), board.item('c'))
+  assert.deepEqual(board.ids(), ['a', 'x', 'c', 'd'])
+
+  assert.equal(restore(item, anchor), true)
+  assert.deepEqual(board.ids(), ['a', 'b', 'x', 'c', 'd'])
+})
+
+// A turbo-stream or a broadcast replaced the item while its save was in flight, and the list
+// stayed: putting the stale element back would show the card twice.
+test('restore is a no-op on a detached item', () => {
+  const board = fakeList('a', 'b', 'c')
+  const away = fakeList()
+  const item = board.item('b')
+  const anchor = anchorOf(item)
+  away.append(item)
+  item.remove()
+
+  assert.equal(restore(item, anchor), false)
+  assert.deepEqual(board.ids(), ['a', 'c'])
+  assert.equal(item.parentElement, null)
+})

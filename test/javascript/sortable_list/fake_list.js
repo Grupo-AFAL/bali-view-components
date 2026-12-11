@@ -1,15 +1,22 @@
 // Just enough of an element list for the placement code, which only touches the properties
 // listed here. insertBefore follows the DOM: it takes the node out of its current parent
 // first, a null reference appends, and a reference that is the node itself is its next sibling.
+// An item is connected while the list it sits in is, as in the DOM.
 function fakeItem (id) {
   return {
     dataset: id == null ? {} : { sortableItemId: id },
     parentElement: null,
+    get isConnected () {
+      return this.parentElement?.isConnected ?? false
+    },
     get previousElementSibling () {
       return this.parentElement?.children[this.parentElement.children.indexOf(this) - 1] ?? null
     },
     get nextElementSibling () {
       return this.parentElement?.children[this.parentElement.children.indexOf(this) + 1] ?? null
+    },
+    remove () {
+      detach(this)
     }
   }
 }
