@@ -26,7 +26,7 @@
                 @layer components and this is a utility. %>
             <%= render Bali::HoverCard::Component.new(placement: "top", class: "w-full") do |card| %>
               <% card.with_trigger { day_cell(day) } %>
-              <%= render template, events: events_on(day), period: :year, day: day %>
+              <%= render template, **template_locals, events: events_on(day), period: :year, day: day %>
             <% end %>
           <% else %>
             <%= day_cell(day) %>

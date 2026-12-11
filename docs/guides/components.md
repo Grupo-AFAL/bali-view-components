@@ -5576,6 +5576,7 @@ Month, week, day, or year calendar that displays events grouped by date, with op
 
 **Options:**
 - `template` - Path to an HTML partial rendered for each day's events (default: nil)
+- `template_locals` - Hash of extra locals for every render of `template`, beside `events:`, `period:` and `day:`; naming one of those three raises `ArgumentError` (default: `{}`)
 - `start_date` - Date or string to center the calendar on (default: `Date.current`)
 - `period` - Calendar view, one of `:month`, `:week`, `:day`, or `:year` (default: `:month`)
 - `events` - Array of events; each must respond to `start_attribute` (default: `[]`)
@@ -5592,6 +5593,22 @@ Month, week, day, or year calendar that displays events grouped by date, with op
 **Slots:** `header` (navigation with period switch, accepts `route_path:`, `period_switch:`,
 `min_date:` / `max_date:` and `drop_params:`), `footer`.
 
+**Template locals.** The day partial is rendered with `events:`, `period:` (the calendar's own
+— `:week`, `:month`, `:year`, or `:day` on a phone — not your page's) and `day:`. Whatever the
+page worked out once for every day goes in `template_locals:`, and reaches the month and week
+grid, the phone's day view and the year view's hover cards alike, so a partial with strict locals
+can declare it:
+
+```erb
+<%# events/_calendar_day.html.erb %>
+<%# locals: (events:, period:, day:, holidays:) %>
+
+<%= render Bali::Calendar::Component.new(
+  events: @events, template: 'events/calendar_day',
+  template_locals: { holidays: @holidays }
+) %>
+```
+
 **Header bounds.** `min_date:` / `max_date:` (default: nil, no limit) disable the arrow whose
 destination period no longer contains the bound — inclusive on the period, so `min_date:
 "2020-06-15"` still lets a year view reach 2020 and a month view reach June 2020. The arrow is
@@ -5607,8 +5624,8 @@ stale next to the new one — `?year=2026&date=2027-01-01` — so name it in `dr
 events is dimmed; a day with events takes the colour `day_variant` returns, and a day holding
 more than one gets a `has-multiple` dot in the corner — one colour per day, because only the
 host knows which of its own states outranks the others. The `template:` partial is rendered
-inside a hover card on the days that have events, with the same three locals as the month view
-(`events:`, `period:`, `day:`), so one partial serves both. All three lambdas are optional.
+inside a hover card on the days that have events, with the same locals as the month view
+(`events:`, `period:`, `day:` and your `template_locals:`), so one partial serves both. All three lambdas are optional.
 
 ```erb
 <%= render Bali::Calendar::Component.new(

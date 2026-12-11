@@ -72,6 +72,26 @@ module Bali
         end
       end
 
+      # Template locals
+      # ---------------
+      # `template_locals:` hands the day template what the page worked out once for all the
+      # days — here, which of them are holidays — beside `events:`, `period:` and `day:`.
+      #
+      # @param period select { choices: [month, week] }
+      def template_locals(period: :month)
+        first = Date.current.beginning_of_month
+
+        render(Bali::Calendar::Component.new(
+                 start_date: first,
+                 period: period,
+                 events: sample_events,
+                 template: 'bali/calendar/previews/day_with_holidays',
+                 template_locals: { holidays: [ first + 2.days, first + 15.days ] }
+               )) do |c|
+          c.with_header(route_path: '/lookbook')
+        end
+      end
+
       # Phone
       # -----
       # What a host that sets `request.variant = :mobile` gets for a month, a week or a day:

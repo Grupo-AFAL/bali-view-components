@@ -7,8 +7,11 @@ module Bali
 
       PERIODS = %i[month week day year].freeze
 
+      # The locals every render of `template` gets from the calendar itself.
+      TEMPLATE_LOCALS = %w[events period day].freeze
+
       # Public readers for template access
-      attr_reader :start_date, :period, :start_attribute, :show_date, :template
+      attr_reader :start_date, :period, :start_attribute, :show_date, :template, :template_locals
 
       renders_one :footer
       renders_one :header, ->(route_path: nil, period_switch: true, **options) do
@@ -24,6 +27,8 @@ module Bali
       end
 
       # @param template [String] Path to an HTML template with the content of each day.
+      # @param template_locals [Hash] More locals for every render of `template`, beside
+      #   `events:`, `period:` and `day:`. Naming one of those three raises ArgumentError.
       # @param start_date [Date, String] The date to start the calendar from.
       # @param period [Symbol] The period of the calendar: :month, :week, :day or :year.
       # @param events [Array] Events to display, must respond to `start_attribute`.
@@ -49,6 +54,7 @@ module Bali
       # a stray keyword through is what the previous signature did.
       # rubocop:disable Metrics/ParameterLists
       def initialize(template: nil,
+                     template_locals: {},
                      start_date: nil,
                      period: :month,
                      events: [],
@@ -64,6 +70,7 @@ module Bali
                      **_options)
         # rubocop:enable Metrics/ParameterLists
         @template = template
+        @template_locals = template_locals!(template_locals)
         @start_date = normalize_date(start_date)
         @period = normalize_period(period)
         @events = events
@@ -151,6 +158,7 @@ module Bali
           start_date: start_date,
           events_by_date: sorted_events,
           template: template,
+          template_locals: template_locals,
           show_date: show_date,
           day_url: @day_url,
           day_variant: @day_variant,
@@ -190,6 +198,16 @@ module Bali
       end
 
       private
+
+      # Raises, like `month_size:`: written in code, and a host's own `period:` would
+      # otherwise lose without a word to the calendar's `:week`.
+      def template_locals!(locals)
+        taken = locals.keys.map(&:to_s) & TEMPLATE_LOCALS
+        return locals if taken.empty?
+
+        raise ArgumentError,
+              "#{self.class}: template_locals cannot name #{taken.join(', ')}; the calendar passes them itself."
+      end
 
       def month_date_range
         (start_date.beginning_of_month.beginning_of_week..start_date.end_of_month.end_of_week).to_a

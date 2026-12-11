@@ -30,7 +30,7 @@
       <% end %>
       <div class="divider"></div>
       <% if template.present? %>
-        <%= render template, events: sorted_events[start_date], period: :day, day: start_date %>
+        <%= render template, **template_locals, events: sorted_events[start_date], period: :day, day: start_date %>
       <% end %>
     </div>
   </div>

@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
   widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
 
+- **`Calendar`: `template_locals:` lleva a la plantilla del día lo que la página calculó para
+  todos los días** (#1638). La plantilla sólo recibía `events:`, `period:` y `day:`, así que una
+  con strict locals tenía que leer lo demás de un `helper_method` del controlador. El hash llega a
+  las tres vistas que dibujan la plantilla: mes y semana, el día del teléfono y las tarjetas de la
+  vista de año. Nombrar `events`, `period` o `day` en él levanta `ArgumentError`. **Qué hacer:**
+  nada; quien leía la semana de un `helper_method` puede pasarla por aquí.
+
 ### Changed
 
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin

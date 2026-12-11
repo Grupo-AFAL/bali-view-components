@@ -591,6 +591,42 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_no_selector(".hover-card-component")
   end
 
+  # #1638: what the page computed once for every day reaches each render of the template.
+
+  def test_template_locals_reach_every_day_of_the_week_grid
+    @options.merge!(start_date: "2020-03-05", period: :week, template: "calendar_fixtures/day_with_grid",
+                    template_locals: { grid: "8-18" })
+    render_inline(component)
+
+    assert_selector(".calendar-fixture-grid", text: "8-18", count: 7)
+  end
+
+  def test_template_locals_reach_the_phone_day_view
+    @options.merge!(start_date: "2020-03-05", period: :week, template: "calendar_fixtures/day_with_grid",
+                    template_locals: { grid: "8-18" })
+    with_variant(:mobile) { render_inline(component) }
+
+    assert_selector(".day-view .calendar-fixture-grid", text: "8-18", count: 1)
+  end
+
+  def test_template_locals_reach_the_year_view_hover_card
+    @options.merge!(start_date: "2020-01-01", period: :year, events: [ year_event("2020-03-05") ],
+                    template: "calendar_fixtures/day_with_grid", template_locals: { grid: "8-18" })
+    # A <template>'s content is not in Capybara's tree; the fragment render_inline returns keeps it.
+    fragment = render_inline(component)
+    grids = fragment.css(".hover-card-component template .calendar-fixture-grid")
+
+    assert_equal(%w[8-18], grids.map(&:text))
+  end
+
+  def test_template_locals_may_not_name_the_three_the_calendar_passes
+    error = assert_raises(ArgumentError) do
+      Bali::Calendar::Component.new(template_locals: { grid: 1, "period" => :page_week })
+    end
+
+    assert_match(/template_locals cannot name period;/, error.message)
+  end
+
   def test_year_view_renders_with_all_three_lambdas_nil
     @options.merge!(start_date: "2020-01-01", period: :year)
     render_inline(component)

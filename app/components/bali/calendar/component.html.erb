@@ -35,7 +35,7 @@
                       <div class="<%= date_display_classes %>"><%= day.day %></div>
                     <% end %>
                     <% if template.present? %>
-                      <%= render template, events: sorted_events[day], period: period, day: day %>
+                      <%= render template, **template_locals, events: sorted_events[day], period: period, day: day %>
                     <% end %>
                   <% end %>
                 <% end %>
