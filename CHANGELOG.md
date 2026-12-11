@@ -9,13 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Activar un ítem de `Dropdown`/`ActionsDropdown` cierra el menú y le devuelve el foco al
-  disparador (#1597).** Antes sólo se cerraba si el ítem salía de la página o se llevaba el foco;
-  una descarga con `data: { turbo: false }`, un Turbo Stream o una acción de Stimulus lo dejaban
-  abierto encima de la página. Vale para el modo CSS y para `popover: true`; no para
-  `hoverable: true`, ni para un ítem `menuitemcheckbox` o `aria-disabled`. **Paso de anfitrión:**
-  un `data: { action: "dropdown#close" }` puesto en un ítem para cerrarlo ya sobra (afal-apps,
-  `communications/groups/show.html.erb`); un ítem que deba dejar el menú abierto tiene que ser
+- **Activar un ítem de `Dropdown`/`ActionsDropdown` cierra el menú y devuelve el foco al
+  disparador (#1597)**, también cuando no sale de la página (una descarga con `turbo: false`, un
+  Turbo Stream). No en `hoverable: true`, ni en un ítem `menuitemcheckbox` o `aria-disabled`.
+  **Paso de anfitrión:** el `action: "dropdown#close"` de un ítem ya sobra (afal-apps,
+  `communications/groups/show.html.erb`); un ítem que deba dejar el menú abierto va como
   `menuitemcheckbox`.
 
 ### Fixed

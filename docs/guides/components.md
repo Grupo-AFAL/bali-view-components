@@ -1294,8 +1294,9 @@ means the same in all of them:
 
 Activating an item closes the menu and hands the focus back to the trigger, also when the item
 does not leave the page (a download with `data: { turbo: false }`, a Turbo Stream, a Stimulus
-action). A `menuitemcheckbox` and an `aria-disabled` item leave it open, and so does any item of a
-`hoverable:` dropdown, which closes when the pointer and the focus leave it.
+action), and also with `close_on_click: false`, which is about clicks outside. A `menuitemcheckbox`
+and an `aria-disabled` item leave it open, and so does any item of a `hoverable:` dropdown, which
+closes when the pointer and the focus leave it.
 
 The local mode requires the `id:` — an open event that names no overlay is a broadcast,
 and a broadcast opens every shared overlay on the page (#854). Render the modal it names
