@@ -272,7 +272,7 @@ es:
         addable: 'Presiona "Enter" para agregar {value}'
         deselect: "Borrar selección"
         remove: "Quitar"
-        results_count: "{count} resultados disponibles"
+        results_count: "Resultados disponibles: {count}"
 
     # Saved views (B2) — notices de Bali::SavedViewsController
     saved_views:
@@ -1230,9 +1230,9 @@ es:
       on_day: En el día
       end: Termina
       ocurrence_s: ocurrencia(s)
-      yearly_options: Opciones Anuales
-      monthly_options: Opciones Mensuales
-      repeat_on_days: Repetir en Días
+      yearly_options: Opciones anuales
+      monthly_options: Opciones mensuales
+      repeat_on_days: Repetir los días
       weekday_initials: [D, L, M, X, J, V, S]
       # Accessible names for the controls of the recurrence builder. None of
       # them is reachable by a <label for>: the visible text around them is
