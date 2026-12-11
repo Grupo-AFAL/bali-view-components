@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v3.32.0] - 2026-12-11
+
 ### Added
 
 - **`SortableList`: el servidor confirma cada movimiento y, si lo rechaza, el elemento regresa a
