@@ -42,8 +42,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (#1615).** Con `?page=5` de una lista de 3 registros, Pagy sirve una página vacía cuyo
   `previous` apunta a la última, pero Bali sólo dibujaba el paginador con más de una página y la
   persona se quedaba sin forma de volver. Ahora basta con que haya página anterior o siguiente;
-  lo mismo vale para `PaginationFooter` y el pie de `DataTable`. Las apps no tienen que hacer
-  nada; el enlace propio «Ir a la primera página» de afal-apps (#1154) ya puede retirarse.
+  lo mismo vale para `PaginationFooter`, el pie de `DataTable`, la lista de `SplitView` con
+  `pagy:` y el paginador de la pestaña «Avisos» de la bandeja, que además regresa a la última
+  página y no a la anterior inmediata (`?page=9` de 2 páginas llevaba a la 8, también vacía).
+  En esa página el resumen ya no dice «Mostrando 0-0 de 3» ni los avisos «81–80 de 3»: no
+  muestran rango, como con cero resultados. Las apps no tienen que hacer nada; el enlace propio
+  «Ir a la primera página» de afal-apps (#1154) ya puede retirarse.
 - **`Table`: el estado vacío se ve en un teléfono aunque la tabla sea más ancha que la pantalla
   (#1696).** El mensaje se centraba sobre el ancho de toda la tabla y a 390 px quedaba fuera de
   la caja que se desplaza; ahora mide lo que se ve de esa caja y se queda ahí al desplazarla. La
