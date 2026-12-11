@@ -280,9 +280,9 @@ describe('SortableList', () => {
       })
     })
 
-    // todo → done fails while done → todo waits behind it: the item goes back from todo, where it
-    // is, not from done, where the failed move had taken it. A column counting by difference
-    // needs the list that actually loses the item.
+    // The move to the second list fails while the move back waits behind it: the item goes back
+    // from the first list, where it is now, not from the one the failed move had taken it to. A
+    // column counting by difference needs the list that actually loses the item.
     it('reports the list the item leaves when queued moves go back with it', () => {
       const release = hold({ statusCode: 422, body: '' })
 
