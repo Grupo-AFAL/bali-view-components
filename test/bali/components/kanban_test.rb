@@ -86,6 +86,63 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_selector("#card-1[data-sortable-item-pull='false'][data-sortable-update-url='/tasks/1']")
   end
 
+  # The server places a card by the ids of its visible neighbours, which SortableList reads off
+  # this attribute.
+  def test_card_with_record_id_carries_the_sortable_item_id
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/7", record_id: 7) { "Task" }
+      end
+    end
+
+    assert_selector("[role='listitem'][data-sortable-item-id='7']")
+  end
+
+  def test_card_without_record_id_carries_no_sortable_item_id
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/7") { "Task" }
+      end
+    end
+
+    assert_no_selector("[data-sortable-item-id]")
+  end
+
+  # `.sortable-item` is what SortableList's arrows act on. The tabindex is rendered rather than
+  # left to the list's connect, which only reaches the cards present when it runs: a card a
+  # turbo-stream appends later is focusable all the same.
+  def test_draggable_card_is_focusable_and_a_sortable_item
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/1") { "Task" }
+      end
+    end
+
+    assert_selector(".kanban-card.sortable-item[tabindex='0']")
+  end
+
+  # Nothing would save its move: the card does not render itself as a tab stop.
+  def test_card_without_update_url_is_not_rendered_focusable
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card { "Static card" }
+      end
+    end
+
+    assert_selector(".kanban-card.sortable-item")
+    assert_no_selector("[tabindex]")
+  end
+
+  def test_host_tabindex_wins_over_the_card_default
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/1", tabindex: -1) { "Task" }
+      end
+    end
+
+    assert_selector(".kanban-card[tabindex='-1']")
+  end
+
   def test_column_auto_counts_cards
     render_inline(Bali::Kanban::Component.new) do |k|
       k.with_column(title: "Todo", status: "todo") do |col|
