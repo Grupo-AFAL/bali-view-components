@@ -1,5 +1,5 @@
-/* Bali Kanban — the lane, the card on it, the card list's min-height and the
- * empty-column affordance.
+/* Bali Kanban — the lane, the card on it and its focus ring, the card list's
+ * min-height and the empty-column affordance.
  *
  * Imported into @layer components, so a host utility beats the lane's and
  * the card's fill, border and shadow without `!` (`with_column(class:
@@ -76,6 +76,16 @@
       translate: 0 -1px;
     }
   }
+}
+
+/* SortableList's arrows move the focused card, so the focus shows on every
+ * theme. The offset draws the ring on the lane, where kanban-surfaces.cy.js
+ * holds it to 3:1, and inside the list's padding, past which the scrolling list
+ * clips it. `:focus-visible`: a press that starts a drag focuses the card too,
+ * and draws no ring. */
+.kanban-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .kanban-column-footer {
