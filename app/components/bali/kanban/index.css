@@ -20,12 +20,14 @@
  * The lane's transparent border paints nothing until forced colours repaint
  * its fill as Canvas, the page's colour; then it is the lane's only edge.
  *
- * `min-height: 0` is what lets the list actually scroll on a height-capped
- * board: the list is a `flex-1` item and a flex item's default `min-height:
- * auto` refuses to shrink below its content, so without this rule the column
- * grows and the page scrolls instead (#643). The empty state overrides it, and
- * a default and the state that overrides it must share a layer: a `min-h-0`
- * utility on the list would beat the empty-state rule no matter what.
+ * The list scrolls on a height-capped board because it is a scroll container
+ * (`overflow-y-auto` in column/component.html.erb): a flex item's automatic
+ * minimum height is its content, but a scroll container's is 0, so the
+ * `flex-1` list shrinks to the column instead of growing it and the page
+ * (#643). `min-height: 0` only says that floor out loud, next to the empty
+ * state that raises it, and a default and the state that overrides it must
+ * share a layer: a `min-h-0` utility on the list would beat the empty-state
+ * rule no matter what.
  *
  * The empty state is `:not(:has(*))` — no element children — rather than a
  * render-time `cards.empty?` flag because the DOM changes under drag and
