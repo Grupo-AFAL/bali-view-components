@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (o `:sm`…`:"2xl"`), desde ese ancho se oculta el disparador y el contenido se ve siempre. Mostrar
   u ocultar el contenido, y el `flex` del disparador, pasan a `reveal/index.css` (`@layer
   components`): un `lg:contents` del anfitrión gana sin `!`, y un Reveal anidado en uno abierto ya
-  no se abre con él. Qué hacer: reconstruir el CSS, y no poner una clase de `display` suelta
+  no se abre ni gira su flecha con él. Qué hacer: reconstruir el CSS, y no poner una clase de `display` suelta
   (`grid`, `flex`) en `content_class:`. El rodeo de afal-apps (`lg:contents!`) sigue funcionando.
 
 ### Fixed

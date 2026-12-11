@@ -1,10 +1,13 @@
 /* Reveal Component
  * Every rule here is a default the host has to be able to beat: the trigger's
  * display and the space under it, whether the content shows and the gap under
- * it, and the height of the chevron. Everything else about this component is a
- * utility on its templates, which is fine and stays there — including the
- * chevron's `rotate-[270deg]`, whose state variant `group-[.is-revealed]:rotate-0`
- * has to share a layer with it to keep beating it.
+ * it, and the chevron's height and turn. Everything else about this component
+ * is a utility on its templates, which is fine and stays there.
+ *
+ * Their adversary is any class the host puts on the box or the trigger that
+ * sets the same property — `grid`, `hidden`, and daisyUI's components too
+ * (`card`, `menu`, `btn`), which sit in sublayers of @layer utilities. Each of
+ * those wins over shut, open and `open_from:` alike.
  *
  * ── Which rule these had to beat, and how it was measured ────────────────
  * Until #1148 they were written as `pb-6 mb-6` on the button and `mb-8` on the
@@ -73,5 +76,12 @@
  * and with `icon_class: "h-2"` 8px after this move against 14px before it. The
  * glyph itself is 16px whatever this says — Icon sizes its own children. */
 .trigger-icon {
-  @apply h-3.5;
+  @apply h-3.5 rotate-[270deg];
+}
+
+/* The turn follows the nearest reveal, as the content does: the group variant
+ * it used to be (`group-[.is-revealed]:rotate-0`) turned the chevron of a shut
+ * reveal nested in an open one. */
+.is-revealed > .reveal-trigger > .trigger-icon {
+  @apply rotate-0;
 }

@@ -162,16 +162,6 @@ class BaliRevealComponentTest < ComponentTestCase
     assert_selector(".trigger-icon.text-primary")
   end
 
-  def test_trigger_rotates_icon_when_revealed
-    render_inline(@component) do |c|
-      c.with_trigger do |trigger|
-        trigger.with_title { "Click here" }
-      end
-    end
-    # Icon starts rotated and unrotates when parent has is-revealed
-    assert_selector(".trigger-icon.rotate-\\[270deg\\]")
-  end
-
   # #1148 — the trigger's default spacing lives in reveal/index.css, inside
   # @layer components, and no longer as utilities in this attribute. Written
   # here, `pb-6`/`mb-6` land in @layer utilities alongside whatever the host
@@ -233,13 +223,15 @@ class BaliRevealComponentTest < ComponentTestCase
     refute_selector(".trigger-icon.h-3\\.5")
   end
 
-  # The rotation stays an inline utility on purpose: its own state variant
-  # (`group-[.is-revealed]:rotate-0`) has to sit in the same layer to beat it.
-  def test_trigger_icon_keeps_its_rotation_utilities_inline
+  # The turn lives in reveal/index.css next to the open state that undoes it,
+  # scoped to the nearest reveal: as `group-[.is-revealed]:rotate-0` here it
+  # turned the chevron of a shut reveal nested in an open one.
+  def test_trigger_icon_turn_is_not_an_inline_utility
     render_inline(@component) do |c|
       c.with_trigger { |trigger| trigger.with_title { "Click here" } }
     end
-    assert_selector(".trigger-icon.rotate-\\[270deg\\]")
+    assert_selector(".trigger-icon")
+    refute_selector(".trigger-icon[class*='rotate']")
   end
 
   def test_constants_has_frozen_base_classes

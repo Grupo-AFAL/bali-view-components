@@ -11,7 +11,8 @@ describe('Reveal content', () => {
     })
   })
 
-  // The group variant that showed the content reached every reveal nested inside an open one.
+  // The group variants that showed the content and turned the chevron reached every reveal
+  // nested inside an open one.
   it('keeps a reveal nested in an open one shut until it is opened itself', () => {
     cy.visit('/bali/reveal/default?opened=true')
     cy.get('.reveal-component').then(($outer) => {
@@ -22,6 +23,12 @@ describe('Reveal content', () => {
     })
 
     cy.get('#nested-reveal > .reveal-content').should($content => expect(display($content[0])).to.equal('none'))
+    cy.get('#nested-reveal > .reveal-trigger > .trigger-icon').should(($icon) => {
+      expect(getComputedStyle($icon[0]).rotate).to.equal('270deg')
+    })
+    cy.get('.reveal-component:not(#nested-reveal) > .reveal-trigger > .trigger-icon').first().should(($icon) => {
+      expect(getComputedStyle($icon[0]).rotate).to.equal('0deg')
+    })
   })
 })
 

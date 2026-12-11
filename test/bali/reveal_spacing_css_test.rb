@@ -55,6 +55,15 @@ class BaliRevealSpacingCssTest < ActiveSupport::TestCase
     assert_includes(open_rule, "block")
   end
 
+  def test_the_sheet_carries_the_chevron_turn_shut_and_open
+    sheet = SHEET.read
+
+    assert_includes(sheet[/\.trigger-icon\s*\{[^}]*\}/], "rotate-[270deg]")
+    open_rule = sheet[/\.is-revealed\s*>\s*\.reveal-trigger\s*>\s*\.trigger-icon\s*\{[^}]*\}/]
+    assert(open_rule, "reveal/index.css declares no `.is-revealed > .reveal-trigger > .trigger-icon` rule")
+    assert_includes(open_rule, "rotate-0")
+  end
+
   def test_the_sheet_carries_the_trigger_display
     assert_includes(SHEET.read[/\.reveal-trigger\s*\{[^}]*\}/], "flex")
   end
