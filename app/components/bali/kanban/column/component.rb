@@ -75,7 +75,7 @@ module Bali
             list_id: status,
             list_param_name: sortable_config[:list_param_name] || "status",
             resource_name: sortable_config[:resource_name],
-            response_kind: sortable_config[:response_kind] || :html,
+            response_kind: sortable_config[:response_kind] || :turbo_stream,
             disabled: disabled,
             animation: 150
           }

@@ -39,6 +39,40 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_selector("div.md\\:grid-cols-4")
   end
 
+  # A server that refuses a move says why with a turbo-stream of its own toast, which only renders
+  # when the request asks for one.
+  def test_defaults_to_turbo_stream
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo")
+    end
+
+    assert_selector("[data-sortable-list-response-kind-value='turbo-stream']")
+  end
+
+  def test_response_kind_can_still_be_html
+    render_inline(Bali::Kanban::Component.new(response_kind: :html)) do |k|
+      k.with_column(title: "Todo", status: "todo")
+    end
+
+    assert_selector("[data-sortable-list-response-kind-value='html']")
+  end
+
+  # A column a turbo-stream re-renders on its own asks for what the board's columns ask for.
+  def test_column_rendered_on_its_own_defaults_to_turbo_stream
+    render_inline(Bali::Kanban::Column::Component.new(title: "Todo", status: "todo"))
+
+    assert_selector("[data-sortable-list-response-kind-value='turbo-stream']")
+  end
+
+  # R23: the hint's id already derives from it, and a host can only target its own board by it.
+  def test_board_carries_the_host_id
+    render_inline(Bali::Kanban::Component.new(id: "roadmap")) do |k|
+      k.with_column(title: "Todo", status: "todo")
+    end
+
+    assert_selector(".kanban-component#roadmap[data-controller='kanban']")
+  end
+
   def test_renders_cards_in_column
     render_inline(Bali::Kanban::Component.new) do |k|
       k.with_column(title: "Todo", status: "todo") do |col|

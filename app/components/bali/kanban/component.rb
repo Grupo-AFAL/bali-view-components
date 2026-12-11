@@ -29,7 +29,9 @@ module Bali
       # @param resource_name [String] Name of the resource for position params (e.g., "roadmap_item")
       # @param group_name [String] SortableJS group name for cross-column dragging (default: "kanban")
       # @param list_param_name [String] Param name sent for the target column (default: "status")
-      # @param response_kind [Symbol] :html or :turbo_stream (default: :html)
+      # @param response_kind [Symbol] :turbo_stream (default) or :html. A server that refuses a
+      #   move says why with a turbo-stream of its own toast, which only renders when the request
+      #   asks for one.
       # @param layout [Symbol] :grid (default) caps at 4 columns side by side;
       #   :flow lays every column on one horizontally scrolling row (w-72 each)
       # @param height [Symbol, String, nil] nil (default: the board grows with its
@@ -41,7 +43,7 @@ module Bali
         resource_name: nil,
         group_name: "kanban",
         list_param_name: "status",
-        response_kind: :html,
+        response_kind: :turbo_stream,
         layout: :grid,
         height: nil,
         **options
@@ -95,6 +97,7 @@ module Bali
       # the translated template rather than a finished string.
       def board_attributes
         {
+          id: options[:id],
           class: "kanban-component",
           data: {
             controller: "kanban",
