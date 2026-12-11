@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
+  importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
+  López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
+  más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
+  sale sin resaltar. El buscador remoto no cambia. Paso de anfitrión: nada que hacer; quien haya
+  reemplazado `searchFilter` en una subclase del controlador puede quitar ese rodeo.
+
 ### Dependencies
 
 - **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →

@@ -481,6 +481,13 @@ caption to point at, so pass `html: { "aria-label": "…" }`. Beside a `<label>`
 - `hide_selected` - Hide selected items from dropdown (default: false)
 - `search_highlight` - Highlight search matches (default: false)
 
+**Local search:** without `ajax_url`, the search box keeps the options that hold every word
+typed, anywhere in their text and in any order, ignoring case and accents: «juan perez»
+finds «Juan Carlos Pérez López», and «almacen» finds «Jefe de Almacén». It reads the option's
+text, never its `data-inner-html`. `search_highlight` is SlimSelect's and marks only the term
+as typed, in one piece and with its accents, so an option found by its words or without its
+accents shows unmarked. A remote select leaves the search to the endpoint.
+
 **The blank:** on a flat list, `include_blank:` and `prompt:` both become SlimSelect's
 placeholder, which its list leaves out. `include_blank:` offers the blank as a value, so the
 ✕ goes back to it; `prompt:` is a hint shown until there is a value, and leaves the ✕ off.
