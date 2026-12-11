@@ -142,6 +142,18 @@ module Bali
         render_with_template(locals: { style: style.to_sym })
       end
 
+      # Disabled tabs
+      # -------------
+      # A bar that always shows the same tabs disables the ones that do not
+      # apply yet. `disabled: true` renders no link and opens no panel, and
+      # `aria-disabled` says so; the tab stays reachable from the keyboard (Tab
+      # among links, the arrows among panel tabs) so `disabled_reason:` can be
+      # read: a tooltip on hover and focus, and the tab's accessible description.
+      # A disabled tab needs no `href:`.
+      def disabled_tabs
+        render_with_template
+      end
+
       # Tabs with panels and counters
       # -----------------------------
       # `count:` renders in panel mode too, with the same badge, and

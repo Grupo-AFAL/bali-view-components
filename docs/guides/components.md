@@ -1171,6 +1171,21 @@ same semantic table every other `color:` takes (`:neutral :primary :secondary :a
 <% tabs.with_tab(title: "Discovery", count: 3, count_color: :warning, href: discovery_path) %>
 ```
 
+**Disabled tabs.** A bar that always shows the same tabs disables the ones that do not apply
+yet, with the reason. `disabled: true` renders no link and opens no panel, and says so with
+`aria-disabled`; it is never active, whatever `active:` or the URL say. The tab stays reachable
+from the keyboard (Tab among links, the arrows among panel tabs), because `disabled_reason:`
+is a tooltip on hover and focus and the tab's accessible description. A disabled tab needs no
+`href:`.
+
+```erb
+<%= render Bali::Tabs::Component.new(label: "Initiative") do |tabs| %>
+  <% tabs.with_tab(title: "Summary", href: initiative_path(@initiative)) %>
+  <% tabs.with_tab(title: "Approval", disabled: true,
+                   disabled_reason: "Opens once the business case is complete") %>
+<% end %>
+```
+
 **One row on a phone.** daisyUI's tabs wrap: the ones that do not fit drop to the next row,
 and on a phone two long tabs stacked one per row read as a list of links. `wrap: false` keeps
 them in one row that scrolls sideways, each tab at its natural width, and opens the row scrolled
@@ -1195,7 +1210,7 @@ render in silence. Split it into two components, or drop `href:` from all of the
 - `wrap` - `false` keeps the tabs in one row that scrolls sideways, opened on the active tab, instead of wrapping onto more rows (default: `true`)
 - `**options` - Additional HTML attributes for the wrapper
 
-**Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, **options)`.
+**Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, disabled:, disabled_reason:, **options)`.
 In panel mode the tab's `**options` go to its `role="tabpanel"` div; in navigation mode they
 go to the `<a>`. `turbo_action:` only applies in navigation mode (default `:advance`,
 `false` omits it).

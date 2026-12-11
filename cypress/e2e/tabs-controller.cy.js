@@ -92,4 +92,22 @@ describe('TabsController', () => {
       })
     })
   })
+
+  // A disabled panel tab (#1726) takes focus from the arrow keys, so its reason is read, but
+  // the panel that was open stays open: trigger/component.rb#disable writes the
+  // `aria-disabled` index.js#handleKeydown reads.
+  context('disabled panel tab', () => {
+    beforeEach(() => {
+      cy.visit('/bali/tabs/navigation')
+    })
+
+    it('is focused by the arrow keys and leaves the open panel open', () => {
+      cy.get('#disabled-panels [role="tab"]').first().focus().type('{rightArrow}')
+
+      cy.focused().should('have.attr', 'aria-disabled', 'true')
+      cy.get('#disabled-panels-tabpanel-0').should('not.have.class', 'hidden')
+      cy.get('#disabled-panels-tabpanel-1').should('have.class', 'hidden')
+      cy.get('#disabled-panels [role="tab"]').first().should('have.attr', 'aria-selected', 'true')
+    })
+  })
 })

@@ -67,6 +67,9 @@ export class TabsController extends Controller {
 
     const newTab = this.tabTargets[newIndex]
     newTab.focus()
+    // trigger/component.rb#disable: focused, so its reason is read, but the open panel stays.
+    if (newTab.getAttribute('aria-disabled') === 'true') return
+
     this._hideAllTabs()
     this._openTab({ index: newIndex }, newTab)
   }

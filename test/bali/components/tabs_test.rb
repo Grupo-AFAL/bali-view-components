@@ -505,4 +505,90 @@ class BaliTabsComponentTest < ComponentTestCase
     assert_selector("nav.tabs")
     assert_no_selector(".flex-nowrap, [data-tabs-target='strip']")
   end
+
+  # `disabled:` used to fall into the options and land as a `disabled` attribute on the `<a>`,
+  # which means nothing on a link: Enter still followed its `href` (#1726).
+  def test_a_disabled_navigation_tab_is_a_disabled_link_that_goes_nowhere
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Summary", href: "/summary")
+      c.with_tab(title: "Approval", href: "/approval", active: true, disabled: true)
+    end
+
+    assert_selector('nav a.tab.tab-disabled[role="link"][aria-disabled="true"][tabindex="0"]', text: "Approval")
+    assert_no_selector('a[href="/approval"], a[disabled], a[aria-disabled][aria-current], a[aria-disabled][data-turbo-action]')
+    assert_no_selector("a.tab-active[aria-disabled]")
+  end
+
+  def test_the_reason_describes_the_tab_and_feeds_its_tooltip
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Summary", href: "/summary")
+      c.with_tab(title: "Approval", href: "/approval", disabled: true, disabled_reason: "Opens once approved",
+                 data: { controller: "host-thing" })
+    end
+
+    tab = page.find('a[aria-disabled="true"]')
+    assert_equal "tooltip host-thing", tab["data-controller"]
+    assert_equal "trigger", tab["data-tooltip-target"]
+    refute_nil tab["aria-describedby"], "the reason does not describe the tab"
+    assert_selector("##{tab['aria-describedby']}[hidden]", text: "Opens once approved", visible: :all)
+    assert_match %r{<template data-tooltip-target="content">[^<]*<span[^>]*>Opens once approved</span>}, rendered_content
+  end
+
+  # The balloon repeats the hidden description; tippy adds it to `aria-describedby` while open,
+  # so unhidden it read the reason twice (Chromium's description, measured).
+  def test_the_tooltip_copy_of_the_reason_is_hidden_from_assistive_tech
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Approval", href: "/approval", disabled: true, disabled_reason: "Opens once approved")
+    end
+
+    assert_match %r{<template data-tooltip-target="content"><span aria-hidden="true">Opens once approved</span></template>},
+                 rendered_content
+  end
+
+  def test_a_disabled_tab_without_a_reason_has_no_tooltip
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Approval", href: "/approval", disabled: true)
+    end
+
+    assert_no_selector("[data-controller], [aria-describedby], template", visible: :all)
+  end
+
+  def test_a_reason_without_disabled_is_ignored
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Approval", href: "/approval", disabled_reason: "Opens once approved")
+    end
+
+    assert_selector('a[href="/approval"]:not([aria-disabled])')
+    assert_no_text("Opens once approved")
+  end
+
+  # A disabled tab renders no link, so leaving out its `href:` must not turn the set into
+  # panel tabs or raise the mixed-triggers error.
+  def test_a_disabled_tab_needs_no_href_in_a_navigation_set
+    raised = begin
+      render_inline(Bali::Tabs::Component.new) do |c|
+        c.with_tab(title: "Summary", href: "/summary")
+        c.with_tab(title: "Approval", disabled: true)
+      end
+      nil
+    rescue ArgumentError => e
+      e.message
+    end
+
+    assert_nil raised, "a disabled tab without `href:` made the set a mix of links and panels"
+
+    assert_selector('nav a[aria-disabled="true"]', text: "Approval")
+    assert_no_selector('[role="tablist"]')
+  end
+
+  def test_a_disabled_panel_tab_is_announced_and_never_opens
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Open") { "Open items" }
+      c.with_tab(title: "Archived", active: true, disabled: true) { "Archived items" }
+    end
+
+    assert_selector('[role="tab"]#tab-1[aria-disabled="true"][aria-selected="false"][tabindex="-1"]')
+    assert_no_selector("#tab-1[data-action], #tab-1.tab-active")
+    assert_selector('#tabpanel-1.hidden[role="tabpanel"]', visible: :all)
+  end
 end

@@ -27,6 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   paneles; en navegación trae consigo el controlador `tabs`, que sin `wrap: false` sigue sin
   montarse. Las variantes `[&_.tabs]:flex-nowrap [&_.tabs]:overflow-x-auto [&_.tab]:shrink-0` de
   afal-apps se pueden cambiar por `wrap: false`.
+- **`Tabs`: pestaña deshabilitada con motivo** (#1726). `with_tab(disabled: true,
+  disabled_reason: "…")`: sin liga ni panel, con `aria-disabled`, nunca activa, y alcanzable con
+  el teclado (Tab entre ligas, flechas entre pestañas de panel; la flecha no cierra el panel
+  abierto). El motivo sale en un `Bali::Tooltip` al pasar el cursor o enfocar, y es la descripción
+  accesible de la pestaña. Una pestaña deshabilitada no necesita `href:`. Antes `disabled:` caía
+  como atributo `disabled` del `<a>`, que no significa nada en una liga (ninguna app lo pasa hoy).
+  En afal-apps, `td_flow/initiatives/_tabs.html.erb` puede cambiar sus clases, `aria-*`,
+  `"title"` y el `span` oculto por `disabled: true, disabled_reason:`.
 
 ### Dependencies
 

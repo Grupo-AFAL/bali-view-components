@@ -70,7 +70,7 @@ module Bali
       # Empty is not navigation: with no tabs there is nothing to navigate, and
       # the tab branch keeps rendering the same empty tablist it always did.
       def navigation?
-        tabs.any? && tabs.all? { |tab| tab.href.present? }
+        mode_tabs.any? && mode_tabs.all? { |tab| tab.href.present? }
       end
 
       def nav_label
@@ -86,8 +86,8 @@ module Bali
       # `role="tablist"` where every child claims to be a tab. Nothing in ARIA
       # describes that, and it used to render without a word.
       def reject_mixed_triggers!
-        return unless tabs.any? { |tab| tab.href.present? }
-        return if tabs.all? { |tab| tab.href.present? }
+        return unless mode_tabs.any? { |tab| tab.href.present? }
+        return if mode_tabs.all? { |tab| tab.href.present? }
 
         raise ArgumentError,
               "#{self.class}: cannot mix tabs that navigate (`href:`) with tabs that own " \
@@ -98,6 +98,12 @@ module Bali
 
       # A set of links has no panels to swap; the controller only comes along when the
       # row scrolls, to open it on the active tab.
+      # A disabled tab renders no link, so having an `href:` or not says nothing
+      # about which of the two widgets the set is.
+      def mode_tabs
+        tabs.reject(&:disabled).presence || tabs
+      end
+
       def container_attributes
         if navigation?
           @wrap ? options : prepend_controller(detach_data(options), "tabs")
