@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flota. Con tailwindcss-ruby 4.3.4, la 5.7.50 perdía al compilar las reglas que suben al frente
   el elemento de un `join` con foco o con el cursor encima; daisyUI 5.8.0 las conserva. El
   `package.json` de la gema sigue pidiendo `>=5.7.0 <6`; ninguna app tiene que hacer nada.
+- **tailwindcss-ruby 4.3.4 → 4.3.5, sin tope.** El `< 4.3.5` del `Gemfile` existía por esas mismas
+  reglas del `join`; con daisyUI 5.8 ya no hace falta, y el paso de anfitrión de v3.24.0 («no
+  aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
+  dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
 ## [v3.32.0] - 2026-12-11
 
