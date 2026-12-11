@@ -272,7 +272,7 @@ es:
         addable: 'Presiona "Enter" para agregar {value}'
         deselect: "Borrar selección"
         remove: "Quitar"
-        results_count: "{count} resultados disponibles"
+        results_count: "Resultados disponibles: {count}"
 
     # Saved views (B2) — notices de Bali::SavedViewsController
     saved_views:

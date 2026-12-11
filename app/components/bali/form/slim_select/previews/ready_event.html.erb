@@ -1,0 +1,13 @@
+<%# Inside form_with, the example under "Ready event" in docs/guides/form-builder.md, as written
+    there; its controller is test/dummy/app/javascript/controllers/group_picker_controller.js. %>
+<%= form_with(model: model, url: '/', builder: Bali::FormBuilder) do |f| %>
+  <div data-controller="group-picker">
+    <template data-group-picker-target="field">
+      <div data-action="bali:slim-select:ready->group-picker#focus:once">
+        <%= f.slim_select_field :group_id, groups %>
+      </div>
+    </template>
+    <div data-group-picker-target="list"></div>
+    <%= render Bali::Button::Component.new(name: "Add a group", data: { action: "group-picker#add" }) %>
+  </div>
+<% end %>

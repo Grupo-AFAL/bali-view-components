@@ -7,22 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Dependencies
+### Added
 
-- **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →
-  2.3.17, `pagy` 43.8.2 → 43.8.9, `puma` 8.0.4 → 8.2.0, `brakeman` 8.1.0 → 8.1.1, `cypress` 16.3.0
-  → 16.5.0, y `@babel/core`, `@babel/eslint-parser` y `@babel/preset-env` → 8.1.5. Por alertas de
-  seguridad de Dependabot, `cross-spawn` 7.0.6 → 7.1.2 y `minimatch` 11.0.5 → 11.0.12. El gemspec no
-  cambia; ninguna app tiene que hacer nada. Reemplaza a los PRs de Dependabot #1705, #1706, #1707,
-  #1710, #1711, #1720, #1722, #1723, #1724 y #1725.
-- **daisyUI 5.7.50 → 5.8.3 en la app de pruebas**, la versión que ya corren las seis apps de la
-  flota. Con tailwindcss-ruby 4.3.4, la 5.7.50 perdía al compilar las reglas que suben al frente
-  el elemento de un `join` con foco o con el cursor encima; daisyUI 5.8.0 las conserva. El
-  `package.json` de la gema sigue pidiendo `>=5.7.0 <6`; ninguna app tiene que hacer nada.
-- **tailwindcss-ruby 4.3.4 → 4.3.5, sin tope.** El `< 4.3.5` del `Gemfile` existía por esas mismas
-  reglas del `join`; con daisyUI 5.8 ya no hace falta, y el paso de anfitrión de v3.24.0 («no
-  aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
-  dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
+- **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
+  controlador arma el widget después de un `import()`, así que en el turno en que un select entra
+  a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
+  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión; con `:once`, la acción
+  que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
+  `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
+  widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
+
+### Changed
+
+- **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
+  importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
+  López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
+  más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
+  sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
+  `searchFilter` en una subclase del controlador puede quitar ese rodeo.
 
 ### Fixed
 
@@ -47,6 +49,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   «Repetir en Días»). **Qué hacer:** nada; una app que sobrescribía `yearly_options`,
   `monthly_options` o `repeat_on_days` de `es.bali_view.recurrent_event_rule_form` con estos
   textos puede quitar la sobrescritura.
+- **`SlimSelect` ya no anuncia «1 resultados disponibles»** (#1659). La cuenta que lee el lector de
+  pantalla tras una búsqueda pasa a «Resultados disponibles: {count}» («Results available:
+  {count}» en inglés), que vale para cualquier número: SlimSelect tiene un solo texto para todas
+  las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
+  controlador para un select escrito a mano. **Qué hacer:** nada; quien sobrescriba esa clave con
+  este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
+
+### Dependencies
+
+- **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →
+  2.3.17, `pagy` 43.8.2 → 43.8.9, `puma` 8.0.4 → 8.2.0, `brakeman` 8.1.0 → 8.1.1, `cypress` 16.3.0
+  → 16.5.0, y `@babel/core`, `@babel/eslint-parser` y `@babel/preset-env` → 8.1.5. Por alertas de
+  seguridad de Dependabot, `cross-spawn` 7.0.6 → 7.1.2 y `minimatch` 11.0.5 → 11.0.12. El gemspec no
+  cambia; ninguna app tiene que hacer nada. Reemplaza a los PRs de Dependabot #1705, #1706, #1707,
+  #1710, #1711, #1720, #1722, #1723, #1724 y #1725.
+- **daisyUI 5.7.50 → 5.8.3 en la app de pruebas**, la versión que ya corren las seis apps de la
+  flota. Con tailwindcss-ruby 4.3.4, la 5.7.50 perdía al compilar las reglas que suben al frente
+  el elemento de un `join` con foco o con el cursor encima; daisyUI 5.8.0 las conserva. El
+  `package.json` de la gema sigue pidiendo `>=5.7.0 <6`; ninguna app tiene que hacer nada.
+- **tailwindcss-ruby 4.3.4 → 4.3.5, sin tope.** El `< 4.3.5` del `Gemfile` existía por esas mismas
+  reglas del `join`; con daisyUI 5.8 ya no hace falta, y el paso de anfitrión de v3.24.0 («no
+  aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
+  dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
 ## [v3.32.0] - 2026-12-11
 
