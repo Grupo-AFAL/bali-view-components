@@ -19,16 +19,29 @@ module Bali
         # Unicode checkmark for completed steps
         CHECKMARK = "\u2713"
 
-        attr_reader :title, :sublabel
+        attr_reader :title, :sublabel, :href
 
-        def initialize(title:, current:, index:, color: :primary, sublabel: nil, **options)
+        # @param href [String, nil] Makes the whole step, circle included, a
+        #   link to this URL
+        # @param current_page [Boolean] The step whose page is open: its link
+        #   gets `aria-current="page"`. Independent of the stepper's `current:`,
+        #   which says how far the flow got
+        # @param link_options [Hash] HTML attributes for the `<a>`, such as
+        #   `data: { turbo_frame: "panel", turbo_action: "advance" }`
+        # rubocop:disable Metrics/ParameterLists
+        def initialize(title:, current:, index:, color: :primary, sublabel: nil,
+                       href: nil, current_page: false, link_options: {}, **options)
           @title = title
           @sublabel = sublabel
           @current = current
           @index = index
           @color = color
+          @href = href
+          @current_page = current_page
+          @link_options = link_options
           @options = options
         end
+        # rubocop:enable Metrics/ParameterLists
 
         def status
           return :active if index == current
@@ -76,6 +89,16 @@ module Bali
         def step_data
           base_data = options[:data] || {}
           done? ? base_data.merge(content: CHECKMARK) : base_data
+        end
+
+        # `step-link` is what stepper/index.css stretches over the whole step.
+        def heading
+          return title if href.blank?
+
+          link_to(title, href, @link_options.merge(
+            class: class_names("step-link", @link_options[:class]),
+            "aria-current": ("page" if @current_page)
+          ))
         end
       end
     end

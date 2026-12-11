@@ -7,13 +7,13 @@
       comment must never quote a closing delimiter. %>
   <% if sublabel.present? || content.present? %>
     <div>
-      <div><%= title %></div>
+      <div><%= heading %></div>
       <% if sublabel.present? %>
         <div class="step-sublabel text-xs opacity-70"><%= sublabel %></div>
       <% end %>
       <%= content %>
     </div>
   <% else %>
-    <%= title %>
+    <%= heading %>
   <% end %>
 <% end %>

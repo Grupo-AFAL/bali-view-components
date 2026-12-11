@@ -1397,6 +1397,8 @@ es:
       keyboard_hint: "Usa las flechas para mover la tarjeta: arriba y abajo dentro de la columna, izquierda y derecha a otra columna."
     sortable_list:
       save_failed: "No se pudo guardar el movimiento"
+    stepper:
+      navigation: "Pasos"
     tabs:
       navigation: "Navegación de secciones"
       load_failed: "No se pudo cargar el contenido"

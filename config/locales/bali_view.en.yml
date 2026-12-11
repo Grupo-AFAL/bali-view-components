@@ -1402,6 +1402,8 @@ en:
       keyboard_hint: "Use the arrow keys to move the card: up and down within the column, left and right to another column."
     sortable_list:
       save_failed: "Couldn't save the move"
+    stepper:
+      navigation: "Steps"
     tabs:
       navigation: "Section navigation"
       load_failed: "Failed to load content"

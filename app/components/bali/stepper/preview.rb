@@ -61,6 +61,23 @@ module Bali
         render_with_template
       end
 
+      # Steps that link
+      # ---------------
+      # A step with `href:` is a link over the whole step, circle included, and
+      # the list goes inside a `<nav>` named by `label:`. `current_page:` marks
+      # the step whose page is open (`aria-current="page"`); it is independent
+      # of `current:`, which says how far the flow got — here the flow is on
+      # Voices while Live is the page on screen. Attributes for the `<a>` go in
+      # `link_options:` (`data: { turbo_frame: ... }`).
+      # @param open select [0, 1, 2, 3, 4]
+      def with_links(open: 1)
+        render Bali::Stepper::Component.new(current: 2, label: 'Meeting stages') do |c|
+          %w[Prepare Live Voices Minutes Follow-up].each_with_index do |stage, index|
+            c.with_step(title: stage, href: "?open=#{index}", current_page: index == open.to_i)
+          end
+        end
+      end
+
       # Color variants
       # --------------
       # Different color schemes for different contexts

@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `"false"`. Sin Stimulus. `param:` es obligatorio con `with_option`, y un switch no mezcla vistas
   y opciones (ambos casos levantan `ArgumentError`). Reemplaza el `join` de botones escrito a mano,
   como el de «Sala o remoto» en afal-apps (`meetings/meetings/_place.html.erb`).
+- **`Stepper`: un paso puede ser liga** (#1639). `with_step(href:)` vuelve liga el paso entero,
+  círculo incluido (antes `href:` caía como atributo suelto del `<li>`); `current_page: true` pone
+  `aria-current="page"` en el paso abierto, aparte de `current:`, que sigue diciendo hasta dónde
+  llegó el flujo; `link_options:` lleva los atributos del `<a>` (`data-turbo-frame`,
+  `data-turbo-action`). Con algún paso ligado la lista va dentro de un `<nav>` que nombra el nuevo
+  `label:` del Stepper («Pasos» por omisión). Sin `href:` nada cambia.
 
 ### Dependencies
 

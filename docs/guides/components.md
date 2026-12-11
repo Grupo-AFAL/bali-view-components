@@ -1371,10 +1371,28 @@ title, or a free content block for arbitrary markup.
 <% end %>
 ```
 
+**Steps that link.** A step with `href:` is a link over the whole step, circle included,
+and the list is wrapped in a `<nav>` named by `label:`. `current_page:` marks the step whose
+page is open with `aria-current="page"`; it is independent of `current:`, which says how far
+the flow got (a meeting on its third stage can show its first). There is no detection from the
+URL: stages told apart by the query string (`?tab=`) would all match. Steps with and without
+`href:` can share a stepper.
+
+```erb
+<%= render Bali::Stepper::Component.new(current: 2, label: "Meeting stages") do |s| %>
+  <% Meetings::Stages::NAMES.each do |name| %>
+    <% s.with_step(title: t(".stages.#{name}"), href: meeting_path(@meeting, tab: name),
+                   current_page: name == @tab,
+                   link_options: { data: { turbo_frame: "meeting_tab", turbo_action: "advance" } }) %>
+  <% end %>
+<% end %>
+```
+
 **Options:**
 - `current` - Zero-based index of the active step
 - `orientation` - `:horizontal` (default) or `:vertical`
 - `color` - DaisyUI step color for completed/active steps
+- `label` - Accessible name of the `<nav>` once any step has `href:` (default: `bali_view.stepper.navigation`, "Steps")
 
 **Step options:**
 - `title` - The step's name (required)
@@ -1384,6 +1402,9 @@ title, or a free content block for arbitrary markup.
   leaves the step exactly as one declared with no block at all. Blank is read off
   the rendered string, so markup that shows no text (a Stimulus mount, a hidden
   field) does keep the wrapper.
+- `href` - Makes the whole step a link. Controls inside its block stay clickable
+- `current_page` - `aria-current="page"` on that step's link (default: `false`)
+- `link_options` - HTML attributes for the `<a>`, e.g. `data: { turbo_frame: }`
 - HTML attributes for the `li` pass through
 
 #### WorkflowSteps
