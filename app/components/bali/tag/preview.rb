@@ -79,7 +79,8 @@ module Bali
       # @label Long Text
       # A Tag never wraps: daisyUI's `.badge` has a fixed height, so a second
       # line would render outside the pill. These containers squeeze a Tag below
-      # the width its text needs — narrow columns, a table cell, a card body.
+      # the width its text needs — narrow columns, a table cell, a card body —
+      # and `truncate: true` cuts the label at the container's width instead.
       def long_text
         render_with_template
       end

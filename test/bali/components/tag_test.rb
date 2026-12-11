@@ -211,6 +211,37 @@ class BaliTagComponentTest < ComponentTestCase
     assert_selector("span.icon-component", count: 1)
   end
 
+  # `text-overflow` does not reach the anonymous text of the `inline-flex` badge, so the label
+  # needs a box of its own; the hook class is what tag/index.css caps at the container's width.
+  def test_truncate_puts_the_label_in_a_box_of_its_own_with_the_whole_text_in_its_title
+    render_inline(Bali::Tag::Component.new(text: "Restaurant alarms in SmartSuite", truncate: true))
+    assert_selector('span.badge.is-truncated > span.truncate[title="Restaurant alarms in SmartSuite"]',
+                    text: "Restaurant alarms in SmartSuite")
+  end
+
+  def test_truncate_leaves_the_icon_outside_the_box_it_cuts
+    render_inline(Bali::Tag::Component.new(text: "Done", icon: "check", truncate: true))
+    assert_selector("span.badge > span.icon-component + span.truncate", text: "Done")
+  end
+
+  def test_truncate_keeps_a_title_of_the_callers_own
+    render_inline(Bali::Tag::Component.new(text: "ana@afal.mx", title: "Ana García", truncate: true))
+    assert_selector('span.badge[title="Ana García"] > span.truncate:not([title])', text: "ana@afal.mx")
+  end
+
+  def test_truncate_titles_a_block_label_with_its_text
+    render_inline(Bali::Tag::Component.new(truncate: true)) do
+      "<b>Tom</b> &amp; Jerry".html_safe
+    end
+    assert_selector('span.truncate[title="Tom & Jerry"] b', text: "Tom")
+  end
+
+  def test_without_truncate_the_label_is_the_badge_text
+    render_inline(Bali::Tag::Component.new(text: "Hello"))
+    assert_no_selector(".is-truncated")
+    assert_no_selector("span.badge span")
+  end
+
   def test_for_resolves_color_icon_and_i18n_label_from_the_map
     I18n.backend.store_translations(:en, tickets: { statuses: { active: "Active!" } })
     render_inline(Bali::Tag.for(:active,

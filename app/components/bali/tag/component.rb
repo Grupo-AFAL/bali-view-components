@@ -67,9 +67,11 @@ module Bali
       # @param text_color [String, nil] Hex colour for the text, written inline: over the
       #   black or white `custom_color:` picks for contrast (which a class such as
       #   `text-white` cannot beat), and over a `color:` variant's own text too.
+      # @param truncate [Boolean] Cuts the label with «…» at the width of its container, with
+      #   the whole label in the `title` unless the caller passes a `title:` of its own.
       # rubocop:disable Metrics/ParameterLists
       def initialize(text: nil, href: nil, color: nil, custom_color: nil, text_color: nil,
-                     size: nil, style: nil, rounded: false, icon: nil, **options)
+                     size: nil, style: nil, rounded: false, icon: nil, truncate: false, **options)
         # rubocop:enable Metrics/ParameterLists
         reject_light!(options)
 
@@ -83,6 +85,7 @@ module Bali
         @text_color = Bali::Color.hex!(self.class, text_color, param: :text_color)
         @style_class = variant_class(:style, style, STYLES)
         @rounded = rounded
+        @truncate = truncate
         @options = options
       end
 
@@ -92,6 +95,21 @@ module Bali
 
       def tag_name
         href.present? ? :a : :span
+      end
+
+      def label_content
+        text || content
+      end
+
+      # `text-overflow` does not reach the anonymous text of daisyUI's `inline-flex` badge: the
+      # label needs a box of its own to end in «…» instead of being cut short.
+      def truncated_label
+        tag.span(label_content, class: "truncate", title: (full_label unless @options.key?(:title)))
+      end
+
+      def full_label
+        label = label_content
+        label.html_safe? ? Nokogiri::HTML5.fragment(label).text.squish : label.to_s
       end
 
       # A `size:` that is not a key raised in the constructor, so by now @size
@@ -107,6 +125,7 @@ module Bali
           @size_class,
           @style_class,
           @rounded && "rounded-full",
+          @truncate && "is-truncated",
           @options[:class]
         )
       end

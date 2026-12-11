@@ -2449,6 +2449,7 @@ Labels and status indicators.
 - `text_color` - Hex text color, written inline: over the one `custom_color` picks, which a class such as `text-white` cannot beat, and over a `color` variant's own text too (default: nil)
 - `rounded` - Fully rounded pill (default: false)
 - `icon` - Icon name, drawn before the text at the pill's own font-size so it fits every badge size (default: nil)
+- `truncate` - Cuts the label with «…» at the width of its container; the whole label stays in the page and in the `title`, unless you pass a `title:` of your own (default: false)
 
 **Slots:** `with_icon(name, **options)` — the `icon:` keyword written as a slot; it takes
 `Bali::Icon` options (`size:`, `class:`, …) and wins over the keyword when both are given.
@@ -2467,7 +2468,11 @@ replacement, and the full table is in the [migration guide](migration-v2-to-v3.m
 **A Tag never wraps.** daisyUI's `.badge` is a fixed-height box, so a wrapped label renders
 its extra lines outside the pill. The component sets `white-space: nowrap`, which means a
 long tag widens its container instead of breaking — inside `Bali::Table` the table scrolls,
-inside a fixed-width card the pill overhangs. Opt out per call site with
+inside a fixed-width card the pill overhangs. Where the label can be longer than the room it
+has — a record's name beside a page title, a list of e-mails — pass `truncate: true`: the pill
+stops at its container's width (and gives way in a flex row, a `Bali::Tags` list included) and
+the label ends in «…»; the icon is never cut. The cap is `max-width: 100%` in
+`@layer components`, so a `max-w-*` of yours wins. Opt out of the nowrap per call site with
 `class: "whitespace-normal"`; the rule is in `@layer components`, so a plain utility wins.
 
 #### Status
@@ -3781,7 +3786,7 @@ Groups multiple Tag components in a wrapping flex container with configurable ga
 **Options:**
 - `gap` - Spacing between tags: `:none`, `:xs`, `:sm`, `:md`, `:lg` (default: :sm)
 
-**Slots:** `with_item(text:, href:, **options)` — each item accepts any `Bali::Tag` option (`color`, `style`, `size`, `rounded`); `href` renders it as a link.
+**Slots:** `with_item(text:, href:, **options)` — each item accepts any `Bali::Tag` option (`color`, `style`, `size`, `rounded`, `truncate`); `href` renders it as a link.
 
 #### Timeago
 

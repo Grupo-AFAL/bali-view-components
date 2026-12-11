@@ -4,5 +4,5 @@
   <% elsif @icon.present? %>
     <%= render Bali::Icon::Component.new(@icon, size: keyword_icon_size) %>
   <% end %>
-  <%= text || content %>
+  <%= @truncate ? truncated_label : label_content %>
 <% end %>

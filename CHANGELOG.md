@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`Tag`: `truncate: true` corta la etiqueta con «…» al ancho de lo que la contiene** (#1665).
+  Un Tag con texto largo medía todo su texto y desbordaba su caja: en el encabezado de una página,
+  con `with_title_tag`, la página se desplazaba de lado a 390 px. Con `truncate: true` la píldora
+  no pasa del ancho de su contenedor, cede en una fila flex (un `Bali::Tags` incluido), el ícono
+  no se corta y el texto completo queda en la página y en el `title` (salvo que se pase un `title:`
+  propio). Es opcional: sin la opción el Tag pinta lo mismo que antes. **Qué hacer:** nada; quien
+  haya armado el `<span class="truncate">` a mano dentro del Tag puede cambiarlo por la opción.
+
 - **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra
   a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
