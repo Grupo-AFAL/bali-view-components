@@ -3,6 +3,7 @@ import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
+import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -16,9 +17,6 @@ const ARROW_SVG = `
   <path d="M2.20708 7H11.7911L12.8 8H1.39999L2.20708 7Z" fill="white"/>
 </svg>
 `
-
-// What the browser puts in the tab order on its own, as Topbar::Inbox reads it.
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
 // DaisyUI loading spinner shown while fetching content
 const LOADING_SPINNER = `
@@ -173,7 +171,7 @@ export class HovercardController extends Controller {
     }
     if (event.key !== 'Tab' || !this.tippy.popper.contains(event.target)) return
 
-    const focusable = this.focusableInCard
+    const focusable = focusableIn(this.tippy.popper)
     if (event.shiftKey && event.target === focusable[0]) {
       event.preventDefault()
       this.close()
@@ -200,16 +198,12 @@ export class HovercardController extends Controller {
   // sits right after the trigger (`append_to: "parent"`) and lost the focus to <body> once it
   // hid. Measured in Chromium.
   close () {
-    this.triggerTarget.querySelector(FOCUSABLE)?.focus()
+    focusableIn(this.triggerTarget)[0]?.focus()
     this.tippy.unmount()
   }
 
-  get focusableInCard () {
-    return [...this.tippy.popper.querySelectorAll(FOCUSABLE)].filter(node => node.offsetParent !== null)
-  }
-
   focusCard () {
-    this.focusableInCard[0]?.focus()
+    focusableIn(this.tippy.popper)[0]?.focus()
   }
 
   // A tap fires pointerdown, then the compatibility `mouseenter` that opens the card,
