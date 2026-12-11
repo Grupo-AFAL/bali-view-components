@@ -196,8 +196,9 @@ describe('Kanban board', () => {
   })
 
   // The keyboard alternative to the drag: ArrowUp/ArrowDown within a column, ArrowLeft/ArrowRight
-  // to the end of the column beside it. The keyboard goes around SortableJS, so the rules a drag
-  // meets there (a disabled column, a pinned card) are the keydown's own.
+  // to the end of the nearest column beside it that takes cards. The keyboard goes around
+  // SortableJS, so the rules a drag meets there (a disabled column, a pinned card) are the
+  // keydown's own; like a drag, it crosses a disabled column to the one after it.
   //
   // The PATCH is answered here: this preview's `/tasks/N` has no route in the dummy, and a 404
   // would put the card back. A move the keyboard refuses dispatches no `end`, and the board saves
@@ -211,7 +212,7 @@ describe('Kanban board', () => {
       expect(urls, title).to.deep.equal(numbers.map((n) => `/tasks/${n}`))
     })
     const bodyOf = (request) => typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
-    // Blocked, disabled, sits before Done: no arrow takes a card there, so it is put there by hand.
+    // By hand: an arrow would send a PATCH of its own, and these tests count them.
     const putInDone = (n) => card(n).then(($card) => listOf('Done').then(($list) => $list[0].append($card[0])))
     const expectOnlyTheControlMove = (n) => {
       cy.wait('@move').its('request.url').should('match', new RegExp(`/tasks/${n}$`))
@@ -307,17 +308,49 @@ describe('Kanban board', () => {
       expectOnlyTheControlMove(3)
     })
 
-    it('does not leave or enter a disabled column', () => {
-      putInDone(21)
-
+    it('does not leave a disabled column', () => {
       // Its update_url makes the card a tab stop, and its column's arrows move nothing.
       card(40).focus().type('{leftArrow}{rightArrow}')
+
+      expectCards('Blocked', [40])
+      card(3).focus().type('{downArrow}')
+      expectOnlyTheControlMove(3)
+    })
+
+    it('skips a disabled column and lands at the end of the next enabled one', () => {
       card(30).focus().type('{rightArrow}')
-      card(21).focus().type('{leftArrow}')
+
+      expectCards('In Progress', [])
+      expectCards('Blocked', [40])
+      expectCards('Done', [30])
+      cy.focused().should('have.attr', 'data-sortable-update-url', '/tasks/30')
+      cy.wait('@move').then(({ request }) => {
+        const body = bodyOf(request)
+        expect(body).to.match(/name="task\[position\]"\r\n\r\n1\r\n/)
+        expect(body).to.match(/name="task\[status\]"\r\n\r\ndone\r\n/)
+      })
+
+      cy.focused().type('{leftArrow}')
+
+      expectCards('Done', [])
+      expectCards('Blocked', [40])
+      expectCards('In Progress', [30])
+      cy.wait('@move').then(({ request }) => {
+        expect(bodyOf(request)).to.match(/name="task\[status\]"\r\n\r\nin_progress\r\n/)
+      })
+      cy.get('@ends').should((ends) => {
+        expect(Cypress._.map(ends, (end) => end.to.dataset.sortableListListIdValue), 'to').to.deep.equal(['done', 'in_progress'])
+      })
+    })
+
+    it('stays put when only disabled columns lie beyond', () => {
+      listOf('Done').invoke('attr', 'data-sortable-list-disabled-value', 'true')
+
+      card(30).focus().type('{rightArrow}')
 
       expectCards('In Progress', [30])
       expectCards('Blocked', [40])
-      expectCards('Done', [21])
+      expectCards('Done', [])
       card(3).focus().type('{downArrow}')
       expectOnlyTheControlMove(3)
     })

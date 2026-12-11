@@ -130,8 +130,8 @@ export class SortableListController extends Controller {
     }
 
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      const list = this.adjacentList(item, key === 'ArrowLeft' ? -1 : 1)
-      if (!list || !this.canLeave(item) || !this.canEnter(list)) return null
+      const list = this.nearestEnabledList(item, key === 'ArrowLeft' ? -1 : 1)
+      if (!list || !this.canLeave(item)) return null
 
       return { list, before: null }
     }
@@ -139,21 +139,23 @@ export class SortableListController extends Controller {
     return null
   }
 
-  // The previous or next list of the group in document order, read off the attributes: a list
+  // The nearest list of the group before or after this one in document order that takes items. A
+  // disabled list in between is passed over, as a drag crosses it on its way to the next one; this
+  // one is where the count starts (a disabled list never listens). Read off the attributes: a list
   // whose controller has not connected yet is still on the board. Never one inside the item, which
   // travels with it.
-  adjacentList (item, step) {
+  nearestEnabledList (item, step) {
     if (!this.groupNameValue) return null
 
     const lists = Array.from(document.querySelectorAll(`[data-controller~="${this.identifier}"]`))
       .filter((list) => list.getAttribute(`data-${this.identifier}-group-name-value`) === this.groupNameValue)
-      .filter((list) => !item.contains(list))
+      .filter((list) => list === this.element || (this.canEnter(list) && !item.contains(list)))
     const index = lists.indexOf(this.element)
     return index < 0 ? null : lists[index + step] ?? null
   }
 
   // The keyboard goes around SortableJS, so the rules a drag meets there are checked here: the
-  // list's `pull`, the item's own (onMove), and a destination that is disabled.
+  // list's `pull` and the item's own (onMove) on the way out, and a disabled list on the way in.
   canLeave (item) {
     return this.pullValue && item.dataset.sortableItemPull !== 'false'
   }
