@@ -71,11 +71,14 @@ describe('DocumentEditor history against the engine', () => {
       const oldest = before[before.length - 1]
 
       openHistory()
+      cy.window().then(win => { win.beforeRestore = true })
       items().last().find('[data-action*="restoreVersion"]').click()
       cy.get('dialog[open]').contains('button', 'Restore').click()
 
-      // The controller reloads the page on success.
-      cy.location('pathname').should('eq', '/documents/1')
+      // The controller reloads the page once the restore has answered. The pathname was
+      // already /documents/1 before the click, so it cannot tell; the reload drops this
+      // property, and until then the restore may not have reached the server.
+      cy.window().should('not.have.property', 'beforeRestore')
 
       fetchVersions().then(after => {
         expect(after.length).to.eq(before.length + 1)
