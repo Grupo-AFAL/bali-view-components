@@ -41,8 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
   pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
   se salía de su columna y el borde la recortaba («Seguimientc» a 326 px). Ahora esa columna crece
-  y las demás le ceden espacio; un Stepper cuyas etiquetas ya caben queda igual. Qué hacer: en
-  afal-apps, `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de cada paso.
+  y las demás le ceden espacio. Con más pasos de los que caben a 4rem la tira ya no se desplaza de
+  lado: los pasos se angostan hasta su contenido (ocho pasos cortos a 320 px: de 64 px y 192 px de
+  desplazamiento a 40 px sin desplazamiento). Qué hacer: en afal-apps,
+  `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de cada paso.
 
 ### Dependencies
 

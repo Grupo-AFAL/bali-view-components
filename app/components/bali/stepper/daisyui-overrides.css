@@ -16,8 +16,11 @@
  *   360px     72 ×5 · 1 ·  4px                            71 ×4 + 76 · 0 · 0
  *   390px     78 ×5 · 0 ·  0                              unchanged
  *
- * A stepper whose labels already fit keeps its columns (four steps at 390 and
- * 700px, full width or not, measured equal). Vertical steps are not touched.
+ * Steps that fit at 4rem keep their columns (four steps at 390 and 700px,
+ * full width or not, measured equal). More steps than fit at 4rem no longer
+ * scroll; they narrow to their content: eight one-letter steps at 320px went
+ * from 64px each and 192px of scroll to 40px and none. Vertical steps are not
+ * touched.
  */
 .steps-horizontal .step {
   min-width: auto;
