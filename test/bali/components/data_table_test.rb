@@ -1344,8 +1344,39 @@ class BaliDataTableComponentTest < ComponentTestCase
   def test_footer_keeps_the_exact_box_it_had_when_it_was_inline
     render_with_pagy(Pagy::Offset.new(count: 47, page: 1, limit: 10), item_name: "movies")
 
-    footer = page.find("div.data-table-component > div:last-child")
+    footer = page.find("div.data-table-component div.card-body > div:last-child")
     assert_equal FOOTER_CLASSES_ON_3_0.split.sort, footer[:class].split.sort
+  end
+
+  # #1656: outside the table's card, on an AppLayout page, the summary sat on the base-200 grey
+  # and its `border-base-200` divider vanished into it.
+  def test_footer_travels_inside_the_tables_card
+    render_with_pagy(Pagy::Offset.new(count: 47, page: 2, limit: 10), item_name: "movies")
+
+    assert_selector("div.card > div.card-body > div.overflow-x-auto + div.border-t",
+                    text: "Showing 11-20 of 47 movies")
+    assert_selector("div.card nav.pagy-nav-daisyui")
+  end
+
+  # The card is painted when the listing renders, not when `with_table` runs: by then a
+  # `with_custom_pagy_nav` declared further down does not exist yet.
+  def test_custom_pagy_nav_declared_after_the_table_still_lands_in_its_card
+    render_with_pagy(Pagy::Offset.new(count: 47, page: 2, limit: 10)) do |c|
+      c.with_custom_pagy_nav { '<nav class="my-nav"></nav>'.html_safe }
+    end
+
+    assert_selector("div.card nav.my-nav")
+  end
+
+  # With no surface there is no card to travel with: the cards of a grid ARE the surface.
+  def test_footer_stays_bare_without_a_surface
+    @options = { pagy: Pagy::Offset.new(count: 47, page: 2, limit: 10) }
+    render_inline(component) do |c|
+      c.with_grid { '<div class="cards"></div>'.html_safe }
+    end
+
+    assert_selector("div.data-table-component > div.border-t nav.pagy-nav-daisyui")
+    assert_no_selector("div.card")
   end
 
   def test_footer_falls_back_to_the_shared_item_name

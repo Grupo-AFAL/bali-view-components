@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
+### Changed
+
+- **`DataTable`: el pie (resumen y paginación) va dentro de la tarjeta de `with_table` (#1656).**
+  Con la superficie que trae el contenido (`with_table`, `with_content(surface: true)`), el pie
+  se dibuja ahora dentro de esa tarjeta, bajo la tabla; antes quedaba fuera, sobre el gris de
+  `AppLayout`, con una raya `border-base-200` que no se veía. Con `with_grid` o
+  `surface: false` sigue fuera, como hoy. **Paso de anfitrión:** el `id:` que se pase a
+  `with_content` ahora envuelve también el pie, y una prueba que busque el pie como último hijo
+  del DataTable debe buscarlo dentro de la tarjeta. Quien envolvió el DataTable en su propia
+  tarjeta con `with_content(surface: false)` para meter el pie (afal-apps, agenda de sesiones)
+  no tiene que cambiar nada, y ya puede volver a `with_table`.
+
 ### Fixed
 
 - **`Pagination` se dibuja en una página fuera de rango de una lista de una sola página

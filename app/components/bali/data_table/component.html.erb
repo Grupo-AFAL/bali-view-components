@@ -200,15 +200,27 @@
     </div>
   <% end %>
 
-  <%# Content: the surface travels with the slot (with_table brings it, with_grid does not) %>
-  <%= content_band %>
-
   <%# Footer: summary (left) + controls (right). It is the SAME PaginationFooter any host can
       render standalone, not an inline copy of it. %>
   <%# `.to_s` and not the bare slot: `capture` returns what the block WROTE into the buffer,
       and a Slot returned without rendering writes nothing — the nav came out empty in
       silence. %>
-  <%= render pagination_footer do |footer| %>
-    <% footer.with_controls { custom_pagy_nav.to_s } if custom_pagy_nav? %>
+  <% footer_band = capture do %>
+    <%= render pagination_footer do |footer| %>
+      <% footer.with_controls { custom_pagy_nav.to_s } if custom_pagy_nav? %>
+    <% end %>
+  <% end %>
+
+  <%# Content: the surface travels with the slot (with_table brings it, with_grid does not),
+      and the footer travels with the surface. Outside it, on an AppLayout page, the summary
+      sat on the base-200 grey and its `border-base-200` divider vanished into it. %>
+  <% if content_card_options %>
+    <%= render Bali::Card::Component.new(**content_card_options) do %>
+      <%= content_band %>
+      <%= footer_band %>
+    <% end %>
+  <% else %>
+    <%= content_band %>
+    <%= footer_band %>
   <% end %>
 <% end %>

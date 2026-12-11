@@ -2804,7 +2804,7 @@ The avatar is hidden from screen readers, because the name is printed beside it.
 
 Complete data table wrapper with filters, quick search, summary, and pagination. Integrates with `Bali::FilterForm` — when a `filter_form` is given, `with_filters_panel` auto-configures attributes, filter groups, and search.
 
-The component owns three bands: a **bare** toolbar (identical in every display mode), the **content**, and a bare footer (summary + pagination). The surface travels with the content slot, so the host does **not** wrap the DataTable in `Bali::Card`.
+The component owns three bands: a **bare** toolbar (identical in every display mode), the **content**, and a footer (summary + pagination). The surface travels with the content slot and the footer travels with the surface — inside the table's card, under the table; bare under a grid — so the host does **not** wrap the DataTable in `Bali::Card`.
 
 The canonical composition — the seven toolbar control families, row selection and
 pagination — is the `Complete` scenario of the DataTable preview, and the same body inside
@@ -2903,8 +2903,9 @@ listing's params along and go back to the `replace` above.
 | `with_content(surface:, scroll:)` | `surface:` (default `true`) | `scroll:` (default `false`) |
 
 `with_table` and `with_grid` are sugar over `with_content`. Extra keywords go straight to
-the `Bali::Card` surface (`style:`, `class:`, `shadow:`, `body_class:`). Content that brings
-its own chrome — a calendar, a map — passes `surface: false`.
+the `Bali::Card` surface (`style:`, `class:`, `shadow:`, `body_class:`); the footer sits inside
+that card too, so its `id:` and `body_class:` reach the footer as well. Content that brings
+its own chrome — a calendar, a map — passes `surface: false`, and the footer goes bare under it.
 
 Declaring two content slots raises `Bali::DataTable::Component::DuplicateContent`: to
 alternate between modes, pick which one you declare with an `if` on `dt.display_mode`.
