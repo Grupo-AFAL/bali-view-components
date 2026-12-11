@@ -627,6 +627,136 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_match(/template_locals cannot name period;/, error.message)
   end
 
+  # #1636: the header's own bar, «Today» and the week's days in its title.
+
+  def test_a_block_given_to_the_header_replaces_its_bar_inside_the_card_before_the_grid
+    @options.merge!(start_date: "2026-11-23", period: :week, weekdays_only: true)
+    render_inline(component) do |c|
+      c.with_header(route_path: "/c") { "Own bar" }
+    end
+
+    assert_selector(".card .card-body > .header:first-child", exact_text: "Own bar")
+    assert_selector(".card-body > .header + .overflow-x-auto > table")
+    assert_no_selector(".header h3")
+    assert_no_selector(".header a")
+  end
+
+  def test_the_phone_day_view_keeps_the_header_arrows_when_the_header_is_a_block
+    @options.merge!(start_date: "2020-03-05", period: :week)
+    with_variant(:mobile) do
+      render_inline(component) do |c|
+        c.with_header(route_path: "/events", min_date: "2020-03-05") { "Own bar" }
+      end
+    end
+
+    assert_selector(".day-view a[aria-label='Next'][href='/events?period=week&start_time=2020-03-06']")
+    assert_selector(".day-view a[aria-label='Previous'][aria-disabled='true']:not([href])")
+    assert_no_text("Own bar")
+  end
+
+  def test_today_is_not_drawn_unless_asked_for
+    render_inline(component) { |c| c.with_header(route_path: "/c") }
+
+    assert_no_selector(".header a", text: "Today")
+  end
+
+  def test_today_links_to_the_current_date_in_the_same_period_keeping_the_route_query
+    @options.merge!(start_date: "2026-11-16", period: :week)
+    travel_to(Date.new(2026, 12, 11)) do
+      render_inline(component) { |c| c.with_header(route_path: "/c?view=x", today: true) }
+    end
+
+    assert_selector(".header a.btn.btn-outline[href='/c?period=week&start_time=2026-12-11&view=x']",
+                    exact_text: "Today", normalize_ws: true)
+  end
+
+  def test_today_is_disabled_when_the_bounds_leave_its_period_out
+    travel_to(Date.new(2026, 12, 11)) do
+      render_inline(component) do |c|
+        c.with_header(route_path: "/c", today: true, min_date: "2020-01-01", max_date: "2020-12-01")
+      end
+    end
+
+    assert_selector(".header a.btn-disabled[aria-disabled='true']:not([href])", text: "Today")
+  end
+
+  def test_today_is_live_when_its_period_is_the_last_one_the_bounds_allow
+    travel_to(Date.new(2026, 12, 11)) do
+      render_inline(component) do |c|
+        c.with_header(route_path: "/c", today: true, min_date: "2026-01-01", max_date: "2026-12-01")
+      end
+    end
+
+    assert_selector(".header a[href='/c?period=month&start_time=2026-12-11']", text: "Today")
+  end
+
+  def test_today_is_hoy_in_spanish
+    I18n.with_locale(:es) do
+      render_inline(component) { |c| c.with_header(route_path: "/c", today: true) }
+    end
+
+    assert_selector(".header a.btn", exact_text: "Hoy", normalize_ws: true)
+  end
+
+  def test_week_title_stays_the_month_unless_week_range_is_asked_for
+    @options.merge!(start_date: "2026-11-30", period: :week, weekdays_only: true)
+    render_inline(component) { |c| c.with_header(route_path: "/c") }
+
+    assert_selector(".header h3", exact_text: "November 2026", normalize_ws: true)
+  end
+
+  def test_week_range_names_the_days_the_grid_shows_across_two_months
+    @options.merge!(start_date: "2026-11-30", period: :week, weekdays_only: true)
+    with_rails_i18n_dates do
+      render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+    end
+
+    assert_selector(".header h3", exact_text: "30 de noviembre – 4 de diciembre de 2026", normalize_ws: true)
+    assert_equal(%w[30 1 2 3 4], page.all("td.day > div:first-child").map { it.text.strip })
+  end
+
+  def test_week_range_names_the_month_once_within_one_month
+    @options.merge!(start_date: "2026-11-18", period: :week, weekdays_only: true)
+    with_rails_i18n_dates do
+      render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+    end
+
+    assert_selector(".header h3", exact_text: "16 – 20 de noviembre de 2026", normalize_ws: true)
+  end
+
+  def test_week_range_counts_the_weekend_when_the_grid_draws_it
+    @options.merge!(start_date: "2026-11-18", period: :week)
+    with_rails_i18n_dates do
+      render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+    end
+
+    assert_selector(".header h3", exact_text: "16 – 22 de noviembre de 2026", normalize_ws: true)
+    assert_equal(%w[16 22], page.all("td.day > div:first-child").map { it.text.strip }.values_at(0, -1))
+  end
+
+  def test_week_range_names_both_years_across_new_year
+    @options.merge!(start_date: "2026-12-30", period: :week)
+    with_rails_i18n_dates do
+      render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+    end
+
+    assert_selector(".header h3", exact_text: "28 de diciembre de 2026 – 3 de enero de 2027", normalize_ws: true)
+  end
+
+  def test_week_range_in_english
+    @options.merge!(start_date: "2026-11-30", period: :week)
+    render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+
+    assert_selector(".header h3", exact_text: "November 30 – December 6, 2026", normalize_ws: true)
+  end
+
+  def test_week_range_leaves_the_month_view_title_alone
+    @options.merge!(start_date: "2026-11-30", period: :month)
+    render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+
+    assert_selector(".header h3", exact_text: "November 2026", normalize_ws: true)
+  end
+
   def test_year_view_renders_with_all_three_lambdas_nil
     @options.merge!(start_date: "2020-01-01", period: :year)
     render_inline(component)

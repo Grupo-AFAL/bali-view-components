@@ -455,6 +455,11 @@ en:
         year: Year
         previous: Previous
         next: Next
+        today: Today
+        week_range:
+          same_month: "%{first_month} %{first_day} – %{last_day}, %{last_year}"
+          other_month: "%{first_month} %{first_day} – %{last_month} %{last_day}, %{last_year}"
+          other_year: "%{first_month} %{first_day}, %{first_year} – %{last_month} %{last_day}, %{last_year}"
     bpmn_editor:
       loading: "Loading the diagram"
       noscript: "This diagram needs JavaScript to be displayed."

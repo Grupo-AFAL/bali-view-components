@@ -15,8 +15,12 @@ module Bali
       # @param weekdays_only toggle "Show only Monday-Friday"
       # @param show_date toggle "Display day numbers"
       # @param with_events toggle "Display sample events"
+      # @param today toggle "Draw a «Today» link in the header"
+      # @param week_range toggle "In a week, title the header with the days shown"
+      # rubocop:disable Metrics/ParameterLists
       def default(period: :month, start_date: nil, weekdays_only: false, show_date: true,
-                  with_events: false)
+                  with_events: false, today: false, week_range: false)
+        # rubocop:enable Metrics/ParameterLists
         events = with_events ? sample_events : []
         event_template = with_events ? 'bali/calendar/previews/template' : nil
 
@@ -28,8 +32,22 @@ module Bali
                  events: events,
                  template: event_template
                )) do |c|
-          c.with_header(route_path: '/lookbook')
+          c.with_header(route_path: '/lookbook',
+                        today: ActiveModel::Type::Boolean.new.cast(today),
+                        week_range: ActiveModel::Type::Boolean.new.cast(week_range))
         end
+      end
+
+      # Own header bar
+      # --------------
+      # A block given to `with_header` replaces Bali's bar — arrows, title and switch — with
+      # the host's own, drawn inside the calendar's card above the grid: here previous,
+      # «Today» and next, the days shown, and a view switch of the host's.
+      #
+      # @param start_date text "Any date in the week to draw"
+      def own_header(start_date: nil)
+        render_with_template(locals: { monday: (start_date.presence || Date.current).to_date.beginning_of_week,
+                                       events: sample_events })
       end
 
       # Year view

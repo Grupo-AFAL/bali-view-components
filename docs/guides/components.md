@@ -5591,7 +5591,35 @@ Month, week, day, or year calendar that displays events grouped by date, with op
 - `month_size` - Year view only. How big one miniature month gets: `:xs`, `:sm`, `:md`, `:lg`, `:xl` (default: `:md`). Unknown levels raise `ArgumentError`
 
 **Slots:** `header` (navigation with period switch, accepts `route_path:`, `period_switch:`,
-`min_date:` / `max_date:` and `drop_params:`), `footer`.
+`min_date:` / `max_date:`, `drop_params:`, `today:` and `week_range:`, or a block that replaces
+it), `footer`.
+
+**«Today» and the week's days.** Both are off by default. `today: true` draws a «Today» link (the
+`today` key, «Hoy» in Spanish) beside the title, to the period that holds `Date.current`; like the
+arrows it needs `route_path:` and goes disabled when `min_date:` / `max_date:` leave that period
+out. `week_range: true` titles a week with the days its grid shows instead of the month of
+`start_date` — «16 – 20 de noviembre de 2026», «30 de noviembre – 4 de diciembre de 2026»,
+«28 de diciembre de 2026 – 3 de enero de 2027» — counting the weekend only when the grid draws
+it. The month names are the locale's `date.month_names` as they come, lowercase in Spanish; the
+three shapes are the `bali_view.calendar.header.week_range` keys.
+
+```erb
+<% c.with_header(route_path: events_path, today: true, week_range: true) %>
+```
+
+**Your own bar.** A block given to `with_header` replaces Bali's bar — arrows, title and switch —
+and is drawn in its place, inside the calendar's card and above the grid, so it comes first in the
+tab order. That is the way to a switch with a view that is not a calendar («Agenda»), or to links
+that follow your own routes:
+
+```erb
+<% c.with_header do %>
+  <%= render 'events/calendar_toolbar', period: @period %>
+<% end %>
+```
+
+The phone template (`request.variant = :mobile`) draws neither: it has its own day title and
+arrows, which keep reading `route_path:`, `min_date:` and `max_date:` from `with_header`.
 
 **Template locals.** The day partial is rendered with `events:`, `period:` (the calendar's own
 — `:week`, `:month`, `:year`, or `:day` on a phone — not your page's) and `day:`. Whatever the

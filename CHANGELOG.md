@@ -24,6 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   vista de año. Nombrar `events`, `period` o `day` en él levanta `ArgumentError`. **Qué hacer:**
   nada; quien leía la semana de un `helper_method` puede pasarla por aquí.
 
+- **`Calendar`: el encabezado puede ser la barra del anfitrión, llevar «Hoy» y titular la
+  semana con sus días** (#1636). Un bloque en `with_header` se perdía; ahora reemplaza la barra de
+  Bali (flechas, título y selector) dentro de la tarjeta del calendario, arriba de la tabla: ahí
+  cabe una barra propia con «Agenda» u otras rutas, sin otra tarjeta encima. `today: true` dibuja
+  «Hoy» junto al título, deshabilitado si `min_date`/`max_date` dejan fuera su periodo.
+  `week_range: true` titula la semana con los días que se ven («30 de noviembre – 4 de diciembre
+  de 2026») en lugar del mes. Ambas opciones vienen apagadas. **Qué hacer:** nada; quien dibujaba
+  la barra en una tarjeta aparte puede pasarla como bloque de `with_header`.
+
 ### Changed
 
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin

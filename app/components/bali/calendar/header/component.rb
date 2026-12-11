@@ -29,12 +29,18 @@ module Bali
         # @param max_date [Date, String, nil] Latest date, the mirror of `min_date`.
         # @param drop_params [Array<Symbol, String>] Keys of `route_path`'s query string
         #   that the header's links leave out.
-        # @param weekdays_only [Boolean] A day's arrows skip the weekend. The calendar
-        #   passes its own.
+        # @param weekdays_only [Boolean] A day's arrows skip the weekend, and `week_range`
+        #   names Monday to Friday. The calendar passes its own.
+        # @param today [Boolean] Draw a «Today» link to the period that holds `Date.current`,
+        #   disabled like the arrows when the bounds leave that period out. Needs `route_path`.
+        # @param week_range [Boolean] In a week, title the header with the days the grid shows
+        #   («16 – 20 de noviembre de 2026») instead of the month of `start_date`.
+        # A block replaces the whole bar — arrows, title and switch — with the host's own.
         # rubocop:disable Metrics/ParameterLists
         def initialize(start_date:, period: :month, route_path: "", period_switch: true,
                        start_attribute: :start_time, min_date: nil, max_date: nil,
-                       drop_params: [], weekdays_only: false, **options)
+                       drop_params: [], weekdays_only: false, today: false, week_range: false,
+                       **options)
           # rubocop:enable Metrics/ParameterLists
           @start_date = normalize_date(start_date)
           @period = normalize_period(period)
@@ -45,6 +51,8 @@ module Bali
           @max_date = max_date&.to_date
           @drop_params = Array(drop_params).map(&:to_s)
           @weekdays_only = weekdays_only
+          @today = today
+          @week_range = week_range
           @options = options
         end
 
@@ -111,6 +119,44 @@ module Bali
           switch_periods.any? && route_path.present?
         end
 
+        def today?
+          @today && route_path.present?
+        end
+
+        def today_options
+          in_range = period_in_range?(period_start(Date.current))
+
+          {
+            href: route(extra_params(:today)), style: :outline, disabled: !in_range,
+            aria: { disabled: (true unless in_range) }.compact
+          }
+        end
+
+        def week_range?
+          @week_range && period == :week
+        end
+
+        # The same days as the calendar's grid: `all_week`, then `weekdays_only`.
+        def week_days
+          days = start_date.all_week.to_a
+          @weekdays_only ? days.select(&:on_weekday?) : days
+        end
+
+        # Month names as the locale writes them inside a date, lowercase in Spanish: the
+        # range is a date, not a month standing alone like the month view's title.
+        def week_range_title
+          first, last = week_days.values_at(0, -1)
+          shape = if first.year != last.year then :other_year
+          elsif first.month != last.month then :other_month
+          else :same_month
+          end
+          month_names = I18n.t("date.month_names")
+
+          I18n.t("bali_view.calendar.header.week_range.#{shape}",
+                 first_day: first.day, first_month: month_names[first.month], first_year: first.year,
+                 last_day: last.day, last_month: month_names[last.month], last_year: last.year)
+        end
+
         # With a period that is not on the switch (`:day` and the default pair) every
         # button renders solid, which is what this header always produced there.
         def switch_style(switch_period)
@@ -134,6 +180,7 @@ module Bali
           base_params = case type
           when :prev then { start_attribute => prev_start_date, period: period }
           when :next then { start_attribute => next_start_date, period: period }
+          when :today then { start_attribute => Date.current, period: period }
           when *Bali::Calendar::Component::PERIODS then { period: type, start_attribute => start_date }
           else {}
           end
@@ -152,6 +199,11 @@ module Bali
             href: route(params), variant: :ghost, disabled: !in_range,
             aria: { label: label, disabled: (true unless in_range) }.compact
           }
+        end
+
+        def period_in_range?(date)
+          (min_date.nil? || date >= period_start(min_date)) &&
+            (max_date.nil? || date <= period_start(max_date))
         end
 
         def period_start(date)
