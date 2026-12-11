@@ -4941,6 +4941,14 @@ Popup card that displays content on hover (or click), positioned with Tippy.js. 
 - `content_padding` - Add padding around the content (default: `true`)
 - `arrow` - Show an arrow pointing to the trigger (default: `true`)
 
+**Keyboard, with `open_on_click: true`.** Enter or Space on the trigger opens the card and moves
+the focus to the first link, button or field inside it, if there is one. The card hangs at the
+end of `<body>`, but the keyboard walks it as if it sat right after its trigger: Tab past its last
+control carries on after the trigger, Shift+Tab before its first goes back to the trigger, and
+either one closes it. Escape closes it and hands the focus back to the trigger. Focus leaving
+the trigger and the card for anything else closes it too, so opening the next card never leaves
+the last one up. A pointer opening the card leaves the focus where it was.
+
 **Touch screens.** The first tap on a trigger opens the card and holds back its default action —
 following a link, submitting a form — until the second tap. A tap outside closes the card, and
 links inside it work on the first tap.

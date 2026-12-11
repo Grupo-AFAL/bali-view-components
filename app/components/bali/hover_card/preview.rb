@@ -44,6 +44,20 @@ module Bali
         render_with_template(locals: { placement: placement })
       end
 
+      # Opened By Click
+      # ---------------
+      # Two cards opened by click, one with a link inside and one with text only. From the
+      # keyboard, Enter on a trigger opens its card and moves the focus to the card's first
+      # control, if it has one; Tab past it carries on after the trigger, Shift+Tab goes back
+      # to the trigger, and Escape closes the card. A card closes when the focus leaves it, so
+      # opening the other one never stacks the two.
+      #
+      # @param placement select [auto, auto-start, auto-end, top, top-start, top-end, bottom, bottom-start, bottom-end, right, right-start, right-end, left, left-start, left-end]
+      # @param append_to select [body, parent]
+      def opened_by_click(placement: 'bottom', append_to: 'body')
+        render_with_template(locals: { placement: placement, append_to: append_to })
+      end
+
       # With Hover URL
       # --------------
       # Content is loaded asynchronously from the provided URL.

@@ -36,6 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`HoverCard` con `open_on_click`: el teclado ya llega a la tarjeta y la cierra** (#1662,
+  #1664). Abierta con Enter o Espacio, el foco pasa al primer enlace, botón o campo de la tarjeta
+  (también al que llega con `hover_url`); Tab después del último sigue tras el disparador,
+  Shift+Tab antes del primero vuelve a él, y Escape la cierra y devuelve el foco al disparador.
+  Que el foco salga del disparador y de la tarjeta la cierra, así que abrir otra tarjeta con el
+  teclado ya no las apila. Con el ratón el foco no se mueve. Las tarjetas con `open_on_click:
+  false` no cambian. Ninguna app tiene que hacer nada; afal-apps puede quitar la nota sobre #1662
+  de `meetings/meetings/calendar/_block.html.erb` y `_overflow.html.erb`.
 - **`Status`: la primera apertura del panel lo colocaba desplazado** (#1595). El controlador
   medía la píldora con el panel todavía dentro de la celda; en un renglón con otra celda más
   alta, la píldora se medía unos 20 px arriba de su lugar y el panel se quedaba así hasta el

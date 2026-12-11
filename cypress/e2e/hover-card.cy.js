@@ -1,5 +1,24 @@
 import { holdChunk } from '../support/chunks'
-import { drag, hover, tap, unhover } from '../support/tap'
+import { drag, hover, press, release, tap, unhover } from '../support/tap'
+
+const KEYS = {
+  Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 },
+  Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 },
+  Escape: { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 }
+}
+
+// Through the browser's keyboard path: a button's click from Enter carries `detail` 0 as a
+// real one does, and Tab moves the focus, which a synthetic keydown never does.
+const pressKey = (name, { shift = false } = {}) => {
+  const send = params => Cypress.automation('remote:debugger:protocol', { command: 'Input.dispatchKeyEvent', params })
+  const key = { ...KEYS[name], modifiers: shift ? 8 : 0 }
+  const text = name === 'Enter' ? { text: '\r' } : {}
+
+  return send({ type: 'keyDown', ...text, ...key }).then(() => send({ type: 'keyUp', ...key }))
+}
+
+// The press moves the focus as the browser's own does, which `.click()` only imitates.
+const click = $el => press($el).then(() => release($el))
 
 // #1041 — HoverCard had no E2E spec. Everything it shows is built at runtime:
 // tippy is imported on connect, the card is portaled out of the component into
@@ -115,14 +134,7 @@ describe('HoverCard', () => {
       cy.wrap(prevented).as('prevented')
     })
 
-    // Through the browser's keyboard path, so the link's click carries `detail` 0 as a
-    // real Enter's does.
-    const pressEnter = () => {
-      const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 }
-      const send = params => Cypress.automation('remote:debugger:protocol', { command: 'Input.dispatchKeyEvent', params })
-
-      return send({ type: 'keyDown', text: '\r', ...key }).then(() => send({ type: 'keyUp', ...key }))
-    }
+    const pressEnter = () => pressKey('Enter')
 
     beforeEach(() => {
       cy.viewport(390, 844)
@@ -236,6 +248,157 @@ describe('HoverCard', () => {
       trigger().click()
 
       card().should('be.visible')
+    })
+  })
+
+  // tippy closes a click-opened card only on a `mousedown` or `touchstart` outside, and the card
+  // hangs at the end of <body>: from the keyboard, Escape did nothing, a second card stacked
+  // on the first (#1664), and Tab never reached the controls inside (#1662).
+  describe('opened by click, from the keyboard', () => {
+    // Monday's card holds a link; Tuesday's holds only text.
+    const triggerButton = day => cy.contains('[data-hovercard-target="trigger"] button', `${day} review`)
+    const visibleCards = () => cy.get('.tippy-box[data-state="visible"]')
+    const openFromKeyboard = (day) => {
+      triggerButton(day).focus()
+      cy.then(() => pressKey('Enter'))
+      visibleCards().should('have.length', 1).and('contain.text', day)
+    }
+
+    beforeEach(() => {
+      cy.visit('/bali/hover_card/opened_by_click')
+      trigger().should($t => $t.each((_, t) => expect(t._tippy, 'tippy mounted').to.exist))
+    })
+
+    it('moves the focus into the card it opens', () => {
+      openFromKeyboard('Monday')
+
+      cy.focused().should('contain.text', 'Open Monday')
+    })
+
+    it('Tab past the card carries on after its trigger and closes it', () => {
+      openFromKeyboard('Monday')
+      cy.focused().should('contain.text', 'Open Monday')
+
+      cy.then(() => pressKey('Tab'))
+
+      cy.focused().should('contain.text', 'Tuesday review')
+      visibleCards().should('not.exist')
+    })
+
+    it('Shift+Tab before the card goes back to its trigger and closes it', () => {
+      openFromKeyboard('Monday')
+      cy.focused().should('contain.text', 'Open Monday')
+
+      cy.then(() => pressKey('Tab', { shift: true }))
+
+      cy.focused().should('contain.text', 'Monday review')
+      visibleCards().should('not.exist')
+    })
+
+    it('Escape closes the card and hands the focus back to its trigger', () => {
+      openFromKeyboard('Monday')
+      cy.focused().should('contain.text', 'Open Monday')
+
+      cy.then(() => pressKey('Escape'))
+
+      visibleCards().should('not.exist')
+      cy.focused().should('contain.text', 'Monday review')
+    })
+
+    it('leaves the focus on the trigger of a card with nothing to focus, where Escape closes it', () => {
+      openFromKeyboard('Tuesday')
+      cy.focused().should('contain.text', 'Tuesday review')
+
+      cy.then(() => pressKey('Escape'))
+
+      visibleCards().should('not.exist')
+    })
+
+    it('closes a card once Tab leaves its trigger', () => {
+      openFromKeyboard('Tuesday')
+
+      cy.then(() => pressKey('Tab'))
+
+      cy.focused().should('contain.text', 'Next link on the page')
+      visibleCards().should('not.exist')
+    })
+
+    it('opening another card leaves only that one up', () => {
+      openFromKeyboard('Tuesday')
+      cy.then(() => pressKey('Tab', { shift: true }))
+      cy.focused().should('contain.text', 'Monday review')
+
+      cy.then(() => pressKey('Enter'))
+
+      cy.focused().should('contain.text', 'Open Monday')
+      visibleCards().should('have.length', 1).and('contain.text', 'Monday')
+    })
+
+    it('leaves the focus on the trigger when a pointer opens the card', () => {
+      triggerButton('Monday').then(click)
+
+      visibleCards().should('have.length', 1)
+      cy.focused().should('contain.text', 'Monday review')
+    })
+
+    // The press focuses tippy's box, which has `tabindex="-1"`.
+    it('stays up under a press on its own text', () => {
+      triggerButton('Monday').then(click)
+      visibleCards().find('p').then(click)
+
+      cy.focused().should('have.class', 'tippy-box')
+      visibleCards().should('have.length', 1)
+    })
+
+    // What a switch to another window does to the focused element: `focusout` with no
+    // `relatedTarget`.
+    it('stays up when the focus goes nowhere', () => {
+      openFromKeyboard('Monday')
+      cy.focused().should('contain.text', 'Open Monday').blur()
+
+      visibleCards().should('have.length', 1)
+    })
+  })
+
+  // Next to its trigger, the card sits in the tab order already. Closed with tippy's fade, its
+  // box stays `visibility: visible` for the fade's 100ms, and Tab walked back into it.
+  describe('opened by click, appended to the parent', () => {
+    beforeEach(() => {
+      cy.visit('/bali/hover_card/opened_by_click?append_to=parent')
+      trigger().should($t => $t.each((_, t) => expect(t._tippy, 'tippy mounted').to.exist))
+    })
+
+    it('Tab past the card carries on after its trigger', () => {
+      cy.contains('[data-hovercard-target="trigger"] button', 'Monday review').focus()
+      cy.then(() => pressKey('Enter'))
+      cy.focused().should('contain.text', 'Open Monday')
+
+      cy.then(() => pressKey('Tab'))
+
+      cy.focused().should('contain.text', 'Tuesday review')
+      cy.get('.tippy-box[data-state="visible"]').should('not.exist')
+    })
+  })
+
+  describe('opened by click, with remote content', () => {
+    beforeEach(() => {
+      cy.intercept('GET', '/show-content-in-hovercard', {
+        statusCode: 200,
+        body: '<a href="#loaded">Loaded link</a>',
+        delay: 300
+      }).as('content')
+      cy.visit('/bali/hover_card/with_hover_url?open_on_click=true')
+      mounted()
+    })
+
+    it('moves the focus into the content once it arrives', () => {
+      trigger().find('button').focus()
+      cy.then(() => pressKey('Enter'))
+      card().find('.loading-spinner').should('exist')
+
+      cy.wait('@content')
+
+      cy.focused().should('have.text', 'Loaded link')
     })
   })
 

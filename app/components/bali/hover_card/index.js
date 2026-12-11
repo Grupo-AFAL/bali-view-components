@@ -17,6 +17,9 @@ const ARROW_SVG = `
 </svg>
 `
 
+// What the browser puts in the tab order on its own, as Topbar::Inbox reads it.
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+
 // DaisyUI loading spinner shown while fetching content
 const LOADING_SPINNER = `
 <div class="hover-card-content flex items-center justify-center p-6">
@@ -70,11 +73,13 @@ export class HovercardController extends Controller {
       onTrigger: this.onTrigger,
       onCreate: this.onCreate,
       onShow: this.onShow,
+      onMount: this.onMount,
       onHide: this.onHide
     })
 
     this.triggerTarget.addEventListener('pointerdown', this.onPointerDown)
     this.triggerTarget.addEventListener('click', this.onClick)
+    if (this.opensOnClick) this.listenForKeyboard(this.triggerTarget, this.tippy.popper)
 
     // `show()` skips the `onTrigger` that fetches `hover_url`.
     if (triggeredBeforeMount(this.triggerTarget, this.triggerValue)) {
@@ -124,8 +129,87 @@ export class HovercardController extends Controller {
   disconnect () {
     this.tippy?.reference.removeEventListener('pointerdown', this.onPointerDown)
     this.tippy?.reference.removeEventListener('click', this.onClick)
+    if (this.tippy) this.stopListeningForKeyboard(this.tippy.reference, this.tippy.popper)
     this.tippy?.destroy()
     this.tippy = null
+  }
+
+  // A hover card closes on its own when the pointer or the focus leaves it; one opened by a
+  // click stays up until something closes it, and tippy only does that for a `mousedown` or
+  // `touchstart` outside (`hideOnClick`) — the click Enter or Space makes on a button brings
+  // neither, so a second card opened from the keyboard stacked on the first (#1664).
+  get opensOnClick () {
+    return this.triggerValue.split(/\s+/).includes('click')
+  }
+
+  listenForKeyboard (...nodes) {
+    for (const node of nodes) {
+      node.addEventListener('keydown', this.onKeydown)
+      node.addEventListener('focusout', this.onFocusOut)
+    }
+  }
+
+  stopListeningForKeyboard (...nodes) {
+    for (const node of nodes) {
+      node.removeEventListener('keydown', this.onKeydown)
+      node.removeEventListener('focusout', this.onFocusOut)
+    }
+  }
+
+  // The card hangs at the end of <body>, or of the open <dialog>, far from its trigger: Tab
+  // from the trigger skipped it (#1662), and Tab past its last control went on from the end
+  // of <body>. Opened from the keyboard, the card takes the focus; Tab past its last control
+  // carries on after the trigger, and Shift+Tab before its first goes back to the trigger.
+  onKeydown = event => {
+    if (!this.tippy?.state.isVisible) return
+
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      // In a modal dialog the key is the card's, not also the dialog's:
+      // `keydown.esc->modal#close` sits on an ancestor of the card. Same as Dropdown.
+      if (topLayerHost(this.element)) event.stopPropagation()
+      this.close()
+      return
+    }
+    if (event.key !== 'Tab' || !this.tippy.popper.contains(event.target)) return
+
+    const focusable = this.focusableInCard
+    if (event.shiftKey && event.target === focusable[0]) {
+      event.preventDefault()
+      this.close()
+    } else if (!event.shiftKey && event.target === focusable.at(-1)) {
+      // No preventDefault: the browser's Tab moves on from the trigger, once focus is there.
+      this.close()
+    }
+  }
+
+  // `relatedTarget` is null when the window loses the focus, and the card is still there when
+  // it comes back. A press on the card's text focuses tippy's box (`tabindex="-1"`), inside the
+  // popper; a press outside is tippy's own `hideOnClick`.
+  onFocusOut = event => {
+    const to = event.relatedTarget
+    if (!to || this.triggerTarget.contains(to) || this.tippy.popper.contains(to)) return
+
+    this.tippy.hide()
+  }
+
+  // The trigger target is the slot's wrapper, which takes no focus; what it holds does.
+  //
+  // `unmount()` and not a fade: the box transitions `visibility`, which stays `visible` until
+  // the fade ends, so a Tab from the trigger walked straight back into the closing card when it
+  // sits right after the trigger (`append_to: "parent"`) and lost the focus to <body> once it
+  // hid. Measured in Chromium.
+  close () {
+    this.triggerTarget.querySelector(FOCUSABLE)?.focus()
+    this.tippy.unmount()
+  }
+
+  get focusableInCard () {
+    return [...this.tippy.popper.querySelectorAll(FOCUSABLE)].filter(node => node.offsetParent !== null)
+  }
+
+  focusCard () {
+    this.focusableInCard[0]?.focus()
   }
 
   // A tap fires pointerdown, then the compatibility `mouseenter` that opens the card,
@@ -152,7 +236,11 @@ export class HovercardController extends Controller {
     }
   }
 
-  onTrigger = () => {
+  // Enter or Space on a button clicks it with `detail` 0; a pointer's click counts its
+  // presses. Hover and focus triggers never get here with a click.
+  onTrigger = (_instance, event) => {
+    this.openedFromKeyboard = event?.type === 'click' && event.detail === 0
+
     if (this.hasUrlValue && this.urlValue.length > 0 && !this.contentLoaded) {
       this.loadContent()
     }
@@ -161,6 +249,12 @@ export class HovercardController extends Controller {
   onShow = () => {
     this.element.classList.add('is-active')
     this.dispatch('show', { prefix: EVENT_PREFIX, detail: { tippy: this.tippy } })
+  }
+
+  // `onMount` and not `onShown`: the controls exist and are laid out once the card is mounted,
+  // and `onShown` waits for the fade.
+  onMount = () => {
+    if (this.openedFromKeyboard) this.focusCard()
   }
 
   onHide = () => {
@@ -178,5 +272,10 @@ export class HovercardController extends Controller {
 
     this.tippy?.setContent(html)
     this.contentLoaded = true
+
+    // Opened from the keyboard, the card mounted with only the spinner in it.
+    if (this.openedFromKeyboard && this.tippy?.state.isVisible && this.tippy.reference.contains(document.activeElement)) {
+      this.focusCard()
+    }
   }
 }
