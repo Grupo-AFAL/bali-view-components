@@ -9,15 +9,6 @@ module Bali
       CLEAR_BUTTON_CLASS = "#{BUTTON_CLASS} #{JOIN_ITEM_CLASS}".freeze
       NAV_BUTTON_CLASS = "#{BUTTON_CLASS} #{JOIN_ITEM_CLASS}".freeze
 
-      # Maps flatpickr format tokens to a literal human hint for the auto-generated
-      # `allow_input` placeholder. `F` (localized month name) is intentionally absent —
-      # it has no universal literal hint, so it's handled via i18n instead (see
-      # #allow_input_placeholder).
-      ALT_FORMAT_PLACEHOLDER_TOKENS = {
-        "d" => "dd", "j" => "d", "m" => "mm", "Y" => "yyyy",
-        "H" => "HH", "h" => "hh", "i" => "MM", "S" => "ss", "K" => "AM/PM"
-      }.freeze
-
       # The arrows of `manual:` step one date, and datepicker-controller.js#stepDate refuses a
       # range for arrows wired by hand.
       def date_field(method, options = {})
@@ -106,8 +97,15 @@ module Bali
         if effective_format.include?("F")
           I18n.t("bali_view.form_builder.date_fields.allow_input_placeholder")
         else
-          effective_format.gsub(/[A-Za-z]/) { |token| ALT_FORMAT_PLACEHOLDER_TOKENS[token] || token }
+          effective_format.gsub(/[A-Za-z]/) { |token| placeholder_token(token) }
         end
+      end
+
+      # The hint for one flatpickr token, in the app's language. `F`, the month's
+      # name, has no key: it has no literal hint, which is why a format with one
+      # takes the sample sentence above instead.
+      def placeholder_token(token)
+        I18n.t(token, scope: "bali_view.form_builder.date_fields.placeholder_tokens", default: token)
       end
 
       # Ruby port of DatepickerController#altFormat() in datepicker-controller.js,

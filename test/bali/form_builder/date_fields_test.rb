@@ -222,6 +222,27 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     end
   end
 
+  # The hint is in the app's language: «yyyy» in a Spanish app was English (#1624).
+  def test_date_group_in_spanish_writes_the_year_hint_in_spanish
+    I18n.with_locale(:es) do
+      assert_html(builder.date_group(:release_date), 'input[placeholder="dd/mm/aaaa"]')
+    end
+  end
+
+  # Only the year differs: centinela-web asserts «HH:MM» on its Spanish time fields, and
+  # `H` and `h` are separate keys, 24 and 12 hours.
+  def test_datetime_group_in_spanish_keeps_the_time_hint
+    I18n.with_locale(:es) do
+      assert_html(builder.datetime_group(:release_date, time_24hr: true), 'input[placeholder="dd/mm/aaaa HH:MM"]')
+      assert_html(builder.datetime_group(:release_date), 'input[placeholder="dd/mm/aaaa hh:MM AM/PM"]')
+    end
+  end
+
+  def test_date_group_copies_a_format_letter_with_no_hint
+    result = builder.date_group(:release_date, alt_format: "D d/m/y")
+    assert_html(result, 'input[placeholder="D dd/mm/y"]')
+  end
+
   def test_date_group_with_explicit_placeholder_keeps_the_explicit_placeholder
     result = builder.date_group(:release_date, placeholder: "Type a date")
     assert_html(result, 'input[placeholder="Type a date"]')

@@ -634,6 +634,9 @@ placeholder follows it:
 <%= f.time_group :start_at, alt_format: 'H:i' %>       <%# 24-hour time %>
 ```
 
+The hint for each format letter comes from
+`bali_view.form_builder.date_fields.placeholder_tokens`, so it speaks the app's
+language: `dd/mm/aaaa` under `es`. A letter with no key there is copied as is.
 For a verbose format like `'F j, Y'` (a localized month name, which has no
 compact literal hint), the placeholder falls back to an i18n sample string
 (e.g. "e.g., December 31, 2026"). A caller-supplied `placeholder:` always takes

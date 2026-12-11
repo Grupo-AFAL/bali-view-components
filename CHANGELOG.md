@@ -38,6 +38,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   quitar la regla que la app agregó para `.inline`; conservar sólo lo que sea decisión propia
   (`box-shadow: none`, `border: 0`).
 
+- **Campos de fecha: el placeholder derivado habla el idioma de la app** (#1624). En español
+  `date_group` decía `dd/mm/yyyy`; ahora dice `dd/mm/aaaa` (y `dd/mm/aaaa HH:MM` con hora). Cada
+  letra del formato tiene su llave en `bali_view.form_builder.date_fields.placeholder_tokens`, en
+  inglés y en español; sólo cambia el año, las horas siguen `HH:MM`. Una prueba que buscaba
+  `yyyy` en una vista en español ahora busca `aaaa`. **Qué hacer:** quitar el `placeholder:` que
+  sólo estaba para decir `dd/mm/aaaa`.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added
