@@ -1,4 +1,4 @@
-import { WHILE_HELD, bodyOf, carry, drag, hold, recordToasts } from '../support/confirmation'
+import { WHILE_HELD, bodyOf, carry, drag, hold, recordEnds, recordToasts } from '../support/confirmation'
 
 // Board-level Kanban anatomy (#643): a height-capped board scrolls per column,
 // a :flow board scrolls horizontally, an empty column stays a visible drop
@@ -222,11 +222,7 @@ describe('Kanban board', () => {
 
     beforeEach(() => {
       cy.intercept('PATCH', '/tasks/*', { statusCode: 204 }).as('move')
-      cy.document().then((doc) => {
-        const ends = []
-        doc.addEventListener('bali:sortable-list:end', (e) => ends.push(e.detail))
-        cy.wrap(ends).as('ends')
-      })
+      recordEnds()
     })
 
     it('ArrowRight moves the focused card to the end of the next column and PATCHes its status', () => {

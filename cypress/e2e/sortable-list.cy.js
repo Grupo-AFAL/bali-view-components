@@ -1,4 +1,4 @@
-import { WHILE_HELD, bodyOf, carry, drag, hold as holdRequest, recordToasts } from '../support/confirmation'
+import { WHILE_HELD, bodyOf, carry, drag, hold as holdRequest, recordEnds, recordToasts } from '../support/confirmation'
 
 // #1028 — SortableList had no E2E spec (16 components with JS had no coverage;
 // this is one of the highest-risk ones: reordering persists with a PATCH). Covers
@@ -105,11 +105,7 @@ describe('SortableList', () => {
     beforeEach(() => {
       cy.visit('/bali/sortable_list/nested')
       cy.intercept('PATCH', '/sortable_list*', { statusCode: 204 }).as('move')
-      cy.document().then((doc) => {
-        const ends = []
-        doc.addEventListener('bali:sortable-list:end', (e) => ends.push(e.detail))
-        cy.wrap(ends).as('ends')
-      })
+      recordEnds()
     })
 
     // The next list of the group in document order is the one inside it: appending the item there

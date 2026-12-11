@@ -576,7 +576,7 @@ class BaliKanbanComponentTest < ComponentTestCase
       k.with_column(title: "Todo", status: "todo")
     end
 
-    assert_selector(".kanban-component > div.h-96")
+    assert_selector(".kanban-board.h-96")
   end
 
   def test_no_height_by_default

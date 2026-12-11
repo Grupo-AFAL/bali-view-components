@@ -28,6 +28,13 @@ export const recordToasts = (alias = 'toastsShown') => cy.get('#toast-notificati
   cy.wrap(shown).as(alias)
 })
 
+// Every `bali:sortable-list:end` the page dispatched, in order, as `@ends`.
+export const recordEnds = () => cy.document().then((doc) => {
+  const ends = []
+  doc.addEventListener('bali:sortable-list:end', (e) => ends.push(e.detail))
+  cy.wrap(ends).as('ends')
+})
+
 export const bodyOf = (request) => typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
 
 // A touch pointer drives SortableJS's fallback drag, the one synthetic events can finish (see
