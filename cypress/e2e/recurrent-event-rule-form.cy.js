@@ -162,6 +162,54 @@ describe('RecurrentEventRuleForm', () => {
     })
   })
 
+  // #1641: the rule ended a month after the day the field showed, and every save moved it again.
+  describe('an end date', () => {
+    const untilField = () => cy.get('#form_record_rule_until')
+    const localDay = (date) => [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')
+    ].join('-')
+    // UNTIL is the browser's midnight of the chosen day, written in UTC: east of UTC its digits
+    // are the day before, so only the instant read back in the browser's zone is that day.
+    const untilDay = (value) => {
+      const [, y, mo, d, h, mi, s] = value.match(/UNTIL=(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/)
+
+      return localDay(new Date(Date.UTC(y, mo - 1, d, h, mi, s)))
+    }
+
+    it('ends the rule on the day the field shows', () => {
+      cy.visit('/bali/recurrent_event_rule_form/default')
+      endMethod().select('until')
+
+      untilField().invoke('val').then((day) => {
+        expect(day, 'the field').to.match(/^\d{4}-\d{2}-\d{2}$/)
+        rule().should(($rule) => {
+          expect(untilDay($rule.val()), $rule.val()).to.equal(day)
+        })
+      })
+    })
+
+    // The field renders the server's own default end, six months out: a rule ending on that day
+    // would show it whether or not the controller read the rule.
+    it('keeps the end of a rule it opens when the rule is saved again', () => {
+      const end = new Date()
+      end.setHours(0, 0, 0, 0)
+      end.setDate(end.getDate() + 40)
+      const until = end.toISOString().replace(/[-:]|\.\d{3}/g, '')
+
+      cy.visit(`/bali/recurrent_event_rule_form/with_value?value=${encodeURIComponent(`FREQ=WEEKLY;INTERVAL=1;BYDAY=MO;UNTIL=${until}`)}`)
+
+      untilField().should('have.value', localDay(end))
+      weekday(1).check({ force: true })
+
+      rule().should(($rule) => {
+        expect($rule.val(), 'rewritten').to.contain('BYDAY=MO,TU')
+        expect(untilDay($rule.val()), $rule.val()).to.equal(localDay(end))
+      })
+    })
+  })
+
   describe('restricted and disabled forms', () => {
     it('leaves only the allowed frequencies choosable', () => {
       cy.visit('/bali/recurrent_event_rule_form/limited_frequencies')
@@ -210,6 +258,74 @@ describe('RecurrentEventRuleForm', () => {
       rule().should('have.value', 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE')
       frequency().should('be.disabled')
       cy.get('#form_record_rule_interval').should('be.disabled')
+    })
+  })
+
+  // #1675: seven 32px days with their gaps need 260px, and a Bali::Drawer on a 390px phone gives
+  // them 257.5: Saturday went alone onto a second row. These are the form's widths in that drawer
+  // at 390, 360 and 320px.
+  describe('the weekdays on a narrow form', () => {
+    const days = () => cy.get('.weekday-checkboxes-container label')
+    const open = (locale = 'en') => cy.visit(`/bali/recurrent_event_rule_form/with_value?locale=${locale}&value=${encodeURIComponent('FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE')}`)
+    const boxes = ($days) => [...$days].map((day) => day.getBoundingClientRect())
+
+    ;[283.5, 258, 224].forEach((width) => {
+      it(`keeps the seven days on one row in a form ${width}px wide`, () => {
+        cy.viewport(390, 844)
+        open()
+        cy.get('.recurrent-event-rule-form-component').then(([form]) => { form.style.width = `${width}px` })
+
+        days().should(($days) => {
+          const container = $days[0].closest('.weekday-checkboxes-container').getBoundingClientRect()
+          const rects = boxes($days)
+
+          expect(rects, 'days').to.have.length(7)
+          expect(new Set(rects.map((rect) => Math.round(rect.top))).size, 'rows').to.equal(1)
+          expect(rects[6].right, 'right edge of the last day').to.be.at.most(container.right)
+          rects.forEach((rect) => {
+            expect(rect.width, 'round').to.be.closeTo(rect.height, 0.5)
+            // Holds the 4px gap below `sm`: with 6px the days shrank to 23.1px at 224.
+            expect(rect.width, 'target size').to.be.at.least(24)
+          })
+        })
+      })
+    })
+
+    // Seven 24px days and their gaps need 192px below `sm` and 216 above it. In a narrower form
+    // the row wraps: without the floor a day shrank to its glyph, and a Spanish initial is one letter.
+    ;[[390, 150], [1280, 200]].forEach(([viewport, width]) => {
+      it(`wraps rather than shrink a day under 24px in a form ${width}px wide at ${viewport}px`, () => {
+        cy.viewport(viewport, 844)
+        open('es')
+        cy.get('.recurrent-event-rule-form-component').then(([form]) => { form.style.width = `${width}px` })
+
+        days().should(($days) => {
+          const container = $days[0].closest('.weekday-checkboxes-container').getBoundingClientRect()
+          const rects = boxes($days)
+
+          rects.forEach((rect) => {
+            expect(rect.right, 'right edge').to.be.at.most(container.right)
+            expect(rect.width, 'round').to.be.closeTo(rect.height, 0.5)
+            expect(rect.width, 'target size').to.be.at.least(24)
+          })
+          expect(new Set(rects.map((rect) => Math.round(rect.top))).size, 'rows').to.be.above(1)
+        })
+      })
+    })
+
+    it('keeps the days at 32px, from the left edge, when there is room', () => {
+      cy.viewport(1280, 800)
+      open()
+
+      days().should(($days) => {
+        const container = $days[0].closest('.weekday-checkboxes-container').getBoundingClientRect()
+        const rects = boxes($days)
+
+        expect(rects[0].left, 'first day').to.be.closeTo(container.left, 0.5)
+        rects.forEach((rect) => {
+          expect([rect.width, rect.height], 'size').to.deep.equal([32, 32])
+        })
+      })
     })
   })
 

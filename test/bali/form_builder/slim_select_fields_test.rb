@@ -516,7 +516,7 @@ class BaliFormBuilderSlimSelectFieldsTest < FormBuilderTestCase
       result = builder.slim_select_field(:status, Movie.statuses.to_a)
       assert_html(result, 'div[data-slim-select-deselect-text-value="Borrar selección"]')
       assert_html(result, 'div[data-slim-select-remove-text-value="Quitar"]')
-      assert_html(result, 'div[data-slim-select-results-count-text-value="{count} resultados disponibles"]')
+      assert_html(result, 'div[data-slim-select-results-count-text-value="Resultados disponibles: {count}"]')
     end
   end
 

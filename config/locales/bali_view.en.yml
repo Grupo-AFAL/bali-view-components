@@ -287,7 +287,7 @@ en:
         addable: 'Press "Enter" to add {value}'
         deselect: "Clear"
         remove: "Remove"
-        results_count: "{count} results available"
+        results_count: "Results available: {count}"
 
     # Saved views (B2) — Bali::SavedViewsController notices
     saved_views:
