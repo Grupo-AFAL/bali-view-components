@@ -23,8 +23,8 @@ export function anchorOf (item) {
   }
 }
 
-// An anchor that moved elsewhere (or is the item itself) says nothing about where to go back.
-const stillIn = (list, anchor, item) => anchor && anchor !== item && anchor.parentElement === list
+// A sibling that moved elsewhere (or is the item itself) says nothing about where to go back.
+const stillIn = (list, sibling, item) => sibling && sibling !== item && sibling.parentElement === list
 
 // After the sibling it followed; else before the one that followed it; else at the end. Returns
 // false, and leaves everything as it is, when the list left the document: a refresh or a

@@ -19,8 +19,8 @@ export function enqueue (key, task) {
   return run
 }
 
-// Keys with a chain still running: a finished chain leaves the Map, so an object key (a list
-// element) does not outlive its element.
+// Keys with a chain still running (exposed for tests): a finished chain leaves the Map, so an
+// object key (a list element) does not outlive its element.
 export function pendingCount () {
   return tails.size
 }

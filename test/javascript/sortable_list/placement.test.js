@@ -24,18 +24,39 @@ test('anchorOf records the list and the siblings the item has before the move', 
 
 test('restore goes after the original previous sibling even if indexes shifted', () => {
   const board = fakeList('a', 'b', 'c', 'd')
-  const other = fakeList('x')
-  const item = board.item('c')
+  const other = fakeList('z')
+  const item = board.item('b')
   const anchor = anchorOf(item)
 
   other.append(item)
-  board.insertBefore(board.item('d'), board.item('a'))
-  board.insertBefore(other.item('x'), board.item('a'))
-  assert.deepEqual(board.ids(), ['d', 'x', 'a', 'b'])
+  board.insertBefore(other.item('z'), board.item('a'))
+  assert.deepEqual(board.ids(), ['z', 'a', 'c', 'd'])
 
   assert.equal(restore(item, anchor), true)
-  assert.deepEqual(board.ids(), ['d', 'x', 'a', 'b', 'c'])
+  assert.deepEqual(board.ids(), ['z', 'a', 'b', 'c', 'd'])
   assert.equal(item.parentElement, board)
+  assert.deepEqual(other.ids(), [])
+})
+
+test('restore goes after a previous sibling that is now the last one', () => {
+  const board = fakeList('a', 'b', 'c')
+  const away = fakeList()
+  const item = board.item('b')
+  const anchor = anchorOf(item)
+
+  away.append(item)
+  away.append(board.item('c'))
+
+  assert.equal(restore(item, anchor), true)
+  assert.deepEqual(board.ids(), ['a', 'b'])
+})
+
+test('restore leaves an item that never moved where it is', () => {
+  const board = fakeList('a', 'b', 'c')
+  const item = board.item('b')
+
+  assert.equal(restore(item, anchorOf(item)), true)
+  assert.deepEqual(board.ids(), ['a', 'b', 'c'])
 })
 
 test('restore falls back to next, then to the end of the list', () => {
