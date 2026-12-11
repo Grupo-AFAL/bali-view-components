@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`Bali::Clipboard` toma `value:`: un botón de copiar sin su caja de fuente** (#1647). Copia ese
+  texto tal cual, con sus saltos de renglón y tabuladores; la fuente lo pasaba por `innerText`,
+  y su `truncate` dejaba todo en un renglón. Sin `with_source`, el botón se dibuja solo, con sus
+  cuatro esquinas. Con fuente, `value:` es lo que se copia y la fuente sólo lo que se ve (un
+  secreto enmascarado). Sin la opción, nada cambia. afal-apps puede cambiar la fuente `sr-only`
+  y el `rounded-l-lg` de `_join_code` y `screen_captures/show` por `value:`.
+
 ### Fixed
 
 - **`Clipboard::Trigger` con texto se anuncia por su texto, no como «Copiar al portapapeles»**

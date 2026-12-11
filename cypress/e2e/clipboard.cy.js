@@ -89,4 +89,32 @@ describe('Clipboard', () => {
       trigger().should('have.html', original)
     })
   })
+
+  // #1647. `value:` is copied as written: the source is read through innerText, which
+  // follows the CSS, and the source box's `truncate` puts every line on one.
+  describe('value', () => {
+    it('copies the value, not the source shown beside it', () => {
+      visitWithStubbedClipboard('/bali/clipboard/value_and_source')
+
+      cy.get('#copy-secret [data-clipboard-target="button"]').click()
+
+      cy.get('@writeText').should('have.been.calledOnceWith', 'token-8f3a91c2e7d04b6f')
+    })
+
+    it('keeps its line breaks and tabs', () => {
+      visitWithStubbedClipboard('/bali/clipboard/value_and_source')
+
+      cy.get('#copy-lines [data-clipboard-target="button"]').click()
+
+      cy.get('@writeText').should('have.been.calledOnceWith', 'Coffee\t2\nTea\t1')
+    })
+
+    it('copies with no source at all', () => {
+      visitWithStubbedClipboard('/bali/clipboard/with_value')
+
+      cy.get('#copy-text [data-clipboard-target="button"]').click()
+
+      cy.get('@writeText').should('have.been.calledOnceWith', 'Item\tQty\nCoffee\t2\nTea\t1')
+    })
+  })
 })

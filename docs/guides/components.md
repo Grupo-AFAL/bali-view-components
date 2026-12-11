@@ -4851,7 +4851,20 @@ Copy-to-clipboard button with visual success feedback (shown for 2 seconds after
 ```
 
 **Options:**
+- `value` - The text to copy, as written, line breaks and tabs included. Without it the trigger
+  copies the source's `innerText`, which follows the source box's CSS: its `truncate` puts every
+  line on one. With a source, `value` is what is copied and the source only what is shown
 - `**options` - HTML attributes for the wrapper; customize feedback duration with `data: { clipboard_success_duration_value: 3000 }`
+
+**A copy button for a value the page already shows.** With `value:` and no `with_source`, the
+Clipboard is just its button, drawn with all four corners:
+
+```erb
+<p class="font-mono text-4xl">WEEKL2</p>
+<%= render Bali::Clipboard::Component.new(value: 'WEEKL2') do |c| %>
+  <% c.with_trigger('Copy the code', square: false) %>
+<% end %>
+```
 
 **Accessible name.** A trigger that is only an icon is labelled «Copy to clipboard»
 (`bali_view.clipboard.copy_label`). A trigger with text, visible or `sr-only`, is named by that
