@@ -131,6 +131,17 @@ module Bali
         end
       end
 
+      # Single row
+      # ----------
+      # `wrap: false` keeps the tabs in one row that scrolls sideways instead of
+      # wrapping onto more rows when they do not fit — on a phone, tabs stacked
+      # one per row read as a list of links. The row opens scrolled to the
+      # active tab. It works the same with panels.
+      # @param style [Symbol] select [default, border, box, lift]
+      def single_row(style: :border)
+        render_with_template(locals: { style: style.to_sym })
+      end
+
       # Tabs with panels and counters
       # -----------------------------
       # `count:` renders in panel mode too, with the same badge, and

@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   llegó el flujo; `link_options:` lleva los atributos del `<a>` (`data-turbo-frame`,
   `data-turbo-action`). Con algún paso ligado la lista va dentro de un `<nav>` que nombra el nuevo
   `label:` del Stepper («Pasos» por omisión). Sin `href:` nada cambia.
+- **`Tabs`: `wrap: false` para un solo renglón** (#1674). Las pestañas que no caben ya no bajan a
+  otro renglón (en un teléfono se leían como una lista de ligas): quedan en uno que se desplaza de
+  lado, cada una a su ancho, y abre desplazado hasta la pestaña activa. Sirve con `href:` y con
+  paneles; en navegación trae consigo el controlador `tabs`, que sin `wrap: false` sigue sin
+  montarse. Las variantes `[&_.tabs]:flex-nowrap [&_.tabs]:overflow-x-auto [&_.tab]:shrink-0` de
+  afal-apps se pueden cambiar por `wrap: false`.
 
 ### Dependencies
 

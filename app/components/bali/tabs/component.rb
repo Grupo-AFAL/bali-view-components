@@ -30,6 +30,10 @@ module Bali
         xl: "tabs-xl"
       }.freeze
 
+      # `wrap: false`. Tailwind utilities, because daisyUI's `.tabs { flex-wrap: wrap }`
+      # sits in `@layer utilities` and a rule in `@layer components` loses to it.
+      SINGLE_ROW = "flex-nowrap overflow-x-auto [&>.tab]:shrink-0"
+
       renders_many :tabs, Tab::Component
 
       # @param style [Symbol] One of STYLES
@@ -41,13 +45,19 @@ module Bali
       #   (`<prefix>-tab-0`, `<prefix>-tabpanel-0`). Two sets of panel tabs on one
       #   page need one each, or the second set's `aria-controls` names the first
       #   set's panels. Without it the ids are `tab-0` and `tabpanel-0`.
-      def initialize(style: :border, size: :md, label: nil, id_prefix: nil, **options)
+      # @param wrap [Boolean] `false` keeps the tabs in one row that scrolls
+      #   sideways, opened on the active tab, instead of wrapping onto more rows
+      #   when they do not fit (on a phone, a column of tabs reads as a list).
+      # rubocop:disable Metrics/ParameterLists
+      def initialize(style: :border, size: :md, label: nil, id_prefix: nil, wrap: true, **options)
         @style = style&.to_sym
         @size = size&.to_sym
         @label = label
         @id_prefix = id_prefix
+        @wrap = wrap
         @options = prepend_class_name(options, "tabs-component")
       end
+      # rubocop:enable Metrics/ParameterLists
 
       def tab_id(index) = [ @id_prefix, "tab-#{index}" ].compact.join("-")
 
@@ -86,10 +96,19 @@ module Bali
               "panel load its content on demand without leaving the page."
       end
 
+      # A set of links has no panels to swap; the controller only comes along when the
+      # row scrolls, to open it on the active tab.
       def container_attributes
-        return options if navigation?
+        if navigation?
+          @wrap ? options : prepend_controller(detach_data(options), "tabs")
+        else
+          prepend_values(prepend_controller(detach_data(options), "tabs"), "tabs", translations: translations_json)
+        end
+      end
 
-        prepend_values(prepend_controller(detach_data(options), "tabs"), "tabs", translations: translations_json)
+      # tabs/index.js#revealActiveTab scrolls this target, and only this one.
+      def strip_data
+        @wrap ? {} : { tabs_target: "strip" }
       end
 
       # What tabs/index.js writes into a panel whose `src:` failed to load.
@@ -101,7 +120,8 @@ module Bali
         class_names(
           "tabs",
           STYLES.fetch(@style, ""),
-          SIZES.fetch(@size, "")
+          SIZES.fetch(@size, ""),
+          (SINGLE_ROW unless @wrap)
         )
       end
     end

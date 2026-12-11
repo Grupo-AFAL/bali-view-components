@@ -1,16 +1,16 @@
 <%= tag.div(**container_attributes) do %>
   <% if navigation? %>
-    <%= tag.nav(class: tabs_classes, 'aria-label': nav_label) do %>
+    <%= tag.nav(class: tabs_classes, 'aria-label': nav_label, data: strip_data) do %>
       <% tabs.each_with_index do |tab, index| %>
         <%= render Bali::Tabs::Trigger::Component.new(tab, index, navigation: true) %>
       <% end %>
     <% end %>
   <% else %>
-    <div role="tablist" class="<%= tabs_classes %>">
+    <%= tag.div(role: 'tablist', class: tabs_classes, data: strip_data) do %>
       <% tabs.each_with_index do |tab, index| %>
         <%= render Bali::Tabs::Trigger::Component.new(tab, index, id: tab_id(index), controls: panel_id(index)) %>
       <% end %>
-    </div>
+    <% end %>
     <% if tabs.any? %>
       <div class="tabs-content pt-4">
         <% tabs.each_with_index do |tab, index| %>

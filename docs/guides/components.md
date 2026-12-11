@@ -1124,7 +1124,8 @@ second set's `aria-controls` names the first set's panels.
 
 **Tabs that navigate** — every trigger has an `href:`, so the click leaves the page. There is
 no panel to control, so this renders `<nav aria-label>` with plain links and
-`aria-current="page"` on the active one, and no Stimulus controller.
+`aria-current="page"` on the active one, and no Stimulus controller (except with
+`wrap: false`, below).
 
 ```erb
 <%= render Bali::Tabs::Component.new(style: :border, label: "Project sections") do |tabs| %>
@@ -1170,6 +1171,19 @@ same semantic table every other `color:` takes (`:neutral :primary :secondary :a
 <% tabs.with_tab(title: "Discovery", count: 3, count_color: :warning, href: discovery_path) %>
 ```
 
+**One row on a phone.** daisyUI's tabs wrap: the ones that do not fit drop to the next row,
+and on a phone two long tabs stacked one per row read as a list of links. `wrap: false` keeps
+them in one row that scrolls sideways, each tab at its natural width, and opens the row scrolled
+to the active tab (the `tabs` controller comes along for that, in navigation mode too). It works
+with panels as well.
+
+```erb
+<%= render Bali::Tabs::Component.new(label: "Administration", wrap: false) do |tabs| %>
+  <% tabs.with_tab(title: "Who can organize", href: organizers_path) %>
+  <% tabs.with_tab(title: "Cost of minutes and items", href: costs_path) %>
+<% end %>
+```
+
 **Mixing the two raises `ArgumentError`.** A `role="tablist"` where half the children are
 links leaving the page and half own a panel is not a widget ARIA describes, and it used to
 render in silence. Split it into two components, or drop `href:` from all of them.
@@ -1178,6 +1192,7 @@ render in silence. Split it into two components, or drop `href:` from all of the
 - `style` - `:default`, `:border` (default), `:box`, `:lift`
 - `size` - `:xs`, `:sm`, `:md` (default), `:lg`, `:xl`
 - `label` - Accessible name for the `<nav>` in navigation mode. Pass it whenever a page has more than one; defaults to `bali_view.tabs.navigation`. Ignored when the tabs have panels (default: nil)
+- `wrap` - `false` keeps the tabs in one row that scrolls sideways, opened on the active tab, instead of wrapping onto more rows (default: `true`)
 - `**options` - Additional HTML attributes for the wrapper
 
 **Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, **options)`.

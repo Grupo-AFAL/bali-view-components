@@ -463,4 +463,46 @@ class BaliTabsComponentTest < ComponentTestCase
 
     assert_no_selector("a.tab[data-turbo-action]")
   end
+
+  # daisyUI's `.tabs` wraps, so on a phone the tabs that do not fit stack one per row and read
+  # as a list of links (#1674). `wrap: false` keeps one row that scrolls sideways.
+  def test_wrap_false_keeps_navigation_tabs_in_one_row_that_scrolls
+    render_inline(Bali::Tabs::Component.new(wrap: false)) do |c|
+      c.with_tab(title: "Tab 1", href: "/one")
+      c.with_tab(title: "Tab 2", href: "/two", active: true)
+    end
+
+    assert_selector('nav.tabs.flex-nowrap.overflow-x-auto[data-tabs-target="strip"]')
+    assert_includes page.find("nav.tabs")[:class].split, "[&>.tab]:shrink-0"
+  end
+
+  # The controller is what opens the row on the active tab; navigation without `wrap: false`
+  # still renders none (test_navigation_mode_drops_the_tabs_controller).
+  def test_wrap_false_brings_the_controller_to_navigation_without_dropping_the_hosts
+    render_inline(Bali::Tabs::Component.new(wrap: false, data: { controller: "active-tab" })) do |c|
+      c.with_tab(title: "Tab", href: "/one")
+    end
+
+    assert_equal "tabs active-tab", page.find(".tabs-component")["data-controller"]
+  end
+
+  def test_wrap_false_applies_to_panel_tabs_too
+    render_inline(Bali::Tabs::Component.new(wrap: false)) do |c|
+      c.with_tab(title: "Tab 1", active: true) { "One" }
+    end
+
+    assert_selector('[role="tablist"].tabs.flex-nowrap.overflow-x-auto[data-tabs-target="strip"]')
+  end
+
+  def test_tabs_wrap_by_default
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Tab 1", active: true) { "One" }
+    end
+    assert_selector('[role="tablist"]')
+    assert_no_selector(".flex-nowrap, [data-tabs-target='strip']")
+
+    render_inline(Bali::Tabs::Component.new) { |c| c.with_tab(title: "Tab", href: "/one") }
+    assert_selector("nav.tabs")
+    assert_no_selector(".flex-nowrap, [data-tabs-target='strip']")
+  end
 end
