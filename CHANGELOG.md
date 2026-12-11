@@ -42,8 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Un `Dropdown` con `menu: false` ya admite un `slim_select_group` o un `date_group` en su
   panel (#1609).** La lista de SlimSelect y el calendario de flatpickr cuelgan de `<body>`: abrir
   la lista cerraba el panel debajo de ella (el foco pasaba a su buscador) y elegir un día lo
-  cerraba como clic afuera. Ahora lo que pasa en esos dos cuenta como dentro del dropdown, en los
-  dos modos.
+  cerraba como clic afuera. Ahora lo que pasa en esos dos cuenta como dentro del dropdown. Con
+  `popover: true` el panel sigue sin recorrerse con Tab: cualquier Tab dentro lo cierra.
 
 ### Dependencies
 

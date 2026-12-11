@@ -1260,7 +1260,8 @@ is a preset of this one, not a second implementation.
   a form or checkboxes rather than menu items: `role="menu"` exposes children it does not
   allow and puts a screen reader into menu mode over a form. A `slim_select_group` or a
   `date_group` works in that panel: their list and calendar hang off `<body>`, and a click
-  or the focus there still counts as inside the dropdown.
+  or the focus there still counts as inside the dropdown. With `popover: true` any Tab inside
+  the panel closes it, so a form panel that is filled from the keyboard wants the CSS mode.
 
 **Items.** `with_item` builds the right element from what the item does, and `icon:`
 means the same in all of them:
