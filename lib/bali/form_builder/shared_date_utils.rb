@@ -3,7 +3,7 @@
 module Bali
   class FormBuilder < ActionView::Helpers::FormBuilder
     module SharedDateUtils
-      WRAPPER_CLASS = "fieldset flatpickr"
+      WRAPPER_CLASS = "flatpickr"
       BUTTON_CLASS = "btn btn-ghost"
       JOIN_ITEM_CLASS = "join-item"
       CLEAR_BUTTON_CLASS = "#{BUTTON_CLASS} #{JOIN_ITEM_CLASS}".freeze
@@ -48,7 +48,7 @@ module Bali
 
         content_tag(:div, wrapper_options) do
           build_date_input(clear_btn, method, opts)
-        end
+        end + error_and_help(method, opts)
       end
 
       def controller_values(method, options)
@@ -170,11 +170,21 @@ module Bali
 
       def build_date_input(clear_btn, method, options)
         if options[:manual]
-          input = text_field(method, options)
-          safe_join([ previous_date_button, input, next_date_button, clear_btn ].compact)
+          safe_join([ previous_date_button, date_input(method, options), next_date_button, clear_btn ].compact)
         else
-          safe_join([ text_field(method, options), clear_btn ].compact)
+          safe_join([ date_input(method, options), clear_btn ].compact)
         end
+      end
+
+      # `text_field` without its messages, which `date_field` renders after the
+      # wrapper: inside it, a group's error and help sat in a box of their own,
+      # 0px under the control instead of the group's 6px, and under `manual:` in
+      # the join between the input and the next-day arrow (#1661). The input is
+      # Rails' own `text_field`, written out because `super` is only reachable
+      # from the override.
+      def date_input(method, options)
+        input = @template.text_field(@object_name, method, objectify_options(field_options(method, options)))
+        field_helper(method, input, options, messages: false)
       end
 
       # `alt_input: true` makes flatpickr hide the real input and draw a second

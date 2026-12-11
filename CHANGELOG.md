@@ -45,6 +45,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `yyyy` en una vista en español ahora busca `aaaa`. **Qué hacer:** quitar el `placeholder:` que
   sólo estaba para decir `dd/mm/aaaa`.
 
+- **`date_group`, `datetime_group` y `time_group` quedan a la altura de los demás campos de la
+  fila** (#1661). La envoltura del datepicker llevaba `.fieldset`, anidado dentro del del grupo, y
+  su `padding-block` subía la etiqueta 8 px y la separaba 6 px del campo en vez de 2. Ahora la
+  envoltura es sólo `.flatpickr`, y el error y la ayuda van después de ella, como en los demás
+  campos: con `manual:` ya no quedan dentro del `join`, entre el campo y la flecha. Un
+  `date_field` suelto pierde esos 4 px arriba y abajo, y su ayuda se ve como la de un
+  `text_field` suelto. **Qué hacer:** quitar `wrapper_options: { class: "flatpickr" }` donde sólo
+  estaba para esto; una prueba que buscaba `.fieldset[data-controller=datepicker]` ahora busca
+  `.flatpickr[data-controller=datepicker]`.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added

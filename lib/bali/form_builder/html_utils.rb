@@ -596,10 +596,13 @@ module Bali
       # a mic wired to nothing, so the option is REJECTED there rather than half-applied — the
       # same answer `auto_grow` gives an `<input>` (#723), said out loud because here the markup
       # would otherwise look like a working feature.
-      def field_helper(method, field, options = {}, dictation_supported: false)
+      #
+      # `messages: false` leaves the error and help to the caller, for a family
+      # whose control sits in a wrapper of its own (the date fields).
+      def field_helper(method, field, options = {}, dictation_supported: false, messages: true)
         warn_unsupported_dictation(options) if dictation?(options) && !dictation_supported
         warn_mistaken_options(options)
-        messages = error_and_help(method, options)
+        messages = messages ? error_and_help(method, options) : "".html_safe
 
         left_addon = options[:addon_left]
         right_addon = options[:addon_right]

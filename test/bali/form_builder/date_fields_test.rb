@@ -47,7 +47,27 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
 
   def test_date_group_with_manual_mode_renders_a_join_wrapper
     result = builder.date_group(:release_date, manual: true)
-    assert_html(result, "div.fieldset.flatpickr.join")
+    assert_html(result, "div.flatpickr.join")
+  end
+
+  # A `.fieldset` inside the group's added its own padding-block: in a row of
+  # fields the date's caption sat 8px above its neighbours' (#1661).
+  def test_date_group_nests_no_fieldset_inside_its_own
+    refute_html(builder.date_group(:release_date), "fieldset .fieldset")
+    refute_html(builder.datetime_group(:release_date), "fieldset .fieldset")
+    refute_html(builder.time_group(:release_date), "fieldset .fieldset")
+  end
+
+  # The messages are rows of the group, spaced like every other family's, and
+  # not the wrapper's: under `manual:` that put them in the join, between the
+  # input and the next-day arrow.
+  def test_date_group_renders_its_messages_beside_the_wrapper
+    resource.errors.add(:release_date, "is invalid")
+    result = builder.date_group(:release_date, help: "Any weekday", manual: true)
+
+    assert_html(result, "fieldset > p#movie_release_date_error")
+    assert_html(result, "fieldset > p#movie_release_date_help")
+    refute_html(result, ".flatpickr p")
   end
 
   def test_date_group_with_manual_mode_renders_a_previous_date_button
@@ -129,12 +149,12 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
   def test_an_option_replaces_the_same_attribute_written_in_wrapper_options
     result = builder.date_field(:release_date, min_date: "2026-01-01",
                                                wrapper_options: { "data-datepicker-min-date-value": "2025-01-01" })
-    assert_html(result, '.fieldset[data-datepicker-min-date-value="2026-01-01"]')
+    assert_html(result, '.flatpickr[data-datepicker-min-date-value="2026-01-01"]')
     assert_equal 1, result.scan("data-datepicker-min-date-value").size
 
     result = builder.datetime_field(:release_date, time_24hr: true,
                                                    wrapper_options: { "data-datepicker-time24hr-value": false })
-    assert_html(result, '.fieldset[data-datepicker-time24hr-value="true"]')
+    assert_html(result, '.flatpickr[data-datepicker-time24hr-value="true"]')
     assert_equal 1, result.scan("data-datepicker-time24hr-value").size
   end
 
@@ -144,7 +164,7 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     %i[date_field datetime_field time_field].each do |helper|
       result = builder.public_send(helper, :release_date, default_date: "2026-01-01")
 
-      assert_html(result, '.fieldset[data-datepicker-default-date-value="2026-01-01"]')
+      assert_html(result, '.flatpickr[data-datepicker-default-date-value="2026-01-01"]')
       assert_equal 1, result.scan("data-datepicker-default-date-value").size, helper
     end
   end
@@ -275,7 +295,7 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
   # constants
 
   def test_constants_defines_wrapper_class
-    assert_equal("fieldset flatpickr", Bali::FormBuilder::SharedDateUtils::WRAPPER_CLASS)
+    assert_equal("flatpickr", Bali::FormBuilder::SharedDateUtils::WRAPPER_CLASS)
   end
 
   def test_constants_defines_button_class
