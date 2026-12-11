@@ -164,29 +164,25 @@ describe('RecurrentEventRuleForm', () => {
 
   // #1641: the rule ended a month after the day the field showed, and every save moved it again.
   describe('an end date', () => {
-    const until = () => cy.get('#form_record_rule_until')
+    const untilField = () => cy.get('#form_record_rule_until')
+    const localDay = (date) => [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')
+    ].join('-')
     // UNTIL is the browser's midnight of the chosen day, written in UTC: east of UTC its digits
     // are the day before, so only the instant read back in the browser's zone is that day.
     const untilDay = (value) => {
       const [, y, mo, d, h, mi, s] = value.match(/UNTIL=(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/)
-      const instant = new Date(Date.UTC(y, mo - 1, d, h, mi, s))
 
-      return [
-        instant.getFullYear(),
-        String(instant.getMonth() + 1).padStart(2, '0'),
-        String(instant.getDate()).padStart(2, '0')
-      ].join('-')
-    }
-    const chooseEndDate = () => {
-      cy.visit('/bali/recurrent_event_rule_form/default')
-      endMethod().select('until')
-      rule().should('contain.value', 'UNTIL=')
+      return localDay(new Date(Date.UTC(y, mo - 1, d, h, mi, s)))
     }
 
     it('ends the rule on the day the field shows', () => {
-      chooseEndDate()
+      cy.visit('/bali/recurrent_event_rule_form/default')
+      endMethod().select('until')
 
-      until().invoke('val').then((day) => {
+      untilField().invoke('val').then((day) => {
         expect(day, 'the field').to.match(/^\d{4}-\d{2}-\d{2}$/)
         rule().should(($rule) => {
           expect(untilDay($rule.val()), $rule.val()).to.equal(day)
@@ -194,22 +190,22 @@ describe('RecurrentEventRuleForm', () => {
       })
     })
 
-    it('keeps that day when the rule is opened and saved again', () => {
-      chooseEndDate()
+    // The field renders the server's own default end, six months out: a rule ending on that day
+    // would show it whether or not the controller read the rule.
+    it('keeps the end of a rule it opens when the rule is saved again', () => {
+      const end = new Date()
+      end.setHours(0, 0, 0, 0)
+      end.setDate(end.getDate() + 40)
+      const until = end.toISOString().replace(/[-:]|\.\d{3}/g, '')
 
-      until().invoke('val').then((day) => {
-        rule().invoke('val').then((written) => {
-          cy.visit(`/bali/recurrent_event_rule_form/with_value?value=${encodeURIComponent(written)}`)
-        })
+      cy.visit(`/bali/recurrent_event_rule_form/with_value?value=${encodeURIComponent(`FREQ=WEEKLY;INTERVAL=1;BYDAY=MO;UNTIL=${until}`)}`)
 
-        until().should('have.value', day)
-        frequency().select(WEEKLY)
-        weekday(1).check({ force: true })
+      untilField().should('have.value', localDay(end))
+      weekday(1).check({ force: true })
 
-        rule().should(($rule) => {
-          expect($rule.val(), 'rewritten').to.contain('BYDAY=TU')
-          expect(untilDay($rule.val()), $rule.val()).to.equal(day)
-        })
+      rule().should(($rule) => {
+        expect($rule.val(), 'rewritten').to.contain('BYDAY=MO,TU')
+        expect(untilDay($rule.val()), $rule.val()).to.equal(localDay(end))
       })
     })
   })
