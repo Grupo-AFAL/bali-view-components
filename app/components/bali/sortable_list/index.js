@@ -187,7 +187,7 @@ export class SortableListController extends Controller {
 
       const hadFocus = document.activeElement === item
       const response = await this.send(move)
-      if (!this.succeeded(response)) this.revert(move, response)
+      if (!this.succeeded(response)) await this.revert(move, response)
       if (hadFocus) await this.restoreFocus(item, response)
     } finally {
       markPending(item, -1)
@@ -221,7 +221,7 @@ export class SortableListController extends Controller {
   // `to` is the list the item is taken out of now. When later moves of the item went back with
   // this one, that is not this move's destination, and a listener that counts by difference
   // (a column's card count) needs the list that actually loses the item.
-  revert (move, response) {
+  async revert (move, response) {
     const { item, from, anchor } = move
     const to = item.parentElement ?? move.to
 
@@ -234,7 +234,7 @@ export class SortableListController extends Controller {
 
     // A server that refused with a turbo-stream of its own already said why, and a generic toast
     // on top would bury it.
-    if (!response?.isTurboStream) this.showDefaultToast()
+    if (!(await streamShown(response))) this.showDefaultToast()
   }
 
   // Without the container there is no toast; the item still goes back and the event still fires.
@@ -289,6 +289,20 @@ export class SortableListController extends Controller {
 function failureToastOf (list) {
   const sibling = list.previousElementSibling
   return sibling?.matches('template[data-sortable-list-failure-toast]') ? sibling : null
+}
+
+// Whether the refusal reached the page as a stream. request.js renders one only on a 2xx or a 422
+// (0.0.9 to 0.0.13), and Rails' `head` on a turbo-stream request answers with the stream's
+// content type and no body: neither one showed the user anything.
+async function streamShown (response) {
+  if (!response?.isTurboStream) return false
+  if (!response.ok && !response.unprocessableEntity) return false
+
+  try {
+    return (await response.text).trim() !== ''
+  } catch {
+    return false
+  }
 }
 
 // The element a turbo-stream put in the place of `item`, found by the record it shows.

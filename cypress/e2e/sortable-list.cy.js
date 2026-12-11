@@ -213,28 +213,33 @@ describe('SortableList', () => {
       cy.focused().should('have.attr', 'data-sortable-item-id', '1')
     })
 
+    // A touch pointer drives SortableJS's fallback drag, the one synthetic events can finish (see
+    // kanban-board.cy.js). The pointer lets go over the lower part of `onto`.
+    const drag = (id, onto) => cy.window().then((win) => {
+      const dragged = win.document.querySelector(`[data-sortable-item-id="${id}"]`)
+      const target = win.document.querySelector(`[data-sortable-item-id="${onto}"]`)
+      const sleep = (ms) => new win.Promise((resolve) => win.setTimeout(resolve, ms))
+      const pointer = (type, el, x, y) => el.dispatchEvent(new win.PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId: 4, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0, buttons: 1
+      }))
+      const from = dragged.getBoundingClientRect()
+      const to = target.getBoundingClientRect()
+      const x = from.x + from.width / 2
+      const y = to.y + to.height * 0.8
+
+      pointer('pointerdown', dragged, x, from.y + from.height / 2)
+      return sleep(150)
+        .then(() => { pointer('pointermove', win.document, x + 10, from.y + from.height); return sleep(150) })
+        .then(() => { pointer('pointermove', win.document, x, y); return sleep(200) })
+        .then(() => pointer('pointerup', win.document, x, y))
+    })
+
     // The anchor of a drag is taken when SortableJS starts it: by onEnd the item is already in the
-    // other list. A touch pointer drives SortableJS's fallback drag (see kanban-board.cy.js).
+    // other list.
     it('puts a dragged item back in the list it left', () => {
       save({ statusCode: 422, body: '' })
 
-      cy.window().then((win) => {
-        const dragged = win.document.querySelector('[data-sortable-item-id="2"]')
-        const last = win.document.querySelector('[data-sortable-item-id="5"]')
-        const sleep = (ms) => new win.Promise((resolve) => win.setTimeout(resolve, ms))
-        const pointer = (type, el, x, y) => el.dispatchEvent(new win.PointerEvent(type, {
-          bubbles: true, cancelable: true, pointerId: 4, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0, buttons: 1
-        }))
-        const from = dragged.getBoundingClientRect()
-        const to = last.getBoundingClientRect()
-        const x = from.x + from.width / 2
-
-        pointer('pointerdown', dragged, x, from.y + from.height / 2)
-        return sleep(150)
-          .then(() => { pointer('pointermove', win.document, x + 10, from.y + from.height); return sleep(150) })
-          .then(() => { pointer('pointermove', win.document, x, to.y + to.height * 0.8); return sleep(200) })
-          .then(() => pointer('pointerup', win.document, x, to.y + to.height * 0.8))
-      })
+      drag(2, 5)
 
       cy.wait('@save').then(({ request }) => {
         expect(bodyOf(request)).to.match(/name="task\[list_id\]"\r\n\r\ndone\r\n/)
@@ -245,6 +250,31 @@ describe('SortableList', () => {
         expect(reverts).to.have.length(1)
         expect(reverts[0].from.dataset.sortableListListIdValue).to.equal('todo')
         expect(reverts[0].to.dataset.sortableListListIdValue).to.equal('done')
+      })
+    })
+
+    // todo → done fails while done → todo waits behind it: the item goes back from todo, where it
+    // is, not from done, where the failed move had taken it. A column counting by difference
+    // needs the list that actually loses the item.
+    it('reports the list the item leaves when queued moves go back with it', () => {
+      save({ statusCode: 422, body: '', delay: 2000 })
+
+      drag(2, 5)
+      expectIds('done', ['4', '5', '2'])
+      // SortableJS ignores a press on an item still animating its drop (`animation: 150`).
+      item(2).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
+      drag(2, 1)
+      cy.get(`${list('todo')} > [data-sortable-item-id="2"]`).should('exist')
+
+      cy.wait('@save')
+      expectIds('todo', ['1', '2', '3'])
+      expectIds('done', ['4', '5'])
+      item(2).should('not.have.attr', 'aria-busy')
+      cy.get('@save.all').should('have.length', 1)
+      cy.get('@reverts').should((reverts) => {
+        expect(reverts).to.have.length(1)
+        expect(reverts[0].from.dataset.sortableListListIdValue, 'from').to.equal('todo')
+        expect(reverts[0].to.dataset.sortableListListIdValue, 'to').to.equal('todo')
       })
     })
 
@@ -262,6 +292,35 @@ describe('SortableList', () => {
       cy.get('@reverts').should('have.length', 1)
       expectIds('todo', ['1', '2', '3'])
       toasts().should('have.length', 1).and('have.attr', 'data-testid', 'server-toast')
+    })
+
+    // Rails' `head :unprocessable_content` on a turbo-stream request answers with the stream's
+    // content type and no body: the server said nothing, so the default toast does.
+    it('shows the default toast when the refusal is an empty turbo-stream', () => {
+      save({ statusCode: 422, headers: { 'content-type': 'text/vnd.turbo-stream.html' }, body: '' })
+
+      item(1).focus().type('{downArrow}')
+
+      cy.wait('@save')
+      expectIds('todo', ['1', '2', '3'])
+      toasts().should('have.length', 1).and('contain.text', DEFAULT_TOAST)
+    })
+
+    // request.js renders a stream only on a 2xx or a 422: this one never reaches the page.
+    it('shows the default toast when request.js leaves the stream unrendered', () => {
+      save({
+        statusCode: 403,
+        headers: { 'content-type': 'text/vnd.turbo-stream.html; charset=utf-8' },
+        body: '<turbo-stream action="append" target="toast-notifications"><template>' +
+          '<div class="alert" data-testid="server-toast">Not yours</div></template></turbo-stream>'
+      })
+
+      item(1).focus().type('{downArrow}')
+
+      cy.wait('@save')
+      expectIds('todo', ['1', '2', '3'])
+      toasts().should('have.length', 1).and('contain.text', DEFAULT_TOAST)
+      cy.get('[data-testid="server-toast"]').should('not.exist')
     })
 
     it('reverts on a network error (forceNetworkError)', () => {
