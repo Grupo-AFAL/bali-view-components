@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hacer:** nada. Una subclase del controlador que corregía el mes ya no lo necesita; el `UNTIL`
   sigue siendo un instante en UTC, así que quien lo lea como fecha en la zona del servidor sigue
   necesitando su propia conversión.
+- **`RecurrentEventRuleForm`: los siete días de la frecuencia semanal caben en un renglón en un
+  cajón de teléfono** (#1675). Cada día medía 32 px fijos: en un `Bali::Drawer` a 390 px el
+  sábado bajaba solo a otro renglón, y a 320 px bajaban dos días. Ahora los días se encogen con el
+  ancho que tengan (24.8 px en el cajón a 320 px) y siguen en 32 px cuando hay lugar; la separación
+  entre días bajo `sm` pasa de 6 a 4 px. **Qué hacer:** nada. Una app que achicaba los días con
+  variantes arbitrarias sobre `.weekday-checkboxes-container` puede quitarlas; con ellas puestas,
+  a 320 px el sábado sigue bajando.
 - **`RecurrentEventRuleForm`: «Opciones anuales», «Opciones mensuales» y «Repetir los días»**
   (#1658). Las tres leyendas en español llevaban las mayúsculas del inglés («Opciones Anuales»,
   «Repetir en Días»). **Qué hacer:** nada; una app que sobrescribía `yearly_options`,

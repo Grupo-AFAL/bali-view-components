@@ -199,8 +199,9 @@
         <% I18n.t('date.day_names').each_with_index do |day, index| %>
           <% day_value = index.zero? ? 6 : index - 1 %>
           <%# Wraps each checkbox-label pair to isolate the peer relationship, and carries the
-              not-allowed cursor a pointer-less disabled label cannot show. %>
-          <span class="inline-block has-disabled:cursor-not-allowed">
+              not-allowed cursor a pointer-less disabled label cannot show. It is the flex item, and
+              shrinks below 32px because a phone drawer at 320px gives the seven days 198 (#1675). %>
+          <span class="flex-1 max-w-8 has-disabled:cursor-not-allowed">
             <%= check_box_tag "byweekday_#{unique_id}_[]", day_value, false,
                 id: "byweekday_#{unique_id}_#{day_value}",
                 disabled: disabled,
@@ -218,7 +219,7 @@
             <%= label_tag "byweekday_#{unique_id}_#{day_value}",
                 disabled: disabled,
                 title: day,
-                class: 'flex items-center justify-center w-8 h-8 rounded-full ' \
+                class: 'flex items-center justify-center w-full aspect-square rounded-full ' \
                        'bg-base-300 text-base-content font-semibold text-xs ' \
                        'cursor-pointer select-none transition-all duration-150 ' \
                        'hover:bg-base-content/20 hover:scale-105 ' \

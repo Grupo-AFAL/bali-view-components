@@ -265,6 +265,52 @@ describe('RecurrentEventRuleForm', () => {
     })
   })
 
+  // #1675: seven 32px days with their gaps need 260px, and a Bali::Drawer on a 390px phone gives
+  // them 257.5: Saturday went alone onto a second row. These are the form's widths in that drawer
+  // at 390, 360 and 320px.
+  describe('the weekdays on a narrow form', () => {
+    const days = () => cy.get('.weekday-checkboxes-container label')
+    const open = () => cy.visit(`/bali/recurrent_event_rule_form/with_value?value=${encodeURIComponent('FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE')}`)
+    const boxes = ($days) => [...$days].map((day) => day.getBoundingClientRect())
+
+    ;[283.5, 258, 224].forEach((width) => {
+      it(`keeps the seven days on one row in a form ${width}px wide`, () => {
+        cy.viewport(390, 844)
+        open()
+        cy.get('.recurrent-event-rule-form-component').then(([form]) => { form.style.width = `${width}px` })
+
+        days().should(($days) => {
+          const container = $days[0].closest('.weekday-checkboxes-container').getBoundingClientRect()
+          const rects = boxes($days)
+
+          expect(rects, 'days').to.have.length(7)
+          expect(new Set(rects.map((rect) => Math.round(rect.top))).size, 'rows').to.equal(1)
+          expect(rects[6].right, 'right edge of the last day').to.be.at.most(container.right)
+          rects.forEach((rect) => {
+            expect(rect.width, 'round').to.be.closeTo(rect.height, 0.5)
+            // Holds the 4px gap below `sm`: with 6px the days shrank to 23.1px at 224.
+            expect(rect.width, 'target size').to.be.at.least(24)
+          })
+        })
+      })
+    })
+
+    it('keeps the days at 32px, from the left edge, when there is room', () => {
+      cy.viewport(1280, 800)
+      open()
+
+      days().should(($days) => {
+        const container = $days[0].closest('.weekday-checkboxes-container').getBoundingClientRect()
+        const rects = boxes($days)
+
+        expect(rects[0].left, 'first day').to.be.closeTo(container.left, 0.5)
+        rects.forEach((rect) => {
+          expect([rect.width, rect.height], 'size').to.deep.equal([32, 32])
+        })
+      })
+    })
+  })
+
   // A checked day is the theme's primary pair, which test/bali/theme_contrast_test.rb holds at AA
   // on Bali's themes; daisyUI's `dark` paints it at 4.13:1, so the bar under the cursor is the day
   // at rest, not 4.5.
