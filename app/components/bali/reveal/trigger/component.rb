@@ -9,7 +9,9 @@ module Bali
         # The bottom spacing is NOT here: it lives in reveal/index.css, inside
         # @layer components, so a host utility on the trigger can beat it. Written
         # in this attribute it could not be beaten without `!` — see that sheet.
-        BASE_CLASSES = "reveal-trigger flex w-full text-left justify-between items-center"
+        # `flex` is in the sheet too: written here it beat the `display: none` that
+        # `open_from:` sets there.
+        BASE_CLASSES = "reveal-trigger w-full text-left justify-between items-center"
         BORDER_CLASSES = "border-b border-base-content/20"
         # Same story for the chevron's height: `h-3.5` used to sit here, next to
         # whatever `icon_class` the caller passed, so `icon_class: "h-2"` lost the

@@ -26,6 +26,17 @@ module Bali
         render_with_template(template: 'bali/reveal/previews/inline_form')
       end
 
+      # Open from a breakpoint
+      # ---------------
+      # Folded on a phone, always shown from `lg`: `open_from: :lg` hides the
+      # trigger and shows the content from that width. The content's display is
+      # a rule in reveal/index.css, so the host's `lg:contents` beats it open or
+      # shut and the fields sit in the form's grid.
+      # @param opened toggle
+      def open_from(opened: false)
+        render_with_template(template: 'bali/reveal/previews/open_from', locals: { opened: opened })
+      end
+
       # Defaults the caller can beat
       # ---------------
       # The trigger's and the content's default spacing, and the chevron's

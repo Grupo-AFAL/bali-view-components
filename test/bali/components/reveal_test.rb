@@ -21,7 +21,47 @@ class BaliRevealComponentTest < ComponentTestCase
 
   def test_rendering_renders_reveal_content_container
     render_inline(@component) { "Hidden content" }
-    assert_selector("div.reveal-content.hidden", text: "Hidden content")
+    assert_selector("div.reveal-content", text: "Hidden content")
+  end
+
+  # #1672 — shut and open are rules in reveal/index.css. As `hidden
+  # group-[.is-revealed]:block` on the box, the open state beat a host's
+  # `lg:contents` on specificity inside @layer utilities.
+  def test_content_display_is_not_an_inline_utility
+    render_inline(Bali::Reveal::Component.new(opened: true)) { "Content" }
+    assert_selector("div.reveal-content")
+    refute_selector("div.reveal-content.hidden")
+    refute_selector("div.reveal-content[class*='group-']")
+  end
+
+  # The same move for the trigger: an inline `flex` beat the `display: none`
+  # that `open_from:` sets in the sheet.
+  def test_trigger_display_is_not_an_inline_utility
+    render_inline(@component) do |c|
+      c.with_trigger { |trigger| trigger.with_title { "Click here" } }
+    end
+    assert_selector("button.reveal-trigger")
+    refute_selector("button.reveal-trigger.flex")
+  end
+
+  def test_open_from_marks_the_root_with_its_breakpoint
+    render_inline(Bali::Reveal::Component.new(open_from: :lg)) { "Content" }
+    assert_selector("div.reveal-component.reveal-open-from-lg")
+  end
+
+  def test_open_from_takes_a_string_too
+    render_inline(Bali::Reveal::Component.new(open_from: "2xl")) { "Content" }
+    assert_selector("div.reveal-component.reveal-open-from-2xl")
+  end
+
+  def test_without_open_from_the_root_has_no_breakpoint_class
+    render_inline(@component) { "Content" }
+    refute_selector("div.reveal-component[class*='reveal-open-from']")
+  end
+
+  def test_open_from_rejects_an_unknown_breakpoint
+    error = assert_raises(ArgumentError) { Bali::Reveal::Component.new(open_from: :tablet) }
+    assert_match(/open_from :tablet/, error.message)
   end
 
   def test_rendering_includes_reveal_stimulus_controller

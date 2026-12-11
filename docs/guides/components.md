@@ -4959,7 +4959,10 @@ Collapsible content section toggled by a trigger with a rotating chevron indicat
 
 **Options:**
 - `opened` - Render with the content revealed initially (default: `false`)
-- `content_class` - Extra classes for the revealed content box (default: `nil`)
+- `content_class` - Extra classes for the revealed content box (default: `nil`). Not a bare
+  display utility (`grid`, `flex`): it would show the box shut too — put it on a child
+- `open_from` - Breakpoint (`:sm`, `:md`, `:lg`, `:xl`, `:"2xl"`) from which the trigger is
+  hidden and the content always shown (default: `nil`)
 
 **Trigger slot** — `with_trigger(show_border:, icon_class:, **html_options)`:
 - `show_border` - Rule under the trigger (default: `true`)
@@ -4993,6 +4996,22 @@ leaves the rule flush against the title once you take the padding to 0.
 until your build has processed the new `@import` in `bali/components.css` the accordion renders
 with no spacing at all. If you assemble the package's sheets by hand instead of importing
 `bali.css`, add `components/bali/reveal/index.css` to your list, layered in `components`.
+
+**Open from a breakpoint.** Filters folded under a trigger on a phone and always in the form's
+grid on a wide screen: `open_from: :lg` hides the trigger and shows the content from `lg`. Whether
+the content shows is a rule in `reveal/index.css` too, so your own `lg:contents` on the reveal
+and on its box beats it, open or shut, with no `!`:
+
+```erb
+<%= render Bali::Reveal::Component.new(id: 'more-filters', open_from: :lg,
+      class: 'lg:contents', content_class: 'mb-0 lg:contents') do |c| %>
+  <% c.with_trigger(show_border: false) { |t| t.with_title { 'Filters' } } %>
+
+  <div class="grid gap-3 lg:contents">
+    <%# the fields, each with its own lg:col-span-* %>
+  </div>
+<% end %>
+```
 
 **Folding from inside: `reveal#hide`.** The controller's three actions — `reveal#show`,
 `reveal#hide`, `reveal#toggle` — work from any element inside the component, not only the

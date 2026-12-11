@@ -44,6 +44,38 @@ class BaliRevealSpacingCssTest < ActiveSupport::TestCase
     assert_includes(rule, "h-3.5")
   end
 
+  # #1672 — whether the content shows lives here too, so a host's display
+  # utility (`lg:contents`) beats it open or shut.
+  def test_the_sheet_carries_the_content_display_shut_and_open
+    sheet = SHEET.read
+
+    assert_includes(sheet[/\.reveal-content\s*\{[^}]*\}/], "hidden")
+    open_rule = sheet[/\.is-revealed\s*>\s*\.reveal-content\s*\{[^}]*\}/]
+    assert(open_rule, "reveal/index.css declares no `.is-revealed > .reveal-content` rule")
+    assert_includes(open_rule, "block")
+  end
+
+  def test_the_sheet_carries_the_trigger_display
+    assert_includes(SHEET.read[/\.reveal-trigger\s*\{[^}]*\}/], "flex")
+  end
+
+  # The component emits one class per breakpoint and the sheet has to answer
+  # each with its pair of rules; a breakpoint added on one side only would
+  # render a reveal that never opens from that width.
+  def test_the_sheet_answers_every_open_from_class
+    sheet = SHEET.read
+
+    Bali::Reveal::Component::OPEN_FROM_CLASSES.each do |breakpoint, css_class|
+      trigger = sheet[/\.#{css_class}\s*>\s*\.reveal-trigger\s*\{[^}]*\}/]
+      content = sheet[/\.#{css_class}\s*>\s*\.reveal-content\s*\{[^}]*\}/]
+
+      assert(trigger, "reveal/index.css does not hide the trigger for #{css_class}")
+      assert_includes(trigger, "#{breakpoint}:hidden")
+      assert(content, "reveal/index.css does not show the content for #{css_class}")
+      assert_includes(content, "#{breakpoint}:block")
+    end
+  end
+
   # `select`, not `find`: one layered import at the top does not stop a second,
   # unlayered import of the same sheet being appended later — the unlayered
   # group at the bottom of components.css is a real place and it grows. Two

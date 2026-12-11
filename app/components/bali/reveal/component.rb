@@ -8,6 +8,15 @@ module Bali
       # <button>, by double click or by drag, measured with and without the class.
       BASE_CLASSES = "reveal-component group"
       OPENED_CLASS = "is-revealed"
+      # Each one names a pair of rules in reveal/index.css: past that width the
+      # trigger is hidden and the content shown.
+      OPEN_FROM_CLASSES = {
+        sm: "reveal-open-from-sm",
+        md: "reveal-open-from-md",
+        lg: "reveal-open-from-lg",
+        xl: "reveal-open-from-xl",
+        "2xl": "reveal-open-from-2xl"
+      }.freeze
 
       # The trigger needs the id of the region it controls and the initial open
       # state; both are the parent's to know, so the slot is built here rather
@@ -21,16 +30,31 @@ module Bali
       # @param content_class [String, nil] Extra classes for the revealed content box.
       #   Its bottom gap is `.reveal-content` in reveal/index.css (@layer components),
       #   so a utility passed here beats it: `content_class: "mb-0"` for a tight
-      #   accordion. The box takes no options otherwise (#1148).
-      def initialize(opened: false, content_class: nil, **options)
+      #   accordion. Whether it shows is in that sheet too, so `content_class:
+      #   "lg:contents"` wins open or shut (#1672). A bare display utility
+      #   (`grid`, `flex`) would show it shut too: put those on a child.
+      # @param open_from [Symbol, nil] Breakpoint (`:sm`, `:md`, `:lg`, `:xl`,
+      #   `:"2xl"`) from which the trigger is hidden and the content always shown.
+      def initialize(opened: false, content_class: nil, open_from: nil, **options)
         @opened = opened
         @content_class = content_class
+        @open_from_class = open_from_class_for(open_from)
         @options = options
       end
 
       private
 
-      attr_reader :opened, :content_class, :options
+      attr_reader :opened, :content_class, :open_from_class, :options
+
+      def open_from_class_for(breakpoint)
+        return if breakpoint.nil?
+
+        OPEN_FROM_CLASSES.fetch(breakpoint.to_sym) do
+          raise ArgumentError,
+                "#{self.class.name}: unknown open_from #{breakpoint.inspect}. " \
+                "Use one of #{OPEN_FROM_CLASSES.keys.map(&:inspect).join(', ')}."
+        end
+      end
 
       def content_id
         @content_id ||=
@@ -45,6 +69,7 @@ module Bali
         class_names(
           BASE_CLASSES,
           { OPENED_CLASS => opened },
+          open_from_class,
           options[:class]
         )
       end
@@ -56,10 +81,10 @@ module Bali
           .tap { |opts| prepend_controller(opts, "reveal") }
       end
 
-      # The gap under the content is `.reveal-content` in reveal/index.css, not a
-      # utility here, for the same cascade reason as the trigger's spacing.
+      # Shut, open and the gap under it are `.reveal-content` in reveal/index.css,
+      # not utilities here, for the same cascade reason as the trigger's spacing.
       def content_classes
-        class_names("reveal-content hidden group-[.is-revealed]:block", content_class)
+        class_names("reveal-content", content_class)
       end
     end
   end
