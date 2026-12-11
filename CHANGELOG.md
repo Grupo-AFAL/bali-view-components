@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Un ítem `method: :post`, `:patch` o `:put` de `Dropdown`/`ActionsDropdown` pregunta su
+  `confirm:` (#1715).** Antes se pintaba como un atributo `confirm` que nadie lee y el envío salía
+  sin preguntar; ahora va al formulario como `data-turbo-confirm`, igual que en un ítem `:delete`,
+  y `data: { bali_confirm_title:, bali_confirm_accept: }` le da título y botón al diálogo. Sin
+  `confirm:` no pregunta nada (no hay pregunta por omisión). Quien puso la pregunta en
+  `form: { data: { turbo_confirm: } }` puede pasarla a `confirm:`; lo de antes sigue funcionando.
+
 ### Dependencies
 
 - **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →

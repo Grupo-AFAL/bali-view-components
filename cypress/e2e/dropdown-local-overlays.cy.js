@@ -64,4 +64,19 @@ describe('Dropdown local overlay items', () => {
     cy.get('li > form.contents').should('exist')
     cy.get('form.contents > button[type="submit"]').should('contain.text', 'Approve')
   })
+
+  // #1715: `confirm:` on a POST item was painted as a `confirm` attribute nothing reads, and
+  // the POST went out without asking.
+  it('asks the POST item its confirm before sending, and sends nothing on Cancel', () => {
+    cy.intercept({ method: 'POST', pathname: '/approve' }, cy.spy().as('post'))
+    openMenu()
+    cy.contains('button[role="menuitem"]', 'Approve').click()
+
+    cy.get('dialog[data-bali-confirm]').should('match', ':modal')
+      .and('contain.text', 'Approve this request?')
+    cy.get('#bali-confirm-cancel-btn').click()
+
+    cy.get('dialog[data-bali-confirm]').should('not.match', ':modal')
+    cy.get('@post').should('not.have.been.called')
+  })
 })

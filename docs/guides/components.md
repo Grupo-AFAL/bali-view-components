@@ -1266,7 +1266,7 @@ means the same in all of them:
 | The item… | Write | Renders |
 |---|---|---|
 | navigates | `href:` | `<a>` (`Bali::Link`) |
-| mutates state | `href:` + `method: :post/:patch/:put` | a real `button_to` styled as an item — the transition survives without JavaScript (#641) |
+| mutates state | `href:` + `method: :post/:patch/:put` | a real `button_to` styled as an item — the transition survives without JavaScript (#641). `confirm:` asks first, as on a delete item, but there is no default question |
 | deletes | `href:` + `method: :delete` | `button_to` via `DeleteLink`, with the confirm dialog |
 | opens a remote modal/drawer | `href:` + `modal: true` (or `{ id: }`) / `drawer:` | `<a>` that fetches the href into the overlay |
 | opens an overlay already on the page | `modal: { id:, local: true }` / `drawer:` — no `href:` | a real `<button>` that opens the named overlay as it is; nothing is fetched |
@@ -1277,7 +1277,8 @@ means the same in all of them:
 ```erb
 <% dd.with_item(tag: :title, name: "Export") %>            <%# section heading %>
 <% dd.with_item(name: "CSV", href: "/x.csv", icon: "download") %>
-<% dd.with_item(name: "Approve", href: "/x/approval", method: :post, icon: "check") %>
+<% dd.with_item(name: "Approve", href: "/x/approval", method: :post, icon: "check",
+                confirm: "Approve it?") %>                <%# asks first %>
 <% dd.with_item(name: "Delete", href: "/x", method: :delete) %>   <%# DeleteLink + confirm %>
 <% dd.with_item(name: "Edit health", icon: "heart-pulse",
                 modal: { id: "health-modal", local: true }) %>    <%# no fetch %>

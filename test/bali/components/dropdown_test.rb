@@ -422,6 +422,36 @@ class BaliDropdownComponentTest < ComponentTestCase
     assert_no_selector("[method='patch']")
   end
 
+  # #1715: `confirm:` was painted as a `confirm` attribute on the button, which neither Turbo
+  # nor the confirm dialog reads, and the POST went out without asking.
+  def test_a_post_item_asks_its_confirm_on_the_form_like_a_delete_item
+    render_inline(Bali::Dropdown::Component.new) do |c|
+      c.with_trigger { "Trigger" }
+      c.with_item(name: "Publish", href: "/publish", method: :post, confirm: "Publish it?",
+                  data: { bali_confirm_title: "Publish", bali_confirm_accept: "Publish" })
+    end
+
+    assert_selector("form[action='/publish'][data-turbo-confirm='Publish it?']", visible: :all)
+    assert_selector("button[data-bali-confirm-title='Publish'][data-bali-confirm-accept='Publish']")
+    assert_no_selector("[confirm]")
+  end
+
+  # The `form: { data: }` a host already passes (afal-apps asks its POST items that way) keeps
+  # reaching the form next to the question, and a POST item has no default question the way
+  # DeleteLink has one.
+  def test_a_post_item_merges_its_confirm_into_the_form_data_it_is_given
+    render_inline(Bali::Dropdown::Component.new) do |c|
+      c.with_trigger { "Trigger" }
+      c.with_item(name: "Pause", href: "/pause", method: :post, confirm: "Pause it?",
+                  form: { data: { bali_confirm_accept: "Pause" } })
+      c.with_item(name: "Refresh", href: "/refresh", method: :post)
+    end
+
+    assert_selector("form[action='/pause'][data-turbo-confirm='Pause it?'][data-bali-confirm-accept='Pause']",
+                    visible: :all)
+    assert_selector("form[action='/refresh']:not([data-turbo-confirm])", visible: :all)
+  end
+
   # An item that only opens a local overlay navigates nowhere: without an href the `<a>`
   # is not even focusable, so the item is a real `<button>` (the ActionItem).
   def test_a_local_modal_item_without_href_is_a_real_button
