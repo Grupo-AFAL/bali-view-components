@@ -1,0 +1,23 @@
+<%# Stacked the way a host stacks them: the template each list renders next to itself must not
+    shift either list, nor the hint below. %>
+<div class="space-y-4" data-testid="confirmation-lists">
+  <% { "todo" => %w[1 2 3], "done" => %w[4 5] }.each do |list_id, ids| %>
+    <%= render Bali::SortableList::Component.new(
+          resource_name: "task",
+          group_name: "confirmation",
+          list_id: list_id,
+          response_kind: :turbo_stream,
+          id: "confirmation-#{list_id}") do |s| %>
+      <% ids.each do |id| %>
+        <% s.with_item(
+             update_url: "/sortable_list?item=#{id}#{'&reject=1' if reject}",
+             data: { sortable_item_id: id }) { "Task #{id}" } %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>
+<p class="pt-4 text-sm text-base-content/70">
+  Drag an item, or focus it and press the up and down arrows.
+</p>
+
+<%= render Bali::ToastContainer::Component.new(id: "toast-notifications") %>

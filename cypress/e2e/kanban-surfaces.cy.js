@@ -294,6 +294,26 @@ describe('Kanban lanes and cards', () => {
     })
   })
 
+  // SortableList renders its failure toast as a <template> beside the list, inside the column.
+  it('the failure toast template leaves the column list and footer where they were', () => {
+    board('with_footer')
+    column('To Do').should(($column) => {
+      expect($column.children('template[data-sortable-list-failure-toast]')).to.have.length(1)
+    }).then(($column) => {
+      const boxes = () => Array.from($column[0].children)
+        .filter((el) => el.localName !== 'template')
+        .map((el) => {
+          const { top, bottom } = rectOf(el)
+          return { top, bottom }
+        })
+      const withTemplate = boxes()
+
+      $column[0].querySelector(':scope > template').remove()
+
+      expect(boxes()).to.deep.equal(withTemplate)
+    })
+  })
+
   it('lines the cards, the empty column and the footer up with the header', () => {
     board('scrollable_board')
     column('To Do').should(($column) => {
