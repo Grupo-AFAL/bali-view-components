@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`Reveal`: el contenido desplegado se puede seleccionar y copiar (#1692).** La raíz llevaba
+  `select-none` y lo heredaba todo lo que despliega. Se quitó sin pasarlo al disparador: es un
+  `<button>`, y en Chromium un doble clic o un arrastre sobre él no selecciona nada, con o sin la
+  clase. Qué hacer: nada; el `select-text` que se puso como rodeo en el contenido (afal-apps,
+  gobierno-corporativo) sobra y se puede quitar.
+
 ### Dependencies
 
 - **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →

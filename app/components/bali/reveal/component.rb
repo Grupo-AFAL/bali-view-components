@@ -3,7 +3,10 @@
 module Bali
   module Reveal
     class Component < ApplicationViewComponent
-      BASE_CLASSES = "reveal-component select-none group"
+      # No `select-none`: on the root it covered the revealed content too (#1692),
+      # and the trigger does not need it — Chromium starts no selection inside a
+      # <button>, by double click or by drag, measured with and without the class.
+      BASE_CLASSES = "reveal-component group"
       OPENED_CLASS = "is-revealed"
 
       # The trigger needs the id of the region it controls and the initial open
