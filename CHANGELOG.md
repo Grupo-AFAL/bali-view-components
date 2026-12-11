@@ -12,9 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra
   a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
-  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión, así que una acción que
-  mueve el foco lleva `:once`. Ejemplo en `docs/guides/form-builder.md`. Paso de anfitrión: quien
-  espere el widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
+  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión; con `:once`, la acción
+  que enfoca no se repite al mover el elemento. Ejemplo en `docs/guides/form-builder.md`. **Qué
+  hacer:** nada; quien espere el widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo
+  por esa acción.
 
 ### Changed
 
@@ -22,8 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
   más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
-  sale sin resaltar. El buscador remoto no cambia. Paso de anfitrión: nada que hacer; quien haya
-  reemplazado `searchFilter` en una subclase del controlador puede quitar ese rodeo.
+  sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
+  `searchFilter` en una subclase del controlador puede quitar ese rodeo.
 
 ### Fixed
 
@@ -31,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pantalla tras una búsqueda pasa a «Resultados disponibles: {count}» («Results available:
   {count}» en inglés), que vale para cualquier número: SlimSelect tiene un solo texto para todas
   las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
-  controlador para un select escrito a mano. Paso de anfitrión: quien sobrescriba esa clave con
+  controlador para un select escrito a mano. **Qué hacer:** nada; quien sobrescriba esa clave con
   este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
 
 ### Dependencies

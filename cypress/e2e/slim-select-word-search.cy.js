@@ -14,17 +14,21 @@ describe('SlimSelect local search', () => {
     cy.get('.ss-main').first().click()
   })
 
+  // No two terms in a row expect the same list: the search is debounced, and an assertion that
+  // the previous term's list also satisfies passes before the new term is filtered.
   it('finds every word typed, in any order, without the words between them', () => {
     shownFor('juan perez').should('have.length', 1).and('have.text', 'Juan Carlos Pérez López')
+    shownFor('hernandez maria').should('have.length', 1).and('have.text', 'María José Hernández Núñez')
     shownFor('perez juan').should('have.length', 1).and('have.text', 'Juan Carlos Pérez López')
+    shownFor('rocio almazan').should('have.length', 1).and('have.text', 'Rocío Almazán Ortiz')
     shownFor('perez, juan').should('have.length', 1).and('have.text', 'Juan Carlos Pérez López')
   })
 
   it('finds accented options from a term typed without accents, in any case', () => {
     shownFor('perez').should('have.length', 2)
-    shownFor('PEREZ').should('have.length', 2)
-    shownFor('rocio almazan').should('have.length', 1).and('have.text', 'Rocío Almazán Ortiz')
     shownFor('nunez').should('have.length', 1).and('have.text', 'María José Hernández Núñez')
+    shownFor('PEREZ').should('have.length', 2)
+    shownFor('rocio').should('have.length', 1).and('have.text', 'Rocío Almazán Ortiz')
   })
 
   it('still finds them from a term typed with accents', () => {

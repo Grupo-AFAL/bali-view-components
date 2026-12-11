@@ -490,8 +490,9 @@ accents shows unmarked. A remote select leaves the search to the endpoint.
 
 **Ready event:** the controller builds the widget after an `import()`, so `.ss-main` is not
 there yet in the turn a select goes into the page. When it is, the controller element emits
-`bali:slim-select:ready`, which bubbles. It fires on every connect — a Turbo restore or a move
-in the DOM connects the controller again — so an action that moves the focus takes `:once`:
+`bali:slim-select:ready`, which bubbles. It fires on every connect, and a move in the DOM
+connects the controller again: `:once` keeps that move from taking the focus a second time. A
+Turbo restore draws the page anew, actions included, so there the focus moves again.
 
 ```erb
 <template data-rule-target="field">
