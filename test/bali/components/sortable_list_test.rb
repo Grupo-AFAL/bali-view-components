@@ -151,6 +151,15 @@ class BaliSortableListComponentTest < ComponentTestCase
     assert_includes(page.find(".sortable-list-component")[:class].split, ITEM_CURSOR_CLASS)
   end
 
+  # Its items cannot be dragged, and a Kanban column's cards are its items too.
+  def test_cursor_styling_does_not_add_cursor_grab_to_items_of_a_disabled_list
+    render_inline(Bali::SortableList::Component.new(disabled: true)) do |c|
+      c.with_item(update_url: "/items/1") { "Item 1" }
+    end
+
+    refute_includes(page.find(".sortable-list-component")[:class].split, ITEM_CURSOR_CLASS)
+  end
+
   def test_cursor_styling_does_not_add_cursor_grab_to_items_when_handle_is_specified
     render_inline(Bali::SortableList::Component.new(handle: ".handle")) do |c|
       c.with_item(update_url: "/items/1") { "Item 1" }

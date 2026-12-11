@@ -151,6 +151,13 @@ describe('Kanban lanes and cards', () => {
     })
   })
 
+  // The cards are SortableList items, which take the list's grab cursor.
+  it('gives the grab cursor only to a card that can be dragged', () => {
+    board('scrollable_board')
+    firstCard('To Do').should(($card) => expect(style($card[0]).cursor, 'a card of a live column').to.equal('grab'))
+    firstCard('Blocked').should(($card) => expect(style($card[0]).cursor, 'a card of a disabled column').to.equal('auto'))
+  })
+
   it('drops the lift while SortableJS holds the card', () => {
     board('scrollable_board')
     waitForSortable()
