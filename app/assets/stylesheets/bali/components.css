@@ -77,6 +77,8 @@
 @import "../../../components/bali/calendar/daisyui-overrides.css";
 @import "../../../components/bali/rich_text_editor/daisyui-overrides.css";
 @import "../../../components/bali/toast/index.css";
+/* Outranks the list's own `[&_.sortable-item]:cursor-grab` while an item is saving. */
+@import "../../../components/bali/sortable_list/index.css";
 /* Fights the drawer's own `p-6` utility on `.drawer-inner`. */
 @import "../../../components/bali/feedback_widget/index.css";
 /* daisyUI's `.radial-progress` paints only the filled arc; this gives it a

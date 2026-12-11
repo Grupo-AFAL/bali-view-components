@@ -1,11 +1,27 @@
 import { Controller } from '@hotwired/stimulus'
 import { patch } from '@rails/request.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
+import { enqueue } from '../../../assets/javascripts/bali/utils/serial-queue.js'
+import { anchorOf, neighborIds, restore } from './placement.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event name stays put when a host registers this controller under a
 // different identifier.
 const EVENT_PREFIX = 'bali:sortable-list'
+
+// The id Bali::AppLayout gives its toast stack, and the target of a server's own
+// `turbo_stream.append "toast-notifications"`.
+const TOAST_CONTAINER_ID = 'toast-notifications'
+
+// A save that never settles would hold its board's queue, and every later drop would wait
+// behind it as "saving": past this the request is dropped and the move goes back as if the
+// network had failed.
+const SAVE_TIMEOUT_MS = 20000
+
+// Per item and in the module, not on a controller: SortableJS saves a drop from the list the
+// item LEFT, so two moves of one item can be saved by two controllers.
+const pendingSaves = new WeakMap()
+const failedSaves = new WeakMap()
 
 export class SortableListController extends Controller {
   static values = {
@@ -21,6 +37,9 @@ export class SortableListController extends Controller {
   }
 
   async connect () {
+    // Found now: a list taken off the page while its save is in flight has lost its sibling by
+    // the time the save fails, and still has a failure to report.
+    this.failureToast = failureToastOf(this.element)
     this.setupKeyboardReordering()
 
     const sortablejs = await import('sortablejs').catch(optionalPeer('sortablejs'))
@@ -35,6 +54,7 @@ export class SortableListController extends Controller {
       fallbackOnBody: true,
       swapThreshold: 0.65,
       disabled: this.disabledValue,
+      onStart: this.onStart,
       onEnd: this.onEnd,
       onMove: this.onMove
     })
@@ -82,6 +102,7 @@ export class SortableListController extends Controller {
 
     const itemsBefore = this.items()
     const oldIndex = itemsBefore.indexOf(item)
+    const anchor = anchorOf(item)
     if (up) {
       this.element.insertBefore(item, sibling)
     } else {
@@ -94,7 +115,8 @@ export class SortableListController extends Controller {
       from: this.element,
       to: this.element,
       oldIndex,
-      newIndex: this.items().indexOf(item)
+      newIndex: this.items().indexOf(item),
+      anchor
     })
   }
 
@@ -102,20 +124,16 @@ export class SortableListController extends Controller {
     return Array.from(this.element.querySelectorAll(':scope > .sortable-item'))
   }
 
-  onEnd = async ({ item, from, to, oldIndex, newIndex }) => {
-    const positionParam = this.resourceNameValue
-      ? `${this.resourceNameValue}[${this.positionParamNameValue}]`
-      : this.positionParamNameValue
+  // SortableJS calls onEnd once the item is in its new place: where it was is read here.
+  onStart = ({ item }) => {
+    this.dragAnchor = anchorOf(item)
+  }
 
-    const listIdParam = this.resourceNameValue
-      ? `${this.resourceNameValue}[${this.listParamNameValue}]`
-      : this.listParamNameValue
-
+  // The item has moved, and the server only confirms. The keyboard brings the anchor it took
+  // before moving the item; a drag's comes from onStart, copied into the move before another
+  // drag can replace it.
+  onEnd = ({ item, from, to, oldIndex, newIndex, anchor = this.dragAnchor }) => {
     const toListId = to.dataset.sortableListListIdValue || ''
-
-    const data = new FormData()
-    data.append(positionParam, newIndex + 1)
-    data.append(listIdParam, toListId)
 
     this.dispatch('end', {
       prefix: EVENT_PREFIX,
@@ -126,12 +144,122 @@ export class SortableListController extends Controller {
       detail: { order: this.sortable?.toArray() ?? [], toListId, item, from, to, oldIndex, newIndex }
     })
 
-    if (!item.dataset.sortableUpdateUrl) return
+    const url = item.dataset.sortableUpdateUrl
+    if (!url) return
 
-    await patch(item.dataset.sortableUpdateUrl, {
-      body: data,
-      responseKind: this.requestResponseKind
+    const move = {
+      item,
+      from,
+      to,
+      anchor,
+      url,
+      body: this.moveParams(item, newIndex, toListId),
+      failuresBefore: failedSaves.get(item) ?? 0
+    }
+    markPending(item, +1)
+    enqueue(this.groupNameValue || this.element, () => this.save(move))
+  }
+
+  // Read at the drop: by the time the save goes out, a later drop may have moved the neighbours.
+  moveParams (item, newIndex, toListId) {
+    const data = new FormData()
+    data.append(this.paramName(this.positionParamNameValue), newIndex + 1)
+    data.append(this.paramName(this.listParamNameValue), toListId)
+
+    if (item.dataset.sortableItemId) {
+      const { afterId, beforeId } = neighborIds(item)
+      data.append(this.paramName('after_id'), afterId)
+      data.append(this.paramName('before_id'), beforeId)
+    }
+    return data
+  }
+
+  paramName (name) {
+    return this.resourceNameValue ? `${this.resourceNameValue}[${name}]` : name
+  }
+
+  async save (move) {
+    const { item } = move
+    try {
+      // An earlier move of this item failed while this one waited: putting the item back where
+      // it was before that one undid this move too, and the server never saw either.
+      if ((failedSaves.get(item) ?? 0) > move.failuresBefore) return
+
+      const hadFocus = document.activeElement === item
+      const response = await this.send(move)
+      if (!this.succeeded(response)) this.revert(move, response)
+      if (hadFocus) await this.restoreFocus(item, response)
+    } finally {
+      markPending(item, -1)
+    }
+  }
+
+  // A network error or the timeout leaves no response, and the move goes back like a refusal.
+  async send ({ url, body }) {
+    try {
+      return await patch(url, {
+        body,
+        responseKind: this.requestResponseKind,
+        signal: window.AbortSignal.timeout(SAVE_TIMEOUT_MS)
+      })
+    } catch {
+      return null
+    }
+  }
+
+  // fetch follows a redirect on its own, so a session that expired mid-drag answers with the
+  // sign-in page: a 200 that saved nothing. A list that asks for a turbo-stream is not
+  // redirected when the save works; one that asks for HTML may be, back to its page.
+  succeeded (response) {
+    if (!response?.ok) return false
+    return !(response.redirected && this.requestResponseKind === 'turbo-stream')
+  }
+
+  // Runs before Turbo applies a stream the refusal brought (see restoreFocus), so a stream that
+  // replaces the item by id puts the server's version where the item went back to.
+  //
+  // `to` is the list the item is taken out of now. When later moves of the item went back with
+  // this one, that is not this move's destination, and a listener that counts by difference
+  // (a column's card count) needs the list that actually loses the item.
+  revert (move, response) {
+    const { item, from, anchor } = move
+    const to = item.parentElement ?? move.to
+
+    failedSaves.set(item, (failedSaves.get(item) ?? 0) + 1)
+    restore(item, anchor)
+    this.dispatch('revert', {
+      prefix: EVENT_PREFIX,
+      detail: { item, from, to, status: response?.statusCode ?? 0 }
     })
+
+    // A server that refused with a turbo-stream of its own already said why, and a generic toast
+    // on top would bury it.
+    if (!response?.isTurboStream) this.showDefaultToast()
+  }
+
+  // Without the container there is no toast; the item still goes back and the event still fires.
+  showDefaultToast () {
+    const container = document.getElementById(TOAST_CONTAINER_ID)
+    if (!container || !this.failureToast) return
+
+    container.append(this.failureToast.content.cloneNode(true))
+  }
+
+  // Putting the item back, or a turbo-stream replacing it, drops the focus on <body>, and a
+  // keyboard user would start over from the top of the page. Focus the user already took
+  // elsewhere stays there.
+  //
+  // Turbo 8 applies a stream on the repaint after request.js resolves `patch` (StreamElement
+  // awaits nextRepaint), so until then the item looks untouched. Turbo puts the focus back on an
+  // element with an id; this finds the one without, by the record it shows.
+  async restoreFocus (item, response) {
+    if (response?.isTurboStream) await nextRepaint()
+
+    const focused = document.activeElement
+    if (focused && focused !== document.body) return
+
+    const target = item.isConnected ? item : replacementOf(item)
+    target?.focus()
   }
 
   // A host that writes the attribute by hand may spell it `turbo_stream`; request.js
@@ -154,4 +282,39 @@ export class SortableListController extends Controller {
       event.from.dataset.sortableListListIdValue
     )
   }
+}
+
+// The component renders it right before the list, never inside: a child would be one more item
+// to drag and to count.
+function failureToastOf (list) {
+  const sibling = list.previousElementSibling
+  return sibling?.matches('template[data-sortable-list-failure-toast]') ? sibling : null
+}
+
+// The element a turbo-stream put in the place of `item`, found by the record it shows.
+function replacementOf (item) {
+  const id = item.dataset.sortableItemId
+  return id ? document.querySelector(`[data-sortable-item-id="${window.CSS.escape(id)}"]`) : null
+}
+
+// aria-busy holds while any save of the item is pending: a second drop of the item waits behind
+// the first, and the first one settling must not clear the mark for both.
+function markPending (item, change) {
+  const pending = (pendingSaves.get(item) ?? 0) + change
+  if (pending > 0) {
+    pendingSaves.set(item, pending)
+    item.setAttribute('aria-busy', 'true')
+  } else {
+    pendingSaves.delete(item)
+    item.removeAttribute('aria-busy')
+  }
+}
+
+// Turbo's own wait before it applies a stream: a frame, or a task while the page is hidden and
+// frames stop.
+function nextRepaint () {
+  return new Promise((resolve) => {
+    if (document.visibilityState === 'hidden') setTimeout(resolve, 0)
+    else window.requestAnimationFrame(() => resolve())
+  })
 }

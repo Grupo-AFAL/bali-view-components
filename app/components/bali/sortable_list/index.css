@@ -1,0 +1,36 @@
+/* Bali SortableList — an item whose move is being saved.
+ *
+ * The controller sets `aria-busy="true"` on an item from its drop until the last save queued
+ * for it settles. The dim waits 300ms before it starts: most saves answer sooner, and an item
+ * that dimmed and came back on every drop would blink. Without motion the dim still waits, and
+ * then steps instead of fading.
+ *
+ * An animation rather than a transition: a `transition` here would replace the one a host puts
+ * on the item (the Kanban card eases its lift and border with one) for as long as the save
+ * lasts. With no `forwards`, the opacity below is what holds once the fade ends.
+ *
+ * UNLAYERED ON PURPOSE. The rule it has to beat is the list's own
+ * `[&_.sortable-item]:cursor-grab`, which SortableList::Component writes on every list without a
+ * handle and Tailwind puts in @layer utilities: from @layer components the busy item kept the
+ * grab cursor (sortable-list.cy.js measured `grab`). The state is transient, so winning over a
+ * host's utility on the item while it lasts is the point, not a side effect.
+ */
+
+.sortable-list-component > [aria-busy="true"] {
+  opacity: 0.6;
+  cursor: progress;
+  animation: sortable-list-saving 0s linear 300ms backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sortable-list-component > [aria-busy="true"] {
+    animation-duration: 150ms;
+    animation-timing-function: ease-out;
+  }
+}
+
+@keyframes sortable-list-saving {
+  from {
+    opacity: 1;
+  }
+}
