@@ -49,6 +49,15 @@ class BaliPaginationPagyAdapterTest < ActiveSupport::TestCase
     refute_predicate adapter(Pagy::Offset.new(count: 5, page: 1, limit: 10)), :navigable?
   end
 
+  # #1615: `?page=5` of a one-page list. Pagy serves it empty, `pages` is still 1, and its
+  # `previous` is the only link back.
+  def test_an_out_of_range_page_of_a_one_page_list_is_navigable
+    out_of_range = Pagy::Offset.new(count: 3, page: 5, limit: 25)
+    assert_equal [ 1, 1 ], [ out_of_range.pages, out_of_range.previous ]
+
+    assert_predicate adapter(out_of_range), :navigable?
+  end
+
   # --- summary ------------------------------------------------------------------------
 
   def test_summarizable_is_false_without_results

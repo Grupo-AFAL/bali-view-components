@@ -24,6 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
+### Fixed
+
+- **`Pagination` se dibuja en una página fuera de rango de una lista de una sola página
+  (#1615).** Con `?page=5` de una lista de 3 registros, Pagy sirve una página vacía cuyo
+  `previous` apunta a la última, pero Bali sólo dibujaba el paginador con más de una página y la
+  persona se quedaba sin forma de volver. Ahora basta con que haya página anterior o siguiente;
+  lo mismo vale para `PaginationFooter` y el pie de `DataTable`. Las apps no tienen que hacer
+  nada; el enlace propio «Ir a la primera página» de afal-apps (#1154) ya puede retirarse.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added
