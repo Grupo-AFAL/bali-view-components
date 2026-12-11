@@ -89,9 +89,11 @@ class BaliHoverCardComponentTest < ComponentTestCase
     page.find("[data-controller='hovercard']")["data-hovercard-fallback-placements-value"]
   end
 
-  def test_fallback_placements_default_for_a_side_placement_tries_the_other_side_then_below_and_above
-    assert_equal('["left-start","bottom","top"]', fallback_placements_attribute(placement: "right-start"))
-    assert_equal('["right-end","bottom","top"]', fallback_placements_attribute(placement: "left-end"))
+  def test_fallback_placements_default_for_a_side_placement_keeps_poppers_list_then_below_and_above
+    assert_equal('["right-end","left-start","left-end","bottom","top"]',
+                 fallback_placements_attribute(placement: "right-start"))
+    assert_equal('["left-start","right-end","right-start","bottom","top"]',
+                 fallback_placements_attribute(placement: "left-end"))
     assert_equal('["left","bottom","top"]', fallback_placements_attribute(placement: :right))
   end
 
@@ -112,10 +114,9 @@ class BaliHoverCardComponentTest < ComponentTestCase
   end
 
   def test_fallback_placements_parameter_empty_or_all_unknown_means_the_default
-    assert_equal('["left-start","bottom","top"]',
-                 fallback_placements_attribute(placement: "right-start", fallback_placements: []))
-    assert_equal('["left-start","bottom","top"]',
-                 fallback_placements_attribute(placement: "right-start", fallback_placements: %w[sideways]))
+    default = '["right-end","left-start","left-end","bottom","top"]'
+    assert_equal(default, fallback_placements_attribute(placement: "right-start", fallback_placements: []))
+    assert_equal(default, fallback_placements_attribute(placement: "right-start", fallback_placements: %w[sideways]))
     assert_nil(fallback_placements_attribute(placement: "top", fallback_placements: []))
   end
 

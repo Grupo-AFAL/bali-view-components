@@ -28,8 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`HoverCard`: una colocación lateral cae abajo o arriba cuando no cabe a ningún lado** (#1655).
   Con `placement: "right-start"` (o cualquier `left*`/`right*`) y sin espacio a los lados, como en
-  un teléfono, la tarjeta abría fuera de la pantalla; ahora prueba el otro lado, luego `bottom` y
-  luego `top`. Donde cabe, se queda en su lado. Nuevo argumento `fallback_placements:` (valores de
+  un teléfono, la tarjeta abría fuera de la pantalla; ahora prueba lo que ya probaba Popper (la
+  otra alineación y el otro lado) y después `bottom` y `top`, así que sólo deja los lados cuando
+  no cabe en ninguno. Nuevo argumento `fallback_placements:` (valores de
   `PLACEMENTS`) para dar otra lista. Ninguna app usa hoy una colocación lateral. **Qué hacer:**
   nada; quien prefiera otra secuencia la pasa en `fallback_placements:`, y afal-apps puede volver a
   `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.

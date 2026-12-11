@@ -12,11 +12,13 @@ module Bali
         left left-start left-end
       ].freeze
 
-      # Popper keeps a side placement on its side: its `flip` only tries the other side, and
-      # its `preventOverflow` does not push sideways (`altAxis: false`). On a 390px phone a
-      # `right-start` card with no room on either side opened at x = 131–481 (#1655). Above
-      # and below, `preventOverflow` does push it back inside the screen.
+      # Popper keeps a side placement on its sides: its `flip` tries only the other alignment and
+      # the other side, and its `preventOverflow` does not push sideways (`altAxis: false`). On a
+      # 390px phone a `right-start` card with no room on either side opened at x = 131–481
+      # (#1655). Above and below, `preventOverflow` does push it back inside the screen. A list
+      # handed to `flip` replaces Popper's own, so the default keeps Popper's list in front.
       OPPOSITE_SIDES = { "left" => "right", "right" => "left" }.freeze
+      OPPOSITE_ALIGNMENTS = { "start" => "end", "end" => "start" }.freeze
 
       # `focusin` and not tippy's `focus`: tippy only honours `focus` when the focused
       # element IS the reference, and the reference here is the trigger slot's wrapper
@@ -37,9 +39,9 @@ module Bali
       # @param placement [String] Tippy.js placement option (see PLACEMENTS)
       # @param fallback_placements [Array<String>] Placements Popper's `flip` tries, in order,
       #   when `placement` does not fit (see PLACEMENTS; unknown ones are dropped). Left out or
-      #   empty, a side placement tries the other side, then `bottom`, then `top`
-      #   (`right-start` → `left-start`, `bottom`, `top`); any other keeps Popper's own default,
-      #   the opposite side.
+      #   empty, a side placement tries what Popper tries — the other alignment, then the other
+      #   side — and then `bottom` and `top` (`right-start` → `right-end`, `left-start`,
+      #   `left-end`, `bottom`, `top`); any other placement keeps Popper's own default.
       # @param open_on_click [Boolean] Switch between hover and click behavior
       # @param append_to [String] Where to append the popup ('body', 'parent', or CSS selector)
       # @param z_index [Integer] Overrides the popup's tier in Bali's z-index scale;
@@ -125,8 +127,9 @@ module Bali
         side, alignment = @placement.to_s.split("-", 2)
         return [] unless OPPOSITE_SIDES.key?(side)
 
-        other_side = [ OPPOSITE_SIDES[side], alignment ].compact.join("-")
-        [ other_side, "bottom", "top" ]
+        sides = [ side, OPPOSITE_SIDES[side] ]
+        alignments = [ alignment, OPPOSITE_ALIGNMENTS[alignment] ].uniq
+        sides.product(alignments).map { |pair| pair.compact.join("-") }.drop(1) + %w[bottom top]
       end
     end
   end

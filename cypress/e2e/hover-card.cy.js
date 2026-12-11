@@ -428,6 +428,23 @@ describe('HoverCard', () => {
 
       card().find('.tippy-box').should('have.attr', 'data-placement', 'right-start')
     })
+
+    // A list handed to `flip` replaces Popper's own: without `right-end` at its head, a card low
+    // on a wide screen, with room on the right, left its side for `top`.
+    it('tries the other alignment on its side before leaving it', () => {
+      cy.viewport(1280, 700)
+      cy.visit('/bali/hover_card/opened_by_click?placement=right-start')
+      trigger().should($t => $t.each((_, t) => expect(t._tippy, 'tippy mounted').to.exist))
+      trigger().first().then(($trigger) => {
+        const row = $trigger[0].closest('.hover-card-component').parentElement
+        row.style.marginTop = `${670 - $trigger[0].getBoundingClientRect().bottom}px`
+        row.style.marginLeft = '340px'
+      })
+
+      trigger().first().find('button').click()
+
+      cy.get('.tippy-box[data-state="visible"]').should('have.attr', 'data-placement', 'right-end')
+    })
   })
 
   // The `focusin` and `mouseenter` that reach the trigger before tippy listens do not come

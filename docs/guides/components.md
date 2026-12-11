@@ -4932,9 +4932,11 @@ Popup card that displays content on hover (or click), positioned with Tippy.js. 
 - `hover_url` - URL to fetch content from asynchronously (default: `nil`)
 - `placement` - Tippy.js placement, e.g. `auto`, `top`, `bottom-start`, `right-end` (default: `"auto"`)
 - `fallback_placements` - Placements to try, in order, when `placement` does not fit, from the
-  same list (default: `nil`). Left out, a side placement tries the other side, then `bottom`, then
-  `top` — `right-start` falls back to `left-start`, `bottom`, `top` — so on a phone the card opens
-  below instead of off the screen; any other placement only tries its opposite side.
+  same list (default: `nil`). Left out, a side placement tries what Popper tries — the other
+  alignment, then the other side — and then `bottom` and `top`: `right-start` falls back to
+  `right-end`, `left-start`, `left-end`, `bottom`, `top`. On a phone the card opens below instead
+  of off the screen, and it leaves the sides only when it fits on neither. Any other placement
+  keeps Popper's own default.
 - `open_on_click` - Open on click instead of hover (default: `false`)
 - `append_to` - Where to append the popup: `'body'`, `'parent'`, or CSS selector (default: `"body"`)
 - `z_index` - Z-index for the popup (default: `nil`, which reads `--bali-z-tooltip` when the card connects)
