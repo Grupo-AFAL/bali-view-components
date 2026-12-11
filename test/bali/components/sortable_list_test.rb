@@ -106,6 +106,24 @@ class BaliSortableListComponentTest < ComponentTestCase
     assert_selector('div[data-sortable-list-response-kind-value="html"]')
   end
 
+  # The controller clones it into #toast-notifications when the server rejects a move without a
+  # stream of its own. Inside the list it would be one more child for SortableJS to drag, for
+  # `:not(:has(*))` to see and for a column to count.
+  def test_renders_the_failure_toast_as_a_template_next_to_the_list
+    I18n.with_locale(:es) do
+      render_inline(Bali::SortableList::Component.new) do |c|
+        c.with_item(update_url: "/items/1") { "Item 1" }
+      end
+    end
+
+    assert_selector("template[data-sortable-list-failure-toast] + .sortable-list-component", visible: :all)
+    assert_no_selector(".sortable-list-component template", visible: :all)
+    # The parsed page drops a template's content, so it is read from the markup.
+    toast = rendered_content[%r{<template data-sortable-list-failure-toast="">(.*?)</template>}m, 1]
+    assert_includes(toast, "No se pudo guardar el movimiento")
+    assert_includes(toast, "alert-error")
+  end
+
   def test_options_passthrough_accepts_custom_classes
     render_inline(Bali::SortableList::Component.new(class: "custom-class"))
     assert_selector("div.sortable-list-component.custom-class")

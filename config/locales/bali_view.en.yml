@@ -1398,6 +1398,8 @@ en:
         one: "%{title}, 1 card"
         other: "%{title}, %{count} cards"
       card_moved: "%{card} moved to %{column}, position %{position} of %{total}"
+    sortable_list:
+      save_failed: "Couldn't save the move"
     tabs:
       navigation: "Section navigation"
       load_failed: "Failed to load content"
