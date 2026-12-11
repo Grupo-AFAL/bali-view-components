@@ -3,6 +3,7 @@ import { patch } from '@rails/request.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { enqueue } from '../../../assets/javascripts/bali/utils/serial-queue.js'
 import { anchorOf, neighborIds, restore } from './placement.js'
+import { countPending, failuresOf, letGo, putBackAfterLetGo, recordFailure } from './saves.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event name stays put when a host registers this controller under a
@@ -17,11 +18,6 @@ const TOAST_CONTAINER_ID = 'toast-notifications'
 // behind it as "saving": past this the request is dropped and the move goes back as if the
 // network had failed.
 const SAVE_TIMEOUT_MS = 20000
-
-// Per item and in the module, not on a controller: SortableJS saves a drop from the list the
-// item LEFT, so two moves of one item can be saved by two controllers.
-const pendingSaves = new WeakMap()
-const failedSaves = new WeakMap()
 
 export class SortableListController extends Controller {
   static values = {
@@ -54,7 +50,8 @@ export class SortableListController extends Controller {
       fallbackOnBody: true,
       swapThreshold: 0.65,
       disabled: this.disabledValue,
-      onStart: this.onStart,
+      onChoose: this.onChoose,
+      onUnchoose: this.onUnchoose,
       onEnd: this.onEnd,
       onMove: this.onMove
     })
@@ -107,17 +104,19 @@ export class SortableListController extends Controller {
 
     const oldIndex = this.items().indexOf(item)
     const anchor = anchorOf(item)
+    const failuresBefore = failuresOf(item)
     destination.list.insertBefore(item, destination.before)
     // Moving the element took the focus off it.
     item.focus()
 
-    this.onEnd({
+    this.moved({
       item,
       from: this.element,
       to: destination.list,
       oldIndex,
       newIndex: itemsOf(destination.list).indexOf(item),
-      anchor
+      anchor,
+      failuresBefore
     })
   }
 
@@ -174,17 +173,43 @@ export class SortableListController extends Controller {
     return itemsOf(this.element)
   }
 
-  // SortableJS calls onEnd once the item is in its new place: where it was is read here.
-  onStart = ({ item }) => {
-    this.dragAnchor = anchorOf(item)
+  // SortableJS holds the item from the press, before any drag starts, to the release, and calls
+  // onEnd once the item is in its new place. Where it was is read at the press, and so are the
+  // failures of its saves: a refusal that lands while the item is held waits for the release
+  // (see save), and the drop the hold ends in, made under one failure less, is never sent.
+  onChoose = ({ item }) => {
+    // A way back still waiting here was left by a hold that SortableJS's destroy() ended, which
+    // fires neither callback below (see disconnect): it goes before the press reads the item.
+    this.release(item)
+    this.pickedUp = { anchor: anchorOf(item), failuresBefore: failuresOf(item) }
   }
 
-  // The item has moved, and the server only confirms. The keyboard brings the anchor it took
-  // before moving the item; a drag's comes from onStart, copied into the move before another
-  // drag can replace it. Consumed once: a later path that forgets its own anchor gets none,
-  // and its failed move stays put, instead of going back to where an old drag started.
-  onEnd = ({ item, from, to, oldIndex, newIndex, anchor = this.dragAnchor }) => {
-    this.dragAnchor = undefined
+  // A press let go without a drag gets no onEnd.
+  onUnchoose = ({ item }) => {
+    if (!this.sortable.constructor.active) this.release(item)
+  }
+
+  // What the press read goes into the move before another press can replace it, and only once: a
+  // later path that forgets its own anchor gets none, and its failed move stays put, instead of
+  // going back to where an old drag started.
+  onEnd = ({ item, from, to, oldIndex, newIndex }) => {
+    const pickedUp = this.pickedUp
+    this.pickedUp = undefined
+    this.moved({ item, from, to, oldIndex, newIndex, ...pickedUp })
+    // After the drop is reported: a board that counts by difference counts the drop SortableJS
+    // reports, then the way back from where it landed.
+    this.release(item)
+  }
+
+  // The item is let go: a refusal that came in while it was held puts it back now.
+  release (item) {
+    letGo(item)?.catch((error) => window.reportError(error))
+  }
+
+  // The item has moved, and the server only confirms. `anchor` is where it was and
+  // `failuresBefore` the failures of its saves when it was taken: the keyboard reads both right
+  // before it moves the item, a drag at the press.
+  moved ({ item, from, to, oldIndex, newIndex, anchor, failuresBefore }) {
     const toListId = to.dataset.sortableListListIdValue || ''
 
     this.dispatch('end', {
@@ -206,7 +231,7 @@ export class SortableListController extends Controller {
       anchor,
       url,
       body: this.moveParams(item, newIndex, toListId),
-      failuresBefore: failedSaves.get(item) ?? 0
+      failuresBefore
     }
     markPending(item, +1)
     // The queue runs the next save past one that throws, and that keeps the error to itself: a
@@ -238,12 +263,25 @@ export class SortableListController extends Controller {
     try {
       // An earlier move of this item failed while this one waited: putting the item back where
       // it was before that one undid this move too, and the server never saw either.
-      if ((failedSaves.get(item) ?? 0) > move.failuresBefore) return
+      if (failuresOf(item) > move.failuresBefore) return
 
       const hadFocus = document.activeElement === item
       const response = await this.send(move)
-      if (!this.succeeded(response)) await this.revert(move, response)
-      if (hadFocus) await this.restoreFocus(item, response)
+      if (this.succeeded(response)) {
+        if (hadFocus) await this.restoreFocus(item, response)
+        return
+      }
+
+      recordFailure(item)
+      // Picked up again while this save was out (onChoose). Put back now, it would jump from
+      // under the pointer, and the drop SortableJS reports at the release would start from the
+      // list the drag began in, which the item had left: a board's counts would end off by one.
+      // It goes back once it is let go, from where that drop left it.
+      if (this.sortable?.constructor.dragged === item) {
+        putBackAfterLetGo(item, () => this.revert(move, response))
+      } else {
+        await this.revert(move, response)
+      }
     } finally {
       markPending(item, -1)
     }
@@ -271,7 +309,8 @@ export class SortableListController extends Controller {
   }
 
   // Runs before Turbo applies a stream the refusal brought (see restoreFocus), so a stream that
-  // replaces the item by id puts the server's version where the item went back to.
+  // replaces the item by id puts the server's version where the item went back to. Not when the
+  // refusal came while the item was held: by the release the stream is in.
   //
   // `to` is the list the item is taken out of now. When later moves of the item went back with
   // this one, that is not this move's destination, and a listener that counts by difference
@@ -279,8 +318,8 @@ export class SortableListController extends Controller {
   async revert (move, response) {
     const { item, from, anchor } = move
     const to = item.parentElement ?? move.to
+    const hadFocus = document.activeElement === item
 
-    failedSaves.set(item, (failedSaves.get(item) ?? 0) + 1)
     restore(item, anchor)
     this.dispatch('revert', {
       prefix: EVENT_PREFIX,
@@ -290,6 +329,7 @@ export class SortableListController extends Controller {
     // A server that refused with a turbo-stream of its own already said why, and a generic toast
     // on top would bury it.
     if (!(await streamShown(response))) this.showDefaultToast()
+    if (hadFocus) await this.restoreFocus(item, response)
   }
 
   // Without the container there is no toast; the item still goes back and the event still fires.
@@ -373,14 +413,8 @@ function replacementOf (item) {
 // aria-busy holds while any save of the item is pending: a second drop of the item waits behind
 // the first, and the first one settling must not clear the mark for both.
 function markPending (item, change) {
-  const pending = (pendingSaves.get(item) ?? 0) + change
-  if (pending > 0) {
-    pendingSaves.set(item, pending)
-    item.setAttribute('aria-busy', 'true')
-  } else {
-    pendingSaves.delete(item)
-    item.removeAttribute('aria-busy')
-  }
+  if (countPending(item, change) > 0) item.setAttribute('aria-busy', 'true')
+  else item.removeAttribute('aria-busy')
 }
 
 // Turbo's own wait before it applies a stream: a frame, or a task while the page is hidden and

@@ -33,7 +33,11 @@ export const bodyOf = (request) => typeof request.body === 'string' ? request.bo
 // A touch pointer drives SortableJS's fallback drag, the one synthetic events can finish (see
 // kanban-board.cy.js). The pointer lets go over the lower part of the item `onto`, and the
 // dragged item lands after it.
-export const drag = (id, onto) => cy.window().then((win) => {
+export const drag = (id, onto) => carry(id, onto).then(({ drop }) => drop())
+
+// The same drag up to the point of letting go, for a test that acts while the item is held: it
+// yields `drop`, which lets go where the pointer is.
+export const carry = (id, onto) => cy.window().then((win) => {
   const dragged = win.document.querySelector(`[data-sortable-item-id="${id}"]`)
   const target = win.document.querySelector(`[data-sortable-item-id="${onto}"]`)
   const sleep = (ms) => new win.Promise((resolve) => win.setTimeout(resolve, ms))
@@ -49,5 +53,5 @@ export const drag = (id, onto) => cy.window().then((win) => {
   return sleep(150)
     .then(() => { pointer('pointermove', win.document, x + 10, from.y + from.height); return sleep(150) })
     .then(() => { pointer('pointermove', win.document, to.x + to.width / 2, y); return sleep(200) })
-    .then(() => pointer('pointerup', win.document, to.x + to.width / 2, y))
+    .then(() => ({ drop: () => pointer('pointerup', win.document, to.x + to.width / 2, y) }))
 })

@@ -1,4 +1,4 @@
-import { WHILE_HELD, bodyOf, drag, hold as holdRequest, recordToasts } from '../support/confirmation'
+import { WHILE_HELD, bodyOf, carry, drag, hold as holdRequest, recordToasts } from '../support/confirmation'
 
 // #1028 — SortableList had no E2E spec (16 components with JS had no coverage;
 // this is one of the highest-risk ones: reordering persists with a PATCH). Covers
@@ -363,6 +363,97 @@ describe('SortableList', () => {
         expect(reverts[0].from.dataset.sortableListListIdValue, 'from').to.equal('todo')
         expect(reverts[0].to.dataset.sortableListListIdValue, 'to').to.equal('todo')
       })
+    })
+
+    // The refusal lands while the user carries the item again. Put back then, it would leave the
+    // pointer for the list it came from, and the drop that follows would be counted from a list it
+    // had already left, then sent. It goes back once it is let go, and that drop is never sent.
+    it('puts a refused item back once the drag that holds it ends, and drops that drag', () => {
+      const release = hold({ statusCode: 422, body: '' })
+
+      drag(2, 5)
+      expectIds('done', ['4', '5', '2'], WHILE_HELD)
+      item(2, WHILE_HELD).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
+      carry(2, 3).then(({ drop }) => {
+        expectIds('todo', ['1', '3', '2'], WHILE_HELD)
+        cy.then(release)
+        cy.wait('@save')
+        // The refusal is in: the move it settled is no longer pending, and nothing moved.
+        item(2).should('not.have.attr', 'aria-busy')
+        expectIds('todo', ['1', '3', '2'])
+        cy.get('@reverts').should('have.length', 0)
+        cy.get('@toastsShown').should('deep.equal', [])
+        cy.then(drop)
+      })
+
+      expectIds('todo', ['1', '2', '3'])
+      expectIds('done', ['4', '5'])
+      // The drop's own save settled too: had it gone out, it would be counted by now.
+      item(2).should('not.have.attr', 'aria-busy')
+      cy.get('@save.all').should('have.length', 1)
+      cy.get('@reverts').should((reverts) => {
+        expect(reverts).to.have.length(1)
+        expect(reverts[0].from.dataset.sortableListListIdValue, 'from').to.equal('todo')
+        expect(reverts[0].to.dataset.sortableListListIdValue, 'to: where the drop left it').to.equal('todo')
+      })
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
+    })
+
+    // A press that never becomes a drag holds the item too, and lets it go with no drop at all.
+    it('puts a refused item back once a press on it ends without a drag', () => {
+      const release = hold({ statusCode: 422, body: '' })
+      const press = { button: 0, pointerType: 'mouse', eventConstructor: 'PointerEvent' }
+
+      drag(2, 5)
+      expectIds('done', ['4', '5', '2'], WHILE_HELD)
+      item(2, WHILE_HELD).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
+      item(2, WHILE_HELD).trigger('pointerdown', press)
+      item(2, WHILE_HELD).should('have.class', 'sortable-chosen')
+      cy.then(release)
+      cy.wait('@save')
+      item(2).should('not.have.attr', 'aria-busy')
+      expectIds('done', ['4', '5', '2'])
+      cy.get('@reverts').should('have.length', 0)
+      cy.document().trigger('pointerup', press)
+
+      item(2).should('not.have.class', 'sortable-chosen')
+      expectIds('todo', ['1', '2', '3'])
+      expectIds('done', ['4', '5'])
+      cy.get('@save.all').should('have.length', 1)
+      cy.get('@reverts').should('have.length', 1)
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
+    })
+
+    // SortableJS's destroy(), on any Sortable of the page, ends a hold without a release: the
+    // refused item goes back the next time it is picked up, before that press reads where it is.
+    it('puts a refused item back when it is picked up again after a hold that never ended', () => {
+      const release = hold({ statusCode: 422, body: '' })
+      const press = { button: 0, pointerType: 'mouse', eventConstructor: 'PointerEvent' }
+
+      drag(2, 5)
+      expectIds('done', ['4', '5', '2'], WHILE_HELD)
+      item(2, WHILE_HELD).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
+      item(2, WHILE_HELD).trigger('pointerdown', press)
+      cy.then(release)
+      cy.wait('@save')
+      item(2).should('not.have.attr', 'aria-busy')
+      cy.get(list('done')).then(($list) => {
+        const Sortable = $list[0].ownerDocument.defaultView.Stimulus
+          .getControllerForElementAndIdentifier($list[0], 'sortable-list').sortable.constructor
+        new Sortable($list[0].ownerDocument.createElement('div')).destroy()
+      })
+      cy.document().trigger('pointerup', press)
+      expectIds('done', ['4', '5', '2'])
+      cy.get('@reverts').should('have.length', 0)
+
+      item(2).trigger('pointerdown', press)
+
+      expectIds('todo', ['1', '2', '3'])
+      expectIds('done', ['4', '5'])
+      cy.get('@reverts').should('have.length', 1)
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
+      cy.document().trigger('pointerup', press)
+      cy.get('@save.all').should('have.length', 1)
     })
 
     it("shows only the server's toast when the 422 brings a turbo-stream", () => {

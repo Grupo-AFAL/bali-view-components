@@ -1,4 +1,4 @@
-import { WHILE_HELD, bodyOf, drag, hold, recordToasts } from '../support/confirmation'
+import { WHILE_HELD, bodyOf, carry, drag, hold, recordToasts } from '../support/confirmation'
 
 // Board-level Kanban anatomy (#643): a height-capped board scrolls per column,
 // a :flow board scrolls horizontally, an empty column stays a visible drop
@@ -509,6 +509,39 @@ describe('Kanban board, confirmed by the server', () => {
     // The server said why: Bali's own toast stays out of the way.
     cy.get('@toastsShown').should('deep.equal', [SERVER_TOAST])
     cy.focused().should('have.attr', 'data-sortable-item-id', 'rejected-6')
+  })
+
+  // The refusal lands while the card is carried again, from In Progress to Done. The drop is
+  // counted as SortableJS reports it, In Progress to Done, and the way back from Done to To Do:
+  // every column ends where it started, and the drop is never sent.
+  it('restores all three counts when the refusal lands while the card is carried again', () => {
+    const release = hold({ method: 'PATCH', pathname: '/tasks/rejected-3' }, (req) => req.continue(), 'refusal')
+
+    card('rejected-3').focus().type('{rightArrow}')
+    expectIds('In Progress', ['4', 'rejected-3'], WHILE_HELD)
+    carry('rejected-3', '5').then(({ drop }) => {
+      expectIds('Done', ['5', 'rejected-3', 'rejected-6'], WHILE_HELD)
+      cy.then(release)
+      cy.wait('@refusal').its('response.statusCode').should('equal', 422)
+      card('rejected-3').should('not.have.attr', 'aria-busy')
+      expectIds('Done', ['5', 'rejected-3', 'rejected-6'])
+      cy.then(drop)
+    })
+
+    expectIds('To Do', ['1', '2', 'rejected-3'])
+    expectIds('In Progress', ['4'])
+    expectIds('Done', ['5', 'rejected-6'])
+    card('rejected-3').should('not.have.attr', 'aria-busy')
+    cy.get('@refusal.all').should('have.length', 1)
+    expectCount('To Do', 3, 'To Do, 3 cards')
+    expectCount('In Progress', 1, 'In Progress, 1 card')
+    expectCount('Done', 24, 'Done, 24 cards')
+    cy.get('@said').should('deep.equal', [
+      'Security review moved to In Progress, position 2 of 2',
+      'Security review moved to Done, position 2 of 3',
+      "Couldn't move Security review; it went back to To Do"
+    ])
+    cy.get('@toastsShown').should('deep.equal', [SERVER_TOAST])
   })
 
   // A reorder inside a column goes back too, and is said like any other; the count never moved.
