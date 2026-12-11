@@ -15,19 +15,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no cuenta (una sesión vencida a mitad del arrastre responde 200 con la pantalla de inicio de
   sesión, y no guardó nada). Rechazan cualquier otra respuesta, un error de red y 20 s sin
   respuesta: el elemento vuelve junto al que lo antecedía (o antes del que lo seguía, o al
-  final de su lista), recupera el foco si lo tenía, y la lista despacha
-  `bali:sortable-list:revert` con `{ item, from, to, status }` (`status` es el de la respuesta, 0
-  si no la hubo; `to` es la lista de la que se saca, que no siempre es el destino del movimiento
-  que falló: los movimientos posteriores del mismo elemento que esperaban en la cola se
-  descartan con él). Los guardados salen de uno en uno por tablero —por `group_name`, o por
-  lista si no hay—. Mientras un movimiento está pendiente el elemento lleva `aria-busy="true"` y
-  `cursor: progress` desde el primer momento, y se atenúa a los 300 ms (sin fundido con
-  `prefers-reduced-motion`). **Límites:** pasados los 20 s no se sabe si el servidor guardó;
-  Safari 15.4–15.6 no tiene `AbortSignal.timeout` y ahí el guardado no tiene límite de tiempo; si
-  un stream o un broadcast reemplaza la lista o el elemento mientras viaja el PATCH, no hay a
-  dónde regresar y no lanza ninguna excepción, pero el evento y el aviso salen igual; y un
-  movimiento de otro elemento puede llevar como `after_id` o `before_id` el id de uno que después
-  regresó.
+  final de su lista), recupera el foco si lo tenía él o algo dentro de él (una liga de la
+  tarjeta), y la lista despacha `bali:sortable-list:revert` con `{ item, from, to, status }`
+  (`status` es el de la respuesta, 0 si no la hubo; `to` es la lista de la que se saca, que no
+  siempre es el destino del movimiento que falló: los movimientos posteriores del mismo elemento
+  que esperaban en la cola se descartan con él). Si el rechazo llega mientras el usuario volvió
+  a tomar el elemento —lo tiene presionado o lo va arrastrando—, no se lo quita de la mano:
+  regresa al soltarlo, después del `bali:sortable-list:end` de ese drop, y ese drop no se manda.
+  Los guardados salen de uno en uno por tablero —por `group_name`, o por lista si no hay—.
+  Mientras un movimiento está pendiente el elemento lleva `aria-busy="true"` y `cursor: progress`
+  desde el primer momento, y se atenúa a los 300 ms (sin fundido con `prefers-reduced-motion`).
+  **Límites:** pasados los 20 s no se sabe si el servidor guardó; Safari 15.4–15.6 no tiene
+  `AbortSignal.timeout` y ahí el guardado no tiene límite de tiempo; si un stream o un broadcast
+  reemplaza la lista o el elemento mientras viaja el PATCH, no hay a dónde regresar y no lanza
+  ninguna excepción, pero el evento y el aviso salen igual; y un movimiento de otro elemento
+  puede llevar como `after_id` o `before_id` el id de uno que después regresó.
 - **`SortableList`: un movimiento rechazado avisa.** Sin un stream propio, el aviso es el toast
   `bali_view.sortable_list.save_failed` («No se pudo guardar el movimiento») en
   `#toast-notifications`. Para decir el motivo, el servidor contesta **422 con un turbo-stream**
@@ -60,7 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`SortableList`: Izquierda y Derecha pasan el elemento a la lista vecina de su grupo.** En
   **toda** `SortableList` con `group_name`, no sólo en el Kanban, la flecha lleva el elemento
   enfocado al final de la lista habilitada más cercana del mismo grupo en esa dirección (en el
-  orden del documento); una lista `disabled` en medio se salta, como la cruza un arrastre.
+  orden del documento); una lista `disabled` en medio se salta, como la cruza un arrastre, y
+  también una que la página no muestra (`display: none`, la de una pestaña cerrada).
   Persiste y despacha `bali:sortable-list:end` igual que un drop. Desde la primera o la última
   lista, sin `group_name`, o desde una lista de la que no se puede sacar (`disabled`,
   `data-sortable-list-pull-value="false"`, `item_pull: false` en el elemento) no se mueve nada y
@@ -69,18 +72,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `group_name` cuyos elementos reciben el foco, ← y → ahora los pasan de lista y guardan.
   **Qué hacer:** nada, salvo donde un elemento no deba cambiar de lista con el teclado: lo que un
   arrastre no puede cruzar tampoco lo cruza el teclado, así que `item_pull: false` (o un
-  `group_name` propio de esa lista) lo impide en los dos.
+  `group_name` propio de esa lista) lo impide en los dos. Y dos tableros en una misma página
+  llevan cada uno su `group_name` (el del Kanban es `"kanban"` por omisión): con el mismo, las
+  flechas, el arrastre y la cola de guardado los tratan como uno solo.
 - **`Kanban`: la tarjeta es un elemento ordenable, enfocable y con el id de su registro.** Lleva
-  la clase `sortable-item`; si se puede mover (`update_url:` y columna sin `disabled:`) lleva
-  `tabindex="0"` y un `aria-describedby` hacia un texto oculto del tablero que dice cómo moverla
+  la clase `sortable-item`, así que en una columna sin `disabled:` las flechas la mueven y la
+  lista, al conectarse, la vuelve parada de tabulación. La que se puede mover (`update_url:` y
+  columna sin `disabled:`) ya trae pintado su `tabindex="0"` —también la que llega después por un
+  turbo-stream— y un `aria-describedby` hacia un texto oculto del tablero que dice cómo moverla
   con las flechas (`bali_view.kanban.keyboard_hint`, con el id `<id del tablero>-keyboard-hint`); lleva
   `data-sortable-item-id` si recibe `record_id:`; y tiene anillo de foco (`:focus-visible`). El
   tablero pinta el `id:` que se le pasa (lo aceptaba y no lo escribía). Una tarjeta que se
   renderiza sola —un `turbo_stream.append` a una columna— no conoce al tablero: pasa
   `keyboard_hint_id: "<id del tablero>-keyboard-hint"` y, si su columna es `disabled:`,
   `column_disabled: true`. **Al actualizar:** un selector o una regla sobre `.sortable-item` ahora
-  alcanza a las tarjetas del Kanban, y un `cursor-*` propio en la tarjeta pierde contra el cursor
-  de agarre de la lista. Llaves nuevas de textos, en español y en inglés: `bali_view.kanban.keyboard_hint` y
+  alcanza a las tarjetas del Kanban. Una tarjeta sin `update_url:` en una columna sin `disabled:`
+  pasa a ser parada de tabulación, y sus flechas la mueven y lo anuncian sin guardar nada, como
+  un arrastre: un tablero de sólo lectura gana una parada por tarjeta. **Qué hacer:** un tablero
+  de sólo lectura pasa `disabled: true` a sus columnas. Un `cursor-*` propio en la tarjeta pierde
+  contra el cursor de agarre de la lista. **Qué hacer:** `cursor-pointer!` (con `!`), o la clase
+  en un elemento de adentro de la tarjeta. El `id:` del tablero queda en el tablero: una app que
+  además lo ponía en un envoltorio suyo tiene ahora el id dos veces. **Qué hacer:** quitarlo del
+  envoltorio. Llaves nuevas de textos, en español y en inglés: `bali_view.kanban.keyboard_hint` y
   `bali_view.kanban.card_reverted`.
 - **`Kanban`: `height: :full` llena lo que la página le deja de la pantalla.** Sin
   `--bali-kanban-offset` que adivinar: es `height: 100%` y una cadena flex, como `height: :full`
@@ -119,7 +132,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   padre, y un selector `+` o `:nth-child` que la alcanzaba cuenta uno más. Un turbo-stream que
   reemplaza sólo la lista por su id deja el `<template>` viejo junto al nuevo (no hace daño). La
   clase de cursor de la lista pasa de `[&_.sortable-item]:cursor-grab` a
-  `[&_.sortable-item:not([aria-busy=true])]:cursor-grab`, y una lista `disabled` ya no la lleva.
+  `[&_.sortable-item:not([aria-busy=true])]:cursor-grab`, y una lista `disabled` ya no la lleva;
+  la del asa, de `[&_.handle]:cursor-grab` a
+  `[&_.handle:not(.sortable-list-component>[aria-busy=true]_*)]:cursor-grab`.
   La hoja nueva `sortable_list/index.css` da el estilo del elemento que guarda. **Al actualizar:**
   reconstruir el CSS de la app (`rails tailwindcss:build`), y quien importa las hojas de
   componente una por una agrega `components/bali/sortable_list/index.css` con `layer(components)`.

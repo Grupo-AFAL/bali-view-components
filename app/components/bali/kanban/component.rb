@@ -33,7 +33,9 @@ module Bali
       end
 
       # @param resource_name [String] Name of the resource for position params (e.g., "roadmap_item")
-      # @param group_name [String] SortableJS group name for cross-column dragging (default: "kanban")
+      # @param group_name [String] SortableJS group name for cross-column dragging (default: "kanban").
+      #   Two boards on one page each take their own: with one name, the drag, the arrow keys and
+      #   the save queue treat them as one board.
       # @param list_param_name [String] Param name sent for the target column (default: "status")
       # @param response_kind [Symbol] :turbo_stream (default) or :html. A server that refuses a
       #   move says why with a turbo-stream of its own toast, which only renders when the request

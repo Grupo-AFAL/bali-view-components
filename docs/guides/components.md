@@ -4229,6 +4229,9 @@ and its column is not `disabled:`) lifts under the pointer. Their fill, border
 and shadow live in `kanban/index.css` inside `@layer components`, so a utility
 passed through `class:` beats them without `!`:
 `with_column(class: "bg-base-100")`, `with_card(class: "shadow-none")`. The
+cursor is the exception: the column's SortableList gives its cards the grab
+cursor with a utility of its own, which a `cursor-*` on the card does not beat —
+write it `cursor-pointer!`, or put it on an element inside the card. The
 card's class is `kanban-card`, not daisyUI's `card`; a stylesheet that reached
 the board's cards through `.card` targets `.kanban-card` instead.
 
@@ -4355,13 +4358,15 @@ is not `disabled:` — renders `tabindex="0"` and an `aria-describedby` that poi
 sentence on the board saying so (`bali_view.kanban.keyboard_hint`), because nothing else
 tells a screen-reader user the arrows do anything. A card in a `disabled:` column is neither
 a tab stop nor described; one without `update_url:` in a live column is a tab stop the list
-itself adds, and its arrows move it in the DOM without saving, like a drag. The card has a
-focus ring (`:focus-visible`).
+itself adds, and its arrows move it in the DOM without saving, like a drag. A read-only board
+passes `disabled: true` to its columns. The card has a focus ring (`:focus-visible`).
 
 The hint belongs to the board, whose id derives from the board's own: the board renders the
-`id:` you pass it (`Bali::Kanban::Component.new(id: "task-board")`), and its hint is
-`task-board-keyboard-hint`. **A card you render on its own** — a turbo-stream `append` into a
-column — knows neither the board nor its column, so tell it:
+`id:` you pass it (`Bali::Kanban::Component.new(id: "task-board")`) — not on a wrapper of yours
+as well — and its hint is `task-board-keyboard-hint`. **Two boards on one page** each take
+their own `group_name:` too (the default is `"kanban"`): with one name, the arrows, the drag
+and the save queue treat them as one board. **A card you render on its own** — a turbo-stream
+`append` into a column — knows neither the board nor its column, so tell it:
 `Bali::Kanban::Card::Component.new(update_url:, record_id:, keyboard_hint_id:
 "task-board-keyboard-hint", column_disabled: false)`. Without them the card still moves, with
 no description, and in a `disabled:` column it would be a tab stop.
@@ -4974,7 +4979,7 @@ Drag-and-drop sortable list using SortableJS; supports handles, nested lists, an
 The keyboard is a first-class alternative to the drag: every item is focusable, and the arrows move the focused item — persisting and dispatching exactly like a drop. Focus travels with the item, so repeated arrows keep moving it.
 
 - **ArrowUp / ArrowDown** move it one slot within its list.
-- **ArrowLeft / ArrowRight** take it to the **end** of the nearest list of the same `group_name` before or after this one, in document order (not screen order: `dir="rtl"` does not flip them). A `disabled` list in between is passed over, as a drag crosses it. This holds for **every** SortableList with a `group_name`, not only the Kanban. From the first or last list, without a `group_name`, or from a list items cannot leave (`disabled`, `data-sortable-list-pull-value="false"`, or `item_pull: false` on the item) nothing moves and nothing is sent.
+- **ArrowLeft / ArrowRight** take it to the **end** of the nearest list of the same `group_name` before or after this one, in document order (not screen order: `dir="rtl"` does not flip them). A `disabled` list in between is passed over, as a drag crosses it, and so is a list the page does not show (`display: none`, as in a tab that is not open). Give each board on a page its own `group_name`. This holds for **every** SortableList with a `group_name`, not only the Kanban. From the first or last list, without a `group_name`, or from a list items cannot leave (`disabled`, `data-sortable-list-pull-value="false"`, or `item_pull: false` on the item) nothing moves and nothing is sent.
 - An arrow held with Alt, Ctrl, Meta or Shift is left to the browser: Alt+Left is Back.
 - Arrows only act when the item element itself has the focus, so a select or an input inside it keeps its own.
 
@@ -5022,8 +5027,9 @@ accepted, because redirecting back to the list's page is how an HTML list answer
 
 **What puts it back:** any other status (a 4xx or a 5xx), a network error, or no answer in 20
 seconds. The item returns next to the item it followed — else before the one that followed it,
-else at the end of its list —, takes the focus back if it had it and the refusal dropped it on
-`<body>`, and the list fires **`bali:sortable-list:revert`**:
+else at the end of its list —, takes the focus back if it, or something inside it such as a
+link in a card, had it and going back dropped it on `<body>`, and the list fires
+**`bali:sortable-list:revert`**:
 
 ```js
 document.addEventListener('bali:sortable-list:revert', ({ detail: { item, from, to, status } }) => {
@@ -5038,6 +5044,11 @@ It is dispatched on the list the item left and bubbles. `to` is not always the f
 destination: moves of the same item queued behind the failed one are discarded with it, and `to`
 is where the item sat when it was taken back. `status` is the answer's own: a redirected 2xx
 reports the final page's, 200, so test for `0` and for a refusal you know, not for `>= 400` alone.
+
+**A refusal that lands while the user holds the item again** — pressed, or mid-drag — does not
+pull it from under the pointer. It goes back when they let go, after the
+`bali:sortable-list:end` of that drop, so a board counting by difference takes the drop and
+then the way back; the drop itself is never sent.
 
 **The toast.** A refusal shows Bali's `bali_view.sortable_list.save_failed` ("Couldn't save the
 move") in `#toast-notifications`, unless the server said why itself. To say it, answer **422 with
