@@ -1407,6 +1407,16 @@ class BaliDataTableComponentTest < ComponentTestCase
     assert_no_text("Showing")
   end
 
+  def test_a_page_past_the_end_says_no_range_above_or_below
+    %i[top bottom].each do |position|
+      render_with_pagy(Pagy::Offset.new(count: 3, page: 5, limit: 25),
+        item_name: "movies", summary_position: position)
+
+      assert_no_text("Showing")
+      assert_selector("nav.pagy-nav-daisyui a.join-item[href='/?page=1']")
+    end
+  end
+
   def test_top_summary_replaces_the_footer_one
     render_with_pagy(Pagy::Offset.new(count: 47, page: 1, limit: 10),
       item_name: "movies", summary_position: :top)

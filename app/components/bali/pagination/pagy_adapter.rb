@@ -43,11 +43,13 @@ module Bali
       def navigable? = !(previous_page.nil? && next_page.nil?)
 
       # Zero results have no range to describe. "Showing 0-0 of 0 movies" is what the library
-      # printed on an empty search, and it says nothing a host would want to say.
+      # printed on an empty search, and it says nothing a host would want to say. Nor does a
+      # page past the end: Pagy serves it with `from` and `to` zeroed, and the sentence read
+      # "Showing 0-0 of 3" over the way back (#1615).
       #
       # `to_i` covers countless pagination, where `count` is nil by design — "of nil" is not a
       # sentence either, and the old code interpolated it into one.
-      def summarizable? = count.to_i.positive?
+      def summarizable? = count.to_i.positive? && from.positive?
 
       # nil when there is nothing to summarize. The components already gate on
       # `summarizable?`, but the class is public and takes any Pagy: called bare

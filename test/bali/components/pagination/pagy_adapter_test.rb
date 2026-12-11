@@ -68,6 +68,13 @@ class BaliPaginationPagyAdapterTest < ActiveSupport::TestCase
     assert_predicate adapter, :summarizable?
   end
 
+  # Pagy zeroes `from` and `to` on a page past the end, and the sentence read "Showing 0-0 of 3".
+  def test_a_page_past_the_end_has_no_range_to_summarize
+    past_the_end = adapter(Pagy::Offset.new(count: 3, page: 5, limit: 25))
+    refute_predicate past_the_end, :summarizable?
+    assert_nil past_the_end.summary
+  end
+
   # Countless pagination leaves `count` nil on purpose. The old code interpolated the nil into
   # "Showing 1-10 of  items"; asking for `.positive?` on it would raise instead.
   def test_summarizable_is_false_without_a_count

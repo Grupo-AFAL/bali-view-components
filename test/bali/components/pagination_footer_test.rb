@@ -31,6 +31,13 @@ class BaliPaginationFooterComponentTest < ComponentTestCase
     assert_selector("a.join-item[href='/movies?page=1']", text: "«")
   end
 
+  def test_a_page_past_the_end_shows_the_way_back_without_a_summary
+    out_of_range = Pagy::Offset.new(count: 3, page: 5, limit: 25)
+    render_inline(Bali::PaginationFooter::Component.new(pagy: out_of_range, url: "/movies"))
+    assert_selector("a.join-item[href='/movies?page=1']")
+    assert_no_text("Showing")
+  end
+
   def test_uses_custom_item_name
     render_inline(Bali::PaginationFooter::Component.new(pagy: @pagy, item_name: "studios"))
     assert_text("Showing 1-10 of 47 studios")
