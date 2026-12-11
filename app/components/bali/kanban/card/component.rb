@@ -61,9 +61,11 @@ module Bali
           update_url.present? && !column_disabled
         end
 
-        # The keyboard hint joins whatever description the host gave the card, after it.
+        # The keyboard hint joins whatever description the host gave the card, after it. Keys as
+        # symbols: a host's `"describedby"` would otherwise render beside this one, and a parser
+        # keeps only the first of two attributes of one name.
         def aria_attributes
-          aria = (options[:aria] || {}).dup
+          aria = (options[:aria] || {}).to_h.symbolize_keys
           described_by = [ options[:"aria-describedby"], aria[:describedby], (keyboard_hint_id if movable?) ]
           aria[:describedby] = described_by.compact_blank.join(" ").presence
           aria.compact

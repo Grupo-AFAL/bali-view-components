@@ -77,7 +77,7 @@ module Bali
         @full_height = height == :full
         @options = options
         # Per board: two boards on one page would otherwise describe their cards with one hint.
-        @keyboard_hint_id = "#{options[:id] || "kanban-#{SecureRandom.hex(4)}"}-keyboard-hint"
+        @keyboard_hint_id = "#{options[:id].presence || "kanban-#{SecureRandom.hex(4)}"}-keyboard-hint"
       end
 
       private
@@ -124,16 +124,23 @@ module Bali
       # every plural form of the list's name, for the count it comes to.
       def board_attributes
         {
-          id: options[:id],
+          id: options[:id].presence,
           class: class_names("kanban-component", ("kanban-component--full" if full_height?)),
           data: {
             controller: "kanban",
             action: "bali:sortable-list:end->kanban#moved bali:sortable-list:revert->kanban#reverted",
             kanban_announcement_value: I18n.t("bali_view.kanban.card_moved"),
             kanban_revert_announcement_value: I18n.t("bali_view.kanban.card_reverted"),
-            kanban_column_labels_value: I18n.t("bali_view.kanban.column_label")
+            kanban_column_labels_value: column_labels
           }
         }
+      end
+
+      # The controller reads these as a JSON object, and anything else stopped every count: a Hash
+      # even where the host's locale lacks the key and has no fallback, or writes it as one string.
+      def column_labels
+        labels = I18n.t("bali_view.kanban.column_label", default: {})
+        labels.is_a?(Hash) ? labels : {}
       end
 
       # `kanban-board` is the hook index.css hangs `:full` from, and the one an app's own rules

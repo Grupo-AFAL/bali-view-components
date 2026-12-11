@@ -217,6 +217,14 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_selector(".kanban-card:not([aria-describedby])", text: "Static")
   end
 
+  # An empty id is no id: the hint gets an id of its own, and the board renders none.
+  def test_board_with_an_empty_id_is_named_like_one_without
+    render_inline(Bali::Kanban::Component.new(id: "")) { |k| k.with_column(title: "Todo", status: "todo") }
+
+    assert_match(/\Akanban-\h{8}-keyboard-hint\z/, page.find("[id$='-keyboard-hint']", visible: :hidden)[:id])
+    assert_no_selector(".kanban-component[id]")
+  end
+
   def test_each_board_has_its_own_keyboard_hint
     ids = Array.new(2) do
       render_inline(Bali::Kanban::Component.new) { |k| k.with_column(title: "Todo", status: "todo") }
@@ -236,6 +244,18 @@ class BaliKanbanComponentTest < ComponentTestCase
 
     assert_selector(".kanban-card[aria-describedby='due-1 roadmap-keyboard-hint']", text: "Flat")
     assert_selector(".kanban-card[aria-describedby='due-2 roadmap-keyboard-hint'][aria-label='Second']")
+  end
+
+  # A parser keeps only the first of two attributes of one name, so the markup is counted as text.
+  def test_host_aria_with_string_keys_gives_the_card_one_describedby
+    render_inline(Bali::Kanban::Component.new(id: "roadmap")) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/3", aria: { "describedby" => "due-3", "label" => "Third" }) { "Strings" }
+      end
+    end
+
+    assert_equal(1, rendered_content.scan("aria-describedby=").size)
+    assert_selector(".kanban-card[aria-describedby='due-3 roadmap-keyboard-hint'][aria-label='Third']")
   end
 
   # A turbo-stream that appends a card renders it outside any board: it still moves, with no hint.
@@ -474,6 +494,25 @@ class BaliKanbanComponentTest < ComponentTestCase
                  labels)
   end
 
+  # A host locale with no `bali_view.kanban.column_label` and no fallback: JavaScript reads the
+  # attribute as a JSON object, and a "Translation missing" string there stopped every count.
+  def test_board_passes_an_empty_hash_when_the_column_labels_are_missing
+    in_a_locale_bali_does_not_ship do
+      render_inline(Bali::Kanban::Component.new) { |k| k.with_column(title: "Todo", status: "todo") }
+    end
+
+    assert_equal({}, JSON.parse(page.find("[data-controller='kanban']")["data-kanban-column-labels-value"]))
+  end
+
+  # An app that writes the key as one string, with no plural forms, has no forms to hand over.
+  def test_board_passes_an_empty_hash_when_the_column_label_is_one_string
+    in_a_locale_bali_does_not_ship(bali_view: { kanban: { column_label: "%{title}" } }) do
+      render_inline(Bali::Kanban::Component.new) { |k| k.with_column(title: "Todo", status: "todo") }
+    end
+
+    assert_equal({}, JSON.parse(page.find("[data-controller='kanban']")["data-kanban-column-labels-value"]))
+  end
+
   # The announcement names the destination column, and JavaScript can only read
   # that off the drop target.
   def test_a11y_list_carries_its_column_title_for_the_announcement
@@ -693,5 +732,24 @@ class BaliKanbanComponentTest < ComponentTestCase
 
     indicator_classes = page.find("h3 .badge-success")[:class].split
     assert_empty(indicator_classes & %w[bg-base-content/10 border-transparent])
+  end
+
+  private
+
+  # French, which Bali ships no texts for, with no hop to English: what a host gets for a locale
+  # of its own when it sets no fallback.
+  def in_a_locale_bali_does_not_ship(translations = {}, &)
+    available = I18n.available_locales
+    default = I18n.default_locale
+    I18n.available_locales = available + [ :fr ]
+    I18n.fallbacks.defaults = [ :fr ]
+    I18n.fallbacks.clear
+    I18n.backend.store_translations(:fr, translations)
+    I18n.with_locale(:fr, &)
+  ensure
+    I18n.fallbacks.defaults = [ default ]
+    I18n.available_locales = available
+    I18n.fallbacks.clear
+    I18n.backend.reload!
   end
 end
