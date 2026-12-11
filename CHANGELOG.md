@@ -34,6 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   regreso. El nuevo quedaba sin panel («Missing target element "panel"») y el ícono no abría ni
   navegaba hasta cambiar de página. Ahora sólo recoge el panel del popper de tippy. **Qué hacer:**
   nada.
+- **Bandeja: un vencimiento sin hora dice su retraso en días de calendario, y el detalle ya no
+  repite «Vence»** (#1611). Con un `due_at` que es un `Date` o el fin de un día
+  (`due_on.end_of_day`), «venció hace…» contaba las horas desde que terminó ese día: el 11, leído
+  el 13 a las 00:05, decía «venció hace 1 día». Ahora cuenta días del calendario en la zona de la
+  app: «venció hace 2 días», «venció ayer» (clave nueva `bali_view.inbox.due.overdue_days`). Un
+  `due_at` con hora sigue diciendo el tiempo transcurrido. La etiqueta del detalle,
+  `bali_view.inbox.detail.due`, pasa de «Vence» a «Plazo» («Due» → «Deadline»). **Qué hacer:**
+  nada; afal-apps puede quitar su `detail.due: "Plazo"` de `config/locales/es.yml`.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

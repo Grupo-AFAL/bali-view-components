@@ -120,6 +120,20 @@ class InboxRequestTest < ActionDispatch::IntegrationTest
     assert_select ".bali-inbox-detail-generic", /Policy/
   end
 
+  # #1611 — the detail labels the date and then writes it with `inbox_due_text`, whose texts start
+  # with a verb: a label that was that verb read «Vence / vence el 27 de nov».
+  def test_the_generic_detail_labels_the_date_without_repeating_its_verb
+    document = Document.create!(title: "Policy", author_name: "Ana", status: :published)
+
+    %i[en es].each do |locale|
+      get item_path_for(document, kind: :acknowledgment), params: { locale: locale }
+
+      label = css_select(".bali-inbox-detail-generic dt").first.text.strip
+      texts = I18n.t("bali_view.inbox.due", locale: locale).values.flat_map { it.is_a?(Hash) ? it.values : it }
+      texts.each { |text| refute_match(/\A#{Regexp.escape(label)}\b/i, text, "#{locale}: «#{label} / #{text}»") }
+    end
+  end
+
   # Beside the tabs, not on a row of its own above the list: it scopes «Pendientes» alone.
   def test_the_module_filter_sits_on_the_tab_row_of_the_pending_tab_only
     task("Ship it")
