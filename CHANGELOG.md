@@ -24,6 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
+### Fixed
+
+- **`Status`: la primera apertura del panel lo colocaba desplazado** (#1595). El controlador
+  medía la píldora con el panel todavía dentro de la celda; en un renglón con otra celda más
+  alta, la píldora se medía unos 20 px arriba de su lugar y el panel se quedaba así hasta el
+  siguiente `scroll` o `resize` (en una prueba de sistema, un clic con coordenadas podía caer
+  entre dos opciones). Ahora abre en su lugar desde la primera vez. Ninguna app tiene que hacer
+  nada.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added

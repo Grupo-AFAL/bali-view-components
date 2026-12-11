@@ -72,6 +72,8 @@ module Bali
       end
 
       # Editable pill inside an overflow-x container (proves the panel is not clipped).
+      # The second row's first cell is taller than the pill, so the pill sits centred in
+      # its cell: the shape that put the first open of the panel 20px off (#1595).
       def in_table
         render_with_template
       end
