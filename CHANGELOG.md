@@ -7,6 +7,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
+  controlador arma el widget después de un `import()`, así que en el turno en que un select entra
+  a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
+  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión; con `:once`, la acción
+  que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
+  `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
+  widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
+
+### Changed
+
+- **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
+  importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
+  López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
+  más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
+  sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
+  `searchFilter` en una subclase del controlador puede quitar ese rodeo.
+- **`HoverCard`: una colocación lateral cae abajo o arriba cuando no cabe a ningún lado** (#1655).
+  Con `placement: "right-start"` (o cualquier `left*`/`right*`) y sin espacio a los lados, como en
+  un teléfono, la tarjeta abría fuera de la pantalla; ahora prueba lo que ya probaba Popper (la
+  otra alineación y el otro lado) y después `bottom` y `top`, así que sólo deja los lados cuando
+  no cabe en ninguno. Nuevo argumento `fallback_placements:` (valores de
+  `PLACEMENTS`) para dar otra lista. Ninguna app usa hoy una colocación lateral. **Qué hacer:**
+  nada; quien prefiera otra secuencia la pasa en `fallback_placements:`, y afal-apps puede volver a
+  `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.
+
+### Fixed
+
+- **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
+  (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
+  `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro
+  mes. Ahora es la medianoche, en el navegador, del día que muestra el campo. Las reglas ya
+  guardadas no cambian: las que escribió la versión anterior conservan su fecha corrida. **Qué
+  hacer:** nada. Una subclase del controlador que corregía el mes ya no lo necesita; el `UNTIL`
+  sigue siendo un instante en UTC, así que quien lo lea como fecha en la zona del servidor sigue
+  necesitando su propia conversión.
+- **`RecurrentEventRuleForm`: los siete días de la frecuencia semanal caben en un renglón en un
+  cajón de teléfono** (#1675). Cada día medía 32 px fijos: en un `Bali::Drawer` a 390 px el
+  sábado bajaba solo a otro renglón, y a 320 px bajaban dos días. Ahora los días se encogen con el
+  ancho que tengan, de 32 px hasta 24 px (24.8 px en el cajón a 320 px); en un contenedor más
+  angosto que eso vuelven a repartirse en dos renglones. La separación entre días bajo `sm` pasa de
+  6 a 4 px. **Qué hacer:** nada. Una app que achicaba los días con variantes arbitrarias sobre
+  `.weekday-checkboxes-container` puede quitarlas; con ellas puestas, a 320 px los días de 28 px
+  quedan casi pegados (0.8 px entre ellos).
+- **`RecurrentEventRuleForm`: «Opciones anuales», «Opciones mensuales» y «Repetir los días»**
+  (#1658). Las tres leyendas en español llevaban las mayúsculas del inglés («Opciones Anuales»,
+  «Repetir en Días»). **Qué hacer:** nada; una app que sobrescribía `yearly_options`,
+  `monthly_options` o `repeat_on_days` de `es.bali_view.recurrent_event_rule_form` con estos
+  textos puede quitar la sobrescritura.
+- **`SlimSelect` ya no anuncia «1 resultados disponibles»** (#1659). La cuenta que lee el lector de
+  pantalla tras una búsqueda pasa a «Resultados disponibles: {count}» («Results available:
+  {count}» en inglés), que vale para cualquier número: SlimSelect tiene un solo texto para todas
+  las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
+  controlador para un select escrito a mano. **Qué hacer:** nada; quien sobrescriba esa clave con
+  este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
+- **`HoverCard` con `open_on_click`: el teclado ya llega a la tarjeta y la cierra** (#1662,
+  #1664). Abierta con Enter o Espacio, el foco pasa al primer enlace, botón o campo de la tarjeta
+  (también al que llega con `hover_url`); Tab después del último sigue tras el disparador,
+  Shift+Tab antes del primero vuelve a él, y Escape la cierra y devuelve el foco al disparador
+  (dentro de un Modal cierra sólo la tarjeta; el siguiente Escape, el modal).
+  Que el foco salga del disparador y de la tarjeta la cierra, así que abrir otra tarjeta con el
+  teclado ya no las apila. Con el ratón el foco no se mueve. Las tarjetas con `open_on_click:
+  false` no cambian. Ninguna app tiene que hacer nada; afal-apps puede quitar la nota sobre #1662
+  de `meetings/meetings/calendar/_block.html.erb` y `_overflow.html.erb`.
+- **`Status`: la primera apertura del panel lo colocaba desplazado** (#1595). El controlador
+  medía la píldora con el panel todavía dentro de la celda; en un renglón con otra celda más
+  alta, la píldora se medía unos 20 px arriba de su lugar y el panel se quedaba así hasta el
+  siguiente `scroll` o `resize` (en una prueba de sistema, un clic con coordenadas podía caer
+  entre dos opciones). Ahora abre en su lugar desde la primera vez. Ninguna app tiene que hacer
+  nada.
+
 ### Dependencies
 
 - **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →
@@ -23,35 +95,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reglas del `join`; con daisyUI 5.8 ya no hace falta, y el paso de anfitrión de v3.24.0 («no
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
-
-### Changed
-
-- **`HoverCard`: una colocación lateral cae abajo o arriba cuando no cabe a ningún lado** (#1655).
-  Con `placement: "right-start"` (o cualquier `left*`/`right*`) y sin espacio a los lados, como en
-  un teléfono, la tarjeta abría fuera de la pantalla; ahora prueba lo que ya probaba Popper (la
-  otra alineación y el otro lado) y después `bottom` y `top`, así que sólo deja los lados cuando
-  no cabe en ninguno. Nuevo argumento `fallback_placements:` (valores de
-  `PLACEMENTS`) para dar otra lista. Ninguna app usa hoy una colocación lateral. **Qué hacer:**
-  nada; quien prefiera otra secuencia la pasa en `fallback_placements:`, y afal-apps puede volver a
-  `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.
-
-### Fixed
-
-- **`HoverCard` con `open_on_click`: el teclado ya llega a la tarjeta y la cierra** (#1662,
-  #1664). Abierta con Enter o Espacio, el foco pasa al primer enlace, botón o campo de la tarjeta
-  (también al que llega con `hover_url`); Tab después del último sigue tras el disparador,
-  Shift+Tab antes del primero vuelve a él, y Escape la cierra y devuelve el foco al disparador
-  (dentro de un Modal cierra sólo la tarjeta; el siguiente Escape, el modal).
-  Que el foco salga del disparador y de la tarjeta la cierra, así que abrir otra tarjeta con el
-  teclado ya no las apila. Con el ratón el foco no se mueve. Las tarjetas con `open_on_click:
-  false` no cambian. Ninguna app tiene que hacer nada; afal-apps puede quitar la nota sobre #1662
-  de `meetings/meetings/calendar/_block.html.erb` y `_overflow.html.erb`.
-- **`Status`: la primera apertura del panel lo colocaba desplazado** (#1595). El controlador
-  medía la píldora con el panel todavía dentro de la celda; en un renglón con otra celda más
-  alta, la píldora se medía unos 20 px arriba de su lugar y el panel se quedaba así hasta el
-  siguiente `scroll` o `resize` (en una prueba de sistema, un clic con coordenadas podía caer
-  entre dos opciones). Ahora abre en su lugar desde la primera vez. Ninguna app tiene que hacer
-  nada.
 
 ## [v3.32.0] - 2026-12-11
 

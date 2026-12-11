@@ -90,7 +90,7 @@ describe('SlimSelect list', () => {
       search('jo')
 
       cy.get('.ss-content.ss-open .ss-option:not(.ss-hide)').should('have.length', 4)
-      cy.get('.ss-content.ss-open .ss-status').should('have.text', '4 results available')
+      cy.get('.ss-content.ss-open .ss-status').should('have.text', 'Results available: 4')
     })
   })
 
