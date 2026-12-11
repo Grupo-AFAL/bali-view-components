@@ -338,6 +338,31 @@ describe('SortableList', () => {
       })
     })
 
+    // The arrow takes its anchor before it moves the item: by onEnd the item sits in the other list.
+    it('puts an item the arrow took to the next list back where it was, with the focus', () => {
+      save({ statusCode: 422, body: '' })
+
+      item(2).focus().type('{rightArrow}')
+
+      cy.wait('@save').then(({ request }) => {
+        const body = bodyOf(request)
+        expect(body).to.match(/name="task\[list_id\]"\r\n\r\ndone\r\n/)
+        expect(body).to.match(/name="task\[position\]"\r\n\r\n3\r\n/)
+        expect(body).to.match(/name="task\[after_id\]"\r\n\r\n5\r\n/)
+        expect(body).to.match(/name="task\[before_id\]"\r\n\r\n\r\n/)
+      })
+      expectIds('todo', ['1', '2', '3'])
+      expectIds('done', ['4', '5'])
+      item(2).should('not.have.attr', 'aria-busy')
+      cy.focused().should('have.attr', 'data-sortable-item-id', '2')
+      cy.get('@reverts').should((reverts) => {
+        expect(reverts).to.have.length(1)
+        expect(reverts[0].from.dataset.sortableListListIdValue, 'from').to.equal('todo')
+        expect(reverts[0].to.dataset.sortableListListIdValue, 'to').to.equal('done')
+      })
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
+    })
+
     // The move to the second list fails while the move back waits behind it: the item goes back
     // from the first list, where it is now, not from the one the failed move had taken it to. A
     // column counting by difference needs the list that actually loses the item.
