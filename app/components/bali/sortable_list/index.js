@@ -3,7 +3,7 @@ import { patch } from '@rails/request.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { enqueue } from '../../../assets/javascripts/bali/utils/serial-queue.js'
 import { anchorOf, neighborIds, restore } from './placement.js'
-import { countPending, failuresOf, letGo, putBackAfterLetGo, recordFailure } from './saves.js'
+import { addPending, deferRevert, failuresOf, recordFailure, runDeferredRevert } from './saves.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event name stays put when a host registers this controller under a
@@ -150,11 +150,16 @@ export class SortableListController extends Controller {
   nearestEnabledList (item, step) {
     if (!this.groupNameValue) return null
 
-    const lists = Array.from(document.querySelectorAll(`[data-controller~="${this.identifier}"]`))
+    const group = Array.from(document.querySelectorAll(`[data-controller~="${this.identifier}"]`))
       .filter((list) => list.getAttribute(`data-${this.identifier}-group-name-value`) === this.groupNameValue)
-      .filter((list) => list === this.element || (this.canEnter(list) && isShown(list) && !item.contains(list)))
-    const index = lists.indexOf(this.element)
-    return index < 0 ? null : lists[index + step] ?? null
+    const start = group.indexOf(this.element)
+    if (start < 0) return null
+
+    for (let index = start + step; index >= 0 && index < group.length; index += step) {
+      const list = group[index]
+      if (this.canEnter(list) && !item.contains(list) && isShown(list)) return list
+    }
+    return null
   }
 
   // The keyboard goes around SortableJS, so the rules a drag meets there are checked here: the
@@ -179,15 +184,15 @@ export class SortableListController extends Controller {
   // failures of its saves: a refusal that lands while the item is held waits for the release
   // (see save), and the drop the hold ends in, made under one failure less, is never sent.
   onChoose = ({ item }) => {
-    // A way back still waiting here was left by a hold that SortableJS's destroy() ended, which
+    // A revert still deferred here was left by a hold that SortableJS's destroy() ended, which
     // fires neither callback below (see disconnect): it goes before the press reads the item.
-    this.release(item)
+    runDeferredRevert(item)?.catch(reportError)
     this.pickedUp = { anchor: anchorOf(item), failuresBefore: failuresOf(item) }
   }
 
   // A press let go without a drag gets no onEnd.
   onUnchoose = ({ item }) => {
-    if (!this.sortable.constructor.active) this.release(item)
+    if (!this.sortable.constructor.active) runDeferredRevert(item)?.catch(reportError)
   }
 
   // What the press read goes into the move before another press can replace it, and only once: a
@@ -198,13 +203,8 @@ export class SortableListController extends Controller {
     this.pickedUp = undefined
     this.moved({ item, from, to, oldIndex, newIndex, ...pickedUp })
     // After the drop is reported: a board that counts by difference counts the drop SortableJS
-    // reports, then the way back from where it landed.
-    this.release(item)
-  }
-
-  // The item is let go: a refusal that came in while it was held puts it back now.
-  release (item) {
-    letGo(item)?.catch((error) => window.reportError(error))
+    // reports, then the revert from where it landed.
+    runDeferredRevert(item)?.catch(reportError)
   }
 
   // The item has moved, and the server only confirms. `anchor` is where it was and
@@ -237,8 +237,7 @@ export class SortableListController extends Controller {
     markPending(item, +1)
     // The queue runs the next save past one that throws, and that keeps the error to itself: a
     // bug in a save is reported like any uncaught error instead of vanishing.
-    enqueue(this.groupNameValue || this.element, () => this.save(move))
-      .catch((error) => window.reportError(error))
+    enqueue(this.groupNameValue || this.element, () => this.save(move)).catch(reportError)
   }
 
   // Read at the drop: by the time the save goes out, a later drop may have moved the neighbours.
@@ -279,7 +278,7 @@ export class SortableListController extends Controller {
       // list the drag began in, which the item had left: a board's counts would end off by one.
       // It goes back once it is let go, from where that drop left it.
       if (this.sortable?.constructor.dragged === item) {
-        putBackAfterLetGo(item, () => this.revert(move, response))
+        deferRevert(item, () => this.revert(move, response))
       } else {
         await this.revert(move, response)
       }
@@ -289,9 +288,7 @@ export class SortableListController extends Controller {
   }
 
   // A network error or the timeout leaves no response, and the move goes back like a refusal.
-  //
-  // The signal is built outside the `try`: Safari 15.4 to 15.6 lack AbortSignal.timeout, and
-  // inside it every drop there would go back without a request. There the save has no timeout.
+  // Safari 15.4 to 15.6 lack AbortSignal.timeout: there a save has no timeout.
   async send ({ url, body }) {
     const signal = window.AbortSignal.timeout?.(SAVE_TIMEOUT_MS)
     try {
@@ -333,7 +330,6 @@ export class SortableListController extends Controller {
     if (hadFocus) await this.restoreFocus(item, response)
   }
 
-  // Without the container there is no toast; the item still goes back and the event still fires.
   showDefaultToast () {
     const container = document.getElementById(TOAST_CONTAINER_ID)
     if (!container || !this.failureToast) return
@@ -361,6 +357,7 @@ export class SortableListController extends Controller {
 
   // A host that writes the attribute by hand may spell it `turbo_stream`; request.js
   // only recognises `turbo-stream`, and anything else goes out with `Accept: */*` (#1730).
+  // SortableList::Component#request_js_response_kind writes it hyphenated already.
   get requestResponseKind () {
     return this.responseKindValue.replace(/_/g, '-')
   }
@@ -390,8 +387,7 @@ function isShown (element) {
   return element.getClientRects().length > 0
 }
 
-// The component renders it right before the list, never inside: a child would be one more item
-// to drag and to count.
+// Rendered right before the list: see component.html.erb.
 function failureToastOf (list) {
   const sibling = list.previousElementSibling
   return sibling?.matches('template[data-sortable-list-failure-toast]') ? sibling : null
@@ -411,12 +407,12 @@ async function streamShown (response) {
   }
 }
 
-// On the item or on something inside it, a link in a card: moving the item drops either.
 function hasFocusIn (item) {
   return item.contains(document.activeElement)
 }
 
-// The element a turbo-stream put in the place of `item`, found by the record it shows.
+// The element a turbo-stream put in the place of `item`, found by the record it shows: the
+// data-sortable-item-id that `record_id:` on SortableList::Item and Kanban::Card writes.
 function replacementOf (item) {
   const id = item.dataset.sortableItemId
   return id ? document.querySelector(`[data-sortable-item-id="${window.CSS.escape(id)}"]`) : null
@@ -425,8 +421,12 @@ function replacementOf (item) {
 // aria-busy holds while any save of the item is pending: a second drop of the item waits behind
 // the first, and the first one settling must not clear the mark for both.
 function markPending (item, change) {
-  if (countPending(item, change) > 0) item.setAttribute('aria-busy', 'true')
+  if (addPending(item, change) > 0) item.setAttribute('aria-busy', 'true')
   else item.removeAttribute('aria-busy')
+}
+
+function reportError (error) {
+  window.reportError(error)
 }
 
 // Turbo's own wait before it applies a stream: a frame, or a task while the page is hidden and

@@ -80,9 +80,8 @@ module Bali
       # list it left, and a toast lands in `#toast-notifications`, unless the server's
       # turbo-stream brought its own.
       #
-      # Items that carry `data-sortable-item-id` also send `task[after_id]` and
-      # `task[before_id]`: the ids of the items around the drop, which stay right when a filter
-      # hides part of the list.
+      # Items with a `record_id:` also send `task[after_id]` and `task[before_id]`: the ids of
+      # the items around the drop, which stay right when a filter hides part of the list.
       # @param reject toggle "The server refuses every move"
       def confirmation(reject: false)
         render_with_template(

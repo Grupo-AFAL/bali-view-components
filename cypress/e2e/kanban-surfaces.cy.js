@@ -1,3 +1,4 @@
+import { expectTemplatesInert } from '../support/confirmation'
 import { contrastRatio, paintedContrast, paintedLuminance } from '../support/painted_contrast'
 import { hover, press, release, unhover } from '../support/tap'
 import { eachTheme } from '../support/themes'
@@ -151,11 +152,19 @@ describe('Kanban lanes and cards', () => {
     })
   })
 
-  // The cards are SortableList items, which take the list's grab cursor.
+  // The cards are SortableList items, which take the grab cursor from sortable_list/index.css.
   it('gives the grab cursor only to a card that can be dragged', () => {
     board('scrollable_board')
     firstCard('To Do').should(($card) => expect(style($card[0]).cursor, 'a card of a live column').to.equal('grab'))
     firstCard('Blocked').should(($card) => expect(style($card[0]).cursor, 'a card of a disabled column').to.equal('auto'))
+  })
+
+  // That grab is in @layer components, so the app's own `with_card(class: "cursor-pointer")`
+  // wins without `!`.
+  it("lets the app's cursor utility on a card beat the grab", () => {
+    board('scrollable_board')
+    firstCard('To Do').invoke('addClass', 'cursor-pointer')
+    firstCard('To Do').should(($card) => expect(style($card[0]).cursor).to.equal('pointer'))
   })
 
   // The arrows move a focused card, so the focus has to show: on the lane, where the offset
@@ -346,19 +355,7 @@ describe('Kanban lanes and cards', () => {
     board('with_footer')
     column('To Do').should(($column) => {
       expect($column.children('template[data-sortable-list-failure-toast]')).to.have.length(1)
-    }).then(($column) => {
-      const boxes = () => Array.from($column[0].children)
-        .filter((el) => el.localName !== 'template')
-        .map((el) => {
-          const { top, bottom } = rectOf(el)
-          return { top, bottom }
-        })
-      const withTemplate = boxes()
-
-      $column[0].querySelector(':scope > template').remove()
-
-      expect(boxes()).to.deep.equal(withTemplate)
-    })
+    }).then(($column) => expectTemplatesInert($column[0]))
   })
 
   it('lines the cards, the empty column and the footer up with the header', () => {

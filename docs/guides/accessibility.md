@@ -550,9 +550,9 @@ Two things that are easy to get wrong:
 
 The refusal needs the same channel: when the server rejects a move and the card goes back,
 nothing on the page tells a screen-reader user, so `Kanban` writes "Couldn't move *card*; it went
-back to *column*" into the same region. And a card that arrows can move says so: every movable card
-points its `aria-describedby` at a hidden sentence on the board, because the arrows are invisible
-to anyone who is not told.
+back to *column*" into the same region. And a card whose moves are saved says so: it points its
+`aria-describedby` at a hidden sentence on the board, because the arrows are invisible to anyone
+who is not told.
 
 Name the drop targets too: `Kanban` gives each column `role="list"` with an `aria-label`
 carrying the count, including `"Backlog, 0 cards"` — an empty column that stays quiet is an

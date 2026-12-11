@@ -64,7 +64,7 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_selector("[data-sortable-list-response-kind-value='turbo-stream']")
   end
 
-  # R23: the hint's id already derives from it, and a host can only target its own board by it.
+  # The hint's id already derives from the board's id, and a host can only target its own board by it.
   def test_board_carries_the_host_id
     render_inline(Bali::Kanban::Component.new(id: "roadmap")) do |k|
       k.with_column(title: "Todo", status: "todo")
@@ -118,6 +118,20 @@ class BaliKanbanComponentTest < ComponentTestCase
     end
 
     assert_selector("#card-1[data-sortable-item-pull='false'][data-sortable-update-url='/tasks/1']")
+  end
+
+  # A parser keeps only the first of two attributes of one name, so the markup is counted as text.
+  def test_host_data_with_string_keys_gives_the_card_one_update_url
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/1", data: { "sortable_update_url" => "/elsewhere", "testid" => "card" }) do
+          "Task"
+        end
+      end
+    end
+
+    assert_equal(1, rendered_content.scan("data-sortable-update-url=").size)
+    assert_selector(".kanban-card[data-sortable-update-url='/tasks/1'][data-testid='card']")
   end
 
   # The server places a card by the ids of its visible neighbours, which SortableList reads off
@@ -204,7 +218,7 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_selector("[id$='-keyboard-hint']", visible: :hidden, exact_text: hint)
   end
 
-  def test_movable_card_is_described_by_the_keyboard_hint
+  def test_card_whose_moves_are_saved_is_described_by_the_keyboard_hint
     render_inline(Bali::Kanban::Component.new(id: "roadmap")) do |k|
       k.with_column(title: "Todo", status: "todo") do |col|
         col.with_card(update_url: "/tasks/1") { "Movable" }
@@ -232,6 +246,14 @@ class BaliKanbanComponentTest < ComponentTestCase
     end
 
     assert_equal(2, ids.uniq.size)
+  end
+
+  # A card a turbo-stream appends on its own finds the board's hint through this rule, and the day
+  # the board names its hint otherwise, every such card would point at nothing.
+  def test_keyboard_hint_id_names_the_hint_the_board_renders
+    render_inline(Bali::Kanban::Component.new(id: "task-board")) { |k| k.with_column(title: "Todo", status: "todo") }
+
+    assert_selector("##{Bali::Kanban::Component.keyboard_hint_id('task-board')}", visible: :hidden)
   end
 
   def test_host_aria_describedby_is_kept_before_the_keyboard_hint
@@ -497,7 +519,7 @@ class BaliKanbanComponentTest < ComponentTestCase
   # A host locale with no `bali_view.kanban.column_label` and no fallback: JavaScript reads the
   # attribute as a JSON object, and a "Translation missing" string there stopped every count.
   def test_board_passes_an_empty_hash_when_the_column_labels_are_missing
-    in_a_locale_bali_does_not_ship do
+    with_a_host_locale do
       render_inline(Bali::Kanban::Component.new) { |k| k.with_column(title: "Todo", status: "todo") }
     end
 
@@ -506,7 +528,7 @@ class BaliKanbanComponentTest < ComponentTestCase
 
   # An app that writes the key as one string, with no plural forms, has no forms to hand over.
   def test_board_passes_an_empty_hash_when_the_column_label_is_one_string
-    in_a_locale_bali_does_not_ship(bali_view: { kanban: { column_label: "%{title}" } }) do
+    with_a_host_locale(translations: { bali_view: { kanban: { column_label: "%{title}" } } }) do
       render_inline(Bali::Kanban::Component.new) { |k| k.with_column(title: "Todo", status: "todo") }
     end
 
@@ -640,9 +662,8 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_selector(".kanban-column-list.overflow-y-auto.flex-1")
   end
 
-  # The list's min-height moved to kanban/index.css so the empty-column
-  # affordance (same property, same layer) can override it. A min-h utility
-  # here would win over both and kill the affordance.
+  # The empty column's min-height is in kanban/index.css: a min-h utility on
+  # the list would beat it and kill the affordance.
   def test_card_list_carries_no_min_height_utility
     render_inline(Bali::Kanban::Component.new) do |k|
       k.with_column(title: "Todo", status: "todo")
@@ -732,24 +753,5 @@ class BaliKanbanComponentTest < ComponentTestCase
 
     indicator_classes = page.find("h3 .badge-success")[:class].split
     assert_empty(indicator_classes & %w[bg-base-content/10 border-transparent])
-  end
-
-  private
-
-  # French, which Bali ships no texts for, with no hop to English: what a host gets for a locale
-  # of its own when it sets no fallback.
-  def in_a_locale_bali_does_not_ship(translations = {}, &)
-    available = I18n.available_locales
-    default = I18n.default_locale
-    I18n.available_locales = available + [ :fr ]
-    I18n.fallbacks.defaults = [ :fr ]
-    I18n.fallbacks.clear
-    I18n.backend.store_translations(:fr, translations)
-    I18n.with_locale(:fr, &)
-  ensure
-    I18n.fallbacks.defaults = [ default ]
-    I18n.available_locales = available
-    I18n.fallbacks.clear
-    I18n.backend.reload!
   end
 end

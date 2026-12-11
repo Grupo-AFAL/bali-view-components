@@ -10,8 +10,7 @@
           id: "confirmation-#{list_id}") do |s| %>
       <% ids.each do |id| %>
         <% s.with_item(
-             update_url: "/sortable_list?item=#{id}#{'&reject=1' if reject}",
-             data: { sortable_item_id: id }) { "Task #{id}" } %>
+             update_url: "/sortable_list?item=#{id}#{'&reject=1' if reject}", record_id: id) { "Task #{id}" } %>
       <% end %>
     <% end %>
   <% end %>

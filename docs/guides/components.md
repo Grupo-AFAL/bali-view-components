@@ -4190,7 +4190,7 @@ the classic "+ add card" action.
 <%= render Bali::Kanban::Component.new(resource_name: "task", group_name: "board",
       layout: :flow, height: :viewport) do |k| %>
   <% k.with_column(title: "To Do", status: "todo", color: :ghost) do |col| %>
-    <% col.with_card(update_url: task_path(task), label: task.title, record_id: task.id) { render TaskCard.new(task:) } %>
+    <% col.with_card(update_url: task_position_path(task), label: task.title, record_id: task.id) { render TaskCard.new(task:) } %>
     <% col.with_footer do %>
       <%= link_to "+ Add card", new_task_path(status: :todo) %>
     <% end %>
@@ -4219,7 +4219,7 @@ not the columns (a one-off column cap is a `max-h-*` utility via the column's
 list keeps a 100px floor and a dashed border. The affordance is CSS `:has()`,
 not a render-time `cards.empty?` flag, so it tracks the drag live: drag the
 last card out and it appears, hover a drag over the empty column and it yields
-to SortableJS's preview. Both rules live in `kanban/index.css` inside
+to SortableJS's preview. The rule lives in `kanban/index.css` inside
 `@layer components` — a host utility on the list still wins.
 
 **The lane is a surface and the card sits on it.** Each column is a
@@ -4228,12 +4228,12 @@ a border and a small shadow, and one whose drop is saved (it has `update_url:`
 and its column is not `disabled:`) lifts under the pointer. Their fill, border
 and shadow live in `kanban/index.css` inside `@layer components`, so a utility
 passed through `class:` beats them without `!`:
-`with_column(class: "bg-base-100")`, `with_card(class: "shadow-none")`. The
-cursor is the exception: the column's SortableList gives its cards the grab
-cursor with a utility of its own, which a `cursor-*` on the card does not beat —
-write it `cursor-pointer!`, or put it on an element inside the card. The
-card's class is `kanban-card`, not daisyUI's `card`; a stylesheet that reached
-the board's cards through `.card` targets `.kanban-card` instead.
+`with_column(class: "bg-base-100")`, `with_card(class: "shadow-none")`. So does
+a `cursor-*` over the grab cursor of a card in a live column, which comes from
+SortableList's sheet (`sortable_list/index.css`) in the same layer:
+`with_card(class: "cursor-pointer")`. The card's class is `kanban-card`, not
+daisyUI's `card`; a stylesheet that reached the board's cards through `.card`
+targets `.kanban-card` instead.
 
 `disabled: true` on `with_column` freezes that column (forwarded to the
 underlying SortableList): its cards cannot be dragged out and it stops
@@ -4253,8 +4253,8 @@ task[after_id]  = "41"     # record_id of the card it now sits below; "" at the 
 task[before_id] = "58"     # record_id of the card it now sits above; "" at the bottom
 ```
 
-`position` is **1-based** (SortableJS's `newIndex + 1`), which is what
-`acts_as_list` and `positioning` expect for `insert_at`. Without
+`position` is **1-based** (SortableJS's `newIndex + 1`), as `acts_as_list`'s
+`insert_at` and `positioning`'s `position:` count. Without
 `resource_name:` the params arrive unnamespaced (`position`, `status`,
 `after_id`, `before_id`).
 
@@ -4265,21 +4265,32 @@ one *in the browser* — the visible ones — read at the drop. A card without
 `record_id:` sends neither param (the body is exactly what it was before they
 existed), and a neighbour without one is `""`.
 
-The Rails side is one member route and a permit:
+The Rails side is a resource nested in your task routes, and one action. The
+[`positioning`](https://github.com/brendon/positioning) gem places the card by
+`after_id` itself — right after the card it now sits below, or first in the
+column when `after_id` is `""` — and changing `status` in the same update moves
+it to the other column's list:
 
 ```ruby
 # config/routes.rb
-resources :tasks, only: [] do
-  patch :move, on: :member
+resources :tasks do # your task routes, new_task_path among them
+  resource :position, only: :update, module: :tasks # task_position_path(task)
 end
 
-# app/controllers/tasks_controller.rb
-def move
-  task = Task.find(params[:id])
-  task.update!(status: params.require(:task)[:status])
-  task.insert_at(params.require(:task)[:position].to_i) # acts_as_list
+# app/models/task.rb
+class Task < ApplicationRecord
+  positioned on: :status # one list per column
+end
 
-  head :no_content # the board already moved the card; any 2xx confirms it
+# app/controllers/tasks/positions_controller.rb
+class Tasks::PositionsController < ApplicationController
+  def update
+    task = Task.find(params[:task_id])
+    move = params.require(:task)
+    task.update!(status: move[:status], position: { after: move[:after_id] })
+
+    head :no_content # the board already moved the card; any 2xx confirms it
+  end
 end
 ```
 
@@ -4296,19 +4307,22 @@ live region says so, also when the refused move was a reorder inside one column
 while one of its cards is being saved takes the card's destination with it, and
 if the save then fails the card cannot come back — it left with the old column —
 so the column's own stream is the place to say what happened. The `bali/kanban/rejecting_board`
-scenario in Lookbook is a board that refuses some moves, with its own toast and without.
+scenario in Lookbook is a board whose server refuses some moves, each with a toast of its own;
+Bali's default toast shows in `bali/sortable_list/confirmation`.
 
 To answer a refusal with your own toast, answer a 422 whose turbo-stream
-appends it — only that toast shows:
+appends it — only that toast shows. Here a validation of the task refuses the
+move:
 
 ```ruby
-def move
-  task = Task.find(params[:id])
-  return head :no_content if task.move_to(params.require(:task))
+def update
+  task = Task.find(params[:task_id])
+  move = params.require(:task)
+  return head :no_content if task.update(status: move[:status], position: { after: move[:after_id] })
 
   render turbo_stream: turbo_stream.append(
     "toast-notifications",
-    Bali::Toast::Component.new(color: :error).with_content(t(".locked", title: task.title))
+    Bali::Toast::Component.new(color: :error).with_content(task.errors.full_messages.to_sentence)
   ), status: 422
 end
 ```
@@ -4353,9 +4367,9 @@ rather than a title.
 
 **Cards take the arrow keys.** A card is a SortableList item (`sortable-item`), so the
 [keyboard](#sortablelist) is the same: Up and Down within the column, Left and Right to the
-end of the nearest enabled column. A card that can move — it has `update_url:` and its column
-is not `disabled:` — renders `tabindex="0"` and an `aria-describedby` that points at a hidden
-sentence on the board saying so (`bali_view.kanban.keyboard_hint`), because nothing else
+end of the nearest enabled column. A card whose moves are saved — it has `update_url:` and its
+column is not `disabled:` — renders `tabindex="0"` and an `aria-describedby` that points at a
+hidden sentence on the board saying so (`bali_view.kanban.keyboard_hint`), because nothing else
 tells a screen-reader user the arrows do anything. A card in a `disabled:` column is neither
 a tab stop nor described; one without `update_url:` in a live column is a tab stop the list
 itself adds, and its arrows move it in the DOM without saving, like a drag. A read-only board
@@ -4363,13 +4377,21 @@ passes `disabled: true` to its columns. The card has a focus ring (`:focus-visib
 
 The hint belongs to the board, whose id derives from the board's own: the board renders the
 `id:` you pass it (`Bali::Kanban::Component.new(id: "task-board")`) — not on a wrapper of yours
-as well — and its hint is `task-board-keyboard-hint`. **Two boards on one page** each take
-their own `group_name:` too (the default is `"kanban"`): with one name, the arrows, the drag
-and the save queue treat them as one board. **A card you render on its own** — a turbo-stream
-`append` into a column — knows neither the board nor its column, so tell it:
-`Bali::Kanban::Card::Component.new(update_url:, record_id:, keyboard_hint_id:
-"task-board-keyboard-hint", column_disabled: false)`. Without them the card still moves, with
-no description, and in a `disabled:` column it would be a tab stop.
+as well — and its hint's id is `Bali::Kanban::Component.keyboard_hint_id("task-board")`.
+**Two boards on one page** each take their own `group_name:` too (the default is `"kanban"`):
+with one name, the arrows, the drag and the save queue treat them as one board. **A card you
+render on its own** — a turbo-stream `append` into a column — knows neither the board nor its
+column, so tell it:
+
+```ruby
+Bali::Kanban::Card::Component.new(
+  update_url: task_position_path(task), record_id: task.id,
+  keyboard_hint_id: Bali::Kanban::Component.keyboard_hint_id("task-board"), column_disabled: false
+)
+```
+
+Without them the card still moves, with no description, and in a `disabled:` column it would be
+a tab stop.
 
 Each column's card stack is `role="list"` with an `aria-label` carrying the count,
 including `"Backlog, 0 cards"` — an empty column used to have no badge, no cards and no
@@ -4986,7 +5008,7 @@ The keyboard is a first-class alternative to the drag: every item is focusable, 
 ```erb
 <%= render Bali::SortableList::Component.new(group_name: 'tasks', list_id: list.id) do |s| %>
   <% @tasks.each do |task| %>
-    <% s.with_item(update_url: task_path(task), data: { sortable_item_id: task.id }) do %>
+    <% s.with_item(update_url: task_path(task), record_id: task.id) do %>
       <%= task.name %>
     <% end %>
   <% end %>
@@ -5011,11 +5033,12 @@ whether it stays. The `bali/sortable_list/confirmation` scenario in Lookbook run
 "The server refuses every move" toggle makes the endpoint answer 422.
 
 **The request.** Every drop sends `position` (1-based), the target list's `list_id` (under
-`list_param_name`) and, **when the moved item carries `data-sortable-item-id`**, `after_id`
-and `before_id`: the ids of the items now above and below it — empty at an edge or beside an item
-with no id. They are read at the drop, and they are what to place the item by when a filter hides
-part of the list, because `position` only counts what is shown. An item with no id sends the
-params it always sent. `resource_name:` namespaces all of them (`task[after_id]`).
+`list_param_name`) and, **when the moved item has a `record_id:`** (rendered as
+`data-sortable-item-id`), `after_id` and `before_id`: the ids of the items now above and below
+it — empty at an edge or beside an item with no id. They are read at the drop, and they are what
+to place the item by when a filter hides part of the list, because `position` only counts what is
+shown. An item with no id sends the params it always sent. `resource_name:` namespaces all of them
+(`task[after_id]`).
 `response_kind: :turbo_stream` makes the request ask for a turbo-stream
 (`Accept: text/vnd.turbo-stream.html, text/html, application/xhtml+xml`; it asked for `*/*` until
 #1730, and Rails answered the first format a `respond_to` declared), `:html` for HTML.
@@ -5073,7 +5096,9 @@ there is none: a second drop waits for the first answer. If the first fails, a l
 same item is never sent, and the item ends where it was before the first. While a move is pending
 the item carries `aria-busy="true"` and shows `cursor: progress` at once, and it dims after 300 ms
 (a step instead of a fade under `prefers-reduced-motion`). Those rules are in `@layer components`
-(`sortable_list/index.css`), so a utility of yours on the item wins.
+(`sortable_list/index.css`), and so is the grab cursor — on the items of a list with no `handle:`
+that is not `disabled`, and on any `.handle` — so a utility of yours on the item or the handle
+wins, and so does a daisyUI class that sets its own cursor (`btn`, `link`).
 
 **Limits you can hit:**
 - **A timeout cannot tell whether the server saved.** The request is abandoned after 20 seconds and
@@ -5091,8 +5116,8 @@ the item carries `aria-busy="true"` and shows `cursor: progress` at once, and it
   tracker sees it, and so does a system test that fails on browser errors.
 - **Each list renders a `<template>` right before it**, holding the toast above. It takes no room
   (measured in a `space-y-*` parent), but it is a sibling: the list is no longer its parent's
-  `:first-child`. A turbo-stream that replaces only the list by id leaves the old template beside
-  the new one, which does no harm.
+  `:first-child`. A turbo-stream that replaces only the list by id leaves the old template behind,
+  one more on every replacement; they do no harm.
 
 #### WidgetGrid
 

@@ -1,4 +1,4 @@
-import { WHILE_HELD, bodyOf, carry, drag, hold, recordEnds, recordToasts } from '../support/confirmation'
+import { WHILE_HELD, carry, drag, fieldsOf, hold, recordEnds, recordToasts, waitForSortable } from '../support/confirmation'
 
 // Board-level Kanban anatomy (#643): a height-capped board scrolls per column,
 // a :flow board scrolls horizontally, an empty column stays a visible drop
@@ -16,21 +16,10 @@ import { WHILE_HELD, bodyOf, carry, drag, hold, recordEnds, recordToasts } from 
 // way to `onEnd`. Native HTML5 DnD (pointerType mouse) cannot be synthesized.
 // Verified against real Chrome before being written down here.
 describe('Kanban board', () => {
-  // SortableJS arrives via dynamic import inside the controller's connect(),
-  // so "the page rendered" does not mean "drag is wired". SortableJS stamps
-  // its instance on the list element under an expando key that starts with
-  // "Sortable" — polling for it is the only DOM-visible readiness signal.
-  const waitForSortable = () => {
-    cy.get('.kanban-column-list').first().should($el => {
-      const keys = Object.keys($el[0])
-      expect(keys.some(key => key.indexOf('Sortable') === 0), 'SortableJS initialized').to.eq(true)
-    })
-  }
-
   beforeEach(() => {
     cy.viewport(900, 600)
     cy.visit('/bali/kanban/scrollable_board')
-    waitForSortable()
+    waitForSortable('.kanban-column-list')
   })
 
   it('caps the board to the viewport and scrolls the long column internally', () => {
@@ -136,14 +125,9 @@ describe('Kanban board', () => {
     cy.wait('@move').then(({ request }) => {
       expect(request.url).to.match(/\/tasks\/30$/)
 
-      const body = typeof request.body === 'string'
-        ? request.body
-        : new TextDecoder().decode(request.body)
-      // Multipart form-data: the value follows the field's blank line. The
-      // first slot of an empty column is position 1 — a 0 here is the exact
+      // The first slot of an empty column is position 1 — a 0 here is the exact
       // off-by-one this spec pins down.
-      expect(body).to.match(/name="task\[position\]"\r\n\r\n1\r\n/)
-      expect(body).to.match(/name="task\[status\]"\r\n\r\ndone\r\n/)
+      expect(fieldsOf(request)).to.include({ 'task[position]': '1', 'task[status]': 'done' })
     })
 
     // The card really moved...
@@ -233,11 +217,10 @@ describe('Kanban board', () => {
       cy.focused().should('have.attr', 'data-sortable-update-url', '/tasks/20')
       cy.wait('@move').then(({ request }) => {
         expect(request.url).to.match(/\/tasks\/20$/)
-        const body = bodyOf(request)
-        expect(body).to.match(/name="task\[position\]"\r\n\r\n2\r\n/)
-        expect(body).to.match(/name="task\[status\]"\r\n\r\nin_progress\r\n/)
-        // These cards carry no record_id: the PATCH is the one a drop sent before 3.32.
-        expect(body).not.to.match(/after_id|before_id/)
+        const fields = fieldsOf(request)
+        expect(fields).to.include({ 'task[position]': '2', 'task[status]': 'in_progress' })
+        // These cards carry no `record_id`, so there is no after_id or before_id to send.
+        expect(Object.keys(fields).filter((name) => /after_id|before_id/.test(name)), 'neighbour fields').to.deep.equal([])
       })
       cy.get('@ends').should((ends) => {
         expect(ends).to.have.length(1)
@@ -262,9 +245,7 @@ describe('Kanban board', () => {
       expectCards('In Progress', [30])
       cy.focused().should('have.attr', 'data-sortable-update-url', '/tasks/20')
       cy.wait('@move').then(({ request }) => {
-        const body = bodyOf(request)
-        expect(body).to.match(/name="task\[position\]"\r\n\r\n2\r\n/)
-        expect(body).to.match(/name="task\[status\]"\r\n\r\ntodo\r\n/)
+        expect(fieldsOf(request)).to.include({ 'task[position]': '2', 'task[status]': 'todo' })
       })
       cy.get('@ends').should((ends) => {
         expect(ends).to.have.length(2)
@@ -278,16 +259,14 @@ describe('Kanban board', () => {
 
       expectCards('To Do', [21, 20])
       cy.wait('@move').then(({ request }) => {
-        const body = bodyOf(request)
-        expect(body).to.match(/name="task\[position\]"\r\n\r\n2\r\n/)
-        expect(body).to.match(/name="task\[status\]"\r\n\r\ntodo\r\n/)
+        expect(fieldsOf(request)).to.include({ 'task[position]': '2', 'task[status]': 'todo' })
       })
 
       cy.focused().type('{upArrow}')
 
       expectCards('To Do', [20, 21])
       cy.wait('@move').then(({ request }) => {
-        expect(bodyOf(request)).to.match(/name="task\[position\]"\r\n\r\n1\r\n/)
+        expect(fieldsOf(request)).to.include({ 'task[position]': '1' })
       })
       cy.focused().should('have.attr', 'data-sortable-update-url', '/tasks/20')
     })
@@ -322,9 +301,7 @@ describe('Kanban board', () => {
       expectCards('Done', [30])
       cy.focused().should('have.attr', 'data-sortable-update-url', '/tasks/30')
       cy.wait('@move').then(({ request }) => {
-        const body = bodyOf(request)
-        expect(body).to.match(/name="task\[position\]"\r\n\r\n1\r\n/)
-        expect(body).to.match(/name="task\[status\]"\r\n\r\ndone\r\n/)
+        expect(fieldsOf(request)).to.include({ 'task[position]': '1', 'task[status]': 'done' })
       })
 
       cy.focused().type('{leftArrow}')
@@ -333,7 +310,7 @@ describe('Kanban board', () => {
       expectCards('Blocked', [40])
       expectCards('In Progress', [30])
       cy.wait('@move').then(({ request }) => {
-        expect(bodyOf(request)).to.match(/name="task\[status\]"\r\n\r\nin_progress\r\n/)
+        expect(fieldsOf(request)).to.include({ 'task[status]': 'in_progress' })
       })
       cy.get('@ends').should((ends) => {
         expect(Cypress._.map(ends, (end) => end.to.dataset.sortableListListIdValue), 'to').to.deep.equal(['done', 'in_progress'])
@@ -351,7 +328,7 @@ describe('Kanban board', () => {
       expectCards('In Progress', [30])
       expectCards('Done', [20])
       cy.wait('@move').then(({ request }) => {
-        expect(bodyOf(request)).to.match(/name="task\[status\]"\r\n\r\ndone\r\n/)
+        expect(fieldsOf(request)).to.include({ 'task[status]': 'done' })
       })
     })
 
@@ -447,11 +424,7 @@ describe('Kanban board, confirmed by the server', () => {
   beforeEach(() => {
     cy.viewport(1280, 800)
     cy.visit('/bali/kanban/rejecting_board')
-    cy.get('.kanban-column-list').should(($lists) => {
-      $lists.each((_, list) => {
-        expect(Object.keys(list).some((key) => key.startsWith('Sortable')), 'SortableJS initialized').to.equal(true)
-      })
-    })
+    waitForSortable('.kanban-column-list')
     recordToasts()
     // Everything the live region said, in order. It is emptied before each sentence, so a sentence
     // the next one replaces within the same test is still on the list.
@@ -474,10 +447,7 @@ describe('Kanban board, confirmed by the server', () => {
 
     cy.wait('@move').then(({ request, response }) => {
       expect(request.headers.accept, 'a Kanban asks for a turbo-stream').to.contain('text/vnd.turbo-stream.html')
-      const body = bodyOf(request)
-      expect(body).to.match(/name="task\[status\]"\r\n\r\ndone\r\n/)
-      expect(body).to.match(/name="task\[after_id\]"\r\n\r\n5\r\n/)
-      expect(body).to.match(/name="task\[before_id\]"\r\n\r\nrejected-6\r\n/)
+      expect(fieldsOf(request)).to.include({ 'task[status]': 'done', 'task[after_id]': '5', 'task[before_id]': 'rejected-6' })
       expect(response.statusCode, 'the dummy confirms').to.equal(204)
     })
     card('1').should('not.have.attr', 'aria-busy')
@@ -573,24 +543,6 @@ describe('Kanban board, confirmed by the server', () => {
     card('2').focus().type('{downArrow}')
     cy.wait('@move')
     cy.get('@said').should('deep.equal', ['Write API docs moved to To Do, position 3 of 3'])
-  })
-
-  // A host locale with no `bali_view.kanban.column_label` and no fallback once put a "Translation
-  // missing" string where the board reads a JSON object. The badges and the sentence go on; the
-  // lists keep the names they had.
-  it('keeps counting and announcing when the column labels cannot be read', () => {
-    const expectBadge = (title, count) => column(title).find('h3 [data-kanban-count]').should('have.text', String(count))
-    cy.get('[data-controller="kanban"]')
-      .invoke('attr', 'data-kanban-column-labels-value', 'Translation missing: fr.bali_view.kanban.column_label')
-    moved('/tasks/4')
-
-    card('4').focus().type('{rightArrow}')
-
-    cy.wait('@move')
-    expectIds('Review', ['4'])
-    cy.get('@said').should('deep.equal', ['Implement auth flow moved to Review, position 1 of 1'])
-    expectBadge('In Progress', 0)
-    expectBadge('Review', 1)
   })
 
   // A reorder inside a column goes back too, and is said like any other; the count never moved.

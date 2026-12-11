@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 import { interpolate } from '../../../assets/javascripts/bali/utils/interpolate.js'
 import { languageOf } from '../../../assets/javascripts/bali/utils/language.js'
+import { announce } from '../../../assets/javascripts/bali/utils/live-region.js'
 import { columnLabel } from './column_label.js'
 
 const MAX_CARD_LABEL_LENGTH = 60
@@ -19,7 +20,7 @@ export class KanbanController extends Controller {
 
     this.say(interpolate(this.announcementValue, {
       card: this.cardLabel(item),
-      column: to.dataset.kanbanColumnTitle || '',
+      column: titleOf(to),
       position: newIndex + 1,
       total: to.children.length
     }))
@@ -37,7 +38,7 @@ export class KanbanController extends Controller {
 
     this.say(interpolate(this.revertAnnouncementValue, {
       card: this.cardLabel(item),
-      column: from.dataset.kanbanColumnTitle || ''
+      column: titleOf(from)
     }))
     this.carry(to, from)
   }
@@ -63,34 +64,16 @@ export class KanbanController extends Controller {
     badge.textContent = count
     badge.hidden = count === 0
 
-    const label = columnLabel(this.columnLabels, {
-      title: list.dataset.kanbanColumnTitle || '',
+    const label = columnLabel(this.columnLabelsValue, {
+      title: titleOf(list),
       count,
       lang: languageOf(this.element)
     })
     if (label) list.setAttribute('aria-label', label)
   }
 
-  // Stimulus throws on an attribute that holds no JSON object, as a "Translation
-  // missing" string once did: left to throw, one badge moved and the other not.
-  get columnLabels () {
-    try {
-      return this.columnLabelsValue
-    } catch {
-      return {}
-    }
-  }
-
-  // Writing the same string twice is not a change, and a live region only
-  // announces changes — dropping a card back where it came from would go
-  // silent. Clearing first makes every sentence a change.
   say (message) {
-    if (!this.hasLiveRegionTarget) return
-
-    this.liveRegionTarget.textContent = ''
-    window.requestAnimationFrame(() => {
-      this.liveRegionTarget.textContent = message
-    })
+    announce(this.hasLiveRegionTarget ? this.liveRegionTarget : null, message)
   }
 
   cardLabel (item) {
@@ -107,6 +90,10 @@ export class KanbanController extends Controller {
 // such as a checklist inside a card: those name no column and count nothing.
 function isColumnList (list) {
   return list?.classList?.contains('kanban-column-list') ?? false
+}
+
+function titleOf (list) {
+  return list.dataset.kanbanColumnTitle || ''
 }
 
 // The count in the header of the column `list` holds the cards of: the first

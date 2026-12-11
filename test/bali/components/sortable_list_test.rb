@@ -139,35 +139,34 @@ class BaliSortableListComponentTest < ComponentTestCase
     assert_selector("div#my-sortable")
   end
 
-  # Not on an item whose move is saving, nor on its handle: index.css gives that item
-  # `cursor: progress` from the components layer, and a utility that matched either would win.
-  ITEM_CURSOR_CLASS = "[&_.sortable-item:not([aria-busy=true])]:cursor-grab"
-  HANDLE_CURSOR_CLASS = "[&_.handle:not(.sortable-list-component>[aria-busy=true]_*)]:cursor-grab"
-
-  def test_cursor_styling_adds_cursor_grab_to_items_when_no_handle_is_specified
+  # The grab cursor lives in index.css, which reads these two values off the list: the items of a
+  # list with no handle and not disabled take it. The list carries no cursor class of its own, so a
+  # host's `cursor-*` on an item beats the sheet.
+  def test_cursor_a_list_without_a_handle_writes_no_handle_value_and_no_cursor_class
     render_inline(Bali::SortableList::Component.new) do |c|
       c.with_item(update_url: "/items/1") { "Item 1" }
     end
-    # Parent should have the CSS class that targets items
-    assert_includes(page.find(".sortable-list-component")[:class].split, ITEM_CURSOR_CLASS)
+
+    list = page.find(".sortable-list-component")
+    assert_nil(list["data-sortable-list-handle-value"])
+    assert_equal("false", list["data-sortable-list-disabled-value"])
+    refute_match(/cursor/, list[:class])
   end
 
-  # Its items cannot be dragged, and a Kanban column's cards are its items too.
-  def test_cursor_styling_does_not_add_cursor_grab_to_items_of_a_disabled_list
+  def test_cursor_a_list_with_a_handle_writes_its_selector
+    render_inline(Bali::SortableList::Component.new(handle: ".handle")) do |c|
+      c.with_item(update_url: "/items/1") { "Item 1" }
+    end
+
+    assert_selector('.sortable-list-component[data-sortable-list-handle-value=".handle"]')
+  end
+
+  def test_cursor_a_disabled_list_writes_disabled_true
     render_inline(Bali::SortableList::Component.new(disabled: true)) do |c|
       c.with_item(update_url: "/items/1") { "Item 1" }
     end
 
-    refute_includes(page.find(".sortable-list-component")[:class].split, ITEM_CURSOR_CLASS)
-  end
-
-  def test_cursor_styling_does_not_add_cursor_grab_to_items_when_handle_is_specified
-    render_inline(Bali::SortableList::Component.new(handle: ".handle")) do |c|
-      c.with_item(update_url: "/items/1") { "Item 1" }
-    end
-    classes = page.find(".sortable-list-component")[:class].split
-    refute_includes(classes, ITEM_CURSOR_CLASS)
-    assert_includes(classes, HANDLE_CURSOR_CLASS)
+    assert_selector('.sortable-list-component[data-sortable-list-disabled-value="true"]')
   end
 end
 
@@ -192,6 +191,18 @@ class BaliSortableListItemComponentTest < ComponentTestCase
   def test_rendering_sets_item_pull_to_true_by_default
     render_inline(Bali::SortableList::Item::Component.new(update_url: "/items/1"))
     assert_selector('div[data-sortable-item-pull="true"]')
+  end
+
+  # The ids of its neighbours travel with a drop (`after_id`, `before_id`): placement.js reads them
+  # off this attribute.
+  def test_rendering_record_id_carries_the_sortable_item_id
+    render_inline(Bali::SortableList::Item::Component.new(update_url: "/items/1", record_id: 7))
+    assert_selector('div.sortable-item[data-sortable-item-id="7"]')
+  end
+
+  def test_rendering_without_record_id_carries_no_sortable_item_id
+    render_inline(Bali::SortableList::Item::Component.new(update_url: "/items/1"))
+    assert_no_selector("[data-sortable-item-id]")
   end
 
   def test_rendering_allows_disabling_item_pull

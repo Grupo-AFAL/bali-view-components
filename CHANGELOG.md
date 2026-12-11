@@ -43,12 +43,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recibe `flash:`, aun vacío); sin él el elemento regresa y el evento sale, pero no se ve nada.
   Llave nueva de textos, en español y en inglés: `sortable_list.save_failed`.
 - **`SortableList` y `Kanban`: el PATCH nombra a las vecinas (`after_id` y `before_id`).** Un
-  elemento con `data-sortable-item-id` (en el Kanban, `record_id:` en la tarjeta) manda, además de
-  `position` y la lista, el id del elemento que queda arriba y el del que queda abajo, leídos al
-  soltar; vacíos en un extremo o junto a un elemento sin id. Con un filtro activo `position` sólo
-  cuenta lo que se ve: con esos dos ids el servidor puede colocar. Un elemento sin id manda
-  exactamente los parámetros de siempre. **Qué hacer:** nada; el servidor que quiera usarlos los
-  lee (`params[:task][:after_id]`).
+  elemento con `record_id:` (`with_item` de la lista, `with_card` del Kanban; los dos pintan
+  `data-sortable-item-id`) manda, además de `position` y la lista, el id del elemento que queda
+  arriba y el del que queda abajo, leídos al soltar; vacíos en un extremo o junto a un elemento
+  sin id. Con un filtro activo `position` sólo cuenta lo que se ve: con esos dos ids el servidor
+  puede colocar. Un elemento sin id manda exactamente los parámetros de siempre. **Qué hacer:**
+  nada; el servidor que quiera usarlos los lee (`params[:task][:after_id]`).
 - **`Kanban`: el conteo de cada columna y el nombre de su lista siguen a las tarjetas.** La
   insignia del encabezado y el `aria-label` de la lista (con la forma plural que toca: «Pendientes,
   1 tarjeta») cambian en el navegador al mover una tarjeta y al regresar. Cambian **por
@@ -79,24 +79,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flechas, el arrastre y la cola de guardado los tratan como uno solo.
 - **`Kanban`: la tarjeta es un elemento ordenable, enfocable y con el id de su registro.** Lleva
   la clase `sortable-item`, así que en una columna sin `disabled:` las flechas la mueven y la
-  lista, al conectarse, la vuelve parada de tabulación. La que se puede mover (`update_url:` y
-  columna sin `disabled:`) ya trae pintado su `tabindex="0"` —también la que llega después por un
-  turbo-stream— y un `aria-describedby` hacia un texto oculto del tablero que dice cómo moverla
-  con las flechas (`bali_view.kanban.keyboard_hint`, con el id `<id del tablero>-keyboard-hint`); lleva
-  `data-sortable-item-id` si recibe `record_id:`; y tiene anillo de foco (`:focus-visible`). El
-  tablero pinta el `id:` que se le pasa (lo aceptaba y no lo escribía). Una tarjeta que se
-  renderiza sola —un `turbo_stream.append` a una columna— no conoce al tablero: pasa
-  `keyboard_hint_id: "<id del tablero>-keyboard-hint"` y, si su columna es `disabled:`,
-  `column_disabled: true`. **Al actualizar:** un selector o una regla sobre `.sortable-item` ahora
-  alcanza a las tarjetas del Kanban. Una tarjeta sin `update_url:` en una columna sin `disabled:`
-  pasa a ser parada de tabulación, y sus flechas la mueven y lo anuncian sin guardar nada, como
-  un arrastre: un tablero de sólo lectura gana una parada por tarjeta. **Qué hacer:** un tablero
-  de sólo lectura pasa `disabled: true` a sus columnas. Un `cursor-*` propio en la tarjeta pierde
-  contra el cursor de agarre de la lista. **Qué hacer:** `cursor-pointer!` (con `!`), o la clase
-  en un elemento de adentro de la tarjeta. El `id:` del tablero queda en el tablero: una app que
-  además lo ponía en un envoltorio suyo tiene ahora el id dos veces. **Qué hacer:** quitarlo del
-  envoltorio. Llaves nuevas de textos, en español y en inglés: `bali_view.kanban.keyboard_hint` y
-  `bali_view.kanban.card_reverted`.
+  lista, al conectarse, la vuelve parada de tabulación. La que guarda sus movimientos
+  (`update_url:` y columna sin `disabled:`) ya trae pintado su `tabindex="0"` —también la que
+  llega después por un turbo-stream— y un `aria-describedby` hacia un texto oculto del tablero que
+  dice cómo moverla con las flechas (`bali_view.kanban.keyboard_hint`, con el id
+  `Bali::Kanban::Component.keyboard_hint_id(<id del tablero>)`); lleva `data-sortable-item-id` si
+  recibe `record_id:`; y tiene anillo de foco (`:focus-visible`). El tablero pinta el `id:` que se
+  le pasa (lo aceptaba y no lo escribía). Una tarjeta que se renderiza sola —un
+  `turbo_stream.append` a una columna— no conoce al tablero: pasa
+  `keyboard_hint_id: Bali::Kanban::Component.keyboard_hint_id("<id del tablero>")` y, si su
+  columna es `disabled:`, `column_disabled: true`. **Al actualizar:** un selector o una regla
+  sobre `.sortable-item` ahora alcanza a las tarjetas del Kanban. Una tarjeta sin `update_url:` en
+  una columna sin `disabled:` pasa a ser parada de tabulación, y sus flechas la mueven y lo
+  anuncian sin guardar nada, como un arrastre: un tablero de sólo lectura gana una parada por
+  tarjeta. **Qué hacer:** un tablero de sólo lectura pasa `disabled: true` a sus columnas. La
+  tarjeta de una columna sin `disabled:` muestra el cursor de agarre de SortableList, que vive en
+  `sortable_list/index.css` dentro de `@layer components`: un `cursor-*` propio
+  (`with_card(class: "cursor-pointer")`) le gana sin `!`. El `id:` del tablero queda en el
+  tablero: una app que además lo ponía en un envoltorio suyo tiene ahora el id dos veces.
+  **Qué hacer:** quitarlo del envoltorio. Llaves nuevas de textos, en español y en inglés:
+  `bali_view.kanban.keyboard_hint` y `bali_view.kanban.card_reverted`.
 - **`Kanban`: `height: :full` llena lo que la página le deja de la pantalla.** Sin
   `--bali-kanban-offset` que adivinar: es `height: 100%` y una cadena flex, como `height: :full`
   de ShowPage y de SplitView, sin medir ni JavaScript. De `lg` en adelante el tablero llena el
@@ -129,17 +131,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   con un 200 sigue contando como éxito; para que regrese, que conteste 422. **Qué hacer:** revisar
   qué contesta cada `update_url` cuando no guarda.
 - **`SortableList`: cada lista lleva un `<template>` hermano, justo antes de ella**, con el toast
-  por omisión (dentro de la lista sería un hijo más que arrastrar y contar). No ocupa lugar —medido
-  en un padre con `space-y-*`— pero es un hermano más: la lista deja de ser `:first-child` de su
-  padre, y un selector `+` o `:nth-child` que la alcanzaba cuenta uno más. Un turbo-stream que
-  reemplaza sólo la lista por su id deja el `<template>` viejo junto al nuevo (no hace daño). La
-  clase de cursor de la lista pasa de `[&_.sortable-item]:cursor-grab` a
-  `[&_.sortable-item:not([aria-busy=true])]:cursor-grab`, y una lista `disabled` ya no la lleva;
-  la del asa, de `[&_.handle]:cursor-grab` a
-  `[&_.handle:not(.sortable-list-component>[aria-busy=true]_*)]:cursor-grab`.
-  La hoja nueva `sortable_list/index.css` da el estilo del elemento que guarda. **Al actualizar:**
-  reconstruir el CSS de la app (`rails tailwindcss:build`), y quien importa las hojas de
-  componente una por una agrega `components/bali/sortable_list/index.css` con `layer(components)`.
+  por omisión (dentro de la lista sería un hijo más que arrastrar y contar). No ocupa lugar
+  —medido en un padre con `space-y-*`— pero es un hermano más: la lista deja de ser `:first-child`
+  de su padre, y un selector `+` o `:nth-child` que la alcanzaba cuenta uno más. Un turbo-stream
+  que reemplaza sólo la lista por su id deja atrás un `<template>` viejo por cada reemplazo (no
+  hacen daño).
+- **`SortableList`: el cursor de agarre pasa a una hoja nueva, `sortable_list/index.css`.** Ahí,
+  en `@layer components`, viven el agarre —en los elementos de una lista sin `handle:` ni
+  `disabled`, y en todo `.handle` dentro de una lista— y el estilo del elemento que guarda; antes
+  el agarre era una clase de la lista que le ganaba a la de la app. Ahora un `cursor-*` propio en
+  un elemento, una tarjeta o un asa le gana sin `!`, y también una clase de daisyUI que pone su
+  propio cursor (`btn`, `link`). **Al actualizar:** un elemento de una lista `disabled` ya no
+  muestra el agarre, y un asa que es un `btn` muestra el cursor del botón (el asa de `Widget` trae
+  su propio `cursor-grab`). **Qué hacer:** reconstruir el CSS de la app
+  (`rails tailwindcss:build`); quien importa las hojas de componente una por una agrega
+  `components/bali/sortable_list/index.css` con `layer(components)`, porque sin ella no hay cursor
+  de agarre; y un asa `btn` que deba mostrar el agarre lleva `cursor-grab`.
 - **`Kanban`: la acción `kanban#announce` se divide en `kanban#moved` y `kanban#reverted`**, una por
   evento (`bali:sortable-list:end` y `bali:sortable-list:revert`). **Al actualizar:** sólo toca a
   quien escribió a mano el `data-action` del tablero; el de Bali ya trae los dos. **Qué hacer:**

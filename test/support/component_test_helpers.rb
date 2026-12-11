@@ -58,6 +58,28 @@ module ComponentTestHelpers
     store.call(previous) if previous
   end
 
+  # Runs the block in a locale the dummy does not declare (it knows `en` and `es`), as a host that
+  # adds its own meets Bali: `locale` is available, holds only `translations`, and looks things up
+  # through `chain` — by default itself alone, with no hop to English. What the block changed is put
+  # back as found: `I18n.backend.reload!` would also discard what other tests stored.
+  def with_a_host_locale(locale = :fr, chain: [ locale ], translations: {}, &)
+    available = I18n.available_locales
+    fallbacks = I18n.fallbacks
+    stored = I18n.backend.translations.fetch(locale, nil)&.deep_dup
+    I18n.available_locales = available + [ locale ]
+    I18n.fallbacks = I18n::Locale::Fallbacks.new(*chain)
+    I18n.backend.store_translations(locale, translations)
+    I18n.with_locale(locale, &)
+  ensure
+    if stored
+      I18n.backend.translations[locale] = stored
+    else
+      I18n.backend.translations.delete(locale)
+    end
+    I18n.fallbacks = fallbacks
+    I18n.available_locales = available
+  end
+
   def silence_deprecations(&block)
     Bali.deprecator.silence(&block)
   end

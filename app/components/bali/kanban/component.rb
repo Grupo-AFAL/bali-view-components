@@ -13,6 +13,12 @@ module Bali
 
       LAYOUTS = %i[grid flow].freeze
 
+      DEFAULTS = {
+        group_name: "kanban",
+        list_param_name: "status",
+        response_kind: :turbo_stream
+      }.freeze
+
       # 17rem is the header chrome the reference boards (afal-apps) leave above
       # the fold. It is a guess about the host's layout, which is why the offset
       # is a CSS variable — override `--bali-kanban-offset` on any ancestor —
@@ -24,6 +30,13 @@ module Bali
       # not the one above with a prefix, because Tailwind generates only the classes it reads
       # whole in the source, in Bali's build and in the host apps'.
       FULL_HEIGHT_CLASS = "max-lg:h-[calc(100vh-var(--bali-kanban-offset,17rem))]"
+
+      # The id of the hidden sentence that tells a screen-reader user how the arrows move a card.
+      # A card rendered on its own (a turbo-stream `append`) takes it as `keyboard_hint_id:`.
+      #
+      # @param board_id [String] the `id:` the board is rendered with
+      # @return [String]
+      def self.keyboard_hint_id(board_id) = "#{board_id}-keyboard-hint"
 
       renders_many :columns, ->(title:, status:, color: :ghost, count: nil, **opts) do
         Column::Component.new(
@@ -42,29 +55,17 @@ module Bali
       #   asks for one.
       # @param layout [Symbol] :grid (default) caps at 4 columns side by side;
       #   :flow lays every column on one horizontally scrolling row (w-72 each)
-      # @param height [Symbol, String, nil] nil (default: the board grows with its
-      #   content), :viewport (cap to the visible viewport minus
-      #   `--bali-kanban-offset`, 17rem by default), :full, or a height utility class.
-      #   A bounded board scrolls each column's card list internally.
-      #
-      #   `:full` fills what its page leaves of the screen and measures nothing: `height: 100%`
-      #   and a flex chain, like ShowPage's `height: :full` and SplitView's. Put the board in a
-      #   `Bali::ShowPage::Component` with `height: :full` (itself in an AppLayout with
-      #   `viewport_locked: true`). The plain elements between that page body and the board need
-      #   nothing: index.css makes each a link of the chain. One with its own `flex` keeps it and,
-      #   with no `flex-row`, becomes a column from `lg`; one with `block` leaves the element
-      #   inside it with no height to pass on, so give that one `h-full`. Outside a ShowPage
-      #   nothing carries the chain: the board has to be a direct child of the box that has the
-      #   height, or every element between them needs `h-full`. With no bounded ancestor the
-      #   board grows with its cards. From `lg` up; below it the board caps like `:viewport`.
+      # @param height [Symbol, String, nil] nil (default: the board grows with its cards),
+      #   :viewport, :full or a height utility class, as docs/guides/components.md § Kanban
+      #   describes ("Filling the screen height" for :full).
       # @param options [Hash] `id:` is rendered on the board's root and names its keyboard hint
-      #   (`<id>-keyboard-hint`); `class:` goes on the inner container.
+      #   (`.keyboard_hint_id`); `class:` goes on the inner container.
       # rubocop:disable Metrics/ParameterLists
       def initialize(
         resource_name: nil,
-        group_name: "kanban",
-        list_param_name: "status",
-        response_kind: :turbo_stream,
+        group_name: DEFAULTS[:group_name],
+        list_param_name: DEFAULTS[:list_param_name],
+        response_kind: DEFAULTS[:response_kind],
         layout: :grid,
         height: nil,
         **options
@@ -78,14 +79,15 @@ module Bali
         @height_class = height_class_for(height)
         @full_height = height == :full
         @options = options
-        # Per board: two boards on one page would otherwise describe their cards with one hint.
-        @keyboard_hint_id = "#{options[:id].presence || "kanban-#{SecureRandom.hex(4)}"}-keyboard-hint"
+        @board_id = options[:id].presence
+        # Per board: two boards on one page would otherwise render one id twice.
+        @keyboard_hint_id = self.class.keyboard_hint_id(@board_id || "kanban-#{SecureRandom.hex(4)}")
       end
 
       private
 
       attr_reader :resource_name, :group_name, :list_param_name, :response_kind, :layout,
-                  :height_class, :options, :keyboard_hint_id
+                  :height_class, :options, :board_id, :keyboard_hint_id
 
       def full_height? = @full_height
 
@@ -126,8 +128,8 @@ module Bali
       # every plural form of the list's name, for the count it comes to.
       def board_attributes
         {
-          id: options[:id].presence,
-          class: class_names("kanban-component", ("kanban-component--full" if full_height?)),
+          id: board_id,
+          class: class_names("kanban-component", "kanban-component--full": full_height?),
           data: {
             controller: "kanban",
             action: "bali:sortable-list:end->kanban#moved bali:sortable-list:revert->kanban#reverted",

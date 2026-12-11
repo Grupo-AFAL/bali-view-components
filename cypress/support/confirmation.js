@@ -1,4 +1,14 @@
-// For the specs of a move the server only confirms: sortable-list.cy.js and kanban-board.cy.js.
+// For the specs of a move the server only confirms: sortable-list.cy.js and kanban-board.cy.js
+// (expectTemplatesInert also serves kanban-surfaces.cy.js).
+
+// SortableJS arrives through a dynamic import inside the controller's connect(), so "the page
+// rendered" does not mean "drag is wired". It stamps its instance on each list element under an
+// expando key that starts with "Sortable": the only readiness signal the DOM gives.
+export const waitForSortable = (selector) => cy.get(selector).should(($lists) => {
+  $lists.each((_, list) => {
+    expect(Object.keys(list).some((key) => key.startsWith('Sortable')), 'SortableJS initialized').to.equal(true)
+  })
+})
 
 // Answers when the test releases it, at the step the test names. A fixed delay races the steps
 // the test takes meanwhile, and on a slow runner the answer lands before them. `answer` does the
@@ -17,7 +27,7 @@ export const WHILE_HELD = { timeout: 2500 }
 
 // Every toast the page showed, kept after it closed: a toast closes itself at 3 s, inside the
 // 4 s Cypress retries for, so a count of the toasts on the page misses one that came and went.
-export const recordToasts = (alias = 'toastsShown') => cy.get('#toast-notifications').then(($container) => {
+export const recordToasts = () => cy.get('#toast-notifications').then(($container) => {
   const shown = []
   const observer = new $container[0].ownerDocument.defaultView.MutationObserver((records) => {
     records.forEach(({ addedNodes }) => addedNodes.forEach((node) => {
@@ -25,22 +35,37 @@ export const recordToasts = (alias = 'toastsShown') => cy.get('#toast-notificati
     }))
   })
   observer.observe($container[0], { childList: true })
-  cy.wrap(shown).as(alias)
+  cy.wrap(shown).as('toastsShown')
 })
 
-// Every `bali:sortable-list:end` the page dispatched, in order, as `@ends`.
-export const recordEnds = () => cy.document().then((doc) => {
-  const ends = []
-  doc.addEventListener('bali:sortable-list:end', (e) => ends.push(e.detail))
-  cy.wrap(ends).as('ends')
+// The `detail` of every `eventName` the page dispatched, in order, as `@alias`.
+export const recordEvents = (eventName, alias) => cy.document().then((doc) => {
+  const details = []
+  doc.addEventListener(eventName, (e) => details.push(e.detail))
+  cy.wrap(details).as(alias)
 })
 
-export const bodyOf = (request) => typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
+export const recordEnds = () => recordEvents('bali:sortable-list:end', 'ends')
+
+// The fields of a multipart request, by name: `{ 'task[position]': '2', 'task[after_id]': '' }`. A
+// field sent with no value is '' and one not sent is missing, and the two are not the same
+// request.
+export const fieldsOf = (request) => {
+  const body = typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
+  const fields = {}
+  for (const [, name, value] of body.matchAll(/name="([^"]+)"\r\n\r\n([\s\S]*?)\r\n--/g)) fields[name] = value
+  return fields
+}
 
 // A touch pointer drives SortableJS's fallback drag, the one synthetic events can finish (see
 // kanban-board.cy.js). The pointer lets go over the lower part of the item `onto`, and the
-// dragged item lands after it.
-export const drag = (id, onto) => carry(id, onto).then(({ drop }) => drop())
+// dragged item lands after it. It yields once the item has settled: SortableJS ignores a press on
+// an item still animating its drop (`animation: 150`).
+export const drag = (id, onto) => carry(id, onto).then(({ drop }) => {
+  drop()
+  return cy.get(`[data-sortable-item-id="${id}"]`, WHILE_HELD)
+    .should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
+})
 
 // The same drag up to the point of letting go, for a test that acts while the item is held: it
 // yields `drop`, which lets go where the pointer is.
@@ -62,3 +87,22 @@ export const carry = (id, onto) => cy.window().then((win) => {
     .then(() => { pointer('pointermove', win.document, to.x + to.width / 2, y); return sleep(200) })
     .then(() => ({ drop: () => pointer('pointerup', win.document, to.x + to.width / 2, y) }))
 })
+
+// A <template> renders nothing, yet a parent's `space-y-*` or `:last-child` rule still counts it as
+// a child. The boxes of `container`, of what it holds and of what follows it must be where they
+// were once its templates are gone; margins are compared as well as the boxes, because one
+// collapses into the next and can push nothing visible.
+export const expectTemplatesInert = (container) => {
+  const boxes = () => [container, ...container.children, container.nextElementSibling]
+    .filter((el) => el && el.localName !== 'template')
+    .map((el) => {
+      const { top, bottom } = el.getBoundingClientRect()
+      const { marginTop, marginBottom } = el.ownerDocument.defaultView.getComputedStyle(el)
+      return { top, bottom, marginTop, marginBottom }
+    })
+  const withTemplates = boxes()
+
+  container.querySelectorAll(':scope > template').forEach((template) => template.remove())
+
+  expect(boxes()).to.deep.equal(withTemplates)
+}

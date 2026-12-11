@@ -2,6 +2,7 @@
 // server which visible items surround it (a filtered board does not show the ones between), and
 // to put the item back where it was when the server refuses the move.
 
+// `record_id:` on SortableList::Item and Kanban::Card writes data-sortable-item-id.
 const idOf = (sibling) => sibling?.dataset?.sortableItemId ?? ''
 
 // The server places a card by these two ids: positions counted in the browser are wrong as soon

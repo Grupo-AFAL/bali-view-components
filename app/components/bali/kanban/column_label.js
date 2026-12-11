@@ -11,7 +11,7 @@ export function columnLabel (labels, { title, count, lang }) {
   return template ? interpolate(template, { title, count }) : null
 }
 
-// A `lang` Intl cannot read (`en_US`) throws, and the page still has to be told something.
+// No language, or a tag Intl rejects, still gets a label: in English's plural rules.
 function pluralRulesFor (lang) {
   try {
     return new Intl.PluralRules(lang || 'en')

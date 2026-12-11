@@ -12,4 +12,13 @@
   .show-page-component--full > .show-page-body--full {
     @apply flex flex-col flex-1 min-h-0;
   }
+
+  /* A component that fills the body from further down (Kanban's `height: :full`): every element
+     in between is a link, and a link of `height: auto` is where the fill dies. Each one gets its
+     flex here, so an app does not touch the wrappers it, or another component, puts there
+     (DataTable's `with_content`). `:has()` looks down, so it matches exactly the ancestors of the
+     filler below the body, and not the filler itself. */
+  .show-page-body--full :has(.kanban-component--full) {
+    @apply flex flex-col flex-1 min-h-0;
+  }
 }

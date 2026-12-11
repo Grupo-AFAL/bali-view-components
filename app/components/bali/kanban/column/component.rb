@@ -4,7 +4,6 @@ module Bali
   module Kanban
     module Column
       class Component < ApplicationViewComponent
-        # The column tells its cards whether they can move and where the board's keyboard hint is.
         renders_many :cards, ->(**options) do
           Card::Component.new(**options, column_disabled: disabled, keyboard_hint_id: keyboard_hint_id)
         end
@@ -74,15 +73,9 @@ module Bali
         end
 
         def sortable_options
-          {
-            group_name: sortable_config[:group_name] || "kanban",
-            list_id: status,
-            list_param_name: sortable_config[:list_param_name] || "status",
-            resource_name: sortable_config[:resource_name],
-            response_kind: sortable_config[:response_kind] || :turbo_stream,
-            disabled: disabled,
-            animation: 150
-          }
+          Kanban::Component::DEFAULTS
+            .merge(sortable_config.slice(:group_name, :list_param_name, :resource_name, :response_kind).compact)
+            .merge(list_id: status, disabled: disabled, animation: 150)
         end
 
         # `min-h-0` lets the column shrink below its content when the board caps

@@ -62,8 +62,8 @@ describe('widget grid', () => {
     cy.get('[data-widget-key="low_stock_items"] .handle').should('be.visible')
   })
 
-  // The grab cursor comes from the SortableList the grid is built on; its cards are not
-  // `.sortable-item`s and never save one by one.
+  // The handle is a daisyUI `.btn`, whose `cursor: pointer` beats the grab SortableList's sheet
+  // gives a `.handle`: the Widget writes `cursor-grab` on it.
   it('shows the grab cursor on a handle', () => {
     enterEditMode()
     cy.get('[data-widget-key="low_stock_items"] .handle').should(($handle) => {

@@ -4,15 +4,9 @@ import { enqueue, pendingCount } from '../../../app/assets/javascripts/bali/util
 
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 
-function deferred () {
-  const parts = {}
-  parts.promise = new Promise((resolve) => { parts.resolve = resolve })
-  return parts
-}
-
 test('runs tasks of one key in order, one at a time', async () => {
   const log = []
-  const first = deferred()
+  const first = Promise.withResolvers()
 
   const one = enqueue('board', () => { log.push('start 1'); return first.promise })
   const two = enqueue('board', async () => { log.push('start 2') })
@@ -42,7 +36,7 @@ test('a task that throws before returning a promise does not stop the next one',
 })
 
 test('different keys do not wait for each other', async () => {
-  const blocked = deferred()
+  const blocked = Promise.withResolvers()
   const element = {}
 
   const slow = enqueue('board', () => blocked.promise)
@@ -56,8 +50,8 @@ test('different keys do not wait for each other', async () => {
 test('forgets a key once its chain is done, but not while something newer is queued', async () => {
   await settle()
   const idle = pendingCount()
-  const first = deferred()
-  const second = deferred()
+  const first = Promise.withResolvers()
+  const second = Promise.withResolvers()
 
   const one = enqueue('cleanup', () => first.promise)
   const two = enqueue('cleanup', () => second.promise)

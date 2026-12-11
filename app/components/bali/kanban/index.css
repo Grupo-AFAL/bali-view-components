@@ -1,5 +1,5 @@
-/* Bali Kanban — the lane, the card on it and its focus ring, the card list's
- * min-height, the empty-column affordance and, at the end, `height: :full`.
+/* Bali Kanban — the lane, the card on it and its focus ring, the empty-column
+ * affordance and, at the end, `height: :full`.
  *
  * Imported into @layer components, so a host utility beats the lane's and
  * the card's fill, border and shadow without `!` (`with_column(class:
@@ -20,15 +20,6 @@
  * The lane's transparent border paints nothing until forced colours repaint
  * its fill as Canvas, the page's colour; then it is the lane's only edge.
  *
- * The list scrolls on a height-capped board because it is a scroll container
- * (`overflow-y-auto` in column/component.html.erb): a flex item's automatic
- * minimum height is its content, but a scroll container's is 0, so the
- * `flex-1` list shrinks to the column instead of growing it and the page
- * (#643). `min-height: 0` only says that floor out loud, next to the empty
- * state that raises it, and a default and the state that overrides it must
- * share a layer: a `min-h-0` utility on the list would beat the empty-state
- * rule no matter what.
- *
  * The empty state is `:not(:has(*))` — no element children — rather than a
  * render-time `cards.empty?` flag because the DOM changes under drag and
  * server-rendered flags do not: drag the last card out and the affordance has
@@ -41,10 +32,6 @@
 .kanban-column {
   background-color: var(--color-base-300);
   border: 1px solid transparent;
-}
-
-.kanban-column-list {
-  min-height: 0;
 }
 
 .kanban-column-list:not(:has(*)) {
@@ -101,21 +88,15 @@
  * Only from `lg` up; below it the container keeps `:viewport`'s cap (`max-lg:`
  * in component.rb) and the page scrolls as it always did.
  *
- * Every element between a `height: :full` page body and the board is a link,
- * and a link of `height: auto` is where the fill dies. Kanban gives each one
- * its flex with a descendant `:has()`, so an app does not touch the wrappers it,
- * or another component, puts there (DataTable's `with_content`). It matches
- * exactly the ancestors of the board below the body: `:has()` looks down, so the
- * board itself is not one of them.
+ * The links between a ShowPage's `height: :full` body and the board are in
+ * show_page/index.css.
  *
  * `flex: 1 1 0%` and not `1 0 auto`, the failure app_layout/index.css measured
  * on SplitView: a basis of `auto` sizes the link by its content and `shrink: 0`
  * never brings it back. The board's `min-height: 0` is not decoration either: a
- * grid board is not a scroll container, so its automatic minimum is its content
- * (measured on the preview, a board that ran to 1046px in a body that ends at
- * 616 without it). A `:flow` board is one, and does without. The columns hand
- * the bound down to their lists, which scroll (`overflow-y-auto` in
- * column/component.html.erb).
+ * grid board is not a scroll container, so its automatic minimum is its content.
+ * A `:flow` board is one, and does without. The columns hand the bound down to
+ * their lists, which scroll (`overflow-y-auto` in column/component.html.erb).
  */
 @media (width >= 64rem) {
   .kanban-component--full {
@@ -124,9 +105,5 @@
 
   .kanban-component--full > .kanban-board {
     @apply flex-1 min-h-0;
-  }
-
-  .show-page-body--full :has(.kanban-component--full) {
-    @apply flex flex-col flex-1 min-h-0;
   }
 }

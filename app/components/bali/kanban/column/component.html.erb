@@ -14,9 +14,9 @@
       `flex-1` makes the list claim the column's remaining height, so on a
       height-capped board the list (not the column, not the page) is what
       scrolls, and the whole body of an empty column is a drop target. The
-      list's min-height lives in ../index.css next to the empty-column
-      affordance that overrides it — a `min-h-*` utility here would beat both
-      (utilities layer wins over components) and kill the affordance.
+      empty column's min-height lives in ../index.css — a `min-h-*` utility
+      here would beat it (utilities layer wins over components) and kill the
+      affordance.
 
       A scroll container clips what its children paint past its padding box,
       the cards' shadow and lift included: the padding is that room, the

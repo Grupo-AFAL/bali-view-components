@@ -1,4 +1,4 @@
-/* Bali SortableList — an item whose move is being saved.
+/* Bali SortableList — the grab cursor, and an item whose move is being saved.
  *
  * The controller sets `aria-busy="true"` on an item from its drop until the last save queued
  * for it settles. The dim waits 300ms before it starts: most saves answer sooner, and an item
@@ -9,17 +9,26 @@
  * on the item (the Kanban card eases its lift and border with one) for as long as the save
  * lasts. With no `forwards`, the opacity below is what holds once the fade ends.
  *
- * In @layer components, like every Bali sheet: a host's own utility on the item (a cursor, an
- * opacity, an animation) still wins while it saves. The list's grab cursor is a utility too, so
- * SortableList::Component writes it as `[&_.sortable-item:not([aria-busy=true])]:cursor-grab`,
- * and a handle's as `[&_.handle:not(.sortable-list-component>[aria-busy=true]_*)]:cursor-grab`,
- * leaving the busy item, and the handle in it, to this sheet.
+ * In @layer components, like every Bali sheet, the grab cursor too: a host's own utility on an
+ * item, a card or a handle (a cursor, an opacity, an animation) wins over both. `:where()` keeps
+ * the items' grab at the busy rule's specificity, and the busy rule wins by coming after it. The
+ * grab reads the list's `disabled` and `handle` values as SortableList::Component writes them
+ * (sortable_list_test.rb pins both).
  */
+
+.sortable-list-component:where(:not([data-sortable-list-disabled-value="true"]):not([data-sortable-list-handle-value])) .sortable-item,
+.sortable-list-component .handle {
+  cursor: grab;
+}
 
 .sortable-list-component > [aria-busy="true"] {
   opacity: 0.6;
   cursor: progress;
   animation: sortable-list-saving 0s linear 300ms backwards;
+}
+
+.sortable-list-component > [aria-busy="true"] .handle {
+  cursor: progress;
 }
 
 @media (prefers-reduced-motion: no-preference) {

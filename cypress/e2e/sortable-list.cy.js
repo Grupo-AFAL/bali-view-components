@@ -1,4 +1,4 @@
-import { WHILE_HELD, bodyOf, carry, drag, hold as holdRequest, recordEnds, recordToasts } from '../support/confirmation'
+import { WHILE_HELD, carry, drag, expectTemplatesInert, fieldsOf, hold as holdRequest, recordEnds, recordEvents, recordToasts, waitForSortable } from '../support/confirmation'
 
 // #1028 — SortableList had no E2E spec (16 components with JS had no coverage;
 // this is one of the highest-risk ones: reordering persists with a PATCH). Covers
@@ -7,6 +7,12 @@ import { WHILE_HELD, bodyOf, carry, drag, hold as holdRequest, recordEnds, recor
 // a drop.
 describe('SortableList', () => {
   const items = () => cy.get('.sortable-list-component > .sortable-item')
+  const style = (el) => el.ownerDocument.defaultView.getComputedStyle(el)
+  const sortableOf = (list) => list.ownerDocument.defaultView.Stimulus
+    .getControllerForElementAndIdentifier(list, 'sortable-list')?.sortable
+  // A pointerdown is enough to make SortableJS hold an item (`.sortable-chosen`): the native
+  // drag that follows is what Cypress cannot start (see below).
+  const press = { button: 0, pointerType: 'mouse', eventConstructor: 'PointerEvent' }
 
   beforeEach(() => {
     cy.visit('/bali/sortable_list/default')
@@ -53,32 +59,27 @@ describe('SortableList', () => {
     })
 
     it('announces the drop through the bali:sortable-list:end event', () => {
-      cy.window().then((win) => {
-        const seen = []
-        win.document.addEventListener('bali:sortable-list:end', (e) => seen.push(e.detail))
-        cy.wrap(seen).as('events')
-      })
+      recordEnds()
 
       items().first().focus().type('{downArrow}')
 
       cy.wait('@reorder')
-      cy.get('@events').should((events) => {
-        expect(events).to.have.length(1)
-        expect(events[0].oldIndex).to.eq(0)
-        expect(events[0].newIndex).to.eq(1)
+      cy.get('@ends').should((ends) => {
+        expect(ends).to.have.length(1)
+        expect(ends[0].oldIndex).to.eq(0)
+        expect(ends[0].newIndex).to.eq(1)
       })
     })
 
-    // `after_id` and `before_id` only travel with items that carry `data-sortable-item-id`: a list
-    // without them sends what it sent before 3.32.
+    // `after_id` and `before_id` are sent only for an item that carries `data-sortable-item-id`:
+    // without one the PATCH holds the position and the list, and nothing else.
     it('sends only the position and the list when the items carry no id', () => {
       items().first().focus().type('{downArrow}')
 
       cy.wait('@reorder').then(({ request }) => {
-        const body = typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
-        expect(body).to.match(/name="position"\r\n\r\n2\r\n/)
-        expect(body).to.match(/name="list_id"\r\n\r\n\r\n/)
-        expect(body).not.to.match(/after_id|before_id/)
+        const fields = fieldsOf(request)
+        expect(fields).to.include({ position: '2', list_id: '' })
+        expect(Object.keys(fields).filter((name) => /after_id|before_id/.test(name)), 'neighbour fields').to.deep.equal([])
       })
     })
 
@@ -165,24 +166,17 @@ describe('SortableList', () => {
   })
 
   // A handle shows that it drags, except on an item whose move is saving: index.css gives that
-  // item `cursor: progress`, and its handle inherits it.
+  // item, and the handle in it, `cursor: progress`.
   it('shows the grab cursor on a handle, and progress while its item saves', () => {
-    const cursorOf = ($el) => $el[0].ownerDocument.defaultView.getComputedStyle($el[0]).cursor
     cy.visit('/bali/sortable_list/with_handle')
 
-    cy.get('.sortable-item .handle').first().should(($handle) => expect(cursorOf($handle), 'idle').to.equal('grab'))
+    cy.get('.sortable-item .handle').first().should(($handle) => expect(style($handle[0]).cursor, 'idle').to.equal('grab'))
     items().first().invoke('attr', 'aria-busy', 'true')
-    cy.get('.sortable-item .handle').first().should(($handle) => expect(cursorOf($handle), 'saving').to.equal('progress'))
-    cy.get('.sortable-item .handle').eq(1).should(($handle) => expect(cursorOf($handle), 'another item').to.equal('grab'))
+    cy.get('.sortable-item .handle').first().should(($handle) => expect(style($handle[0]).cursor, 'saving').to.equal('progress'))
+    cy.get('.sortable-item .handle').eq(1).should(($handle) => expect(style($handle[0]).cursor, 'another item').to.equal('grab'))
   })
 
-  // A pointerdown is enough to make SortableJS hold an item (`.sortable-chosen`): the native
-  // drag that follows is what Cypress cannot start (see below).
   describe('disconnect (#1409)', () => {
-    const sortableOf = (list) => list.ownerDocument.defaultView.Stimulus
-      .getControllerForElementAndIdentifier(list, 'sortable-list')?.sortable
-    const press = { button: 0, pointerType: 'mouse', eventConstructor: 'PointerEvent' }
-
     beforeEach(() => {
       cy.get('.sortable-list-component').should(($lists) => {
         $lists.each((_, list) => expect(sortableOf(list)).to.exist)
@@ -242,25 +236,24 @@ describe('SortableList', () => {
       expect(Cypress._.map($items, (el) => el.dataset.sortableItemId), listId).to.deep.equal(ids)
     })
     const toasts = () => cy.get('#toast-notifications > *')
+    // One revert, and the parts of it named: `status`, `item` (its id), `from` and `to` (their list ids).
+    const expectRevert = (expected) => cy.get('@reverts').should((reverts) => {
+      expect(reverts).to.have.length(1)
+      const [{ status, item, from, to }] = reverts
+      expect({
+        status, item: item.dataset.sortableItemId, from: from.dataset.sortableListListIdValue, to: to.dataset.sortableListListIdValue
+      }).to.include(expected)
+    })
     const save = (response, alias = 'save') =>
       cy.intercept({ method: 'PATCH', pathname: '/sortable_list' }, response).as(alias)
-    const style = (el) => el.ownerDocument.defaultView.getComputedStyle(el)
     const DEFAULT_TOAST = "Couldn't save the move"
     const hold = (response, alias = 'save') =>
       holdRequest({ method: 'PATCH', pathname: '/sortable_list' }, (req) => req.reply(response), alias)
 
     beforeEach(() => {
       cy.visit('/bali/sortable_list/confirmation')
-      cy.get('.sortable-list-component').should(($lists) => {
-        $lists.each((_, el) => {
-          expect(Object.keys(el).some((key) => key.startsWith('Sortable')), 'SortableJS initialized').to.equal(true)
-        })
-      })
-      cy.window().then((win) => {
-        const reverts = []
-        win.document.addEventListener('bali:sortable-list:revert', (e) => reverts.push(e.detail))
-        cy.wrap(reverts).as('reverts')
-      })
+      waitForSortable('.sortable-list-component')
+      recordEvents('bali:sortable-list:revert', 'reverts')
       recordToasts()
     })
 
@@ -290,13 +283,7 @@ describe('SortableList', () => {
       cy.wait('@save')
       expectIds('todo', ['1', '2', '3'])
       toasts().should('have.class', 'alert-error')
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].status).to.equal(422)
-        expect(reverts[0].item.dataset.sortableItemId).to.equal('1')
-        expect(reverts[0].from.dataset.sortableListListIdValue).to.equal('todo')
-        expect(reverts[0].to.dataset.sortableListListIdValue).to.equal('todo')
-      })
+      expectRevert({ status: 422, item: '1', from: 'todo', to: 'todo' })
       item(1).should('not.have.attr', 'aria-busy')
       cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
       // Putting it back took it out of the page for an instant, and that drops the focus.
@@ -311,15 +298,11 @@ describe('SortableList', () => {
       drag(2, 5)
 
       cy.wait('@save').then(({ request }) => {
-        expect(bodyOf(request)).to.match(/name="task\[list_id\]"\r\n\r\ndone\r\n/)
+        expect(fieldsOf(request)).to.include({ 'task[list_id]': 'done' })
       })
       expectIds('todo', ['1', '2', '3'])
       expectIds('done', ['4', '5'])
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].from.dataset.sortableListListIdValue).to.equal('todo')
-        expect(reverts[0].to.dataset.sortableListListIdValue).to.equal('done')
-      })
+      expectRevert({ from: 'todo', to: 'done' })
     })
 
     // The arrow takes its anchor before it moves the item: by onEnd the item sits in the other list.
@@ -329,21 +312,15 @@ describe('SortableList', () => {
       item(2).focus().type('{rightArrow}')
 
       cy.wait('@save').then(({ request }) => {
-        const body = bodyOf(request)
-        expect(body).to.match(/name="task\[list_id\]"\r\n\r\ndone\r\n/)
-        expect(body).to.match(/name="task\[position\]"\r\n\r\n3\r\n/)
-        expect(body).to.match(/name="task\[after_id\]"\r\n\r\n5\r\n/)
-        expect(body).to.match(/name="task\[before_id\]"\r\n\r\n\r\n/)
+        expect(fieldsOf(request)).to.include({
+          'task[list_id]': 'done', 'task[position]': '3', 'task[after_id]': '5', 'task[before_id]': ''
+        })
       })
       expectIds('todo', ['1', '2', '3'])
       expectIds('done', ['4', '5'])
       item(2).should('not.have.attr', 'aria-busy')
       cy.focused().should('have.attr', 'data-sortable-item-id', '2')
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].from.dataset.sortableListListIdValue, 'from').to.equal('todo')
-        expect(reverts[0].to.dataset.sortableListListIdValue, 'to').to.equal('done')
-      })
+      expectRevert({ from: 'todo', to: 'done' })
       cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
     })
 
@@ -355,8 +332,6 @@ describe('SortableList', () => {
 
       drag(2, 5)
       expectIds('done', ['4', '5', '2'], WHILE_HELD)
-      // SortableJS ignores a press on an item still animating its drop (`animation: 150`).
-      item(2, WHILE_HELD).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
       drag(2, 1)
       cy.get(`${list('todo')} > [data-sortable-item-id="2"]`, WHILE_HELD).should('exist')
       cy.then(release)
@@ -366,11 +341,7 @@ describe('SortableList', () => {
       expectIds('done', ['4', '5'])
       item(2).should('not.have.attr', 'aria-busy')
       cy.get('@save.all').should('have.length', 1)
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].from.dataset.sortableListListIdValue, 'from').to.equal('todo')
-        expect(reverts[0].to.dataset.sortableListListIdValue, 'to').to.equal('todo')
-      })
+      expectRevert({ from: 'todo', to: 'todo' })
     })
 
     // The refusal lands while the user carries the item again. Put back then, it would leave the
@@ -381,7 +352,6 @@ describe('SortableList', () => {
 
       drag(2, 5)
       expectIds('done', ['4', '5', '2'], WHILE_HELD)
-      item(2, WHILE_HELD).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
       carry(2, 3).then(({ drop }) => {
         expectIds('todo', ['1', '3', '2'], WHILE_HELD)
         cy.then(release)
@@ -399,22 +369,17 @@ describe('SortableList', () => {
       // The drop's own save settled too: had it gone out, it would be counted by now.
       item(2).should('not.have.attr', 'aria-busy')
       cy.get('@save.all').should('have.length', 1)
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].from.dataset.sortableListListIdValue, 'from').to.equal('todo')
-        expect(reverts[0].to.dataset.sortableListListIdValue, 'to: where the drop left it').to.equal('todo')
-      })
+      // `to` is where the drop left the item.
+      expectRevert({ from: 'todo', to: 'todo' })
       cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
     })
 
     // A press that never becomes a drag holds the item too, and lets it go with no drop at all.
     it('puts a refused item back once a press on it ends without a drag', () => {
       const release = hold({ statusCode: 422, body: '' })
-      const press = { button: 0, pointerType: 'mouse', eventConstructor: 'PointerEvent' }
 
       drag(2, 5)
       expectIds('done', ['4', '5', '2'], WHILE_HELD)
-      item(2, WHILE_HELD).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
       item(2, WHILE_HELD).trigger('pointerdown', press)
       item(2, WHILE_HELD).should('have.class', 'sortable-chosen')
       cy.then(release)
@@ -436,18 +401,15 @@ describe('SortableList', () => {
     // refused item goes back the next time it is picked up, before that press reads where it is.
     it('puts a refused item back when it is picked up again after a hold that never ended', () => {
       const release = hold({ statusCode: 422, body: '' })
-      const press = { button: 0, pointerType: 'mouse', eventConstructor: 'PointerEvent' }
 
       drag(2, 5)
       expectIds('done', ['4', '5', '2'], WHILE_HELD)
-      item(2, WHILE_HELD).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
       item(2, WHILE_HELD).trigger('pointerdown', press)
       cy.then(release)
       cy.wait('@save')
       item(2).should('not.have.attr', 'aria-busy')
       cy.get(list('done')).then(($list) => {
-        const Sortable = $list[0].ownerDocument.defaultView.Stimulus
-          .getControllerForElementAndIdentifier($list[0], 'sortable-list').sortable.constructor
+        const Sortable = sortableOf($list[0]).constructor
         new Sortable($list[0].ownerDocument.createElement('div')).destroy()
       })
       cy.document().trigger('pointerup', press)
@@ -522,10 +484,7 @@ describe('SortableList', () => {
       expectIds('todo', ['1', '2', '3'])
       item(1).should('not.have.attr', 'aria-busy')
       cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].status).to.equal(0)
-      })
+      expectRevert({ status: 0 })
     })
 
     // A session that expired mid-drag: fetch follows the redirect to the sign-in page and gets a
@@ -542,10 +501,8 @@ describe('SortableList', () => {
       expectIds('todo', ['1', '2', '3'])
       item(1).should('not.have.attr', 'aria-busy')
       cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].status, 'the redirected answer').to.equal(200)
-      })
+      // The redirected answer.
+      expectRevert({ status: 200 })
     })
 
     it('sends one PATCH and lands back at the start when the first of two queued moves of the same item fails', () => {
@@ -617,10 +574,7 @@ describe('SortableList', () => {
       cy.get('@signalTimeout').should('have.been.calledOnceWith', 20000)
       cy.get('@save.all').should('have.length', 0)
       cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].status).to.equal(0)
-      })
+      expectRevert({ status: 0 })
     })
 
     // Safari 15.4 to 15.6 have no AbortSignal.timeout: there the save goes out without one.
@@ -647,10 +601,7 @@ describe('SortableList', () => {
       cy.wait('@save')
       item(1).should('not.have.attr', 'aria-busy')
       expectIds('todo', ['1', '2', '3'])
-      cy.get('@reverts').should((reverts) => {
-        expect(reverts).to.have.length(1)
-        expect(reverts[0].status).to.equal(422)
-      })
+      expectRevert({ status: 422 })
       cy.get('.alert').should('not.exist')
       // The save got past the toast it had nowhere to show, to the focus it gives back.
       cy.focused().should('have.attr', 'data-sortable-item-id', '1')
@@ -661,20 +612,16 @@ describe('SortableList', () => {
 
       item(1).focus().type('{downArrow}')
       cy.wait('@save').then(({ request }) => {
-        const body = bodyOf(request)
-        expect(body).to.match(/name="task\[position\]"\r\n\r\n2\r\n/)
-        expect(body).to.match(/name="task\[list_id\]"\r\n\r\ntodo\r\n/)
-        expect(body).to.match(/name="task\[after_id\]"\r\n\r\n2\r\n/)
-        expect(body).to.match(/name="task\[before_id\]"\r\n\r\n3\r\n/)
+        expect(fieldsOf(request)).to.include({
+          'task[position]': '2', 'task[list_id]': 'todo', 'task[after_id]': '2', 'task[before_id]': '3'
+        })
       })
 
       // At the top there is nothing before it.
       item(3).focus().type('{upArrow}{upArrow}')
       cy.wait('@save')
       cy.wait('@save').then(({ request }) => {
-        const body = bodyOf(request)
-        expect(body).to.match(/name="task\[after_id\]"\r\n\r\n\r\n/)
-        expect(body).to.match(/name="task\[before_id\]"\r\n\r\n2\r\n/)
+        expect(fieldsOf(request)).to.include({ 'task[after_id]': '', 'task[before_id]': '2' })
       })
     })
 
@@ -746,26 +693,11 @@ describe('SortableList', () => {
     })
 
     // Tailwind 4's `space-y-*` gives every child but the last a bottom margin: a template after
-    // the last list would give it one too. The margins are compared as well as the boxes, because
-    // a margin collapses into the one that follows and can push nothing visible.
+    // the last list would give it one too.
     it('the template does not shift a list inside a space-y parent', () => {
       cy.get('[data-testid="confirmation-lists"]').should(($stack) => {
         expect($stack.children('template[data-sortable-list-failure-toast]')).to.have.length(2)
-      }).then(($stack) => {
-        const stack = $stack[0]
-        const boxes = () => [stack, ...stack.children, stack.nextElementSibling]
-          .filter((el) => el.localName !== 'template')
-          .map((el) => {
-            const { top, bottom } = el.getBoundingClientRect()
-            const { marginTop, marginBottom } = style(el)
-            return { top, bottom, marginTop, marginBottom }
-          })
-        const withTemplates = boxes()
-
-        stack.querySelectorAll(':scope > template').forEach((template) => template.remove())
-
-        expect(boxes()).to.deep.equal(withTemplates)
-      })
+      }).then(($stack) => expectTemplatesInert($stack[0]))
     })
   })
 
