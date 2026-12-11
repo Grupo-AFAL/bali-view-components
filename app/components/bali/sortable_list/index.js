@@ -74,54 +74,96 @@ export class SortableListController extends Controller {
   }
 
   // Keyboard alternative to the drag (#1028, WCAG 2.1.1): each direct item
-  // becomes focusable, and ArrowUp/ArrowDown moves the focused item one slot —
-  // persisting and dispatching exactly like a drop. Arrows only act when the
-  // ITEM ELEMENT itself has focus, so nested inputs and selects keep their own
-  // arrow behaviour. Cross-list moves stay mouse-only for now.
+  // becomes focusable. ArrowUp/ArrowDown moves the focused item one slot, and
+  // ArrowLeft/ArrowRight takes it to the end of the previous/next list of its
+  // group — persisting and dispatching exactly like a drop. Arrows only act when
+  // the ITEM ELEMENT itself has focus, so nested inputs and selects keep their
+  // own arrow behaviour.
   setupKeyboardReordering () {
     if (this.disabledValue) return
 
-    this.element.querySelectorAll(':scope > .sortable-item').forEach((item) => {
+    this.items().forEach((item) => {
       if (!item.hasAttribute('tabindex')) item.setAttribute('tabindex', '0')
     })
     this.element.addEventListener('keydown', this.onKeydown)
   }
 
   onKeydown = (event) => {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    // An item that left a nested list for an ancestor one is the ancestor's own item by the time
+    // the same keydown bubbles up to it, and would move a second time.
+    if (event.defaultPrevented) return
 
     const item = event.target
     if (!item.classList || !item.classList.contains('sortable-item')) return
     if (item.parentElement !== this.element) return
 
-    const up = event.key === 'ArrowUp'
-    const sibling = up ? item.previousElementSibling : item.nextElementSibling
-    if (!sibling || !sibling.classList.contains('sortable-item')) return
+    const destination = this.keyboardDestination(event.key, item)
+    if (!destination) return
 
     event.preventDefault()
 
-    const itemsBefore = this.items()
-    const oldIndex = itemsBefore.indexOf(item)
+    const oldIndex = this.items().indexOf(item)
     const anchor = anchorOf(item)
-    if (up) {
-      this.element.insertBefore(item, sibling)
-    } else {
-      this.element.insertBefore(sibling, item)
-    }
+    destination.list.insertBefore(item, destination.before)
+    // Moving the element took the focus off it.
     item.focus()
 
     this.onEnd({
       item,
       from: this.element,
-      to: this.element,
+      to: destination.list,
       oldIndex,
-      newIndex: this.items().indexOf(item),
+      newIndex: itemsOf(destination.list).indexOf(item),
       anchor
     })
   }
 
+  // The list an arrow takes the item to, and the sibling it goes before (null: the end), or
+  // nothing when the item stays where it is.
+  keyboardDestination (key, item) {
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      const up = key === 'ArrowUp'
+      const sibling = up ? item.previousElementSibling : item.nextElementSibling
+      if (!sibling || !sibling.classList.contains('sortable-item')) return null
+
+      return { list: this.element, before: up ? sibling : sibling.nextElementSibling }
+    }
+
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const list = this.adjacentList(item, key === 'ArrowLeft' ? -1 : 1)
+      if (!list || !this.canLeave(item) || !this.canEnter(list)) return null
+
+      return { list, before: null }
+    }
+
+    return null
+  }
+
+  // The previous or next list of the group in document order, read off the attributes: a list
+  // whose controller has not connected yet is still on the board. Never one inside the item, which
+  // travels with it.
+  adjacentList (item, step) {
+    if (!this.groupNameValue) return null
+
+    const lists = Array.from(document.querySelectorAll(`[data-controller~="${this.identifier}"]`))
+      .filter((list) => list.getAttribute(`data-${this.identifier}-group-name-value`) === this.groupNameValue)
+      .filter((list) => !item.contains(list))
+    const index = lists.indexOf(this.element)
+    return index < 0 ? null : lists[index + step] ?? null
+  }
+
+  // The keyboard goes around SortableJS, so the rules a drag meets there are checked here: the
+  // list's `pull`, the item's own (onMove), and a destination that is disabled.
+  canLeave (item) {
+    return this.pullValue && item.dataset.sortableItemPull !== 'false'
+  }
+
+  canEnter (list) {
+    return list.getAttribute(`data-${this.identifier}-disabled-value`) !== 'true'
+  }
+
   items () {
-    return Array.from(this.element.querySelectorAll(':scope > .sortable-item'))
+    return itemsOf(this.element)
   }
 
   // SortableJS calls onEnd once the item is in its new place: where it was is read here.
@@ -287,6 +329,10 @@ export class SortableListController extends Controller {
       event.from.dataset.sortableListListIdValue
     )
   }
+}
+
+function itemsOf (list) {
+  return Array.from(list.querySelectorAll(':scope > .sortable-item'))
 }
 
 // The component renders it right before the list, never inside: a child would be one more item

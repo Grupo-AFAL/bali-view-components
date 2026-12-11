@@ -194,4 +194,155 @@ describe('Kanban board', () => {
     cy.contains('.kanban-column', 'Blocked').find('[data-sortable-update-url="/tasks/40"]')
       .should('exist')
   })
+
+  // The keyboard alternative to the drag: ArrowUp/ArrowDown within a column, ArrowLeft/ArrowRight
+  // to the end of the column beside it. The keyboard goes around SortableJS, so the rules a drag
+  // meets there (a disabled column, a pinned card) are the keydown's own.
+  //
+  // The PATCH is answered here: this preview's `/tasks/N` has no route in the dummy, and a 404
+  // would put the card back. A move the keyboard refuses dispatches no `end`, and the board saves
+  // one move at a time, so a PATCH a refused arrow had sent would go out before the control
+  // move's.
+  describe('keyboard', () => {
+    const card = (n) => cy.get(`[data-sortable-update-url="/tasks/${n}"]`)
+    const listOf = (title) => cy.contains('.kanban-column', title).find('.kanban-column-list')
+    const expectCards = (title, numbers) => listOf(title).should(($list) => {
+      const urls = Cypress._.map($list[0].querySelectorAll(':scope > .kanban-card'), (el) => el.dataset.sortableUpdateUrl)
+      expect(urls, title).to.deep.equal(numbers.map((n) => `/tasks/${n}`))
+    })
+    const bodyOf = (request) => typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
+    // Blocked, disabled, sits before Done: no arrow takes a card there, so it is put there by hand.
+    const putInDone = (n) => card(n).then(($card) => listOf('Done').then(($list) => $list[0].append($card[0])))
+    const expectOnlyTheControlMove = (n) => {
+      cy.wait('@move').its('request.url').should('match', new RegExp(`/tasks/${n}$`))
+      cy.get('@move.all').should('have.length', 1)
+      cy.get('@ends').should('have.length', 1)
+    }
+
+    beforeEach(() => {
+      cy.intercept('PATCH', '/tasks/*', { statusCode: 204 }).as('move')
+      cy.document().then((doc) => {
+        const ends = []
+        doc.addEventListener('bali:sortable-list:end', (e) => ends.push(e.detail))
+        cy.wrap(ends).as('ends')
+      })
+    })
+
+    it('ArrowRight moves the focused card to the end of the next column and PATCHes its status', () => {
+      card(20).focus().type('{rightArrow}')
+
+      expectCards('To Do', [21])
+      expectCards('In Progress', [30, 20])
+      cy.focused().should('have.attr', 'data-sortable-update-url', '/tasks/20')
+      cy.wait('@move').then(({ request }) => {
+        expect(request.url).to.match(/\/tasks\/20$/)
+        const body = bodyOf(request)
+        expect(body).to.match(/name="task\[position\]"\r\n\r\n2\r\n/)
+        expect(body).to.match(/name="task\[status\]"\r\n\r\nin_progress\r\n/)
+        // These cards carry no record_id: the PATCH is the one a drop sent before 3.32.
+        expect(body).not.to.match(/after_id|before_id/)
+      })
+      cy.get('@ends').should((ends) => {
+        expect(ends).to.have.length(1)
+        const [{ from, to, toListId, oldIndex, newIndex }] = ends
+        expect(from.dataset.sortableListListIdValue, 'from').to.equal('todo')
+        expect(to.dataset.sortableListListIdValue, 'to').to.equal('in_progress')
+        expect(toListId, 'toListId').to.equal('in_progress')
+        expect(oldIndex, 'oldIndex').to.equal(0)
+        expect(newIndex, 'newIndex').to.equal(1)
+      })
+      cy.get('[data-kanban-target="liveRegion"]').should('contain.text', 'moved to In Progress, position 2 of 2')
+      card(20).should('not.have.attr', 'aria-busy')
+    })
+
+    // The focus stays on the card, and the column it landed in takes the next arrow.
+    it('ArrowLeft takes the card on to the end of the previous column', () => {
+      card(20).focus().type('{rightArrow}')
+      cy.wait('@move')
+      cy.focused().type('{leftArrow}')
+
+      expectCards('To Do', [21, 20])
+      expectCards('In Progress', [30])
+      cy.focused().should('have.attr', 'data-sortable-update-url', '/tasks/20')
+      cy.wait('@move').then(({ request }) => {
+        const body = bodyOf(request)
+        expect(body).to.match(/name="task\[position\]"\r\n\r\n2\r\n/)
+        expect(body).to.match(/name="task\[status\]"\r\n\r\ntodo\r\n/)
+      })
+      cy.get('@ends').should((ends) => {
+        expect(ends).to.have.length(2)
+        expect(ends[1].from.dataset.sortableListListIdValue, 'from').to.equal('in_progress')
+        expect(ends[1].to.dataset.sortableListListIdValue, 'to').to.equal('todo')
+      })
+    })
+
+    it('ArrowUp and ArrowDown reorder inside a column', () => {
+      card(20).focus().type('{downArrow}')
+
+      expectCards('To Do', [21, 20])
+      cy.wait('@move').then(({ request }) => {
+        const body = bodyOf(request)
+        expect(body).to.match(/name="task\[position\]"\r\n\r\n2\r\n/)
+        expect(body).to.match(/name="task\[status\]"\r\n\r\ntodo\r\n/)
+      })
+
+      cy.focused().type('{upArrow}')
+
+      expectCards('To Do', [20, 21])
+      cy.wait('@move').then(({ request }) => {
+        expect(bodyOf(request)).to.match(/name="task\[position\]"\r\n\r\n1\r\n/)
+      })
+      cy.focused().should('have.attr', 'data-sortable-update-url', '/tasks/20')
+    })
+
+    it('does nothing at the first and last column', () => {
+      putInDone(21)
+
+      card(1).focus().type('{leftArrow}')
+      card(21).focus().type('{rightArrow}')
+
+      expectCards('Backlog', Cypress._.range(1, 13))
+      expectCards('Done', [21])
+      card(3).focus().type('{downArrow}')
+      expectOnlyTheControlMove(3)
+    })
+
+    it('does not leave or enter a disabled column', () => {
+      putInDone(21)
+
+      // Its update_url makes the card a tab stop, and its column's arrows move nothing.
+      card(40).focus().type('{leftArrow}{rightArrow}')
+      card(30).focus().type('{rightArrow}')
+      card(21).focus().type('{leftArrow}')
+
+      expectCards('In Progress', [30])
+      expectCards('Blocked', [40])
+      expectCards('Done', [21])
+      card(3).focus().type('{downArrow}')
+      expectOnlyTheControlMove(3)
+    })
+
+    // components.md pins a card to its column with `data: { sortable_item_pull: "false" }`.
+    it('keeps a pinned card in its column, where it still reorders', () => {
+      card(20).invoke('attr', 'data-sortable-item-pull', 'false')
+
+      card(20).focus().type('{rightArrow}{leftArrow}')
+      expectCards('To Do', [20, 21])
+
+      cy.focused().type('{downArrow}')
+      expectCards('To Do', [21, 20])
+      expectOnlyTheControlMove(20)
+    })
+
+    it('keeps the cards of a column that does not let them go, where they still reorder', () => {
+      listOf('To Do').invoke('attr', 'data-sortable-list-pull-value', 'false')
+
+      card(20).focus().type('{rightArrow}{leftArrow}')
+      expectCards('To Do', [20, 21])
+
+      cy.focused().type('{downArrow}')
+      expectCards('To Do', [21, 20])
+      expectOnlyTheControlMove(20)
+    })
+  })
 })

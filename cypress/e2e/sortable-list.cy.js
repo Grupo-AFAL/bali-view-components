@@ -91,6 +91,64 @@ describe('SortableList', () => {
     })
   })
 
+  // ArrowLeft/ArrowRight take an item to the end of the previous/next list of its group, in
+  // document order (kanban-board.cy.js covers the board). In `nested` the second list of the group
+  // sits inside the root's last item.
+  describe('keyboard across the lists of a group', () => {
+    const root = '[data-sortable-list-list-id-value="root"]'
+    const nested = '[data-sortable-list-list-id-value="item-5"]'
+    const texts = (selector) => cy.get(`${selector} > .sortable-item`).then(($items) =>
+      Cypress._.map($items, (el) => el.firstChild.textContent.trim()))
+
+    beforeEach(() => {
+      cy.visit('/bali/sortable_list/nested')
+      cy.intercept('PATCH', '/sortable_list*', { statusCode: 204 }).as('move')
+      cy.document().then((doc) => {
+        const ends = []
+        doc.addEventListener('bali:sortable-list:end', (e) => ends.push(e.detail))
+        cy.wrap(ends).as('ends')
+      })
+    })
+
+    // The next list of the group in document order is the one inside it: appending the item there
+    // throws, and the arrow would fail on the page.
+    it('never moves an item into a list nested inside it', () => {
+      cy.get(`${root} > .sortable-item:has(${nested})`).focus().type('{rightArrow}')
+
+      cy.get(`${root} > .sortable-item`).should('have.length', 6).last().find(nested).should('exist')
+      cy.get('@ends').should('have.length', 0)
+
+      cy.get(`${root} > .sortable-item`).first().focus().type('{rightArrow}')
+      texts(nested).should('deep.equal', ['Nested Item 0', 'Nested Item 1', 'Nested Item 2', 'Nested Item 3', 'Nested Item 4', 'Item 0'])
+      cy.wait('@move')
+      cy.get('@ends').should('have.length', 1)
+    })
+
+    // The keydown already went through the nested list when it reaches the root, where the item
+    // has just landed: handled there again, it would go on to the list before the root.
+    it('moves an item one list per arrow', () => {
+      cy.get(root).then(($root) => {
+        const before = $root[0].ownerDocument.createElement('div')
+        before.dataset.controller = 'sortable-list'
+        before.dataset.sortableListGroupNameValue = 'nested'
+        before.dataset.sortableListListIdValue = 'before'
+        $root[0].before(before)
+      })
+
+      cy.get(`${nested} > .sortable-item`).first().focus().type('{leftArrow}')
+
+      cy.get(`${root} > .sortable-item`).last().should('contain.text', 'Nested Item 0')
+      cy.get('[data-sortable-list-list-id-value="before"]').children().should('have.length', 0)
+      cy.focused().should('contain.text', 'Nested Item 0')
+      cy.wait('@move')
+      cy.get('@ends').should((ends) => {
+        expect(ends).to.have.length(1)
+        expect(ends[0].from.dataset.sortableListListIdValue, 'from').to.equal('item-5')
+        expect(ends[0].to.dataset.sortableListListIdValue, 'to').to.equal('root')
+      })
+    })
+  })
+
   // A pointerdown is enough to make SortableJS hold an item (`.sortable-chosen`): the native
   // drag that follows is what Cypress cannot start (see below).
   describe('disconnect (#1409)', () => {
