@@ -805,7 +805,8 @@ describe('DropdownController', () => {
             const win = $menu[0].ownerDocument.defaultView
             const rights = []
             const sample = (resolve, start) => {
-              rights.push($menu[0].getBoundingClientRect().right)
+              // Only the frames the panel is still laid out in: `display: none` reads 0.
+              if ($menu[0].offsetWidth) rights.push($menu[0].getBoundingClientRect().right)
               if (win.performance.now() - start < 300) win.requestAnimationFrame(() => sample(resolve, start))
               else resolve(rights)
             }
@@ -814,6 +815,7 @@ describe('DropdownController', () => {
             expect(win.document.getElementById('viewport-edge-start')).to.have.class('dropdown-close')
             return new Cypress.Promise((resolve) => sample(resolve, win.performance.now()))
           }).then((rights) => {
+            expect(rights, 'frames with the panel still laid out').to.have.length.above(3)
             expect(Math.max(...rights), 'right edge while it fades out').to.be.at.most(width - 4.5)
           })
         })

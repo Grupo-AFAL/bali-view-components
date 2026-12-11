@@ -229,20 +229,12 @@ export class DropdownController extends Controller {
   // Not in popover mode: the morph puts a second panel in the wrapper, where tippy took the
   // first from, and `dropdown-open` would keep that one on screen too.
   restoreAfterMorph = (event) => {
-    if (this.tippy || !this.isOwnMarkup(event.target)) return
+    if (this.tippy || event.target !== this.element || !this.marks) return
 
-    if (event.target === this.element && this.marks) {
-      MARKS.forEach((mark) => this.element.classList.toggle(mark, this.marks.includes(mark)))
-      this.marks = null
-    }
+    MARKS.forEach((mark) => this.element.classList.toggle(mark, this.marks.includes(mark)))
+    this.marks = null
     this.syncExpanded()
     if (this.isOpen) this.keepInViewport()
-  }
-
-  // An `update` stream morphs the wrapper's children and not the wrapper itself.
-  isOwnMarkup (node) {
-    return node === this.element || node === this.menu ||
-      (this.hasTriggerTarget && node === this.triggerTarget)
   }
 
   handleFocusOut = (event) => {
@@ -466,23 +458,18 @@ export class DropdownController extends Controller {
   // The viewport, narrowed to the nearest ancestor that clips or scrolls. Under AppLayout that
   // is `<main>`, and its classic scrollbar is width the document still counts: measured in
   // Chrome at 390px, `main.clientWidth` 375 against a document of 390, so a panel stopped at
-  // the document's edge made `<main>` scroll 10px sideways (#1697). A `position: fixed`
-  // ancestor is clipped by none of the ones above it.
+  // the document's edge made `<main>` scroll 10px sideways (#1697).
   visibleBounds () {
-    const bounds = { left: 0, right: document.documentElement.clientWidth }
+    const right = document.documentElement.clientWidth
 
     for (let node = this.element.parentElement; node && node !== document.body; node = node.parentElement) {
-      const style = window.getComputedStyle(node)
-      // An inline element or `display: contents` carries `overflow` with no box to clip by:
-      // `clientWidth` 0.
-      if (style.overflowX !== 'visible' && node.clientWidth) {
+      if (window.getComputedStyle(node).overflowX !== 'visible') {
         const left = node.getBoundingClientRect().left + node.clientLeft
-        return { left: Math.max(bounds.left, left), right: Math.min(bounds.right, left + node.clientWidth) }
+        return { left: Math.max(0, left), right: Math.min(right, left + node.clientWidth) }
       }
-      if (style.position === 'fixed') break
     }
 
-    return bounds
+    return { left: 0, right }
   }
 
   // `dropdown-close` is daisyUI's own escape hatch and the only thing that makes Escape
