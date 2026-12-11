@@ -1416,6 +1416,21 @@ Bali FormBuilder automatically displays validation errors:
 
 The input gets `input-error` class and error messages appear below.
 
+### The error summary (`error_summary`)
+
+`f.error_summary` lists every error of the model at the top of the form, and renders
+nothing when there are none. It takes the focus when it appears: it carries
+`tabindex="-1"` and `autofocus`, which Turbo honours after a page or frame render (after a
+stream, only when nothing else holds the focus) and Bali's drawer and modal honour when
+they paint a 422, so a keyboard or screen-reader user lands on the list instead of at the
+top of the page. Turbo does not autofocus on a morph refresh. `autofocus: false` keeps the
+focus where it was:
+
+```erb
+<%= f.error_summary title: "Fix the following:" %>
+<%= f.error_summary autofocus: false %>
+```
+
 ### External Errors (`error:`)
 
 `error:` carries a message that never lived in `object.errors` — because the

@@ -20,14 +20,20 @@ module Bali
       # and safe navigation does not catch false. `undefined method 'errors' for
       # false`, on the render that OPENS the screen (#1111). Every other helper in
       # the builder already guards this way; this one was the exception.
-      def error_summary(title: nil, **)
+      #
+      # `autofocus` on a `tabindex="-1"` summary, and no controller: after a 422
+      # the focus stayed on `<body>` (#1626), and Turbo focuses the first
+      # `[autofocus]` after a page or frame render (a stream, only when nothing
+      # holds the focus), as Bali's drawer and modal do when they paint the
+      # response. Turbo skips it on a morph refresh. `autofocus: false` opts out.
+      def error_summary(title: nil, **options)
         return "".html_safe unless object.respond_to?(:errors) && object.errors.any?
 
         @template.render(
           Bali::Form::Errors::Component.new(
             model: object,
             title: title,
-            **
+            **options.with_defaults(tabindex: -1, autofocus: true)
           )
         )
       end

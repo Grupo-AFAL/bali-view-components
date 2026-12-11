@@ -37,6 +37,28 @@ class BaliFormBuilderErrorSummaryTest < FormBuilderTestCase
     assert_html html, "*", text: "Corrige lo siguiente:"
   end
 
+  # After a 422 the focus stayed on `<body>` (#1626). Turbo and Bali's drawer and
+  # modal focus the first `[autofocus]` when they paint the response.
+  def test_the_summary_takes_the_focus
+    resource.errors.add(:name, "is invalid")
+
+    assert_html builder.error_summary, '[role=alert][tabindex="-1"][autofocus]'
+  end
+
+  def test_autofocus_false_leaves_the_focus_where_it_is
+    resource.errors.add(:name, "is invalid")
+
+    refute_html builder.error_summary(autofocus: false), "[autofocus]"
+  end
+
+  # Only the form's own summary: the component rendered on its own, in a preview
+  # or beside some other form, does not take the page's focus.
+  def test_the_component_alone_does_not_take_the_focus
+    resource.errors.add(:name, "is invalid")
+
+    refute_html render_inline(Bali::Form::Errors::Component.new(model: resource)).to_html, "[autofocus]"
+  end
+
   private
 
   # What `form_with url:, scope:` builds: no object at all.

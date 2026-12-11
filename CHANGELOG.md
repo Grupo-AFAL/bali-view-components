@@ -63,6 +63,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   prueba o un selector que buscaba `#<modelo>_<atributo>_field` en un campo con `input_id:` ahora
   busca `#<input_id>_field`.
 
+- **`error_summary` se lleva el foco cuando aparece** (#1626). Tras un 422 el foco se quedaba en
+  el `<body>` y quien usa teclado o lector de pantalla volvía al inicio de la página. Ahora el
+  resumen sale con `tabindex="-1"` y `autofocus`: Turbo le da el foco al dibujar la respuesta
+  (página o frame; un stream, sólo si nada más tiene el foco), y el drawer y el modal de Bali
+  también. No pasa en una recarga por morph, donde Turbo no aplica `autofocus`. **Qué hacer:** quitar el controlador propio que
+  movía el foco al resumen (en afal-apps, `meetings--error-focus`); `autofocus: false` lo apaga.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added
