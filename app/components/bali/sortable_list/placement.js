@@ -29,8 +29,9 @@ const stillIn = (list, sibling, item) => sibling && sibling !== item && sibling.
 // After the sibling it followed; else before the one that followed it; else at the end. Returns
 // false, and leaves everything as it is, when the list left the document (a refresh or a
 // navigation replaced the board and there is nowhere to go back to) or the item did (a
-// turbo-stream or a broadcast put a new one in its place, and the stale one would show twice).
-export function restore (item, { list, prev, next }) {
+// turbo-stream or a broadcast put a new one in its place, and the stale one would show twice),
+// and when there is no anchor at all: the caller still has a failure to report.
+export function restore (item, { list, prev, next } = {}) {
   if (!list?.isConnected || !item.isConnected) return false
 
   if (stillIn(list, prev, item)) {

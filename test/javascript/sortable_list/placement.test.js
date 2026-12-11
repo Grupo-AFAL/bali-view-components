@@ -139,3 +139,13 @@ test('restore is a no-op on a detached item', () => {
   assert.deepEqual(board.ids(), ['a', 'c'])
   assert.equal(item.parentElement, null)
 })
+
+// A move that reached the save without an anchor (a path that forgot to take one): the item
+// stays where it is, and the failure is still reported instead of throwing on the way.
+test('restore is a no-op without an anchor', () => {
+  const board = fakeList('a', 'b', 'c')
+  const item = board.item('b')
+
+  assert.equal(restore(item, undefined), false)
+  assert.deepEqual(board.ids(), ['a', 'b', 'c'])
+})

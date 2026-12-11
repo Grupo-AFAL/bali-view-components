@@ -131,8 +131,10 @@ export class SortableListController extends Controller {
 
   // The item has moved, and the server only confirms. The keyboard brings the anchor it took
   // before moving the item; a drag's comes from onStart, copied into the move before another
-  // drag can replace it.
+  // drag can replace it. Consumed once: a later path that forgets its own anchor gets none,
+  // and its failed move stays put, instead of going back to where an old drag started.
   onEnd = ({ item, from, to, oldIndex, newIndex, anchor = this.dragAnchor }) => {
+    this.dragAnchor = undefined
     const toListId = to.dataset.sortableListListIdValue || ''
 
     this.dispatch('end', {
@@ -157,7 +159,10 @@ export class SortableListController extends Controller {
       failuresBefore: failedSaves.get(item) ?? 0
     }
     markPending(item, +1)
+    // The queue runs the next save past one that throws, and that keeps the error to itself: a
+    // bug in a save is reported like any uncaught error instead of vanishing.
     enqueue(this.groupNameValue || this.element, () => this.save(move))
+      .catch((error) => window.reportError(error))
   }
 
   // Read at the drop: by the time the save goes out, a later drop may have moved the neighbours.
@@ -195,13 +200,13 @@ export class SortableListController extends Controller {
   }
 
   // A network error or the timeout leaves no response, and the move goes back like a refusal.
+  //
+  // The signal is built outside the `try`: Safari 15.4 to 15.6 lack AbortSignal.timeout, and
+  // inside it every drop there would go back without a request. There the save has no timeout.
   async send ({ url, body }) {
+    const signal = window.AbortSignal.timeout?.(SAVE_TIMEOUT_MS)
     try {
-      return await patch(url, {
-        body,
-        responseKind: this.requestResponseKind,
-        signal: window.AbortSignal.timeout(SAVE_TIMEOUT_MS)
-      })
+      return await patch(url, { body, responseKind: this.requestResponseKind, signal })
     } catch {
       return null
     }
