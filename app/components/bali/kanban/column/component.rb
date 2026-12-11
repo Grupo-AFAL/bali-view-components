@@ -4,7 +4,10 @@ module Bali
   module Kanban
     module Column
       class Component < ApplicationViewComponent
-        renders_many :cards, Card::Component
+        # The column tells its cards whether they can move and where the board's keyboard hint is.
+        renders_many :cards, ->(**options) do
+          Card::Component.new(**options, column_disabled: disabled, keyboard_hint_id: keyboard_hint_id)
+        end
 
         # daisyUI paints `badge-ghost` base-200, 1.04–1.13:1 on the base-300 lane (1.21–1.31
         # with this tint), and declares it in @layer utilities, where kanban/index.css can't reach.
@@ -22,9 +25,10 @@ module Bali
         # @param disabled [Boolean] Disable dragging cards out of this column
         # @param sortable_config [Hash] SortableList options passed from parent Kanban
         # @param layout [Symbol] Board layout, passed from parent Kanban (:grid or :flow)
+        # @param keyboard_hint_id [String, nil] Id of the board's keyboard hint, passed from parent Kanban
         # rubocop:disable Metrics/ParameterLists
         def initialize(title:, status:, color: :ghost, custom_color: nil, count: nil,
-                       disabled: false, sortable_config: {}, layout: :grid, **options)
+                       disabled: false, sortable_config: {}, layout: :grid, keyboard_hint_id: nil, **options)
           # rubocop:enable Metrics/ParameterLists
           @title = title
           @status = status
@@ -36,13 +40,14 @@ module Bali
           @disabled = disabled
           @sortable_config = sortable_config
           @layout = layout
+          @keyboard_hint_id = keyboard_hint_id
           @options = options
         end
 
         private
 
         attr_reader :title, :status, :color, :custom_color, :count, :disabled,
-                    :sortable_config, :layout, :options
+                    :sortable_config, :layout, :keyboard_hint_id, :options
 
         def display_count
           count || cards.size

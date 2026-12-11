@@ -22,7 +22,7 @@ module Bali
       renders_many :columns, ->(title:, status:, color: :ghost, count: nil, **opts) do
         Column::Component.new(
           title: title, status: status, color: color, count: count,
-          sortable_config: sortable_config, layout: layout, **opts
+          sortable_config: sortable_config, layout: layout, keyboard_hint_id: keyboard_hint_id, **opts
         )
       end
 
@@ -54,12 +54,14 @@ module Bali
         @layout = validate_layout(layout)
         @height_class = height_class_for(height)
         @options = options
+        # Per board: two boards on one page would otherwise describe their cards with one hint.
+        @keyboard_hint_id = "#{options[:id] || "kanban-#{SecureRandom.hex(4)}"}-keyboard-hint"
       end
 
       private
 
       attr_reader :resource_name, :group_name, :list_param_name, :response_kind, :layout,
-                  :height_class, :options
+                  :height_class, :options, :keyboard_hint_id
 
       def validate_layout(layout)
         return layout if LAYOUTS.include?(layout)

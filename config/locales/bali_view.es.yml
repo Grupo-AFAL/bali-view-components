@@ -1393,6 +1393,7 @@ es:
         one: "%{title}, 1 tarjeta"
         other: "%{title}, %{count} tarjetas"
       card_moved: "%{card} movida a %{column}, posición %{position} de %{total}"
+      keyboard_hint: "Usa las flechas para mover la tarjeta: arriba y abajo dentro de la columna, izquierda y derecha a otra columna."
     sortable_list:
       save_failed: "No se pudo guardar el movimiento"
     tabs:

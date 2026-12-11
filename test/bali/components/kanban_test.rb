@@ -133,6 +133,85 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_no_selector("[tabindex]")
   end
 
+  # SortableList keeps the items of a disabled list out of the tab order; the column's cards follow.
+  def test_card_in_a_disabled_column_is_not_a_keyboard_target
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Blocked", status: "blocked", disabled: true) do |col|
+        col.with_card(update_url: "/tasks/1") { "Task" }
+      end
+    end
+
+    assert_selector(".kanban-card.sortable-item[data-sortable-update-url='/tasks/1']")
+    assert_no_selector(".kanban-card[tabindex]")
+    assert_no_selector(".kanban-card[aria-describedby]")
+  end
+
+  # Nothing on a focused card says the arrows move it: the board's hidden hint does, once per board.
+  def test_board_renders_the_keyboard_hint_once_hidden
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/1") { "A" }
+        col.with_card(update_url: "/tasks/2") { "B" }
+      end
+    end
+
+    hint = "Use the arrow keys to move the card: up and down within the column, left and right to another column."
+    assert_selector("[hidden][id$='-keyboard-hint']", count: 1, visible: :hidden, exact_text: hint)
+  end
+
+  def test_keyboard_hint_is_translated
+    I18n.with_locale(:es) do
+      render_inline(Bali::Kanban::Component.new) do |k|
+        k.with_column(title: "Pendientes", status: "todo")
+      end
+    end
+
+    hint = "Usa las flechas para mover la tarjeta: arriba y abajo dentro de la columna, izquierda y derecha a otra columna."
+    assert_selector("[id$='-keyboard-hint']", visible: :hidden, exact_text: hint)
+  end
+
+  def test_movable_card_is_described_by_the_keyboard_hint
+    render_inline(Bali::Kanban::Component.new(id: "roadmap")) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/1") { "Movable" }
+        col.with_card { "Static" }
+      end
+    end
+
+    assert_selector("#roadmap-keyboard-hint", visible: :hidden)
+    assert_selector(".kanban-card[aria-describedby='roadmap-keyboard-hint']", text: "Movable")
+    assert_selector(".kanban-card:not([aria-describedby])", text: "Static")
+  end
+
+  def test_each_board_has_its_own_keyboard_hint
+    ids = Array.new(2) do
+      render_inline(Bali::Kanban::Component.new) { |k| k.with_column(title: "Todo", status: "todo") }
+      page.find("[id$='-keyboard-hint']", visible: :hidden)[:id]
+    end
+
+    assert_equal(2, ids.uniq.size)
+  end
+
+  def test_host_aria_describedby_is_kept_before_the_keyboard_hint
+    render_inline(Bali::Kanban::Component.new(id: "roadmap")) do |k|
+      k.with_column(title: "Todo", status: "todo") do |col|
+        col.with_card(update_url: "/tasks/1", "aria-describedby": "due-1") { "Flat" }
+        col.with_card(update_url: "/tasks/2", aria: { describedby: "due-2", label: "Second" }) { "Nested" }
+      end
+    end
+
+    assert_selector(".kanban-card[aria-describedby='due-1 roadmap-keyboard-hint']", text: "Flat")
+    assert_selector(".kanban-card[aria-describedby='due-2 roadmap-keyboard-hint'][aria-label='Second']")
+  end
+
+  # A turbo-stream that appends a card renders it outside any board: it still moves, with no hint.
+  def test_card_rendered_on_its_own_is_focusable_without_a_hint
+    render_inline(Bali::Kanban::Card::Component.new(update_url: "/tasks/1")) { "Appended" }
+
+    assert_selector(".kanban-card[tabindex='0']")
+    assert_no_selector("[aria-describedby]")
+  end
+
   def test_host_tabindex_wins_over_the_card_default
     render_inline(Bali::Kanban::Component.new) do |k|
       k.with_column(title: "Todo", status: "todo") do |col|

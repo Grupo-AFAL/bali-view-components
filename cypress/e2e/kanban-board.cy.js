@@ -309,7 +309,8 @@ describe('Kanban board', () => {
     })
 
     it('does not leave a disabled column', () => {
-      // Its update_url makes the card a tab stop, and its column's arrows move nothing.
+      // A card of a disabled column renders no tabindex; one given here lets the arrows reach it.
+      card(40).invoke('attr', 'tabindex', '0')
       card(40).focus().type('{leftArrow}{rightArrow}')
 
       expectCards('Blocked', [40])
@@ -369,6 +370,18 @@ describe('Kanban board', () => {
       expectCards('To Do', [20, 21])
       card(3).focus().type('{downArrow}')
       expectOnlyTheControlMove(3)
+    })
+
+    // A screen reader hears what the arrows do when it lands on a card that can move.
+    it('describes a card that can move with the board\'s keyboard hint', () => {
+      card(20).should(($card) => {
+        const hint = $card[0].ownerDocument.getElementById($card.attr('aria-describedby'))
+        expect(hint, 'the element aria-describedby names').not.to.equal(null)
+        expect(hint.hidden, 'hidden from the page').to.equal(true)
+        expect(hint.textContent.trim()).to.equal('Use the arrow keys to move the card: up and down within the column, left and right to another column.')
+      })
+      card(40).should('not.have.attr', 'aria-describedby')
+      card(40).should('not.have.attr', 'tabindex')
     })
 
     // components.md pins a card to its column with `data: { sortable_item_pull: "false" }`.

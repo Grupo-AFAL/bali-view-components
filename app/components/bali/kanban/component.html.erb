@@ -11,4 +11,9 @@
         'aria-live': 'polite',
         'aria-atomic': 'true',
         data: { kanban_target: 'liveRegion' }) %>
+
+  <%# How the arrows move a card, read as the description of every card that can move.
+      `aria-describedby` reaches hidden text; `hidden` keeps it out of what browse mode reads as
+      the page. %>
+  <%= tag.div(t('bali_view.kanban.keyboard_hint'), id: keyboard_hint_id, hidden: true) %>
 <% end %>
