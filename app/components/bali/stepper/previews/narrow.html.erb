@@ -1,0 +1,9 @@
+<div class="w-80" id="narrow-stepper">
+  <%= render Bali::Stepper::Component.new(current: 4, class: "w-full text-xs") do |stepper| %>
+    <% stepper.with_step(title: "Prepare") %>
+    <% stepper.with_step(title: "Live") %>
+    <% stepper.with_step(title: "Voices") %>
+    <% stepper.with_step(title: "Minutes") %>
+    <% stepper.with_step(title: tag.span("Implementation", class: "font-semibold")) %>
+  <% end %>
+</div>

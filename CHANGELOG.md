@@ -36,6 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   En afal-apps, `td_flow/initiatives/_tabs.html.erb` puede cambiar sus clases, `aria-*`,
   `"title"` y el `span` oculto por `disabled: true, disabled_reason:`.
 
+### Fixed
+
+- **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
+  pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
+  se salía de su columna y el borde la recortaba («Seguimientc» a 326 px). Ahora esa columna crece
+  y las demás le ceden espacio; un Stepper cuyas etiquetas ya caben queda igual. Qué hacer: en
+  afal-apps, `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de cada paso.
+
 ### Dependencies
 
 - **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →

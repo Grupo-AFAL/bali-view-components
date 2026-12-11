@@ -61,6 +61,15 @@ module Bali
         render_with_template
       end
 
+      # In a narrow strip
+      # ----------------
+      # Five steps in 320px, the last label long and bold. A label wider than
+      # its share of the strip widens its own column and the others give it
+      # room, instead of spilling out and being cut at the strip's edge.
+      def narrow
+        render_with_template
+      end
+
       # Steps that link
       # ---------------
       # A step with `href:` is a link over the whole step, circle included, and
