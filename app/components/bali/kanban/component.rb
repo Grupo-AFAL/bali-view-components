@@ -89,20 +89,26 @@ module Bali
       end
 
       # A drop is a mouse gesture with no textual result: the DOM changes, the
-      # focus does not move, and nothing is announced. The live region is the
-      # only way the outcome reaches a screen reader, so the board owns one and
-      # listens for the drop the columns' SortableLists dispatch.
+      # focus does not move, and nothing is announced. Nor is anything when the
+      # server refuses the move and the card goes back. The live region is the
+      # only way either reaches a screen reader, so the board owns one and
+      # listens for both events the columns' SortableLists dispatch. Both move
+      # the counts too: the badge in each column's header and the name of its
+      # list.
       #
-      # The sentence is interpolated in JavaScript, so Ruby hands the controller
-      # the translated template rather than a finished string.
+      # The sentences are interpolated in JavaScript, so Ruby hands the
+      # controller the translated templates rather than finished strings, and
+      # every plural form of the list's name, for the count it comes to.
       def board_attributes
         {
           id: options[:id],
           class: "kanban-component",
           data: {
             controller: "kanban",
-            action: "bali:sortable-list:end->kanban#announce",
-            kanban_announcement_value: I18n.t("bali_view.kanban.card_moved")
+            action: "bali:sortable-list:end->kanban#moved bali:sortable-list:revert->kanban#reverted",
+            kanban_announcement_value: I18n.t("bali_view.kanban.card_moved"),
+            kanban_revert_announcement_value: I18n.t("bali_view.kanban.card_reverted"),
+            kanban_column_labels_value: I18n.t("bali_view.kanban.column_label")
           }
         }
       end

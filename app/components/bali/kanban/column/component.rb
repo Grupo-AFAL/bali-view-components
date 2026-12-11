@@ -21,7 +21,8 @@ module Bali
         # @param status [String] Status value sent as list_id on drop (e.g., "planned")
         # @param color [Symbol] Semantic colour of the header indicator (Bali::Color::NAMES)
         # @param custom_color [String, nil] Hex colour for the header indicator
-        # @param count [Integer, nil] Item count badge (auto-counted from cards if nil)
+        # @param count [Integer, nil] Item count badge (auto-counted from cards if nil). The board
+        #   counts from it as cards move, so it may be more than the cards rendered.
         # @param disabled [Boolean] Disable dragging cards out of this column
         # @param sortable_config [Hash] SortableList options passed from parent Kanban
         # @param layout [Symbol] Board layout, passed from parent Kanban (:grid or :flow)
@@ -65,8 +66,11 @@ module Bali
             class: (GHOST_BADGE_CLASSES if color == Bali::Color::GHOST) }
         end
 
+        # Rendered at zero too, hidden: the board counts cards in and out of it as they move
+        # (kanban/index.js), and a column emptied by a drag fills up again.
         def count_options
-          { text: display_count.to_s, color: :ghost, size: :sm, class: GHOST_BADGE_CLASSES }
+          { text: display_count.to_s, color: :ghost, size: :sm, class: GHOST_BADGE_CLASSES,
+            hidden: display_count.zero?, data: { kanban_count: display_count } }
         end
 
         def sortable_options

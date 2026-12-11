@@ -55,6 +55,29 @@ module Bali
       def scrollable_board
         render_with_template
       end
+
+      # @label Rejecting Board
+      # The card moves at once and the server only confirms. A move PATCHes the card's
+      # `update_url` with `task[position]` (1-based) and `task[status]` (the column's `status:`),
+      # and, from a card with a `record_id:`, `task[after_id]` and `task[before_id]`: the ids of
+      # the cards around it, which stay right when a filter hides part of the column. The
+      # request asks for a turbo-stream, the Kanban default.
+      #
+      # - **A 2xx confirms the move.** This server answers 204, with no body.
+      # - **Anything else puts the card back** where it was, and the column counts with it: an
+      #   answer outside 2xx, a network error or a timeout, or a 2xx reached through a redirect.
+      #   The cards marked "Refused" get a 422 whose turbo-stream appends the server's own toast
+      #   to `#toast-notifications` (`turbo_stream.append "toast-notifications", …`). A refusal
+      #   that brings none gets Bali's default toast.
+      # - **A screen reader hears it** through the board's live region, which says the card went
+      #   back and where.
+      #
+      # Each column's count and the name of its card list follow the cards as they move and come
+      # back. They change by difference: "Done" is rendered with `count: 24` and shows two cards,
+      # and a card dropped there makes it 25.
+      def rejecting_board
+        render_with_template
+      end
     end
   end
 end

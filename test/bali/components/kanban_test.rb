@@ -278,6 +278,22 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_selector(".badge-ghost.badge-sm", text: "10")
   end
 
+  # The board counts cards in and out of the badge as they move, so it is there at zero too, hidden
+  # until a card arrives. It starts from the column's own count, which may be more than the cards
+  # rendered.
+  def test_count_badge_is_always_rendered_and_hidden_at_zero
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Backlog", status: "backlog")
+      k.with_column(title: "Todo", status: "todo") { |col| col.with_card { "A" } }
+      k.with_column(title: "Done", status: "done", count: 24) { |col| col.with_card { "B" } }
+    end
+
+    assert_selector("h3 .badge[data-kanban-count]", count: 3, visible: :all)
+    assert_selector("h3 .badge[data-kanban-count='0'][hidden]", visible: :hidden, text: "0")
+    assert_selector("h3 .badge[data-kanban-count='1']:not([hidden])", exact_text: "1", normalize_ws: true)
+    assert_selector("h3 .badge[data-kanban-count='24']:not([hidden])", exact_text: "24", normalize_ws: true)
+  end
+
   def test_column_badge_color
     render_inline(Bali::Kanban::Component.new) do |k|
       k.with_column(title: "Done", status: "done", color: :success) do |col|
@@ -409,7 +425,16 @@ class BaliKanbanComponentTest < ComponentTestCase
 
     assert_selector("[role='status'][aria-live='polite'][aria-atomic='true']")
     assert_selector("[data-kanban-target='liveRegion']")
-    assert_selector("[data-controller='kanban'][data-action='bali:sortable-list:end->kanban#announce']")
+    assert_selector("[data-controller='kanban'][data-action~='bali:sortable-list:end->kanban#moved']")
+  end
+
+  # A refused move puts the card back without a word: the board says it in the live region.
+  def test_a11y_board_listens_for_the_card_going_back
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo")
+    end
+
+    assert_selector("[data-controller='kanban'][data-action~='bali:sortable-list:revert->kanban#reverted']")
   end
 
   def test_a11y_board_passes_the_translated_announcement_template
@@ -419,6 +444,34 @@ class BaliKanbanComponentTest < ComponentTestCase
 
     template = page.find("[data-controller='kanban']")["data-kanban-announcement-value"]
     assert_equal("%{card} moved to %{column}, position %{position} of %{total}", template)
+  end
+
+  def test_a11y_board_passes_the_translated_revert_announcement_template
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo")
+    end
+    template = page.find("[data-controller='kanban']")["data-kanban-revert-announcement-value"]
+    assert_equal("Couldn't move %{card}; it went back to %{column}", template)
+
+    I18n.with_locale(:es) do
+      render_inline(Bali::Kanban::Component.new) do |k|
+        k.with_column(title: "Pendientes", status: "todo")
+      end
+    end
+    template = page.find("[data-controller='kanban']")["data-kanban-revert-announcement-value"]
+    assert_equal("No se pudo mover %{card}; regresó a %{column}", template)
+  end
+
+  # A list's name carries its count, and the board renames it as cards come and go: every plural
+  # form travels, for JavaScript to pick the one the new count takes.
+  def test_board_carries_the_plural_column_labels
+    render_inline(Bali::Kanban::Component.new) do |k|
+      k.with_column(title: "Todo", status: "todo")
+    end
+
+    labels = JSON.parse(page.find("[data-controller='kanban']")["data-kanban-column-labels-value"])
+    assert_equal({ "zero" => "%{title}, 0 cards", "one" => "%{title}, 1 card", "other" => "%{title}, %{count} cards" },
+                 labels)
   end
 
   # The announcement names the destination column, and JavaScript can only read

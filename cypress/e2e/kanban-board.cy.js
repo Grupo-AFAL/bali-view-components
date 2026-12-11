@@ -1,3 +1,5 @@
+import { WHILE_HELD, bodyOf, drag, hold, recordToasts } from '../support/confirmation'
+
 // Board-level Kanban anatomy (#643): a height-capped board scrolls per column,
 // a :flow board scrolls horizontally, an empty column stays a visible drop
 // target, and a cross-column drop still PATCHes the 1-based contract.
@@ -200,10 +202,9 @@ describe('Kanban board', () => {
   // SortableJS, so the rules a drag meets there (a disabled column, a pinned card) are the
   // keydown's own; like a drag, it crosses a disabled column to the one after it.
   //
-  // The PATCH is answered here: this preview's `/tasks/N` has no route in the dummy, and a 404
-  // would put the card back. A move the keyboard refuses dispatches no `end`, and the board saves
-  // one move at a time, so a PATCH a refused arrow had sent would go out before the control
-  // move's.
+  // The PATCH is answered here rather than by the dummy, so what these tests pin is the keyboard
+  // alone. A move the keyboard refuses dispatches no `end`, and the board saves one move at a
+  // time, so a PATCH a refused arrow had sent would go out before the control move's.
   describe('keyboard', () => {
     const card = (n) => cy.get(`[data-sortable-update-url="/tasks/${n}"]`)
     const listOf = (title) => cy.contains('.kanban-column', title).find('.kanban-column-list')
@@ -211,7 +212,6 @@ describe('Kanban board', () => {
       const urls = Cypress._.map($list[0].querySelectorAll(':scope > .kanban-card'), (el) => el.dataset.sortableUpdateUrl)
       expect(urls, title).to.deep.equal(numbers.map((n) => `/tasks/${n}`))
     })
-    const bodyOf = (request) => typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
     // By hand: an arrow would send a PATCH of its own, and these tests count them.
     const putInDone = (n) => card(n).then(($card) => listOf('Done').then(($list) => $list[0].append($card[0])))
     const expectOnlyTheControlMove = (n) => {
@@ -406,5 +406,150 @@ describe('Kanban board', () => {
       expectCards('To Do', [21, 20])
       expectOnlyTheControlMove(20)
     })
+  })
+})
+
+// The card moves at once and the server only confirms (Rejecting Board). The dummy answers every
+// move with a 204, and a card whose id starts with `rejected-` with a 422 that brings the server's
+// own toast. "Done" is rendered with `count: 24` and shows two cards: a count kept by difference
+// says 24, a recount of the cards would say 2.
+describe('Kanban board, confirmed by the server', () => {
+  const SERVER_TOAST = 'The server refused the move: this card is locked.'
+  const column = (title, options) => cy.contains('.kanban-column', title, options)
+  const card = (id) => cy.get(`.kanban-card[data-sortable-item-id="${id}"]`)
+  const expectIds = (title, ids, options) => column(title, options).should(($column) => {
+    const cards = $column[0].querySelectorAll('.kanban-column-list > .kanban-card')
+    expect(Cypress._.map(cards, (el) => el.dataset.sortableItemId), title).to.deep.equal(ids)
+  })
+  // What the eye and a screen reader each get of a column's count: the badge in its header, hidden
+  // at zero, and the name of its list.
+  const expectCount = (title, count, label, options) => column(title, options).should(($column) => {
+    const badge = $column[0].querySelector('h3 [data-kanban-count]')
+    const list = $column[0].querySelector('.kanban-column-list')
+    const shown = badge.ownerDocument.defaultView.getComputedStyle(badge).display !== 'none'
+    expect(badge.textContent.trim(), `${title}'s badge`).to.equal(String(count))
+    expect(shown, `${title}'s badge shown`).to.equal(count > 0)
+    expect(list.getAttribute('aria-label'), `${title}'s list`).to.equal(label)
+  })
+  const moved = (pathname) => cy.intercept({ method: 'PATCH', pathname }).as('move')
+
+  beforeEach(() => {
+    cy.viewport(1280, 800)
+    cy.visit('/bali/kanban/rejecting_board')
+    cy.get('.kanban-column-list').should(($lists) => {
+      $lists.each((_, list) => {
+        expect(Object.keys(list).some((key) => key.startsWith('Sortable')), 'SortableJS initialized').to.equal(true)
+      })
+    })
+    recordToasts()
+    // Everything the live region said, in order. It is emptied before each sentence, so a sentence
+    // the next one replaces within the same test is still on the list.
+    cy.get('[data-kanban-target="liveRegion"]').then(($region) => {
+      const said = []
+      new $region[0].ownerDocument.defaultView.MutationObserver(() => {
+        const text = $region[0].textContent.trim()
+        if (text) said.push(text)
+      }).observe($region[0], { childList: true, characterData: true, subtree: true })
+      cy.wrap(said).as('said')
+    })
+  })
+
+  it('updates both counts and list labels on a cross-column drop', () => {
+    moved('/tasks/1')
+    expectCount('To Do', 3, 'To Do, 3 cards')
+    expectCount('Done', 24, 'Done, 24 cards')
+
+    drag('1', '5')
+
+    cy.wait('@move').then(({ request, response }) => {
+      expect(request.headers.accept, 'a Kanban asks for a turbo-stream').to.contain('text/vnd.turbo-stream.html')
+      const body = bodyOf(request)
+      expect(body).to.match(/name="task\[status\]"\r\n\r\ndone\r\n/)
+      expect(body).to.match(/name="task\[after_id\]"\r\n\r\n5\r\n/)
+      expect(body).to.match(/name="task\[before_id\]"\r\n\r\nrejected-6\r\n/)
+      expect(response.statusCode, 'the dummy confirms').to.equal(204)
+    })
+    card('1').should('not.have.attr', 'aria-busy')
+    expectIds('Done', ['5', '1', 'rejected-6'])
+    expectCount('To Do', 2, 'To Do, 2 cards')
+    expectCount('Done', 25, 'Done, 25 cards')
+
+    // The last card of a column takes its badge with it, and the first one in brings it.
+    moved('/tasks/4')
+    card('4').focus().type('{rightArrow}')
+
+    cy.wait('@move')
+    card('4').should('not.have.attr', 'aria-busy')
+    expectIds('Review', ['4'])
+    expectCount('In Progress', 0, 'In Progress, 0 cards')
+    expectCount('Review', 1, 'Review, 1 card')
+    cy.get('@toastsShown').should('deep.equal', [])
+  })
+
+  it('restores both counts and announces the revert on 422', () => {
+    const release = hold({ method: 'PATCH', pathname: '/tasks/rejected-6' }, (req) => req.continue(), 'refusal')
+
+    card('rejected-6').focus().type('{leftArrow}')
+
+    // Counted the moment it moved, while the server has not answered.
+    expectIds('Review', ['rejected-6'], WHILE_HELD)
+    expectCount('Done', 23, 'Done, 23 cards', WHILE_HELD)
+    expectCount('Review', 1, 'Review, 1 card', WHILE_HELD)
+    cy.then(release)
+
+    cy.wait('@refusal').its('response.statusCode').should('equal', 422)
+    card('rejected-6').should('not.have.attr', 'aria-busy')
+    expectIds('Done', ['5', 'rejected-6'])
+    expectCount('Done', 24, 'Done, 24 cards')
+    expectCount('Review', 0, 'Review, 0 cards')
+    cy.get('@said').should('deep.equal', [
+      'Release notes moved to Review, position 1 of 1',
+      "Couldn't move Release notes; it went back to Done"
+    ])
+    // The server said why: Bali's own toast stays out of the way.
+    cy.get('@toastsShown').should('deep.equal', [SERVER_TOAST])
+    cy.focused().should('have.attr', 'data-sortable-item-id', 'rejected-6')
+  })
+
+  // A reorder inside a column goes back too, and is said like any other; the count never moved.
+  it('announces a refused reorder inside a column', () => {
+    moved('/tasks/rejected-3')
+
+    card('rejected-3').focus().type('{upArrow}')
+
+    cy.wait('@move').its('response.statusCode').should('equal', 422)
+    card('rejected-3').should('not.have.attr', 'aria-busy')
+    expectIds('To Do', ['1', '2', 'rejected-3'])
+    expectCount('To Do', 3, 'To Do, 3 cards')
+    cy.get('@said').should('deep.equal', [
+      'Security review moved to To Do, position 2 of 3',
+      "Couldn't move Security review; it went back to To Do"
+    ])
+    cy.get('@toastsShown').should('deep.equal', [SERVER_TOAST])
+  })
+
+  // A broadcast replaced the card while its save was in flight: the refusal finds no card to put
+  // back, and the counts stay with what the page shows, the new card in Review.
+  it('leaves the counts alone when a refused card was replaced before it could go back', () => {
+    const release = hold({ method: 'PATCH', pathname: '/tasks/rejected-6' }, (req) => req.continue(), 'refusal')
+
+    card('rejected-6').focus().type('{leftArrow}')
+    expectCount('Review', 1, 'Review, 1 card', WHILE_HELD)
+    card('rejected-6').then(($card) => $card[0].replaceWith($card[0].cloneNode(true)))
+    cy.then(release)
+
+    cy.wait('@refusal')
+    cy.get('@toastsShown').should('deep.equal', [SERVER_TOAST])
+    expectIds('Review', ['rejected-6'])
+    expectIds('Done', ['5'])
+    expectCount('Done', 23, 'Done, 23 cards')
+    expectCount('Review', 1, 'Review, 1 card')
+
+    // The next sentence follows the first: nothing was said in between.
+    card('2').focus().type('{downArrow}')
+    cy.get('@said').should('deep.equal', [
+      'Release notes moved to Review, position 1 of 1',
+      'Write API docs moved to To Do, position 3 of 3'
+    ])
   })
 })
