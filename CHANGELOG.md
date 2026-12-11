@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`Topbar::Inbox`: el ícono vuelve a abrir después de un refresco por morph que lo dibuja de
+  nuevo** (#1605). Cuando el morph no puede conservar el elemento del ícono, arma uno nuevo y le
+  pasa el panel por su id; el controlador del elemento viejo, al desconectarse, se lo llevaba de
+  regreso. El nuevo quedaba sin panel («Missing target element "panel"») y el ícono no abría ni
+  navegaba hasta cambiar de página. Ahora sólo recoge el panel del popper de tippy. **Qué hacer:**
+  nada.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro
