@@ -350,6 +350,17 @@ describe('HoverCard', () => {
       visibleCards().should('have.length', 1)
     })
 
+    it('Shift+Tab after a press on its text goes back to its trigger and closes it', () => {
+      triggerButton('Monday').then(click)
+      visibleCards().find('p').then(click)
+      cy.focused().should('have.class', 'tippy-box')
+
+      cy.then(() => pressKey('Tab', { shift: true }))
+
+      cy.focused().should('contain.text', 'Monday review')
+      visibleCards().should('not.exist')
+    })
+
     // What a switch to another window does to the focused element: `focusout` with no
     // `relatedTarget`.
     it('stays up when the focus goes nowhere', () => {

@@ -172,7 +172,10 @@ export class HovercardController extends Controller {
     if (event.key !== 'Tab' || !this.tippy.popper.contains(event.target)) return
 
     const focusable = focusableIn(this.tippy.popper)
-    if (event.shiftKey && event.target === focusable[0]) {
+    // A press on the card's text leaves the focus on tippy's box (`tabindex="-1"`), and from
+    // there Shift+Tab went to whatever comes before the card at the end of <body>: the box
+    // counts as the card's first stop, as Topbar::Inbox counts its panel.
+    if (event.shiftKey && [this.tippy.popper.firstElementChild, focusable[0]].includes(event.target)) {
       event.preventDefault()
       this.close()
     } else if (!event.shiftKey && event.target === focusable.at(-1)) {
