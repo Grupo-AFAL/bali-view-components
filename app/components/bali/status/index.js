@@ -78,7 +78,8 @@ export class StatusController extends Controller {
   //
   // `fixed` goes on before the trigger is measured: on the first open the panel is still in
   // the cell's flow, and in a row whose other cells are taller it re-centres the pill —
-  // measured 20px higher than where it sits once the panel is out of the flow (#1595).
+  // measured 20px higher in afal-apps' payments table than where it sits once the panel is out
+  // of the flow (#1595).
   reposition () {
     const panel = this.panelTarget
     panel.style.position = 'fixed'

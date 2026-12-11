@@ -103,7 +103,7 @@ describe('StatusController', () => {
 
     // The second row's first cell is taller than the pill. On the first open the panel was
     // still in the cell when the trigger was measured, and the pill sat higher there than it
-    // does once the panel is `fixed`: the panel opened 20px off and stayed there until a
+    // does once the panel is `fixed`: the panel opened ~15px off and stayed there until a
     // `scroll` or `resize` measured again (#1595).
     it('anchors the panel to the trigger on the first open, not on the next resize', () => {
       cy.get('[data-status-target="trigger"]').eq(1).click()
