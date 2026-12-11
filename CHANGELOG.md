@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`ViewSwitch`: `with_option` para elegir un valor que se guarda** (#1640). Cada opción es un
+  botón de envío del formulario del anfitrión (`name` = el `param:` del switch, `value` = el de la
+  opción), con el mismo aspecto que `with_view`; la elegida lleva `aria-pressed="true"` y las demás
+  `"false"`. Sin Stimulus. `param:` es obligatorio con `with_option`, y un switch no mezcla vistas
+  y opciones (ambos casos levantan `ArgumentError`). Reemplaza el `join` de botones escrito a mano,
+  como el de «Sala o remoto» en afal-apps (`meetings/meetings/_place.html.erb`).
+
 ### Dependencies
 
 - **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →

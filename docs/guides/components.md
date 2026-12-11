@@ -1213,11 +1213,29 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 <% end %>
 ```
 
+**A value that is saved** — "Room / Remote" stored on a record, saved on the click — is not
+a link: a GET must not change data. `with_option` renders each choice as a submit button of
+*your* form, named after the switch's `param:` and carrying its `value:`; the saved one gets
+`aria-pressed="true"`, the rest `"false"`. Same look, no JavaScript. `value: ""` is a value
+too ("automatic", "none"). A switch holds either views or options, never both, and options
+without `param:` raise.
+
+```erb
+<%= form_with url: participant_place_path(participant), method: :patch do %>
+  <%= render Bali::ViewSwitch::Component.new(aria_label: "Where Ana will be", param: :place) do |switch| %>
+    <% switch.with_option(name: "Automatic", value: "", active: participant.place.nil?) %>
+    <% switch.with_option(name: "Room", value: "room", active: participant.place == "room") %>
+    <% switch.with_option(name: "Remote", value: "remote", active: participant.place == "remote") %>
+  <% end %>
+<% end %>
+```
+
 **Options:**
 - `aria_label` - Accessible label for the button group (required)
 - `size` - Button size: `:xs`, `:sm`, `:md`, `:lg`, `:xl` (default: `:sm`)
 - `icon_only` - `true` for square icon-only buttons at every size, or `:responsive` to collapse only the label below `sm` (what `DataTable` uses: above `sm` the switch shrinks instead of folding into the `⋯` menu; below, it sits in the `⋯`, icons only). Either way each view's `name:` becomes the native tooltip (`title`) and the accessible label, so the buttons never lose their accessible name (default: `false`)
 - `mode` - `:navigation` for sibling views of the same content — the active view gets `aria-current="page"`. `:selector` for a control that slices the data shown (year, scenario, months window) — the active view gets `aria-current="true"` ("the current item of a set"). The links navigate either way; only the announced semantics change. Never `aria-pressed`: browsers discard it on links (default: `:navigation`)
+- `param` - Name of the form field the `with_option` buttons submit, e.g. `"participant[place]"`. Required with `with_option` (default: `nil`)
 - `**options` - Additional HTML attributes for the container `div`
 
 **Each `with_view`:**
@@ -1226,6 +1244,13 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 - `href` - Path this view links to
 - `active` - Explicit active state; when omitted it is autodetected by matching the request path against `href` (query strings ignored)
 - `**options` - Additional HTML attributes for the link, e.g. `data: { turbo_action: "replace" }`
+
+**Each `with_option`:**
+- `name` - Label of the option (visible text, or tooltip + `aria-label` when `icon_only`)
+- `value` - Submitted as the value of `param`
+- `icon` - Icon name rendered before the label (default: `nil`)
+- `active` - Whether this is the value saved now; there is no path to detect it from (default: `false`)
+- `**options` - Additional HTML attributes for the `<button>`, e.g. `form: "place_form"`
 
 #### Dropdown
 
