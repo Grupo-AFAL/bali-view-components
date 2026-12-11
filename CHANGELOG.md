@@ -40,21 +40,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   faltaba `flex-wrap`: a 390 px, con una etiqueta larga junto a «Cancelar», el texto del botón se
   partía en dos líneas dentro del botón. Ahora el botón baja entero a un renglón propio. **Qué
   hacer:** nada; un `field_class:` que sólo estaba para agregar `flex-wrap` ya puede quitarse.
-
 - **`datepicker.css` vuelve a dibujar un calendario flatpickr con `inline: true`** (#1637). La
-  regla de `.flatpickr-calendar.inline` salió en v3.8.0 por parecer sin uso, y un calendario en línea
-  creado por la app (sin `datepicker-controller`) quedaba `display: none`. Afecta a quien llama a
-  flatpickr por su cuenta, como los selectores de día de Sesiones en afal-apps. **Qué hacer:**
-  quitar la regla que la app agregó para `.inline`; conservar sólo lo que sea decisión propia
-  (`box-shadow: none`, `border: 0`).
-
+  regla de `.flatpickr-calendar.inline` salió en v3.8.0 por parecer sin uso, y un calendario en
+  línea creado por la app (sin `datepicker-controller`) quedaba `display: none`. Afecta a quien
+  llama a flatpickr por su cuenta, como los selectores de día de Sesiones en afal-apps. **Qué
+  hacer:** quitar la regla que la app agregó para `.inline`; conservar sólo lo que sea decisión
+  propia (`box-shadow: none`, `border: 0`).
 - **Campos de fecha: el placeholder derivado habla el idioma de la app** (#1624). En español
   `date_group` decía `dd/mm/yyyy`; ahora dice `dd/mm/aaaa` (y `dd/mm/aaaa HH:MM` con hora). Cada
   letra del formato tiene su llave en `bali_view.form_builder.date_fields.placeholder_tokens`, en
   inglés y en español; sólo cambia el año, las horas siguen `HH:MM`. Una prueba que buscaba
   `yyyy` en una vista en español ahora busca `aaaa`. **Qué hacer:** quitar el `placeholder:` que
   sólo estaba para decir `dd/mm/aaaa`.
-
 - **`date_group`, `datetime_group` y `time_group` quedan a la altura de los demás campos de la
   fila** (#1661). La envoltura del datepicker llevaba `.fieldset`, anidado dentro del del grupo, y
   su `padding-block` subía la etiqueta 8 px y la separaba 6 px del campo en vez de 2. Ahora la
@@ -64,7 +61,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `text_field` suelto. **Qué hacer:** quitar `wrapper_options: { class: "flatpickr" }` donde sólo
   estaba para esto; una prueba que buscaba `.fieldset[data-controller=datepicker]` ahora busca
   `.flatpickr[data-controller=datepicker]`.
-
 - **`*_group` con `input_id:`: el fieldset, la etiqueta, el error y la ayuda toman su id de
   él** (#1627). Salían del nombre del atributo, así que una lista de renglones que repite un
   campo sin `fields_for` repetía cuatro ids por renglón, y el `aria-describedby` del segundo
@@ -72,13 +68,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `input_id:` no cambia nada, y `id:` sigue renombrando sólo el control. **Qué hacer:** una
   prueba o un selector que buscaba `#<modelo>_<atributo>_field` en un campo con `input_id:` ahora
   busca `#<input_id>_field`.
-
 - **`error_summary` se lleva el foco cuando aparece** (#1626). Tras un 422 el foco se quedaba en
   el `<body>` y quien usa teclado o lector de pantalla volvía al inicio de la página. Ahora el
   resumen sale con `tabindex="-1"` y `autofocus`: Turbo le da el foco al dibujar la respuesta
   (página o frame; un stream, sólo si nada más tiene el foco), y el drawer y el modal de Bali
-  también. No pasa en una recarga por morph, donde Turbo no aplica `autofocus`. **Qué hacer:** quitar el controlador propio que
-  movía el foco al resumen (en afal-apps, `meetings--error-focus`); `autofocus: false` lo apaga.
+  también. No pasa en una recarga por morph, donde Turbo no aplica `autofocus`. **Qué hacer:**
+  quitar el controlador propio que movía el foco al resumen (en afal-apps,
+  `meetings--error-focus`); `autofocus: false` lo apaga.
 
 ## [v3.32.0] - 2026-12-11
 
