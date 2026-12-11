@@ -9,11 +9,10 @@
  * on the item (the Kanban card eases its lift and border with one) for as long as the save
  * lasts. With no `forwards`, the opacity below is what holds once the fade ends.
  *
- * UNLAYERED ON PURPOSE. The rule it has to beat is the list's own
- * `[&_.sortable-item]:cursor-grab`, which SortableList::Component writes on every list without a
- * handle and Tailwind puts in @layer utilities: from @layer components the busy item kept the
- * grab cursor (sortable-list.cy.js measured `grab`). The state is transient, so winning over a
- * host's utility on the item while it lasts is the point, not a side effect.
+ * In @layer components, like every Bali sheet: a host's own utility on the item (a cursor, an
+ * opacity, an animation) still wins while it saves. The list's grab cursor is a utility too, so
+ * SortableList::Component writes it as `[&_.sortable-item:not([aria-busy=true])]:cursor-grab`,
+ * leaving the busy item to this sheet.
  */
 
 .sortable-list-component > [aria-busy="true"] {

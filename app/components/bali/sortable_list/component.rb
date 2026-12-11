@@ -65,7 +65,9 @@ module Bali
       def item_cursor_class
         # When no handle is specified, items are draggable directly
         # When a handle is specified, only the handle should show grab cursor
-        @handle.nil? ? "[&_.sortable-item]:cursor-grab" : nil
+        # An item whose move is saving shows `cursor: progress` from index.css instead: that rule
+        # sits in the components layer, where a utility matching the item too would beat it.
+        @handle.nil? ? "[&_.sortable-item:not([aria-busy=true])]:cursor-grab" : nil
       end
 
       def controller_values
