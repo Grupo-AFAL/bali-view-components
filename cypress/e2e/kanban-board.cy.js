@@ -559,6 +559,44 @@ describe('Kanban board, confirmed by the server', () => {
     cy.get('@toastsShown').should('deep.equal', [SERVER_TOAST])
   })
 
+  // A list inside a card, a checklist, bubbles its own events up to the board, which has nothing
+  // to say about them: they name no column.
+  it('says nothing about a list inside a card', () => {
+    cy.intercept({ method: 'PATCH', pathname: '/checklist' }, { statusCode: 422, body: '' }).as('checklist')
+    card('1').then(($card) => $card[0].insertAdjacentHTML('beforeend',
+      '<div class="sortable-list-component" data-controller="sortable-list">' +
+      '<div class="sortable-item" data-sortable-update-url="/checklist?step=1">Buy milk</div>' +
+      '<div class="sortable-item" data-sortable-update-url="/checklist?step=2">Bake</div></div>'))
+
+    cy.contains('.sortable-item', 'Buy milk').should('have.attr', 'tabindex', '0').focus().type('{downArrow}')
+
+    cy.wait('@checklist')
+    cy.contains('.sortable-item', 'Buy milk').should('not.have.attr', 'aria-busy')
+    expectCount('To Do', 3, 'To Do, 3 cards')
+    moved('/tasks/2')
+    card('2').focus().type('{downArrow}')
+    cy.wait('@move')
+    cy.get('@said').should('deep.equal', ['Write API docs moved to To Do, position 3 of 3'])
+  })
+
+  // A host locale with no `bali_view.kanban.column_label` and no fallback once put a "Translation
+  // missing" string where the board reads a JSON object. The badges and the sentence go on; the
+  // lists keep the names they had.
+  it('keeps counting and announcing when the column labels cannot be read', () => {
+    const expectBadge = (title, count) => column(title).find('h3 [data-kanban-count]').should('have.text', String(count))
+    cy.get('[data-controller="kanban"]')
+      .invoke('attr', 'data-kanban-column-labels-value', 'Translation missing: fr.bali_view.kanban.column_label')
+    moved('/tasks/4')
+
+    card('4').focus().type('{rightArrow}')
+
+    cy.wait('@move')
+    expectIds('Review', ['4'])
+    cy.get('@said').should('deep.equal', ['Implement auth flow moved to Review, position 1 of 1'])
+    expectBadge('In Progress', 0)
+    expectBadge('Review', 1)
+  })
+
   // A reorder inside a column goes back too, and is said like any other; the count never moved.
   it('announces a refused reorder inside a column', () => {
     moved('/tasks/rejected-3')

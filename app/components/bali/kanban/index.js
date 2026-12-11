@@ -10,18 +10,19 @@ export class KanbanController extends Controller {
 
   // Fires on `bali:sortable-list:end`, which bubbles up from each column's
   // SortableList. A drop moves the DOM and nothing else: focus stays put and no
-  // text changes, so this is the only thing a screen reader has to go on.
+  // text changes, so this is the only thing a screen reader has to go on. Said
+  // before the counts move, so nothing they run into can keep it unsaid.
   moved ({ detail }) {
-    if (!detail?.item || !detail?.to) return
+    const { item, from, to, newIndex } = detail ?? {}
+    if (!item || !isColumnList(to)) return
 
-    const { item, from, to, newIndex } = detail
-    this.carry(from, to)
     this.say(interpolate(this.announcementValue, {
       card: this.cardLabel(item),
       column: to.dataset.kanbanColumnTitle || '',
       position: newIndex + 1,
       total: to.children.length
     }))
+    this.carry(from, to)
   }
 
   // Fires on `bali:sortable-list:revert`: the server refused the move, and the
@@ -31,13 +32,13 @@ export class KanbanController extends Controller {
   // it came with its own count.
   reverted ({ detail }) {
     const { item, from, to } = detail ?? {}
-    if (!item || !from || item.parentElement !== from) return
+    if (!item || !isColumnList(from) || item.parentElement !== from) return
 
-    this.carry(to, from)
     this.say(interpolate(this.revertAnnouncementValue, {
       card: this.cardLabel(item),
       column: from.dataset.kanbanColumnTitle || ''
     }))
+    this.carry(to, from)
   }
 
   // One card less in `from`, one more in `to`. By difference, never by counting
@@ -61,12 +62,22 @@ export class KanbanController extends Controller {
     badge.textContent = count
     badge.hidden = count === 0
 
-    const label = columnLabel(this.columnLabelsValue, {
+    const label = columnLabel(this.columnLabels, {
       title: list.dataset.kanbanColumnTitle || '',
       count,
       lang: this.element.closest('[lang]')?.lang
     })
     if (label) list.setAttribute('aria-label', label)
+  }
+
+  // Stimulus throws on an attribute that holds no JSON object, as a "Translation
+  // missing" string once did: left to throw, one badge moved and the other not.
+  get columnLabels () {
+    try {
+      return this.columnLabelsValue
+    } catch {
+      return {}
+    }
   }
 
   // Writing the same string twice is not a change, and a live region only
@@ -91,10 +102,15 @@ export class KanbanController extends Controller {
   }
 }
 
+// A column's list of cards, and not any other list whose moves bubble up here,
+// such as a checklist inside a card: those name no column and count nothing.
+function isColumnList (list) {
+  return list?.classList?.contains('kanban-column-list') ?? false
+}
+
 // The count in the header of the column `list` holds the cards of: the first
-// in the column, as the header comes before the cards. None for any other list
-// whose moves bubble up here, such as a checklist inside a card.
+// in the column, as the header comes before the cards.
 function countBadgeOf (list) {
-  if (!list?.classList?.contains('kanban-column-list')) return null
+  if (!isColumnList(list)) return null
   return list.closest('.kanban-column')?.querySelector('[data-kanban-count]') ?? null
 }
