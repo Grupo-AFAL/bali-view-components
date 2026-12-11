@@ -5,6 +5,11 @@ module Bali
     class Component < ApplicationViewComponent
       TABLE_CLASSES = "table table-zebra min-w-full"
       CONTAINER_CLASSES = "overflow-x-auto table-component"
+
+      # Only while the table is empty, for the empty state's `100cqw` (#1696). A container's
+      # width stops depending on its content: in a parent that sizes to it (a flex row, `w-fit`)
+      # the box of an empty table measured 170px without it and 0px with it.
+      EMPTY_CONTAINER_CLASSES = "@container"
       STICKY_CLASSES = "overflow-visible [&_table]:overflow-x-auto " \
                        "[&_thead_tr]:sticky [&_thead_tr]:bg-base-100 [&_thead_tr]:top-[3.75rem]"
 
@@ -175,6 +180,7 @@ module Bali
       # as one. `detach_data` because `prepend_controller` writes into `options[:data]` in
       # place.
       def table_container_options
+        return prepend_class_name(@table_container_options.dup, EMPTY_CONTAINER_CLASSES) if rows.empty?
         return @table_container_options unless collapsible_groups? && grouped?
 
         prepend_controller(detach_data(@table_container_options), "table-groups")

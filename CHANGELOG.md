@@ -44,6 +44,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   persona se quedaba sin forma de volver. Ahora basta con que haya página anterior o siguiente;
   lo mismo vale para `PaginationFooter` y el pie de `DataTable`. Las apps no tienen que hacer
   nada; el enlace propio «Ir a la primera página» de afal-apps (#1154) ya puede retirarse.
+- **`Table`: el estado vacío se ve en un teléfono aunque la tabla sea más ancha que la pantalla
+  (#1696).** El mensaje se centraba sobre el ancho de toda la tabla y a 390 px quedaba fuera de
+  la caja que se desplaza; ahora mide lo que se ve de esa caja y se queda ahí al desplazarla. La
+  celda `td.empty-table` y la fila `#<id>-empty-table-row` no cambian. **Paso de anfitrión:**
+  mientras está vacía, la caja de la tabla es un contenedor (`@container`) y su ancho ya no sale
+  de su contenido: dentro de un padre que se ajusta a lo que contiene (fila `flex` sin
+  `flex-1`, `w-fit`) mediría 0; denle ancho (`w-full`, `flex-1`).
 - **`Table`: la banda de los vacíos (NULL) se puede nombrar, y se dibuja aunque toda la página
   caiga en ella (#1614).** `group_label:` ahora también recibe `nil`; si devuelve `nil` o `""`,
   la banda sigue diciendo «Sin agrupar». Y con un `form:` que está agrupando, una página cuyas

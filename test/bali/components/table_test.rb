@@ -161,6 +161,23 @@ class BaliTableComponentTest < ComponentTestCase
     assert_selector(".empty-table p", text: "No Records")
   end
 
+  # #1696: the empty state takes its width from the box through `100cqw`. A container's width
+  # stops following its content, which a table with rows inside a flex row still needs: so only
+  # the empty table's box is one. The cell and its row keep the names hosts select them by.
+  def test_only_an_empty_table_makes_its_box_a_container
+    @options = { id: "requests" }
+    render_inline(component) { |c| c.with_header(name: "Name") }
+    assert_selector("div.table-component[class~='@container'] tr#requests-empty-table-row " \
+                    "td.empty-table > div.sticky")
+
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_row { "<td>A</td>".html_safe }
+    end
+    assert_selector("div.table-component")
+    assert_no_selector("div.table-component[class~='@container']")
+  end
+
   # #1085 — with a real FilterForm, not a Struct: the defect was that the advanced panel never
   # reached `active_filters?`, so a listing narrowed to zero FROM THE PANEL offered its
   # no-records-yet empty state, first-one call to action and all, over a whole catalogue.

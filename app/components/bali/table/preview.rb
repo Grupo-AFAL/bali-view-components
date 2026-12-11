@@ -14,6 +14,9 @@ module Bali
         { id: 3, name: 'Name 3', amount: 3 }
       ].freeze
 
+      WIDE_HEADERS = [ 'Request', 'District', 'Restaurant', 'Requested by', 'Material', 'Quantity',
+                       'Status' ].map { |name| { name: name } }.freeze
+
       BULK_ACTION_HEADERS = [
         { name: 'Product' },
         { name: 'SKU' },
@@ -196,6 +199,20 @@ module Bali
             headers: HEADERS,
             records: []
           }
+        )
+      end
+
+      # @label Empty, wider than the screen
+      # Seven columns do not fit on a phone, so the table scrolls sideways inside its box. Its
+      # empty state is as wide as the part of the box you can see and stays there while the
+      # table scrolls, instead of centring on the whole table — off the screen at 390px
+      # (#1696). Open it at a phone width.
+      # @param custom toggle
+      # @param sticky_headers toggle
+      def empty_wider_than_the_screen(custom: false, sticky_headers: false)
+        render_with_template(
+          template: 'bali/table/previews/empty_wider_than_the_screen',
+          locals: { headers: WIDE_HEADERS, custom: custom, sticky_headers: sticky_headers }
         )
       end
 
