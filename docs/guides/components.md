@@ -4959,15 +4959,18 @@ Collapsible content section toggled by a trigger with a rotating chevron indicat
 
 **Options:**
 - `opened` - Render with the content revealed initially (default: `false`)
-- `content_class` - Extra classes for the revealed content box (default: `nil`). Not a bare
-  display utility (`grid`, `flex`): it would show the box shut too — put it on a child
+- `content_class` - Extra classes for the revealed content box (default: `nil`). Nothing that
+  sets `display` — a utility (`grid`, `flex`) or a daisyUI component (`card`, `menu`,
+  `fieldset`): it beats shut and open alike and shows the box shut too. Put it on a child
 - `open_from` - Breakpoint (`:sm`, `:md`, `:lg`, `:xl`, `:"2xl"`) from which the trigger is
   hidden and the content always shown (default: `nil`)
 
 **Trigger slot** — `with_trigger(show_border:, icon_class:, **html_options)`:
 - `show_border` - Rule under the trigger (default: `true`)
 - `icon_class` - Extra classes for the chevron, e.g. `'text-primary'` (default: `nil`)
-- Anything else becomes an attribute of the `<button>`; `class:` is appended to Bali's own
+- Anything else becomes an attribute of the `<button>`; `class:` is appended to Bali's own. A
+  class that sets `display` there (`btn`, `inline-flex`) beats `open_from:`, which can no longer
+  hide the trigger
 
 **The spacing is yours to change, without `!`.** The trigger's `pb-6 mb-6`, the content's
 `mb-8` and the chevron's `h-3.5` are declared in `reveal/index.css`, inside `@layer
@@ -4992,10 +4995,11 @@ only source order decides, and Tailwind emits `.pb-0` before `.pb-6`), so a host
 `pb-0! mb-0!`. That still works; it is no longer necessary. Note that `show_border: true`
 leaves the rule flush against the title once you take the padding to 0.
 
-**Rebuild your CSS when you take this version.** The defaults are no longer in the HTML, so
-until your build has processed the new `@import` in `bali/components.css` the accordion renders
-with no spacing at all. If you assemble the package's sheets by hand instead of importing
-`bali.css`, add `components/bali/reveal/index.css` to your list, layered in `components`.
+**Rebuild your CSS when you take a new version.** The defaults are not in the HTML, so a
+stale build leaves the accordion with no spacing, and — since whether the content shows moved
+into the sheet too (#1672) — every Reveal open, its trigger unable to shut it. If you assemble
+the package's sheets by hand instead of importing `bali.css`, add
+`components/bali/reveal/index.css` to your list, layered in `components`.
 
 **Open from a breakpoint.** Filters folded under a trigger on a phone and always in the form's
 grid on a wide screen: `open_from: :lg` hides the trigger and shows the content from `lg`. Whether
@@ -5033,10 +5037,12 @@ the browser empties the fields, and focus goes back to the trigger:
 
 **A refresh by morph leaves it as the reader left it.** Once the reader has opened or closed a
 Reveal, a morph (`turbo_refreshes_with method: :morph`, a `refresh` stream, a `replace` with
-`method: :morph`) keeps that choice; one nobody has touched follows what the server draws. What
-is typed in its fields is not the Reveal's to keep: a morph rewrites those like any other on the
-page. Give it an `id:` on such a page — without one the content box gets a random id on every
-render, and the morph replaces it instead of updating it.
+`method: :morph`) keeps that choice; one nobody has touched follows what the server draws. So
+once the reader has acted, a morph no longer applies the server's `opened:` — for the server to
+decide, replace the Reveal without `method: :morph`. What is typed in its fields is not the
+Reveal's to keep: a morph rewrites those like any other on the page. Give it an `id:` on such a
+page — without one the content box gets a random id on every render, and the morph replaces it
+instead of updating it.
 
 #### SortableList
 

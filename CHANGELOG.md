@@ -11,10 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`Reveal`: `open_from:` lo deja abierto a partir de un ancho (#1672).** Con `open_from: :lg`
   (o `:sm`…`:"2xl"`), desde ese ancho se oculta el disparador y el contenido se ve siempre. Mostrar
-  u ocultar el contenido, y el `flex` del disparador, pasan a `reveal/index.css` (`@layer
-  components`): un `lg:contents` del anfitrión gana sin `!`, y un Reveal anidado en uno abierto ya
-  no se abre ni gira su flecha con él. Qué hacer: reconstruir el CSS, y no poner una clase de `display` suelta
-  (`grid`, `flex`) en `content_class:`. El rodeo de afal-apps (`lg:contents!`) sigue funcionando.
+  u ocultar el contenido, el `flex` del disparador y el giro de la flecha pasan a
+  `reveal/index.css` (`@layer components`): un `lg:contents` del anfitrión gana sin `!`, y un Reveal
+  anidado en uno abierto ya no se abre ni gira su flecha con él. Qué hacer: reconstruir el CSS
+  (con una hoja vieja todo Reveal se ve abierto); no poner en la caja ni en el disparador una clase
+  que fije `display` (`grid`, `flex`, ni `card`, `menu`, `btn` de daisyUI): gana también cerrado y
+  sobre `open_from:`. El rodeo de afal-apps (`lg:contents!`) sigue funcionando.
 
 ### Fixed
 
@@ -27,7 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   el morph conserva esa elección (también en los `item`); uno que nadie tocó sigue al servidor. Lo
   escrito en sus campos no lo conserva. `reveal#hide` sirve para un «Cancelar» dentro del contenido
   (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: en páginas
-  que refrescan por morph, darle `id:`; sin él, el morph reemplaza la caja del contenido.
+  que refrescan por morph, darle `id:` (sin él, el morph reemplaza la caja del contenido); y si el
+  servidor debe decidir con `opened:` después de que la persona lo tocó, reemplazarlo sin morph
+  (los tres `opened:` de afal-apps están en páginas sin morph). afal-apps puede volver a Reveal en
+  `meetings/_origin_advanced` y `minute/_new_line`, que usan `<details>` por este issue.
 
 ### Dependencies
 

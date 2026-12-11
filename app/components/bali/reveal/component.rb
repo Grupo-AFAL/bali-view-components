@@ -31,8 +31,10 @@ module Bali
       #   Its bottom gap is `.reveal-content` in reveal/index.css (@layer components),
       #   so a utility passed here beats it: `content_class: "mb-0"` for a tight
       #   accordion. Whether it shows is in that sheet too, so `content_class:
-      #   "lg:contents"` wins open or shut (#1672). A bare display utility
-      #   (`grid`, `flex`) would show it shut too: put those on a child.
+      #   "lg:contents"` wins open or shut (#1672). So does any other class that
+      #   sets `display`, a Tailwind one (`grid`, `flex`) or a daisyUI component
+      #   (`card`, `menu`, `fieldset`), and it would show the box shut too: put
+      #   those on a child. The same goes for the trigger's `class:` (`btn`).
       # @param open_from [Symbol, nil] Breakpoint (`:sm`, `:md`, `:lg`, `:xl`,
       #   `:"2xl"`) from which the trigger is hidden and the content always shown.
       def initialize(opened: false, content_class: nil, open_from: nil, **options)
