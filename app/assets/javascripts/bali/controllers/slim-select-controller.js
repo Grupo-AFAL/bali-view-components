@@ -23,7 +23,7 @@ const TEXTS = {
     addableText: 'Press "Enter" to add {value}',
     deselectText: 'Clear',
     removeText: 'Remove',
-    resultsCountText: '{count} results available'
+    resultsCountText: 'Results available: {count}'
   },
   es: {
     placeholder: 'Selecciona una opción',
@@ -37,7 +37,7 @@ const TEXTS = {
     addableText: 'Presiona "Enter" para agregar {value}',
     deselectText: 'Borrar selección',
     removeText: 'Quitar',
-    resultsCountText: '{count} resultados disponibles'
+    resultsCountText: 'Resultados disponibles: {count}'
   }
 }
 

@@ -519,7 +519,7 @@ for one field.
 | `addable_text` | `addable` | Press "Enter" to add {value} |
 | `deselect_text` | `deselect` | Clear |
 | `remove_text` | `remove` | Remove |
-| `results_count_text` | `results_count` | {count} results available |
+| `results_count_text` | `results_count` | Results available: {count} |
 
 Past 20 selected values a multi-select shows `max_values_message` instead of one chip per
 value, with the count in `{number}`. `addable_text` shows under `add_items: true` while the

@@ -33,7 +33,7 @@ describe('SlimSelect texts', () => {
 
     cy.get('.ss-main .ss-deselect').should('have.attr', 'aria-label', 'Borrar selección')
     cy.get('.ss-main .ss-value-delete').should('have.attr', 'aria-label', 'Quitar Option 1')
-    cy.get('.ss-content.ss-open .ss-status').should('have.text', '5 resultados disponibles')
+    cy.get('.ss-content.ss-open .ss-status').should('have.text', 'Resultados disponibles: 5')
   })
 
   // #1389 — a select written by hand carries no `data-slim-select-*-value` texts, so the
@@ -70,9 +70,24 @@ describe('SlimSelect texts', () => {
       handWritten().click()
       cy.get('.ss-content.ss-open .ss-search input').should('have.attr', 'placeholder', 'Buscar')
         .type('Option')
-      cy.get('.ss-content.ss-open .ss-status').should('have.text', '5 resultados disponibles')
+      cy.get('.ss-content.ss-open .ss-status').should('have.text', 'Resultados disponibles: 5')
       cy.get('.ss-content.ss-open .ss-search input').clear().type('zzz')
       listMessage().should('have.text', 'Sin resultados')
+    })
+
+    // #1659 — SlimSelect has one text for every count and fills in `{count}` as is.
+    const ONE_RESULT = { en: 'Results available: 1', es: 'Resultados disponibles: 1' }
+    Object.entries(ONE_RESULT).forEach(([lang, announced]) => {
+      ;[['slim_select_field', 0], ['written by hand', 1]].forEach(([source, index]) => {
+        it(`reads out a single result without a plural, ${source}, in ${lang}`, () => {
+          cy.visit(`/bali/form/slim_select/hand_written?lang=${lang}`)
+
+          cy.get('[data-controller="slim-select"]').eq(index).find('.ss-main').click()
+          cy.get('.ss-content.ss-open .ss-search input').type('Option 3')
+          cy.get('.ss-content.ss-open .ss-list .ss-option:visible').should('have.length', 1)
+          cy.get('.ss-content.ss-open .ss-status').should('have.text', announced)
+        })
+      })
     })
 
     it('keeps a text written on the element over the page language', () => {
@@ -115,7 +130,7 @@ describe('SlimSelect texts', () => {
       searchValueFor('a')
 
       cy.get('[data-condition-target="valueContainer"] .ss-deselect').should('have.attr', 'aria-label', 'Borrar selección')
-      cy.get('.ss-content.ss-open .ss-status').invoke('text').should('match', /^\d+ resultados disponibles$/)
+      cy.get('.ss-content.ss-open .ss-status').invoke('text').should('match', /^Resultados disponibles: \d+$/)
       // A single select draws no tags, so the remove text is only ever on the markup here.
       cy.get('[data-condition-target="valueContainer"] [data-controller="slim-select"]')
         .should('have.attr', 'data-slim-select-remove-text-value', 'Quitar')
@@ -140,7 +155,7 @@ describe('SlimSelect texts', () => {
       searchValueFor('a')
 
       cy.get('[data-condition-target="valueContainer"] .ss-deselect').should('have.attr', 'aria-label', 'Borrar selección')
-      cy.get('.ss-content.ss-open .ss-status').invoke('text').should('match', /^\d+ resultados disponibles$/)
+      cy.get('.ss-content.ss-open .ss-status').invoke('text').should('match', /^Resultados disponibles: \d+$/)
     })
   })
 })

@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sale sin resaltar. El buscador remoto no cambia. Paso de anfitrión: nada que hacer; quien haya
   reemplazado `searchFilter` en una subclase del controlador puede quitar ese rodeo.
 
+### Fixed
+
+- **`SlimSelect` ya no anuncia «1 resultados disponibles»** (#1659). La cuenta que lee el lector de
+  pantalla tras una búsqueda pasa a «Resultados disponibles: {count}» («Results available:
+  {count}» en inglés), que vale para cualquier número: SlimSelect tiene un solo texto para todas
+  las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
+  controlador para un select escrito a mano. Paso de anfitrión: quien sobrescriba esa clave con
+  este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
+
 ### Dependencies
 
 - **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →
