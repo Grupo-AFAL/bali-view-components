@@ -78,8 +78,14 @@ module Bali
           list_param_name: @list_param_name,
           position_param_name: @position_param_name,
           resource_name: @resource_name,
-          response_kind: @response_kind
+          response_kind: request_js_response_kind
         }
+      end
+
+      # @rails/request.js only knows 'turbo-stream' (hyphen): any other spelling
+      # leaves the PATCH with `Accept: */*`, and Rails answers it with HTML (#1730).
+      def request_js_response_kind
+        @response_kind.to_s.tr("_", "-")
       end
     end
   end

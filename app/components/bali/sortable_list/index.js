@@ -130,8 +130,14 @@ export class SortableListController extends Controller {
 
     await patch(item.dataset.sortableUpdateUrl, {
       body: data,
-      responseKind: this.responseKindValue
+      responseKind: this.requestResponseKind
     })
+  }
+
+  // A host that writes the attribute by hand may spell it `turbo_stream`; request.js
+  // only recognises `turbo-stream`, and anything else goes out with `Accept: */*` (#1730).
+  get requestResponseKind () {
+    return this.responseKindValue.replace(/_/g, '-')
   }
 
   onMove = (event, _originalEvent) => {

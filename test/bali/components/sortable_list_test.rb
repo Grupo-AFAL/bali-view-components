@@ -80,8 +80,30 @@ class BaliSortableListComponentTest < ComponentTestCase
     assert_selector('div[data-sortable-list-list-id-value="10"]')
     assert_selector('div[data-sortable-list-list-param-name-value="custom_list_id"]')
     assert_selector('div[data-sortable-list-resource-name-value="tasks"]')
-    assert_selector('div[data-sortable-list-response-kind-value="turbo_stream"]')
+    assert_selector('div[data-sortable-list-response-kind-value="turbo-stream"]')
     assert_selector('div[data-sortable-list-position-param-name-value="custom_position"]')
+  end
+
+  # @rails/request.js only switches its Accept header on 'turbo-stream'; the
+  # underscored spelling falls through to `*/*` and Rails answers with HTML (#1730).
+  def test_turbo_stream_response_kind_is_written_the_way_request_js_reads_it
+    render_inline(Bali::SortableList::Component.new(response_kind: :turbo_stream))
+    assert_selector('div[data-sortable-list-response-kind-value="turbo-stream"]')
+  end
+
+  def test_turbo_stream_response_kind_as_a_string_is_left_alone
+    render_inline(Bali::SortableList::Component.new(response_kind: "turbo-stream"))
+    assert_selector('div[data-sortable-list-response-kind-value="turbo-stream"]')
+  end
+
+  def test_html_response_kind_is_written_as_html
+    render_inline(Bali::SortableList::Component.new(response_kind: :html))
+    assert_selector('div[data-sortable-list-response-kind-value="html"]')
+  end
+
+  def test_response_kind_defaults_to_html
+    render_inline(Bali::SortableList::Component.new)
+    assert_selector('div[data-sortable-list-response-kind-value="html"]')
   end
 
   def test_options_passthrough_accepts_custom_classes
