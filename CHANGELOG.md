@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Activar un ítem de `Dropdown`/`ActionsDropdown` cierra el menú y le devuelve el foco al
+  disparador (#1597).** Antes sólo se cerraba si el ítem salía de la página o se llevaba el foco;
+  una descarga con `data: { turbo: false }`, un Turbo Stream o una acción de Stimulus lo dejaban
+  abierto encima de la página. Vale para el modo CSS y para `popover: true`; no para
+  `hoverable: true`, ni para un ítem `menuitemcheckbox` o `aria-disabled`. **Paso de anfitrión:**
+  un `data: { action: "dropdown#close" }` puesto en un ítem para cerrarlo ya sobra (afal-apps,
+  `communications/groups/show.html.erb`); un ítem que deba dejar el menú abierto tiene que ser
+  `menuitemcheckbox`.
+
 ### Fixed
 
 - **Un ítem `method: :post`, `:patch` o `:put` de `Dropdown`/`ActionsDropdown` pregunta su
@@ -20,14 +31,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   servidor: un menú cerrado con Escape, con el foco aún en el disparador, volvía a verse por
   `:focus-within` con `aria-expanded="false"`, y uno abierto perdía el empujón que lo mantiene en
   pantalla. Ahora el controlador repone `dropdown-open`/`dropdown-close`, `aria-expanded` y el
-  empujón después del morph. No aplica a `popover: true`. La app que cancelaba esos atributos en
-  `turbo:before-morph-attribute` (afal-apps, `meetings/keep_choices_controller.js`) puede dejar
-  de hacerlo.
+  empujón después del morph. No aplica a `popover: true`. afal-apps puede quitar la parte de
+  `meetings/keep_choices_controller.js` que cancela esos atributos del dropdown en
+  `turbo:before-morph-attribute`.
 - **El empujón de `Dropdown` mide contra el contenedor que se desplaza, no contra la ventana
   (#1697).** Bajo `AppLayout` se desplaza `<main>`, y su barra de desplazamiento lo hace más
   angosto que el documento: el panel empujado al borde de la ventana lo desbordaba 10 px y
   `<main>` se desplazaba de lado. Ahora el panel queda dentro del ancestro más cercano con
   `overflow` distinto de `visible`, y también dentro de la ventana.
+- **Un `Dropdown` con `menu: false` ya admite un `slim_select_group` o un `date_group` en su
+  panel (#1609).** La lista de SlimSelect y el calendario de flatpickr cuelgan de `<body>`: abrir
+  la lista cerraba el panel debajo de ella (el foco pasaba a su buscador) y elegir un día lo
+  cerraba como clic afuera. Ahora lo que pasa en esos dos cuenta como dentro del dropdown, en los
+  dos modos.
 
 ### Dependencies
 

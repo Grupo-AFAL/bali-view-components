@@ -22,7 +22,9 @@ describe('DropdownController', () => {
   // handlers and nothing else.
   const KEYS = {
     Escape: { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 },
-    Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 }
+    Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 },
+    // `keyDown` with its text, not `rawKeyDown`: a link activates on the character.
+    Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r' }
   }
   const sendKey = (name) => {
     const send = (type) => Cypress.automation('remote:debugger:protocol', {
@@ -30,7 +32,7 @@ describe('DropdownController', () => {
       params: { type, ...KEYS[name] }
     })
 
-    return cy.then(() => send('rawKeyDown').then(() => send('keyUp')))
+    return cy.then(() => send(KEYS[name].text ? 'keyDown' : 'rawKeyDown').then(() => send('keyUp')))
   }
 
   // `display` and not `not.be.visible`: see docs/reference/testing-traps.md.
@@ -243,6 +245,41 @@ describe('DropdownController', () => {
       cy.get('.dropdown-hover').find(menu).should(expectClosed)
       cy.get('.dropdown-hover').find(trigger).should('have.attr', 'aria-expanded', 'false')
     })
+
+    // An `href="#"` item with `data-turbo="false"` stays on the page, as a download does. With
+    // Turbo, `#` is a visit that renders the page again, and every menu comes back closed.
+    const stayOnPage = ($item) => $item.attr('data-turbo', 'false')
+
+    // #1597: an item that neither leaves the page nor takes the focus — a download with
+    // `data-turbo="false"` — left the menu open over the page.
+    it('closes when an item is activated and hands the focus back to the trigger', () => {
+      cy.get(cssDropdown).first().find(`${menu} a`).first().then(stayOnPage)
+      cy.get(cssDropdown).first().find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('contain', 'Item 1')
+
+      sendKey('Enter')
+
+      cy.url().should('match', /#$/)
+      cy.get(cssDropdown).first().find(menu).should(expectClosed)
+      cy.get(cssDropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'false')
+      cy.focused().should('have.attr', 'data-dropdown-target', 'trigger')
+    })
+
+    // A checkbox item is ticked with the menu open (ColumnSelector, the theme switch), and an
+    // `aria-disabled` one does nothing to close for.
+    ;[['menuitemcheckbox', 'role', 'menuitemcheckbox'], ['aria-disabled', 'aria-disabled', 'true']]
+      .forEach(([kind, attribute, value]) => {
+        it(`stays open on a click on a ${kind} item`, () => {
+          cy.get(cssDropdown).first().find(trigger).click()
+          cy.get(cssDropdown).first().find(`${menu} a`).first().then(stayOnPage)
+            .invoke('attr', attribute, value).click()
+
+          cy.url().should('match', /#$/)
+          cy.get(cssDropdown).first().should('have.class', 'dropdown-open')
+          cy.get(cssDropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'true')
+        })
+      })
   })
 
   // Turbo caches the page with the menu as it was. Chromium blurs a focused node when Turbo
@@ -291,6 +328,18 @@ describe('DropdownController', () => {
       // One menu on the page, not an original plus a copy.
       cy.get(menu).filter(':visible').should('have.length', 1)
       cy.get(popoverDropdown).find(menu).should('not.exist')
+    })
+
+    // #1597, in the mode where a `data-action="dropdown#close"` on the item cannot reach the
+    // controller: the menu is no longer inside its element.
+    it('closes when an item is activated', () => {
+      cy.get(popoverDropdown).find(trigger).click()
+      // `data-turbo="false"`: with Turbo, `#` renders the page again (see the CSS mode).
+      cy.get('[data-tippy-root]').contains('[role="menuitem"]', 'Edit').invoke('attr', 'data-turbo', 'false').click()
+
+      cy.url().should('match', /#$/)
+      cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'false')
+      cy.get(popoverDropdown).should('not.have.class', 'dropdown-open')
     })
 
     it('keeps the menu semantics it was rendered with', () => {
@@ -664,6 +713,38 @@ describe('DropdownController', () => {
 
         cy.focused().should('have.attr', 'data-dropdown-target', 'trigger')
         cy.get('@seen').should('have.length', 1)
+      })
+    })
+  })
+
+  // #1609: SlimSelect hangs its list off `<body>` and takes the focus into its search box, and
+  // flatpickr hangs its calendar there: the panel read the one as the focus leaving it and the
+  // other as an outside click.
+  context('a panel with a form', () => {
+    const select = 'select[name="form_record[select][]"]'
+
+    ;[['CSS mode', ''], ['popover mode', '?popover=true']].forEach(([mode, query]) => {
+      it(`stays open in ${mode} while its SlimSelect and its datepicker are used`, () => {
+        cy.visit(`/bali/dropdown/with_form${query}`)
+        // In popover mode the panel, and the widgets in it, mount in tippy's popper on the open.
+        if (query) cy.get('#form-panel').find(menu).should('not.exist')
+        cy.get(`#form-panel ${trigger}`).click()
+        cy.get(select).should(($s) => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+        cy.get('#form_record_date').should(($i) => expect($i[0]._flatpickr, 'flatpickr mounted').to.exist)
+
+        cy.get('.ss-main').click()
+        cy.get('.ss-content.ss-open').contains('.ss-option', 'Comedy').click()
+
+        cy.get(select).should(($s) => {
+          expect([...$s[0].selectedOptions].map((o) => o.text)).to.deep.equal(['Comedy'])
+        })
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+
+        cy.get('#form_record_date + input').click()
+        cy.get('.flatpickr-calendar.open .flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)').eq(14).click()
+
+        cy.get('#form_record_date').should('not.have.value', '')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
       })
     })
   })

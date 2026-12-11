@@ -130,6 +130,16 @@ module Bali
       end
 
       # @!endgroup
+
+      # With a Form
+      # ---------------
+      # `menu: false` for a panel that holds a form rather than menu items. SlimSelect hangs
+      # its list off `<body>` and flatpickr its calendar, both outside the panel; picking in
+      # either still counts as inside the dropdown (#1609).
+      # @param popover toggle
+      def with_form(popover: false)
+        render_with_template(locals: { popover: popover, model: form_record })
+      end
     end
   end
 end

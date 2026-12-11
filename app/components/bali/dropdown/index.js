@@ -9,6 +9,11 @@ const VIEWPORT_PADDING = 5
 // The open state of the CSS mode lives in these two classes on the wrapper — see `close()`.
 const MARKS = ['dropdown-open', 'dropdown-close']
 
+// Widgets a panel holds whose popup hangs off `<body>`: SlimSelect's list, which takes the focus
+// into its search box, and flatpickr's calendar. The same pair `filters_controller.js` excuses
+// for its own panel (#1013).
+const PORTALED_POPUPS = '.ss-content, .flatpickr-calendar'
+
 export class DropdownController extends Controller {
   static targets = ['trigger', 'menu']
   static values = {
@@ -25,6 +30,7 @@ export class DropdownController extends Controller {
 
   connect () {
     this.menu = this.hasMenuTarget ? this.menuTarget : null
+    this.menu?.addEventListener('click', this.closeOnItem)
 
     if (this.closeOnClickValue) {
       document.addEventListener('click', this.handleOutsideClick)
@@ -51,6 +57,7 @@ export class DropdownController extends Controller {
     }
     this.stopListeningOn(this.element)
     if (this.menu) this.stopListeningOn(this.menu)
+    this.menu?.removeEventListener('click', this.closeOnItem)
     this.element.removeEventListener('turbo:before-morph-element', this.rememberMarks)
     this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
     this.element.removeEventListener('mousedown', this.holdTriggerFocus)
@@ -286,10 +293,13 @@ export class DropdownController extends Controller {
   // Everything this dropdown is made of, whichever mode it is in. In popover mode the menu
   // hangs off `<body>`, or off the dialog around the dropdown, rather than off the wrapper,
   // so `this.element.contains` on its own answers "not mine" about this dropdown's own panel.
+  // A portaled popup counts too: opening a SlimSelect in a `menu: false` panel closed the
+  // panel under its own list, and picking a date closed it as an outside click (#1609).
   owns (node) {
     if (!node) return false
 
-    return this.element.contains(node) || Boolean(this.menu && this.menu.contains(node))
+    return this.element.contains(node) || Boolean(this.menu && this.menu.contains(node)) ||
+      Boolean(node.closest?.(PORTALED_POPUPS))
   }
 
   // Only a dropdown that is actually open gets closed: in a hover dropdown `close()` leaves
@@ -300,6 +310,26 @@ export class DropdownController extends Controller {
     if (!this.isOpen) return
 
     this.close()
+  }
+
+  // An item that neither leaves the page nor takes the focus — a download with
+  // `data-turbo="false"`, a Turbo Stream, a Stimulus action — left the menu open over the page
+  // (#1597). `menuitem` exactly: a `menuitemcheckbox` (ColumnSelector, the theme switch) is
+  // ticked with the menu open. The focus goes back to the trigger, as after Escape, unless the
+  // item already sent it somewhere (a modal, an editor).
+  //
+  // Not the hover dropdown: `close()` leaves it `dropdown-close`, which outranks `:hover`, and
+  // only the focus leaving or coming back takes that mark off — after a click that never moved
+  // the focus in, the pointer could not open the menu again.
+  closeOnItem = (event) => {
+    if (!(this.tippy || this.opensOnClick) || this.fromNestedDropdown(event.target)) return
+
+    const item = event.target.closest?.('[role="menuitem"]')
+    if (!item || item.getAttribute('aria-disabled') === 'true') return
+
+    const focusInMenu = this.menu.contains(document.activeElement)
+    this.close()
+    if (focusInMenu && this.hasTriggerTarget) this.triggerTarget.focus()
   }
 
   handleKeydown = (event) => {

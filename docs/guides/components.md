@@ -1258,7 +1258,9 @@ is a preset of this one, not a second implementation.
   either way.
 - `menu` - `<ul role="menu">` semantics (default: `true`). Pass `false` when the panel holds
   a form or checkboxes rather than menu items: `role="menu"` exposes children it does not
-  allow and puts a screen reader into menu mode over a form.
+  allow and puts a screen reader into menu mode over a form. A `slim_select_group` or a
+  `date_group` works in that panel: their list and calendar hang off `<body>`, and a click
+  or the focus there still counts as inside the dropdown.
 
 **Items.** `with_item` builds the right element from what the item does, and `icon:`
 means the same in all of them:
@@ -1288,6 +1290,11 @@ means the same in all of them:
 <% dd.with_item(name: "Retire", href: "/x/retirement", icon: "archive",
                 authorized: can_retire) %>
 ```
+
+Activating an item closes the menu and hands the focus back to the trigger, also when the item
+does not leave the page (a download with `data: { turbo: false }`, a Turbo Stream, a Stimulus
+action). A `menuitemcheckbox` and an `aria-disabled` item leave it open, and so does any item of a
+`hoverable:` dropdown, which closes when the pointer and the focus leave it.
 
 The local mode requires the `id:` — an open event that names no overlay is a broadcast,
 and a broadcast opens every shared overlay on the page (#854). Render the modal it names
