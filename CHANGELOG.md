@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
+### Fixed
+
+- **`RecurrentEventRuleForm`: «Opciones anuales», «Opciones mensuales» y «Repetir los días»**
+  (#1658). Las tres leyendas en español llevaban las mayúsculas del inglés («Opciones Anuales»,
+  «Repetir en Días»). **Qué hacer:** nada; una app que sobrescribía `yearly_options`,
+  `monthly_options` o `repeat_on_days` de `es.bali_view.recurrent_event_rule_form` con estos
+  textos puede quitar la sobrescritura.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added
