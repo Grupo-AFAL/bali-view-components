@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   partía en dos líneas dentro del botón. Ahora el botón baja entero a un renglón propio. **Qué
   hacer:** nada; un `field_class:` que sólo estaba para agregar `flex-wrap` ya puede quitarse.
 
+- **`datepicker.css` vuelve a dibujar un calendario flatpickr con `inline: true`** (#1637). La
+  regla de `.flatpickr-calendar.inline` salió en v3.8.0 por parecer sin uso, y un calendario en línea
+  creado por la app (sin `datepicker-controller`) quedaba `display: none`. Afecta a quien llama a
+  flatpickr por su cuenta, como los selectores de día de Sesiones en afal-apps. **Qué hacer:**
+  quitar la regla que la app agregó para `.inline`; conservar sólo lo que sea decisión propia
+  (`box-shadow: none`, `border: 0`).
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added
