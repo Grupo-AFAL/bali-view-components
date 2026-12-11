@@ -151,9 +151,9 @@ describe('SortableList', () => {
   // The item moves at once and the server only confirms. Two lists of one group whose items carry
   // ids, `response_kind: :turbo_stream`, and a #toast-notifications on the page.
   describe('confirmation', () => {
-    const item = (id) => cy.get(`[data-sortable-item-id="${id}"]`)
+    const item = (id, options) => cy.get(`[data-sortable-item-id="${id}"]`, options)
     const list = (id) => `[data-sortable-list-list-id-value="${id}"]`
-    const expectIds = (listId, ids) => cy.get(`${list(listId)} > .sortable-item`).should(($items) => {
+    const expectIds = (listId, ids, options) => cy.get(`${list(listId)} > .sortable-item`, options).should(($items) => {
       expect(Cypress._.map($items, (el) => el.dataset.sortableItemId), listId).to.deep.equal(ids)
     })
     const toasts = () => cy.get('#toast-notifications > *')
@@ -162,6 +162,18 @@ describe('SortableList', () => {
     const style = (el) => el.ownerDocument.defaultView.getComputedStyle(el)
     const bodyOf = (request) => typeof request.body === 'string' ? request.body : new TextDecoder().decode(request.body)
     const DEFAULT_TOAST = "Couldn't save the move"
+    // Answers when the test releases it, at the step the test names. A fixed delay races the steps
+    // the test takes meanwhile, and on a slow runner the answer lands before them.
+    const hold = (response, alias = 'save') => {
+      let release
+      const released = new Promise((resolve) => { release = resolve })
+      save((req) => released.then(() => req.reply(response)), alias)
+      return () => release()
+    }
+    // For the checks made while a reply is held. Cypress fails a held request at its
+    // defaultCommandTimeout (4 s), the same time a failing check gives up at: this one gives up
+    // first, so the failure names the check, not the hold.
+    const WHILE_HELD = { timeout: 2500 }
 
     beforeEach(() => {
       cy.visit('/bali/sortable_list/confirmation')
@@ -175,21 +187,35 @@ describe('SortableList', () => {
         win.document.addEventListener('bali:sortable-list:revert', (e) => reverts.push(e.detail))
         cy.wrap(reverts).as('reverts')
       })
+      // Every toast the page showed, kept after it closed: a toast closes itself at 3 s, inside the
+      // 4 s Cypress retries for, so a count of the toasts on the page misses one that came and went.
+      cy.get('#toast-notifications').then(($container) => {
+        const shown = []
+        const observer = new $container[0].ownerDocument.defaultView.MutationObserver((records) => {
+          records.forEach(({ addedNodes }) => addedNodes.forEach((node) => {
+            if (node.nodeType === 1) shown.push(node.textContent.replace(/\s+/g, ' ').trim())
+          }))
+        })
+        observer.observe($container[0], { childList: true })
+        cy.wrap(shown).as('toastsShown')
+      })
     })
 
     it('keeps the move and clears aria-busy on 204', () => {
-      save({ statusCode: 204, delay: 1000 })
+      const release = hold({ statusCode: 204 })
 
       item(1).focus().type('{downArrow}')
 
-      item(1).should('have.attr', 'aria-busy', 'true')
-      item(1).should(($item) => expect(style($item[0]).cursor, 'cursor while saving').to.equal('progress'))
-      item(1).should(($item) => expect(Number(style($item[0]).opacity), 'dimmed while saving').to.be.closeTo(0.6, 0.01))
+      item(1, WHILE_HELD).should('have.attr', 'aria-busy', 'true')
+      item(1, WHILE_HELD).should(($item) => expect(style($item[0]).cursor, 'cursor while saving').to.equal('progress'))
+      item(1, WHILE_HELD).should(($item) => expect(Number(style($item[0]).opacity), 'dimmed while saving').to.be.closeTo(0.6, 0.01))
+      cy.then(release)
       cy.wait('@save').its('request.headers.accept').should('contain', 'text/vnd.turbo-stream.html')
       item(1).should('not.have.attr', 'aria-busy')
       item(1).should(($item) => expect(style($item[0]).opacity, 'opacity once saved').to.equal('1'))
+      item(1).should(($item) => expect(style($item[0]).cursor, 'cursor once saved').to.equal('grab'))
       expectIds('todo', ['2', '1', '3'])
-      cy.get('#toast-notifications').children().should('have.length', 0)
+      cy.get('@toastsShown').should('deep.equal', [])
       cy.get('@reverts').should('have.length', 0)
     })
 
@@ -200,7 +226,7 @@ describe('SortableList', () => {
 
       cy.wait('@save')
       expectIds('todo', ['1', '2', '3'])
-      toasts().should('have.length', 1).and('have.class', 'alert-error').and('contain.text', DEFAULT_TOAST)
+      toasts().should('have.class', 'alert-error')
       cy.get('@reverts').should((reverts) => {
         expect(reverts).to.have.length(1)
         expect(reverts[0].status).to.equal(422)
@@ -209,6 +235,7 @@ describe('SortableList', () => {
         expect(reverts[0].to.dataset.sortableListListIdValue).to.equal('todo')
       })
       item(1).should('not.have.attr', 'aria-busy')
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
       // Putting it back took it out of the page for an instant, and that drops the focus.
       cy.focused().should('have.attr', 'data-sortable-item-id', '1')
     })
@@ -257,14 +284,15 @@ describe('SortableList', () => {
     // is, not from done, where the failed move had taken it. A column counting by difference
     // needs the list that actually loses the item.
     it('reports the list the item leaves when queued moves go back with it', () => {
-      save({ statusCode: 422, body: '', delay: 2000 })
+      const release = hold({ statusCode: 422, body: '' })
 
       drag(2, 5)
-      expectIds('done', ['4', '5', '2'])
+      expectIds('done', ['4', '5', '2'], WHILE_HELD)
       // SortableJS ignores a press on an item still animating its drop (`animation: 150`).
-      item(2).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
+      item(2, WHILE_HELD).should(($item) => expect($item[0].animated, 'drop animation over').not.to.be.ok)
       drag(2, 1)
-      cy.get(`${list('todo')} > [data-sortable-item-id="2"]`).should('exist')
+      cy.get(`${list('todo')} > [data-sortable-item-id="2"]`, WHILE_HELD).should('exist')
+      cy.then(release)
 
       cy.wait('@save')
       expectIds('todo', ['1', '2', '3'])
@@ -291,7 +319,9 @@ describe('SortableList', () => {
       cy.wait('@save')
       cy.get('@reverts').should('have.length', 1)
       expectIds('todo', ['1', '2', '3'])
-      toasts().should('have.length', 1).and('have.attr', 'data-testid', 'server-toast')
+      cy.get('[data-testid="server-toast"]').should('exist')
+      item(1).should('not.have.attr', 'aria-busy')
+      cy.get('@toastsShown').should('deep.equal', ['Task 1 is locked'])
     })
 
     // Rails' `head :unprocessable_content` on a turbo-stream request answers with the stream's
@@ -303,7 +333,8 @@ describe('SortableList', () => {
 
       cy.wait('@save')
       expectIds('todo', ['1', '2', '3'])
-      toasts().should('have.length', 1).and('contain.text', DEFAULT_TOAST)
+      item(1).should('not.have.attr', 'aria-busy')
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
     })
 
     // request.js renders a stream only on a 2xx or a 422: this one never reaches the page.
@@ -319,7 +350,8 @@ describe('SortableList', () => {
 
       cy.wait('@save')
       expectIds('todo', ['1', '2', '3'])
-      toasts().should('have.length', 1).and('contain.text', DEFAULT_TOAST)
+      item(1).should('not.have.attr', 'aria-busy')
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
       cy.get('[data-testid="server-toast"]').should('not.exist')
     })
 
@@ -330,7 +362,8 @@ describe('SortableList', () => {
 
       cy.wait('@save')
       expectIds('todo', ['1', '2', '3'])
-      toasts().should('have.length', 1).and('contain.text', DEFAULT_TOAST)
+      item(1).should('not.have.attr', 'aria-busy')
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
       cy.get('@reverts').should((reverts) => {
         expect(reverts).to.have.length(1)
         expect(reverts[0].status).to.equal(0)
@@ -349,7 +382,8 @@ describe('SortableList', () => {
 
       cy.wait('@signIn')
       expectIds('todo', ['1', '2', '3'])
-      toasts().should('have.length', 1).and('contain.text', DEFAULT_TOAST)
+      item(1).should('not.have.attr', 'aria-busy')
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
       cy.get('@reverts').should((reverts) => {
         expect(reverts).to.have.length(1)
         expect(reverts[0].status, 'the redirected answer').to.equal(200)
@@ -357,18 +391,19 @@ describe('SortableList', () => {
     })
 
     it('sends one PATCH and lands back at the start when the first of two queued moves of the same item fails', () => {
-      save({ statusCode: 422, body: '', delay: 500 })
+      const release = hold({ statusCode: 422, body: '' })
 
       item(1).focus().type('{downArrow}{downArrow}')
 
-      expectIds('todo', ['2', '3', '1'])
+      expectIds('todo', ['2', '3', '1'], WHILE_HELD)
+      cy.then(release)
       cy.wait('@save')
       expectIds('todo', ['1', '2', '3'])
       // Both moves settled: had the second gone out, it would be counted by now.
       item(1).should('not.have.attr', 'aria-busy')
       cy.get('@save.all').should('have.length', 1)
       cy.get('@reverts').should('have.length', 1)
-      toasts().should('have.length', 1)
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
 
       // Only the moves queued before the failure are dropped: the next one is saved.
       save({ statusCode: 204 }, 'retry')
@@ -378,15 +413,29 @@ describe('SortableList', () => {
       expectIds('todo', ['2', '1', '3'])
     })
 
-    // A broadcast or a refresh replaced the board while the save was in flight.
+    // A broadcast or a refresh replaced the board while the save was in flight. The list is off
+    // the page when the refusal arrives: its events reach no listener on the document, and
+    // restore leaves it as it was, the item still where the drop put it.
     it('does not throw when the list is removed while the PATCH is in flight', () => {
-      save({ statusCode: 422, body: '', delay: 500 })
+      const release = hold({ statusCode: 422, body: '' })
+      const heard = []
+      let removed
 
       item(1).focus().type('{downArrow}')
-      cy.get(list('todo')).then(($list) => $list[0].remove())
+      cy.get(list('todo'), WHILE_HELD).then(($list) => {
+        removed = $list[0]
+        removed.addEventListener('bali:sortable-list:revert', (e) => heard.push(e.detail.item.isConnected))
+        removed.remove()
+      })
+      cy.then(release)
 
       cy.wait('@save')
-      toasts().should('have.length', 1).and('contain.text', DEFAULT_TOAST)
+      cy.wrap(heard).should('deep.equal', [false])
+      cy.then(() => {
+        const ids = Cypress._.map(removed.querySelectorAll(':scope > .sortable-item'), (el) => el.dataset.sortableItemId)
+        expect(ids, 'the removed list').to.deep.equal(['2', '1', '3'])
+      })
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
       item(1).should('not.exist')
 
       // The queue of the group kept going.
@@ -394,6 +443,59 @@ describe('SortableList', () => {
       item(4).focus().type('{downArrow}')
       cy.wait('@next')
       expectIds('done', ['5', '4'])
+    })
+
+    // The 20 s timeout, without waiting 20 s: the signal the save gets is already aborted.
+    it('puts the item back when the save times out', () => {
+      save({ statusCode: 204 })
+      cy.window().then((win) => {
+        cy.stub(win.AbortSignal, 'timeout').callsFake(() => win.AbortSignal.abort()).as('signalTimeout')
+      })
+
+      item(1).focus().type('{downArrow}')
+
+      expectIds('todo', ['1', '2', '3'])
+      item(1).should('not.have.attr', 'aria-busy')
+      cy.get('@signalTimeout').should('have.been.calledOnceWith', 20000)
+      cy.get('@save.all').should('have.length', 0)
+      cy.get('@toastsShown').should('deep.equal', [DEFAULT_TOAST])
+      cy.get('@reverts').should((reverts) => {
+        expect(reverts).to.have.length(1)
+        expect(reverts[0].status).to.equal(0)
+      })
+    })
+
+    // Safari 15.4 to 15.6 have no AbortSignal.timeout: there the save goes out without one.
+    it('saves without a timeout where the browser has none', () => {
+      save({ statusCode: 204 })
+      cy.window().then((win) => { win.AbortSignal.timeout = undefined })
+
+      item(1).focus().type('{downArrow}')
+
+      cy.wait('@save')
+      item(1).should('not.have.attr', 'aria-busy')
+      expectIds('todo', ['2', '1', '3'])
+      cy.get('@reverts').should('have.length', 0)
+      cy.get('@toastsShown').should('deep.equal', [])
+    })
+
+    // A page without the toast stack: nothing shows the failure, and the item still goes back.
+    it('puts the item back and fires the event on a page without #toast-notifications', () => {
+      save({ statusCode: 422, body: '' })
+      cy.get('#toast-notifications').then(($container) => $container.remove())
+
+      item(1).focus().type('{downArrow}')
+
+      cy.wait('@save')
+      item(1).should('not.have.attr', 'aria-busy')
+      expectIds('todo', ['1', '2', '3'])
+      cy.get('@reverts').should((reverts) => {
+        expect(reverts).to.have.length(1)
+        expect(reverts[0].status).to.equal(422)
+      })
+      cy.get('.alert').should('not.exist')
+      // The save got past the toast it had nowhere to show, to the focus it gives back.
+      cy.focused().should('have.attr', 'data-sortable-item-id', '1')
     })
 
     it('sends after_id and before_id from the visible neighbours', () => {
