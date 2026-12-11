@@ -55,6 +55,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   estaba para esto; una prueba que buscaba `.fieldset[data-controller=datepicker]` ahora busca
   `.flatpickr[data-controller=datepicker]`.
 
+- **`*_group` con `input_id:`: el fieldset, la etiqueta, el error y la ayuda toman su id de
+  él** (#1627). Salían del nombre del atributo, así que una lista de renglones que repite un
+  campo sin `fields_for` repetía cuatro ids por renglón, y el `aria-describedby` del segundo
+  nombraba el error del primero. Ahora son `<input_id>_field`, `_label`, `_error` y `_help`; sin
+  `input_id:` no cambia nada, y `id:` sigue renombrando sólo el control. **Qué hacer:** una
+  prueba o un selector que buscaba `#<modelo>_<atributo>_field` en un campo con `input_id:` ahora
+  busca `#<input_id>_field`.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added

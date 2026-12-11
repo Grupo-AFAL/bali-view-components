@@ -86,6 +86,53 @@ class BaliFormBuilderAccessibleNameContractTest < FormBuilderTestCase
     "range_group" => ->(b, o) { b.range_group(:name, **o) }
   }.freeze
 
+  # The families that take `input_id:`, each told what it is called and where.
+  LISTABLE = {
+    "text_group" => ->(b, o) { b.text_group(:name, **o) },
+    "email_group" => ->(b, o) { b.email_group(:name, **o) },
+    "url_group" => ->(b, o) { b.url_group(:name, **o) },
+    "password_group" => ->(b, o) { b.password_group(:name, **o) },
+    "number_group" => ->(b, o) { b.number_group(:budget, **o) },
+    "month_group" => ->(b, o) { b.month_group(:release_date, **o) },
+    "text_area_group" => ->(b, o) { b.text_area_group(:synopsis, **o) },
+    "date_group" => ->(b, o) { b.date_group(:release_date, **o) },
+    "datetime_group" => ->(b, o) { b.datetime_group(:release_date, **o) },
+    "time_group" => ->(b, o) { b.time_group(:duration, **o) },
+    "file_group" => ->(b, o) { b.file_group(:name, **o) },
+    "search_group" => ->(b, o) { b.search_group(:name, **o) },
+    "currency_group" => ->(b, o) { b.currency_group(:budget, **o) },
+    "percentage_group" => ->(b, o) { b.percentage_group(:budget, **o) },
+    "numeric_group" => ->(b, o) { b.numeric_group(:budget, **o) },
+    "step_number_group" => ->(b, o) { b.step_number_group(:duration, **o) },
+    "range_group" => ->(b, o) { b.range_group(:rating, **o) },
+    "boolean_group" => ->(b, o) { b.boolean_group(:indie, **o) },
+    "switch_group" => ->(b, o) { b.switch_group(:indie, **o) },
+    "select_group" => ->(b, o) { b.select_group(:status, [ %w[One 1] ], **o) },
+    "slim_select_group" => ->(b, o) { b.slim_select_group(:status, [ %w[One 1] ], **o) },
+    "time_zone_select_group" => ->(b, o) { b.time_zone_select_group(:name, **o) },
+    "rich_text_area_group" => ->(b, o) { b.rich_text_area_group(:synopsis, **o) }
+  }.freeze
+
+  # A list of rows that repeats one attribute with no `fields_for` index tells its
+  # rows apart by `input_id:` alone. The fieldset, the caption and the two messages
+  # took their ids from the attribute, so every row repeated them, and the second
+  # row's `aria-describedby` named the first row's error (#1627).
+  def test_rows_told_apart_by_input_id_share_no_id_and_point_at_their_own
+    broken = LISTABLE.filter_map do |name, render|
+      rows = %w[0 1].map do |n|
+        render.call(errored_on_every_attribute_builder,
+                    { input_id: "row_#{n}", input_name: "rows[#{n}][value]", label: "Value", help: "Help" }).to_s
+      end
+      repeated = rows.flat_map { |html| element_ids(html) }.tally.select { |_, count| count > 1 }.keys
+      next "#{name}: repeats #{repeated.inspect}" if repeated.any?
+
+      dangling = rows.flat_map { |html| dangling_references(fragment(html)) }
+      "#{name}: points outside its own row at #{dangling.inspect}" if dangling.any?
+    end
+
+    assert_empty broken, "Rows of a list that are not told apart:\n#{broken.join("\n")}"
+  end
+
   def test_every_group_caption_reaches_the_control_it_names
     unnamed = GROUPS.filter_map do |name, (render, expectation)|
       document = fragment(render.call(builder))
@@ -238,6 +285,22 @@ class BaliFormBuilderAccessibleNameContractTest < FormBuilderTestCase
     return "#{name}: the wrapping <label> contributes no text" if label.text.strip.empty?
 
     nil
+  end
+
+  def dangling_references(document)
+    references = document.css("label[for]").map { |node| node["for"] } +
+                 document.css("[aria-labelledby], [aria-describedby]").flat_map do |node|
+                   "#{node["aria-labelledby"]} #{node["aria-describedby"]}".split
+                 end
+    references.reject { |id| document.at_css("##{CSS.escape_id(id)}") }
+  end
+
+  def errored_on_every_attribute_builder
+    movie = Movie.new
+    %i[name budget release_date synopsis duration rating indie status].each do |attribute|
+      movie.errors.add(attribute, "is wrong")
+    end
+    Bali::FormBuilder.new("movie", movie, view_context, {})
   end
 
   def fragment(html)

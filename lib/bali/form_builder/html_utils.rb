@@ -324,13 +324,24 @@ module Bali
         options[:id].presence || options[:input_id].presence || field_id(method)
       end
 
+      # The id of one part of a field's group — its fieldset, caption, error or
+      # help — off the same root as the control: `input_id:` where the call site
+      # named the control with it, the attribute otherwise. A list of rows with no
+      # `fields_for` index tells its rows apart by `input_id:` alone, and off the
+      # attribute every row repeated all four ids (#1627). Not `id:`: a host hands
+      # every indexed row the same one, and its fieldsets would collide instead.
+      def field_part_id(method, part, options = {})
+        input_id = options[:input_id].presence
+        input_id ? "#{input_id}_#{part}" : field_id(method, part)
+      end
+
       # The id of the caption FieldGroupWrapper renders. Both sides derive it
-      # from `field_id`, so a widget that cannot be named by a `<label for>` —
-      # anything that is not a labelable element, such as Trix's `<trix-editor>` —
-      # can still point an `aria-labelledby` at the very same caption without the
+      # here, so a widget that cannot be named by a `<label for>` — anything
+      # that is not a labelable element, such as Trix's `<trix-editor>` — can
+      # still point an `aria-labelledby` at the very same caption without the
       # wrapper having to hand it down through the render block.
-      def label_id(method)
-        field_id(method, "label")
+      def label_id(method, options = {})
+        field_part_id(method, "label", options)
       end
 
       # The caption a checkbox or a toggle renders beside itself, inside the
@@ -360,7 +371,7 @@ module Bali
         label = options[:label]
         return if label == false || (label.is_a?(Hash) && label[:text] == false)
 
-        label_id(method)
+        label_id(method, options)
       end
 
       # `aria-describedby` may only name ids that exist. The error and help
@@ -369,8 +380,8 @@ module Bali
       # from what the field *could* have.
       def aria_attributes(method, options = {})
         described_by = [
-          (error_message_id(method) if errors?(method, options)),
-          (help_message_id(method) if options[:help].present?)
+          (error_message_id(method, options) if errors?(method, options)),
+          (help_message_id(method, options) if options[:help].present?)
         ].compact
 
         {
@@ -678,7 +689,7 @@ module Bali
 
         content_tag(
           :p, full_errors(method, options),
-          class: ERROR_MESSAGE_CLASS, id: error_message_id(method)
+          class: ERROR_MESSAGE_CLASS, id: error_message_id(method, options)
         )
       end
 
@@ -686,17 +697,15 @@ module Bali
         help = options[:help]
         return if help.blank?
 
-        content_tag(:p, help, class: MESSAGE_CLASS, id: help_message_id(method))
+        content_tag(:p, help, class: MESSAGE_CLASS, id: help_message_id(method, options))
       end
 
-      # Derived with Rails' own `field_id`, so the ids follow the same namespace,
-      # index and nested-attribute rules as the control they describe.
-      def error_message_id(method)
-        field_id(method, "error")
+      def error_message_id(method, options = {})
+        field_part_id(method, "error", options)
       end
 
-      def help_message_id(method)
-        field_id(method, "help")
+      def help_message_id(method, options = {})
+        field_part_id(method, "help", options)
       end
 
       def field_class_name(method, class_name = "input", error_class: "input-error", options: {})

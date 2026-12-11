@@ -1225,6 +1225,20 @@ three families whose control is a widget over a hidden field — the hidden fiel
 the form submits, so that is what gets renamed. An explicit `name:` / `id:` still wins
 over either.
 
+`input_id:` also roots the ids of the group around the control: its fieldset, caption,
+error and help become `<input_id>_field`, `_label`, `_error` and `_help`. That is what a
+list of rows repeating one attribute without `fields_for` needs — one `input_id:` per row
+and no id repeats, nor does a row's `aria-describedby` name another row's error. `id:`
+renames the control alone.
+
+```erb
+<% items.each_with_index do |item, n| %>
+  <%= f.text_area_group :text, input_name: "items[#{n}][text]", input_id: "item_#{n}_text",
+        value: item.text %>
+<% end %>
+<%# => <fieldset id="item_0_text_field"> <label id="item_0_text_label" for="item_0_text"> … %>
+```
+
 **Without `scope:` there is nothing to escape.** `form_with url:` alone names each control
 after its method, and a string method is the name as written — so a filter form needs no
 hand-written SlimSelect. The builder's texts follow `I18n.locale` and any override of
@@ -1277,7 +1291,8 @@ the selects, `checked:` on the boolean and switch pair.
        </fieldset> %>
 ```
 
-The method name is still what derives every id, so pick one and keep it stable.
+Without `input_id:`, the method name is what derives every id, so pick one and keep it
+stable.
 And pass the value: without it Rails asks the model for the attribute and raises
 `NoMethodError: undefined method 'thresholds_investment_0'`, which is the right
 outcome — otherwise `f.text_group :titel` would render an empty field instead of

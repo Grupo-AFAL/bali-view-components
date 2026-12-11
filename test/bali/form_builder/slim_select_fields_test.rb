@@ -56,8 +56,8 @@ class BaliFormBuilderSlimSelectFieldsTest < FormBuilderTestCase
   def test_slim_select_group_points_at_its_caption_when_input_id_moves_the_select
     result = builder.slim_select_group(:status, Movie.statuses.to_a, input_id: "thing_status")
 
-    assert_html(result, "label#movie_status_label[for=thing_status]")
-    assert_html(result, "select#thing_status[aria-labelledby=movie_status_label]")
+    assert_html(result, "label#thing_status_label[for=thing_status]")
+    assert_html(result, "select#thing_status[aria-labelledby=thing_status_label]")
   end
 
   def test_slim_select_group_keeps_the_error_pair_beside_the_caption
