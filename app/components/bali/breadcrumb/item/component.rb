@@ -14,11 +14,16 @@ module Bali
         # @param active [Boolean, nil] `true` makes this crumb the current page even with an
         #   `href`; `false` never does. `nil` leaves it to the trail: its last crumb is the current
         #   page unless it has an `href`.
-        def initialize(name:, href: nil, icon: nil, icon_name: nil, active: nil, **options)
+        # @param title [String, nil] The crumb's tooltip. Defaults to the name's text, which a
+        #   long crumb cuts with «…».
+        # rubocop:disable Metrics/ParameterLists
+        def initialize(name:, href: nil, icon: nil, icon_name: nil, active: nil, title: nil, **options)
+          # rubocop:enable Metrics/ParameterLists
           @name = name
           @href = href
           @icon = icon || deprecated_icon_name(icon_name)
           @active = active
+          @title = title
           @options = options
         end
 
@@ -40,6 +45,16 @@ module Bali
 
         def item_classes
           class_names(@options[:class])
+        end
+
+        # `text-overflow` does not reach the anonymous text of the crumb's flex box: the name needs
+        # a box of its own to end in «…» (index.css caps it).
+        def crumb_label
+          tag.span(name, class: "breadcrumb-label", title: @title || plain_name)
+        end
+
+        def plain_name
+          name.html_safe? ? Nokogiri::HTML5.fragment(name).text.squish : name.to_s
         end
 
         def link_classes

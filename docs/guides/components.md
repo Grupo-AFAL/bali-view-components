@@ -1089,8 +1089,11 @@ no `href`. A crumb without `href` before it — a menu group, a level the viewer
 plain text. `active: true` makes a crumb the current page even with an `href`; `active: false`
 never does.
 
-A trail wider than its box shows its end and scrolls sideways; the edge where crumbs are cut
-fades out. The fade comes from `BreadcrumbController`, which `registerAll` registers; an app
+A crumb wider than 40% of the screen (20rem from 800px up) ends in «…», so one long name — a
+record's, in the middle of the trail — does not push the crumbs before it out of the box. The
+whole name stays in the page and in the crumb's `title`; pass `title:` to say something else
+there. A trail still wider than its box shows its end and scrolls sideways; the edge where
+crumbs are cut fades out. The fade comes from `BreadcrumbController`, which `registerAll` registers; an app
 that registers controllers one by one registers it as `breadcrumb` (the identifier the template
 sets), or the trail is cut with no fade.
 

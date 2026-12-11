@@ -52,3 +52,13 @@
       #000 var(--bali-breadcrumb-fade-start), #000 calc(100% - var(--bali-breadcrumb-fade-end)), transparent);
   }
 }
+
+/* A long crumb ends in «…» rather than push the start of the trail out of its box: at 390px a
+ * 64-character crumb between «Home» and «Current Page» put «Home» 248px out of view. 40vw keeps
+ * that trail whole at 390px and leaves the 113px current page of `three_levels` uncut at 320px;
+ * past 800px the cap is 20rem. The whole name stays in the page and in the crumb's `title`. */
+.breadcrumbs .breadcrumb-label {
+  max-width: min(20rem, 40vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
