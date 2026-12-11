@@ -200,8 +200,9 @@
           <% day_value = index.zero? ? 6 : index - 1 %>
           <%# Wraps each checkbox-label pair to isolate the peer relationship, and carries the
               not-allowed cursor a pointer-less disabled label cannot show. It is the flex item, and
-              shrinks below 32px because a phone drawer at 320px gives the seven days 198 (#1675). %>
-          <span class="flex-1 max-w-8 has-disabled:cursor-not-allowed">
+              shrinks from 32px to 24px because a phone drawer at 320px gives the seven days 198
+              (#1675); narrower than that, the row wraps. %>
+          <span class="flex-1 min-w-6 max-w-8 has-disabled:cursor-not-allowed">
             <%= check_box_tag "byweekday_#{unique_id}_[]", day_value, false,
                 id: "byweekday_#{unique_id}_#{day_value}",
                 disabled: disabled,

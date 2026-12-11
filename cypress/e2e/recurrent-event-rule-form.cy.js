@@ -266,7 +266,7 @@ describe('RecurrentEventRuleForm', () => {
   // at 390, 360 and 320px.
   describe('the weekdays on a narrow form', () => {
     const days = () => cy.get('.weekday-checkboxes-container label')
-    const open = () => cy.visit(`/bali/recurrent_event_rule_form/with_value?value=${encodeURIComponent('FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE')}`)
+    const open = (locale = 'en') => cy.visit(`/bali/recurrent_event_rule_form/with_value?locale=${locale}&value=${encodeURIComponent('FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE')}`)
     const boxes = ($days) => [...$days].map((day) => day.getBoundingClientRect())
 
     ;[283.5, 258, 224].forEach((width) => {
@@ -287,6 +287,28 @@ describe('RecurrentEventRuleForm', () => {
             // Holds the 4px gap below `sm`: with 6px the days shrank to 23.1px at 224.
             expect(rect.width, 'target size').to.be.at.least(24)
           })
+        })
+      })
+    })
+
+    // Seven 24px days and their gaps need 192px below `sm` and 216 above it. In a narrower form
+    // the row wraps: without the floor a day shrank to its glyph, and a Spanish initial is one letter.
+    ;[[390, 150], [1280, 200]].forEach(([viewport, width]) => {
+      it(`wraps rather than shrink a day under 24px in a form ${width}px wide at ${viewport}px`, () => {
+        cy.viewport(viewport, 844)
+        open('es')
+        cy.get('.recurrent-event-rule-form-component').then(([form]) => { form.style.width = `${width}px` })
+
+        days().should(($days) => {
+          const container = $days[0].closest('.weekday-checkboxes-container').getBoundingClientRect()
+          const rects = boxes($days)
+
+          rects.forEach((rect) => {
+            expect(rect.right, 'right edge').to.be.at.most(container.right)
+            expect(rect.width, 'round').to.be.closeTo(rect.height, 0.5)
+            expect(rect.width, 'target size').to.be.at.least(24)
+          })
+          expect(new Set(rects.map((rect) => Math.round(rect.top))).size, 'rows').to.be.above(1)
         })
       })
     })

@@ -37,10 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`RecurrentEventRuleForm`: los siete días de la frecuencia semanal caben en un renglón en un
   cajón de teléfono** (#1675). Cada día medía 32 px fijos: en un `Bali::Drawer` a 390 px el
   sábado bajaba solo a otro renglón, y a 320 px bajaban dos días. Ahora los días se encogen con el
-  ancho que tengan (24.8 px en el cajón a 320 px) y siguen en 32 px cuando hay lugar; la separación
-  entre días bajo `sm` pasa de 6 a 4 px. **Qué hacer:** nada. Una app que achicaba los días con
-  variantes arbitrarias sobre `.weekday-checkboxes-container` puede quitarlas; con ellas puestas,
-  a 320 px el sábado sigue bajando.
+  ancho que tengan, de 32 px hasta 24 px (24.8 px en el cajón a 320 px); en un contenedor más
+  angosto que eso vuelven a repartirse en dos renglones. La separación entre días bajo `sm` pasa de
+  6 a 4 px. **Qué hacer:** nada. Una app que achicaba los días con variantes arbitrarias sobre
+  `.weekday-checkboxes-container` puede quitarlas; con ellas puestas, a 320 px los días de 28 px
+  quedan casi pegados (0.8 px entre ellos).
 - **`RecurrentEventRuleForm`: «Opciones anuales», «Opciones mensuales» y «Repetir los días»**
   (#1658). Las tres leyendas en español llevaban las mayúsculas del inglés («Opciones Anuales»,
   «Repetir en Días»). **Qué hacer:** nada; una app que sobrescribía `yearly_options`,
