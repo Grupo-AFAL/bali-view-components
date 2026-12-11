@@ -188,6 +188,10 @@ es:
     breadcrumb:
       aria_label: "Navegación de migas de pan"
 
+    # Tag
+    tag:
+      remove: "Quitar %{name}"
+
     # Direct upload
     direct_upload:
       drop_zone:

@@ -56,6 +56,9 @@ module Bali
       LIGHT_REMOVED_MESSAGE = "Bali::Tag::Component no longer accepts `light:`. " \
                               "Use `style: :outline`."
 
+      REMOVABLE_LINK_MESSAGE = "Bali::Tag::Component cannot be both `removable:` and a link: " \
+                               "its ✕ is a <button>, which HTML does not allow inside an <a>."
+
       # The slot and the `icon:` keyword are the same concept written two ways,
       # mirroring Bali::Link: the keyword is the common case and draws the glyph
       # at the pill's own text size; the slot is the one that takes options
@@ -69,11 +72,16 @@ module Bali
       #   `text-white` cannot beat), and over a `color:` variant's own text too.
       # @param truncate [Boolean] Cuts the label with «…» at the width of its container, with
       #   the whole label in the `title` unless the caller passes a `title:` of its own.
+      # @param removable [Boolean] Draws a ✕ that sends `bali:tag:remove` with `value:` in its
+      #   detail and, unless a listener cancels it, takes the tag off the page.
+      # @param value [String, nil] What `bali:tag:remove` carries. Defaults to the label's text.
       # rubocop:disable Metrics/ParameterLists
       def initialize(text: nil, href: nil, color: nil, custom_color: nil, text_color: nil,
-                     size: nil, style: nil, rounded: false, icon: nil, truncate: false, **options)
+                     size: nil, style: nil, rounded: false, icon: nil, truncate: false,
+                     removable: false, value: nil, **options)
         # rubocop:enable Metrics/ParameterLists
         reject_light!(options)
+        raise ArgumentError, REMOVABLE_LINK_MESSAGE if removable && href.present?
 
         @text = text
         @href = href
@@ -86,7 +94,9 @@ module Bali
         @style_class = variant_class(:style, style, STYLES)
         @rounded = rounded
         @truncate = truncate
-        @options = options
+        @removable = removable
+        @value = value
+        @options = detach_data(options)
       end
 
       private
@@ -110,6 +120,13 @@ module Bali
       def full_label
         label = label_content
         label.html_safe? ? Nokogiri::HTML5.fragment(label).text.squish : label.to_s
+      end
+
+      def remove_button
+        tag.button(type: :button, class: "tag-remove", data: { action: "tag#remove" },
+                   aria: { label: I18n.t("bali_view.tag.remove", name: full_label) }) do
+          render Bali::Icon::Component.new("x", size: keyword_icon_size)
+        end
       end
 
       # A `size:` that is not a key raised in the constructor, so by now @size
@@ -174,7 +191,9 @@ module Bali
         attrs = @options.except(:class)
         attrs[:href] = href if href.present?
         attrs[:style] = custom_styles
-        attrs
+        return attrs unless @removable
+
+        prepend_values(prepend_controller(attrs, "tag"), "tag", value: @value || full_label)
       end
     end
   end

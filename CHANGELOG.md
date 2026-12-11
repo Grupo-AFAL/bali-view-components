@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no se corta y el texto completo queda en la página y en el `title` (salvo que se pase un `title:`
   propio). Es opcional: sin la opción el Tag pinta lo mismo que antes. **Qué hacer:** nada; quien
   haya armado el `<span class="truncate">` a mano dentro del Tag puede cambiarlo por la opción.
+- **`Tag`: `removable: true` dibuja la ✕ que quita la etiqueta de una lista** (#1634). Es un
+  `<button>` que el lector de pantalla anuncia como «Quitar <etiqueta>»; al pulsarlo emite
+  `bali:tag:remove` (burbujea, cancelable) con `{ value }` —el `value:` del Tag, o su texto— y quita
+  la etiqueta de la página, pasando el foco a la ✕ vecina, salvo que alguien llame a
+  `preventDefault()`. No se combina con `href:`. Vale también en `Bali::Tags#with_item`. **Qué
+  hacer:** quien dibuje la ✕ a mano (afal-apps, `meetings/organizers/previews/_chips`) puede
+  cambiarla por la opción y escuchar el evento; quien registre los controladores uno por uno
+  registra `TagController` como `tag`.
 
 - **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra

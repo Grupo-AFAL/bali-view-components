@@ -242,6 +242,52 @@ class BaliTagComponentTest < ComponentTestCase
     assert_no_selector("span.badge span")
   end
 
+  # The other half of this contract is tag/index.js, which reads the value and sends it in
+  # `bali:tag:remove`; cypress/e2e/tag-remove.cy.js drives it.
+  def test_removable_draws_a_button_named_after_the_tag_and_wires_the_tag_controller
+    render_inline(Bali::Tag::Component.new(text: "Ana García", value: "ana@example.com", removable: true))
+    assert_selector('span.badge[data-controller="tag"][data-tag-value-value="ana@example.com"]')
+    assert_selector('span.badge > button[type="button"][data-action="tag#remove"]' \
+                    '[aria-label="Remove Ana García"] svg')
+  end
+
+  def test_removable_sends_the_label_when_there_is_no_value
+    render_inline(Bali::Tag::Component.new(text: "ana@example.com", removable: true))
+    assert_selector('span.badge[data-tag-value-value="ana@example.com"]')
+  end
+
+  def test_removable_names_its_button_in_the_current_locale
+    I18n.with_locale(:es) do
+      render_inline(Bali::Tag::Component.new(text: "Ana García", removable: true))
+    end
+    assert_selector('button[aria-label="Quitar Ana García"]')
+  end
+
+  def test_removable_keeps_the_callers_data_and_leaves_its_hash_alone
+    data = { controller: "chips", opening_chip: "ana@example.com" }
+    render_inline(Bali::Tag::Component.new(text: "Ana", removable: true, data: data))
+    assert_selector('span.badge[data-controller="tag chips"][data-opening-chip="ana@example.com"]')
+    assert_equal({ controller: "chips", opening_chip: "ana@example.com" }, data)
+  end
+
+  def test_removable_and_truncate_cut_the_label_and_never_the_button
+    render_inline(Bali::Tag::Component.new(text: "Ana García", removable: true, truncate: true))
+    assert_selector("span.badge > span.truncate + button.tag-remove")
+  end
+
+  def test_removable_refuses_a_link
+    error = assert_raises(ArgumentError) do
+      Bali::Tag::Component.new(text: "Ana", href: "/people/1", removable: true)
+    end
+    assert_includes error.message, "<button>"
+  end
+
+  def test_without_removable_there_is_no_button_and_no_controller
+    render_inline(Bali::Tag::Component.new(text: "Ana"))
+    assert_no_selector("button")
+    assert_no_selector("[data-controller]")
+  end
+
   def test_for_resolves_color_icon_and_i18n_label_from_the_map
     I18n.backend.store_translations(:en, tickets: { statuses: { active: "Active!" } })
     render_inline(Bali::Tag.for(:active,

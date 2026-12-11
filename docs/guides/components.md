@@ -2453,6 +2453,8 @@ Labels and status indicators.
 - `rounded` - Fully rounded pill (default: false)
 - `icon` - Icon name, drawn before the text at the pill's own font-size so it fits every badge size (default: nil)
 - `truncate` - Cuts the label with «…» at the width of its container; the whole label stays in the page and in the `title`, unless you pass a `title:` of your own (default: false)
+- `removable` - Draws a ✕ that takes the tag off a list; see below. Not with `href:`: a `<button>` cannot sit inside an `<a>`, so the pair raises (default: false)
+- `value` - What `bali:tag:remove` carries in `detail.value` (default: nil, the label's text)
 
 **Slots:** `with_icon(name, **options)` — the `icon:` keyword written as a slot; it takes
 `Bali::Icon` options (`size:`, `class:`, …) and wins over the keyword when both are given.
@@ -2467,6 +2469,42 @@ An unknown `color:`, `size:` or `style:` raises `ArgumentError` naming the valid
 a CSS string in `style:` too, since `style:` is the variant. The Bulma
 names v2 accepted (`:danger`, `:small`, `light: true`, …) are gone; the error names their
 replacement, and the full table is in the [migration guide](migration-v2-to-v3.md).
+
+**A removable tag.** `removable: true` draws a ✕ button after the label, named
+«Remove <label>» («Quitar <label>» in Spanish) for screen readers. Pressing it sends
+`bali:tag:remove`, which bubbles from the tag with `{ value }` in its `detail`, and then takes the
+tag off the page, handing the focus to the next tag's ✕ (or the previous one's). A listener that
+calls `event.preventDefault()` keeps the tag where it is — to confirm first, or to let the server
+draw the list again. The app only listens:
+
+```erb
+<div data-controller="invitees" data-action="bali:tag:remove->invitees#remove">
+  <%= f.hidden_field :emails, value: invitees.map(&:email).join("\n"),
+                      data: { invitees_target: "emails" } %>
+  <%= render Bali::Tags::Component.new(gap: :xs) do |tags| %>
+    <% invitees.each do |person| %>
+      <% tags.with_item(text: person.name, value: person.email, removable: true,
+                        style: :soft, rounded: true) %>
+    <% end %>
+  <% end %>
+</div>
+```
+
+```javascript
+// app/javascript/controllers/invitees_controller.js
+import { Controller } from '@hotwired/stimulus'
+
+export default class extends Controller {
+  static targets = ['emails']
+
+  remove ({ detail: { value } }) {
+    this.emailsTarget.value = this.emailsTarget.value.split('\n').filter((email) => email !== value).join('\n')
+  }
+}
+```
+
+The ✕ comes from `TagController`, which `registerAll` registers; an app that registers
+controllers one by one registers it as `tag`.
 
 **A Tag never wraps.** daisyUI's `.badge` is a fixed-height box, so a wrapped label renders
 its extra lines outside the pill. The component sets `white-space: nowrap`, which means a
@@ -3789,7 +3827,7 @@ Groups multiple Tag components in a wrapping flex container with configurable ga
 **Options:**
 - `gap` - Spacing between tags: `:none`, `:xs`, `:sm`, `:md`, `:lg` (default: :sm)
 
-**Slots:** `with_item(text:, href:, **options)` — each item accepts any `Bali::Tag` option (`color`, `style`, `size`, `rounded`, `truncate`); `href` renders it as a link.
+**Slots:** `with_item(text:, href:, **options)` — each item accepts any `Bali::Tag` option (`color`, `style`, `size`, `rounded`, `truncate`, `removable`, `value`); `href` renders it as a link.
 
 #### Timeago
 

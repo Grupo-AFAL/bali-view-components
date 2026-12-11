@@ -60,6 +60,23 @@ module Bali
         )
       end
 
+      # A ✕ that takes a value off a list: it sends `bali:tag:remove` with the tag's `value:` (its
+      # text when there is none) in `event.detail.value`, and the tag leaves the page unless a
+      # listener calls `preventDefault()`. Its accessible name says which tag it removes.
+      # @param size [Symbol] select [xs, sm, md, lg, xl]
+      # @param color [Symbol] select [neutral, primary, secondary, accent, ghost, info, success, warning, error]
+      # @param style [Symbol] select [~, outline, soft, dash]
+      # @param rounded toggle
+      def removable(size: :md, color: :primary, style: :soft, rounded: true)
+        render Bali::Tags::Component.new(gap: :xs) do |tags|
+          [ [ 'Ana García', 'ana@example.com' ], [ 'Bruno Paz', 'bruno@example.com' ],
+            [ 'Carla Vega', 'carla@example.com' ] ].each do |name, email|
+            tags.with_item(text: name, value: email, removable: true,
+                           size: size, color: color, style: style, rounded: rounded)
+          end
+        end
+      end
+
       # @label Enum map (Tag.for)
       # `Bali::Tag.for(value, map:, i18n_scope:)` is the enum-badge sugar: the
       # value → color/icon map is declared once (in a host helper) instead of
