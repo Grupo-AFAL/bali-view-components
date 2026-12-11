@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
 
+### Fixed
+
+- **`submit_group`: el renglón de acciones se parte cuando los botones no caben** (#1703). Le
+  faltaba `flex-wrap`: a 390 px, con una etiqueta larga junto a «Cancelar», el texto del botón se
+  partía en dos líneas dentro del botón. Ahora el botón baja entero a un renglón propio. **Qué
+  hacer:** nada; un `field_class:` que sólo estaba para agregar `flex-wrap` ya puede quitarse.
+
 ## [v3.32.0] - 2026-12-11
 
 ### Added
