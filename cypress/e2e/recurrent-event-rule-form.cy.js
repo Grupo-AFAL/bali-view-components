@@ -162,6 +162,58 @@ describe('RecurrentEventRuleForm', () => {
     })
   })
 
+  // #1641: the rule ended a month after the day the field showed, and every save moved it again.
+  describe('an end date', () => {
+    const until = () => cy.get('#form_record_rule_until')
+    // UNTIL is the browser's midnight of the chosen day, written in UTC: east of UTC its digits
+    // are the day before, so only the instant read back in the browser's zone is that day.
+    const untilDay = (value) => {
+      const [, y, mo, d, h, mi, s] = value.match(/UNTIL=(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/)
+      const instant = new Date(Date.UTC(y, mo - 1, d, h, mi, s))
+
+      return [
+        instant.getFullYear(),
+        String(instant.getMonth() + 1).padStart(2, '0'),
+        String(instant.getDate()).padStart(2, '0')
+      ].join('-')
+    }
+    const chooseEndDate = () => {
+      cy.visit('/bali/recurrent_event_rule_form/default')
+      endMethod().select('until')
+      rule().should('contain.value', 'UNTIL=')
+    }
+
+    it('ends the rule on the day the field shows', () => {
+      chooseEndDate()
+
+      until().invoke('val').then((day) => {
+        expect(day, 'the field').to.match(/^\d{4}-\d{2}-\d{2}$/)
+        rule().should(($rule) => {
+          expect(untilDay($rule.val()), $rule.val()).to.equal(day)
+        })
+      })
+    })
+
+    it('keeps that day when the rule is opened and saved again', () => {
+      chooseEndDate()
+
+      until().invoke('val').then((day) => {
+        rule().invoke('val').then((written) => {
+          cy.visit(`/bali/recurrent_event_rule_form/with_value?value=${encodeURIComponent(written)}`)
+        })
+
+        until().should('have.value', day)
+        frequency().select(WEEKLY)
+        weekday(1).check({ force: true })
+
+        rule().should(($rule) => {
+          expect($rule.val(), 'rewritten').to.contain('BYDAY=TU')
+          expect(untilDay($rule.val()), $rule.val()).to.equal(day)
+        })
+      })
+    })
+  })
+
   describe('restricted and disabled forms', () => {
     it('leaves only the allowed frequencies choosable', () => {
       cy.visit('/bali/recurrent_event_rule_form/limited_frequencies')

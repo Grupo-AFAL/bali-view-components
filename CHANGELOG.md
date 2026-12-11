@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
+  (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
+  `UNTIL` caía un mes tarde y cada vez que se abría y se volvía a guardar la regla se corría otro
+  mes. Ahora es la medianoche, en el navegador, del día que muestra el campo. Las reglas ya
+  guardadas no cambian: las que escribió la versión anterior conservan su fecha corrida. **Qué
+  hacer:** nada. Una subclase del controlador que corregía el mes ya no lo necesita; el `UNTIL`
+  sigue siendo un instante en UTC, así que quien lo lea como fecha en la zona del servidor sigue
+  necesitando su propia conversión.
 - **`RecurrentEventRuleForm`: «Opciones anuales», «Opciones mensuales» y «Repetir los días»**
   (#1658). Las tres leyendas en español llevaban las mayúsculas del inglés («Opciones Anuales»,
   «Repetir en Días»). **Qué hacer:** nada; una app que sobrescribía `yearly_options`,
