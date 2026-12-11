@@ -62,6 +62,15 @@ describe('widget grid', () => {
     cy.get('[data-widget-key="low_stock_items"] .handle').should('be.visible')
   })
 
+  // The grab cursor comes from the SortableList the grid is built on; its cards are not
+  // `.sortable-item`s and never save one by one.
+  it('shows the grab cursor on a handle', () => {
+    enterEditMode()
+    cy.get('[data-widget-key="low_stock_items"] .handle').should(($handle) => {
+      expect($handle[0].ownerDocument.defaultView.getComputedStyle($handle[0]).cursor).to.equal('grab')
+    })
+  })
+
   it('remembers edit mode in the URL and leaves it on Back', () => {
     enterEditMode()
     cy.location('search').should('contain', 'editing')

@@ -168,6 +168,18 @@ describe('SortableList', () => {
     })
   })
 
+  // A handle shows that it drags, except on an item whose move is saving: index.css gives that
+  // item `cursor: progress`, and its handle inherits it.
+  it('shows the grab cursor on a handle, and progress while its item saves', () => {
+    const cursorOf = ($el) => $el[0].ownerDocument.defaultView.getComputedStyle($el[0]).cursor
+    cy.visit('/bali/sortable_list/with_handle')
+
+    cy.get('.sortable-item .handle').first().should(($handle) => expect(cursorOf($handle), 'idle').to.equal('grab'))
+    items().first().invoke('attr', 'aria-busy', 'true')
+    cy.get('.sortable-item .handle').first().should(($handle) => expect(cursorOf($handle), 'saving').to.equal('progress'))
+    cy.get('.sortable-item .handle').eq(1).should(($handle) => expect(cursorOf($handle), 'another item').to.equal('grab'))
+  })
+
   // A pointerdown is enough to make SortableJS hold an item (`.sortable-chosen`): the native
   // drag that follows is what Cypress cannot start (see below).
   describe('disconnect (#1409)', () => {

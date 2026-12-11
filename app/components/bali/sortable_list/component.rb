@@ -5,7 +5,10 @@ module Bali
     class Component < ApplicationViewComponent
       renders_many :items, Item::Component
 
-      BASE_CLASSES = "sortable-list-component p-0 [&_.handle]:cursor-grab"
+      # A handle inside an item whose move is saving keeps the item's `cursor: progress` from
+      # index.css: the components layer, which a utility that matched the handle would beat.
+      BASE_CLASSES = "sortable-list-component p-0 " \
+                     "[&_.handle:not(.sortable-list-component>[aria-busy=true]_*)]:cursor-grab"
 
       DEFAULTS = {
         position_param_name: "position",

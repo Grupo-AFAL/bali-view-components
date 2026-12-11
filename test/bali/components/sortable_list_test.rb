@@ -139,9 +139,10 @@ class BaliSortableListComponentTest < ComponentTestCase
     assert_selector("div#my-sortable")
   end
 
-  # Not on an item whose move is saving: index.css gives it `cursor: progress` from the
-  # components layer, and a utility that matched it too would win.
+  # Not on an item whose move is saving, nor on its handle: index.css gives that item
+  # `cursor: progress` from the components layer, and a utility that matched either would win.
   ITEM_CURSOR_CLASS = "[&_.sortable-item:not([aria-busy=true])]:cursor-grab"
+  HANDLE_CURSOR_CLASS = "[&_.handle:not(.sortable-list-component>[aria-busy=true]_*)]:cursor-grab"
 
   def test_cursor_styling_adds_cursor_grab_to_items_when_no_handle_is_specified
     render_inline(Bali::SortableList::Component.new) do |c|
@@ -164,10 +165,9 @@ class BaliSortableListComponentTest < ComponentTestCase
     render_inline(Bali::SortableList::Component.new(handle: ".handle")) do |c|
       c.with_item(update_url: "/items/1") { "Item 1" }
     end
-    # Parent should NOT have the item cursor class
-    assert_no_selector('div[class*=":cursor-grab"][class*="sortable-item"]')
-    # But should still have the handle cursor class
-    assert_selector('div[class*="[&_.handle]:cursor-grab"]')
+    classes = page.find(".sortable-list-component")[:class].split
+    refute_includes(classes, ITEM_CURSOR_CLASS)
+    assert_includes(classes, HANDLE_CURSOR_CLASS)
   end
 end
 
