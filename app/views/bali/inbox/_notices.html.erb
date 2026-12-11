@@ -36,19 +36,13 @@
     </section>
   <% end %>
 
-  <%# Not `pages > 1`, and not `@page - 1`: a page past the end (`?page=5` of 3 notices, or
-      `?page=9` of 21) points back to the last page, as Pagy does — the way back is the only
-      link on it (#1615). %>
-  <% last_page = [ (@notice_total.to_f / Bali::Concerns::Controllers::Inbox::PER_PAGE).ceil, 1 ].max %>
-  <% previous_page = [ @page - 1, last_page ].min if @page > 1 %>
-  <% next_page = @page + 1 if @page < last_page %>
-  <% if previous_page || next_page %>
+  <% if @previous_page || @next_page %>
     <nav class="flex justify-between border-t border-base-300 px-4 py-3" aria-label="<%= t("bali_view.inbox.notices.pages") %>">
-      <% if previous_page %>
-        <%= render Bali::Link::Component.new(name: t("bali_view.inbox.notices.previous"), href: url_for(action: :show, tab: "notices", page: previous_page), variant: :ghost, size: :sm) %>
+      <% if @previous_page %>
+        <%= render Bali::Link::Component.new(name: t("bali_view.inbox.notices.previous"), href: url_for(action: :show, tab: "notices", page: @previous_page), variant: :ghost, size: :sm) %>
       <% else %><span></span><% end %>
-      <% if next_page %>
-        <%= render Bali::Link::Component.new(name: t("bali_view.inbox.notices.next"), href: url_for(action: :show, tab: "notices", page: next_page), variant: :ghost, size: :sm) %>
+      <% if @next_page %>
+        <%= render Bali::Link::Component.new(name: t("bali_view.inbox.notices.next"), href: url_for(action: :show, tab: "notices", page: @next_page), variant: :ghost, size: :sm) %>
       <% end %>
     </nav>
   <% end %>

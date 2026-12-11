@@ -40,7 +40,7 @@ module Bali
       # A page to go to, before or after this one. Not `pages > 1`: Pagy serves a page past the
       # end of a one-page list (`?page=5` of 3 records) empty, with `previous` pointing back to
       # the last one — and that link was the only way back (#1615).
-      def navigable? = !(previous_page.nil? && next_page.nil?)
+      def navigable? = !!(previous_page || next_page)
 
       # Zero results have no range to describe. "Showing 0-0 of 0 movies" is what the library
       # printed on an empty search, and it says nothing a host would want to say. Nor does a

@@ -214,13 +214,10 @@
   <%# Content: the surface travels with the slot (with_table brings it, with_grid does not),
       and the footer travels with the surface. Outside it, on an AppLayout page, the summary
       sat on the base-200 grey and its `border-base-200` divider vanished into it. %>
+  <% band = safe_join([ content_band, footer_band ]) %>
   <% if content_card_options %>
-    <%= render Bali::Card::Component.new(**content_card_options) do %>
-      <%= content_band %>
-      <%= footer_band %>
-    <% end %>
+    <%= render(Bali::Card::Component.new(**content_card_options)) { band } %>
   <% else %>
-    <%= content_band %>
-    <%= footer_band %>
+    <%= band %>
   <% end %>
 <% end %>
