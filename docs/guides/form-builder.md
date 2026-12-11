@@ -481,6 +481,49 @@ caption to point at, so pass `html: { "aria-label": "…" }`. Beside a `<label>`
 - `hide_selected` - Hide selected items from dropdown (default: false)
 - `search_highlight` - Highlight search matches (default: false)
 
+**Local search:** without `ajax_url`, the search box keeps the options that hold every word
+typed, anywhere in their text and in any order, ignoring case and accents: «juan perez»
+finds «Juan Carlos Pérez López», and «almacen» finds «Jefe de Almacén». It reads the option's
+text, never its `data-inner-html`. `search_highlight` is SlimSelect's and marks only the term
+as typed, in one piece and with its accents, so an option found by its words or without its
+accents shows unmarked. A remote select leaves the search to the endpoint.
+
+**Ready event:** the controller builds the widget after an `import()`, so `.ss-main` is not
+there yet in the turn a select goes into the page. When it is, the controller element emits
+`bali:slim-select:ready`, which bubbles, and again on every later connect. `:once` holds only
+while the controller that owns the action stays connected: moving the select, or the element
+that carries the action, does not take the focus a second time; moving that controller's own
+element, or a Turbo restore, connects it anew and the action fires again.
+
+```erb
+<div data-controller="group-picker">
+  <template data-group-picker-target="field">
+    <div data-action="bali:slim-select:ready->group-picker#focus:once">
+      <%= f.slim_select_field :group_id, groups %>
+    </div>
+  </template>
+  <div data-group-picker-target="list"></div>
+  <%= render Bali::Button::Component.new(name: "Add a group", data: { action: "group-picker#add" }) %>
+</div>
+```
+
+```javascript
+// app/javascript/controllers/group_picker_controller.js
+import { Controller } from '@hotwired/stimulus'
+
+export default class extends Controller {
+  static targets = ['field', 'list']
+
+  add () {
+    this.listTarget.append(this.fieldTarget.content.cloneNode(true))
+  }
+
+  focus (event) {
+    event.target.querySelector('.ss-main').focus()
+  }
+}
+```
+
 **The blank:** on a flat list, `include_blank:` and `prompt:` both become SlimSelect's
 placeholder, which its list leaves out. `include_blank:` offers the blank as a value, so the
 ✕ goes back to it; `prompt:` is a hint shown until there is a value, and leaves the ✕ off.
@@ -512,7 +555,7 @@ for one field.
 | `addable_text` | `addable` | Press "Enter" to add {value} |
 | `deselect_text` | `deselect` | Clear |
 | `remove_text` | `remove` | Remove |
-| `results_count_text` | `results_count` | {count} results available |
+| `results_count_text` | `results_count` | Results available: {count} |
 
 Past 20 selected values a multi-select shows `max_values_message` instead of one chip per
 value, with the count in `{number}`. `addable_text` shows under `add_items: true` while the
