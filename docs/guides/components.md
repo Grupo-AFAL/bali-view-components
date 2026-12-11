@@ -1782,7 +1782,7 @@ second field. `turbo_confirm` goes on the destructive half only.
 
 #### Pagination
 
-Pagination controls (DaisyUI `join` buttons) built from a Pagy object; renders nothing when there is only one page.
+Pagination controls (DaisyUI `join` buttons) built from a Pagy object; renders nothing when there is no other page to go to. A page past the end — `?page=5` of a one-page list — still gets the way back.
 
 ```erb
 <%= render Bali::Pagination::Component.new(pagy: @pagy, size: :sm, variant: :outline) %>
@@ -1808,7 +1808,7 @@ Everything the component knows about Pagy goes through `Bali::Pagination::PagyAd
 
 #### PaginationFooter
 
-Footer row combining a "Showing X-Y of Z items" summary with `Pagination` controls. This is *the* summary-plus-controls band in the library — `Bali::DataTable` renders it instead of an inline copy, and anything else that needs a listing footer should too. Renders nothing without a Pagy object, and nothing when there is neither a summary nor controls left to draw — including `count == 0`, where "Showing 0-0 of 0 movies" said nothing worth saying.
+Footer row combining a "Showing X-Y of Z items" summary with `Pagination` controls. This is *the* summary-plus-controls band in the library — `Bali::DataTable` renders it instead of an inline copy, and anything else that needs a listing footer should too. Renders nothing without a Pagy object, and nothing when there is neither a summary nor controls left to draw — including `count == 0`, where "Showing 0-0 of 0 movies" said nothing worth saying. A page past the end has no summary either, only the way back.
 
 ```erb
 <%= render Bali::PaginationFooter::Component.new(pagy: @pagy, item_name: 'movies') %>
@@ -1893,6 +1893,11 @@ The container's own attributes go in `table_container:`, a sub-hash like `tbody:
 <%# → <div id="movies" class="overflow-x-auto table-component rounded-box border">
       <table class="table table-zebra min-w-full table-sm"> %>
 ```
+
+While the table has no rows the container is also an `@container`, so the empty-state
+message can measure the visible width; its own width then stops coming from its content, and
+inside a parent that shrinks to fit (a `flex` row without `flex-1`, `w-fit`) the empty table
+disappears whole, headers included — give the container a width (`w-full`, `flex-1`).
 
 **`table_container:` is for classes and data attributes, not for the id.** The sub-hash is
 splatted onto the `<div>` *after* the component's own id, so an `id:` inside it wins that one

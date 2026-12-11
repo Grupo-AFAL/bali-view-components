@@ -30,9 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Con la superficie que trae el contenido (`with_table`, `with_content(surface: true)`), el pie
   se dibuja ahora dentro de esa tarjeta, bajo la tabla; antes quedaba fuera, sobre el gris de
   `AppLayout`, con una raya `border-base-200` que no se veía. Con `with_grid` o
-  `surface: false` sigue fuera, como hoy. **Paso de anfitrión:** el `id:` que se pase a
-  `with_content` ahora envuelve también el pie, y una prueba que busque el pie como último hijo
-  del DataTable debe buscarlo dentro de la tarjeta. Quien envolvió el DataTable en su propia
+  `surface: false` sigue fuera, como hoy. **Qué hacer:** el `id:` y el `body_class:` que se
+  pasen a `with_table` o `with_content` ahora alcanzan también al pie: con
+  `with_table(body_class: "p-0")` el pie queda pegado al borde de la tarjeta, así que denle su
+  propio relleno o quiten el `p-0`. Una prueba que busque el pie como último hijo del DataTable
+  debe buscarlo dentro de la tarjeta. Quien envolvió el DataTable en su propia
   tarjeta con `with_content(surface: false)` para meter el pie (afal-apps, agenda de sesiones)
   no tiene que cambiar nada, y ya puede volver a `with_table`.
 
@@ -51,17 +53,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Table`: el estado vacío se ve en un teléfono aunque la tabla sea más ancha que la pantalla
   (#1696).** El mensaje se centraba sobre el ancho de toda la tabla y a 390 px quedaba fuera de
   la caja que se desplaza; ahora mide lo que se ve de esa caja y se queda ahí al desplazarla. La
-  celda `td.empty-table` y la fila `#<id>-empty-table-row` no cambian. **Paso de anfitrión:**
-  mientras está vacía, la caja de la tabla es un contenedor (`@container`) y su ancho ya no sale
-  de su contenido: dentro de un padre que se ajusta a lo que contiene (fila `flex` sin
-  `flex-1`, `w-fit`) mediría 0; denle ancho (`w-full`, `flex-1`).
+  celda `td.empty-table` y la fila `#<id>-empty-table-row` no cambian. **Qué hacer:** mientras
+  está vacía, la caja de la tabla es un contenedor (`@container`) y su ancho ya no sale de su
+  contenido: dentro de un padre que se ajusta a lo que contiene (fila `flex` sin `flex-1`,
+  `w-fit`), la tabla vacía desaparece entera, encabezados incluidos. Denle ancho a la caja
+  (`w-full`, `flex-1`). En gobierno-corporativo, el arreglo propio de este mismo problema (su
+  #1219: `empty_table_container` y `empty_table_notice_classes` en `data_governance_helper.rb`)
+  ya puede retirarse; mientras siga, su aviso cae donde caía.
 - **`Table`: la banda de los vacíos (NULL) se puede nombrar, y se dibuja aunque toda la página
   caiga en ella (#1614).** `group_label:` ahora también recibe `nil`; si devuelve `nil` o `""`,
   la banda sigue diciendo «Sin agrupar». Y con un `form:` que está agrupando, una página cuyas
-  filas son todas `nil` ya no sale como tabla plana. **Paso de anfitrión:** un `group_label:`
-  que llame métodos sobre el valor debe tolerar `nil` (`value&.…`). En gobierno-corporativo,
-  `group_band_labeler` ya nombra esas bandas «Sin valor», y las dos columnas de
-  `GROUP_BAND_BLANK` pueden dejar de viajar ya rotuladas.
+  filas son todas `nil` ya no sale como tabla plana. **Qué hacer:** un `group_label:` que llame
+  métodos sobre el valor debe tolerar `nil` (`value&.…`). Y una `Table` cuyo `form:` está
+  agrupando pero cuyas filas no pasan `group:`, que antes salía plana, ahora dibuja una sola
+  banda «Sin agrupar (N)»: pasen `group:` a las filas o no pasen `form:`. En
+  gobierno-corporativo, `group_band_labeler` ya nombra esas bandas «Sin valor», y las dos
+  columnas de `GROUP_BAND_BLANK` pueden dejar de viajar ya rotuladas.
 
 ## [v3.32.0] - 2026-12-11
 
