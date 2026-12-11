@@ -490,25 +490,37 @@ accents shows unmarked. A remote select leaves the search to the endpoint.
 
 **Ready event:** the controller builds the widget after an `import()`, so `.ss-main` is not
 there yet in the turn a select goes into the page. When it is, the controller element emits
-`bali:slim-select:ready`, which bubbles. It fires on every connect, and a move in the DOM
-connects the controller again: `:once` keeps that move from taking the focus a second time. A
-Turbo restore draws the page anew, actions included, so there the focus moves again.
+`bali:slim-select:ready`, which bubbles, and again on every later connect. `:once` holds only
+while the controller that owns the action stays connected: moving the select, or the element
+that carries the action, does not take the focus a second time; moving that controller's own
+element, or a Turbo restore, connects it anew and the action fires again.
 
 ```erb
-<template data-rule-target="field">
-  <div data-action="bali:slim-select:ready->rule#focus:once">
-    <%= f.slim_select_field :group_id, groups %>
-  </div>
-</template>
+<div data-controller="group-picker">
+  <template data-group-picker-target="field">
+    <div data-action="bali:slim-select:ready->group-picker#focus:once">
+      <%= f.slim_select_field :group_id, groups %>
+    </div>
+  </template>
+  <div data-group-picker-target="list"></div>
+  <%= render Bali::Button::Component.new(name: "Add a group", data: { action: "group-picker#add" }) %>
+</div>
 ```
 
 ```javascript
-add () {
-  this.listTarget.append(this.fieldTarget.content.cloneNode(true))
-}
+// app/javascript/controllers/group_picker_controller.js
+import { Controller } from '@hotwired/stimulus'
 
-focus (event) {
-  event.target.querySelector('.ss-main').focus()
+export default class extends Controller {
+  static targets = ['field', 'list']
+
+  add () {
+    this.listTarget.append(this.fieldTarget.content.cloneNode(true))
+  }
+
+  focus (event) {
+    event.target.querySelector('.ss-main').focus()
+  }
 }
 ```
 

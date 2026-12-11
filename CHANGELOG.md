@@ -13,9 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra
   a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
   `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión; con `:once`, la acción
-  que enfoca no se repite al mover el elemento. Ejemplo en `docs/guides/form-builder.md`. **Qué
-  hacer:** nada; quien espere el widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo
-  por esa acción.
+  que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
+  `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
+  widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
 
 ### Changed
 

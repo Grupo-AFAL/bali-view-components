@@ -45,6 +45,8 @@ module Bali
           ['Rocío Almazán Ortiz', 5]
         ].freeze
 
+        GROUPS = [['Finance', 1], ['Operations', 2], ['Human Resources', 3]].freeze
+
         # Team members with avatars and roles for the rich HTML demo
         TEAM_MEMBERS = [
           { name: 'Sarah Chen', role: 'Engineering Lead', initials: 'SC', color: 'bg-primary' },
@@ -257,6 +259,16 @@ module Bali
           render_with_template(
             template: 'bali/form/slim_select/previews/default',
             locals: { model: form_record, options: PEOPLE }
+          )
+        end
+
+        # @label Ready event
+        # Each "Add a group" inserts a select from a `<template>` and focuses it on
+        # `bali:slim-select:ready`, the first moment its widget exists.
+        def ready_event
+          render_with_template(
+            template: 'bali/form/slim_select/previews/ready_event',
+            locals: { model: form_record, groups: GROUPS }
           )
         end
 

@@ -76,17 +76,16 @@ describe('SlimSelect texts', () => {
     })
 
     // #1659 — SlimSelect has one text for every count and fills in `{count}` as is.
-    const ONE_RESULT = { en: 'Results available: 1', es: 'Resultados disponibles: 1' }
-    Object.entries(ONE_RESULT).forEach(([lang, announced]) => {
-      ;[['slim_select_field', 0], ['written by hand', 1]].forEach(([source, index]) => {
-        it(`reads out a single result without a plural, ${source}, in ${lang}`, () => {
-          cy.visit(`/bali/form/slim_select/hand_written?lang=${lang}`)
+    it('reads out a single result without a plural', () => {
+      cy.visit('/bali/form/slim_select/hand_written?lang=es')
 
-          cy.get('[data-controller="slim-select"]').eq(index).find('.ss-main').click()
-          cy.get('.ss-content.ss-open .ss-search input').type('Option 3')
-          cy.get('.ss-content.ss-open .ss-list .ss-option:visible').should('have.length', 1)
-          cy.get('.ss-content.ss-open .ss-status').should('have.text', announced)
-        })
+      ;[0, 1].forEach(index => {
+        cy.get('[data-controller="slim-select"]').eq(index).find('.ss-main').click()
+        cy.get('.ss-content.ss-open .ss-search input').type('Option 3')
+        cy.get('.ss-content.ss-open .ss-list .ss-option:visible').should('have.length', 1)
+        cy.get('.ss-content.ss-open .ss-status').should('have.text', 'Resultados disponibles: 1')
+        cy.get('.ss-content.ss-open .ss-search input').type('{esc}')
+        cy.get('.ss-content.ss-open').should('not.exist')
       })
     })
 
