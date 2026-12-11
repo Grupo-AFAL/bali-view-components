@@ -519,6 +519,16 @@ class BaliTabsComponentTest < ComponentTestCase
     assert_no_selector("a.tab-active[aria-disabled]")
   end
 
+  # A disabled tab counts as stating its own state, so the URL cannot make it active;
+  # the enabled tabs around it still find theirs in the URL.
+  def test_a_disabled_tab_leaves_the_url_to_mark_the_current_page
+    with_request_url("/workspace") { render_inline(initiative_tabs) }
+    assert_no_selector("[aria-current], .tab-active")
+
+    with_request_url("/showcase") { render_inline(initiative_tabs) }
+    assert_selector('a.tab-active[href="/showcase"][aria-current="page"]', count: 1)
+  end
+
   def test_the_reason_describes_the_tab_and_feeds_its_tooltip
     render_inline(Bali::Tabs::Component.new) do |c|
       c.with_tab(title: "Summary", href: "/summary")
@@ -590,5 +600,15 @@ class BaliTabsComponentTest < ComponentTestCase
     assert_selector('[role="tab"]#tab-1[aria-disabled="true"][aria-selected="false"][tabindex="-1"]')
     assert_no_selector("#tab-1[data-action], #tab-1.tab-active")
     assert_selector('#tabpanel-1.hidden[role="tabpanel"]', visible: :all)
+  end
+
+  private
+
+  def initiative_tabs
+    Bali::Tabs::Component.new.tap do |tabs|
+      tabs.with_tab(title: "Summary", href: "/landing")
+      tabs.with_tab(title: "Discovery", href: "/showcase")
+      tabs.with_tab(title: "Approval", href: "/workspace", disabled: true)
+    end
   end
 end
