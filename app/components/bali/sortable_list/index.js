@@ -92,6 +92,9 @@ export class SortableListController extends Controller {
     // An item that left a nested list for an ancestor one is the ancestor's own item by the time
     // the same keydown bubbles up to it, and would move a second time.
     if (event.defaultPrevented) return
+    // Alt or Cmd with Left/Right is the browser's Back and Forward, and Cmd with Up/Down jumps to
+    // an end of the page: a chord is someone else's shortcut, never a move.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
 
     const item = event.target
     if (!item.classList || !item.classList.contains('sortable-item')) return
@@ -130,10 +133,10 @@ export class SortableListController extends Controller {
     }
 
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      const list = this.nearestEnabledList(item, key === 'ArrowLeft' ? -1 : 1)
-      if (!list || !this.canLeave(item)) return null
+      if (!this.canLeave(item)) return null
 
-      return { list, before: null }
+      const list = this.nearestEnabledList(item, key === 'ArrowLeft' ? -1 : 1)
+      return list ? { list, before: null } : null
     }
 
     return null
@@ -160,8 +163,11 @@ export class SortableListController extends Controller {
     return this.pullValue && item.dataset.sortableItemPull !== 'false'
   }
 
+  // Read the way Stimulus reads the list's own `disabled` value, which is what turns SortableJS
+  // off there: only "false" and "0" leave a hand-written attribute enabled.
   canEnter (list) {
-    return list.getAttribute(`data-${this.identifier}-disabled-value`) !== 'true'
+    const disabled = list.getAttribute(`data-${this.identifier}-disabled-value`)
+    return disabled === null || disabled === '0' || disabled.toLowerCase() === 'false'
   }
 
   items () {

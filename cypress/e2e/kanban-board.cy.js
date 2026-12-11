@@ -343,14 +343,30 @@ describe('Kanban board', () => {
       })
     })
 
-    it('stays put when only disabled columns lie beyond', () => {
-      listOf('Done').invoke('attr', 'data-sortable-list-disabled-value', 'true')
+    // A bare attribute is a disabled list to Stimulus, and so to SortableJS: to the arrows too.
+    ;['true', ''].forEach((value) => {
+      it(`stays put when only disabled columns lie beyond (disabled-value="${value}")`, () => {
+        listOf('Done').invoke('attr', 'data-sortable-list-disabled-value', value)
 
-      card(30).focus().type('{rightArrow}')
+        card(30).focus().type('{rightArrow}')
 
-      expectCards('In Progress', [30])
-      expectCards('Blocked', [40])
-      expectCards('Done', [])
+        expectCards('In Progress', [30])
+        expectCards('Blocked', [40])
+        expectCards('Done', [])
+        card(3).focus().type('{downArrow}')
+        expectOnlyTheControlMove(3)
+      })
+    })
+
+    // Alt+Left and Cmd+Left are the browser's Back, Cmd+Down the end of the page.
+    it('leaves the arrows to the browser while a modifier is held', () => {
+      card(20).focus().type('{alt}{leftArrow}')
+      card(20).focus().type('{meta}{rightArrow}')
+      card(20).focus().type('{ctrl}{rightArrow}')
+      card(20).focus().type('{shift}{downArrow}')
+      card(20).focus().type('{meta}{downArrow}')
+
+      expectCards('To Do', [20, 21])
       card(3).focus().type('{downArrow}')
       expectOnlyTheControlMove(3)
     })

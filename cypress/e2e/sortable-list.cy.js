@@ -124,6 +124,23 @@ describe('SortableList', () => {
       cy.get('@ends').should('have.length', 1)
     })
 
+    // Lists without a group do not trade items with a drag, nor with the arrows.
+    it('moves nothing across lists without a group', () => {
+      cy.get('.sortable-list-component').invoke('attr', 'data-sortable-list-group-name-value', '')
+
+      cy.get(`${root} > .sortable-item`).first().focus().type('{rightArrow}')
+
+      texts(nested).should('deep.equal', ['Nested Item 0', 'Nested Item 1', 'Nested Item 2', 'Nested Item 3', 'Nested Item 4'])
+      cy.get('@ends').should('have.length', 0)
+      cy.get(`${nested} > .sortable-item`).first().focus().type('{downArrow}')
+      cy.wait('@move')
+      cy.get('@move.all').should('have.length', 1)
+      cy.get('@ends').should((ends) => {
+        expect(ends).to.have.length(1)
+        expect(ends[0].to.dataset.sortableListListIdValue, 'the control move').to.equal('item-5')
+      })
+    })
+
     // The keydown already went through the nested list when it reaches the root, where the item
     // has just landed: handled there again, it would go on to the list before the root.
     it('moves an item one list per arrow', () => {
