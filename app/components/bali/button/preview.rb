@@ -40,6 +40,23 @@ module Bali
         render Bali::Button::Component.new(icon: 'x', variant: :ghost, responsive: responsive, 'aria-label': 'Close')
       end
 
+      # Submits a form
+      # ---------------
+      # `href:` with `method:` is Rails' `button_to`: a change of state that works without
+      # JavaScript. `params:` travel as hidden fields; `aria:` and `data:` reach the button,
+      # for `aria-pressed` and for a confirm. To go to a URL, use Bali::Link.
+      def submits_a_form
+        render_with_template
+      end
+
+      # Inside a form
+      # ---------------
+      # Inside another form, `in_form: true`: the button renders on its own and its form waits
+      # in a `<template>` until the button is pressed, so Save still sends the field below it.
+      def in_a_form
+        render_with_template
+      end
+
       # @label Button Group
       # Shows buttons grouped together with consistent spacing
       def button_group

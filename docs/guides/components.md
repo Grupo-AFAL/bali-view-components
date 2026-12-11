@@ -4072,8 +4072,23 @@ Primary interactive element for actions.
 - `type` - The HTML attribute: `:button`, `:submit`, `:reset`. Never a look
 - `disabled` - Disable button
 - `loading` - Draw a spinner beside the label and disable the button (`disabled` plus `aria-busy`). A button that is waiting is not one you can press, and it keeps its box: `loading` on the `<button>` itself is a daisyUI 5 spinner, not a modifier
-- `modal` / `drawer` - `{ id:, local: true }` opens an overlay already rendered on the page, by name and with no fetch (`id:` is mandatory). Only the local mode: a button has no href to fetch, so the remote mode stays on `Link`
+- `modal` / `drawer` - `{ id:, local: true }` opens an overlay already rendered on the page, by name and with no fetch (`id:` is mandatory). Only the local mode: a button fetches nothing, so the remote mode stays on `Link`. Not with `href:`
 - `responsive` - With `icon:`, the label hides below `sm` and the button goes square, with the name as its `aria-label` (default: `true`)
+- `href` + `method` - The button submits a form of its own to `href` (Rails' `button_to`): a change of state that works without JavaScript. `method` is `:post`, `:patch`, `:put` or `:delete`, and is required; a GET is navigation, which is `Link`
+- `params` - Hash sent along as hidden fields, nested hashes included
+- `form_class` - Class of the `<form>`, `contents` by default so the button is the box in a flex row or a `join`. A class of yours replaces it
+- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that DeleteLink's `delete-link` controller places before the outer form when it is pressed
+
+**A button that submits a form.** `aria:` and `data:` reach the `<button>`: `aria-pressed` for a
+toggle, `data-turbo-confirm` and `data-bali-confirm-*` for a confirm.
+
+```erb
+<%= render Bali::Button::Component.new(name: 'Wrong', icon: 'x', href: '/lookbook/verdict', method: :patch,
+                                       params: { verdict: 'rejected' }, size: :sm, aria: { pressed: false }) %>
+<%= render Bali::Button::Component.new(name: 'Correct', icon: 'check', href: '/lookbook/verdict', method: :delete,
+                                       size: :sm, aria: { pressed: true },
+                                       data: { turbo_confirm: 'Remove the verdict?', bali_confirm_variant: 'warning' }) %>
+```
 
 **Icon only at any width: `.is-icon-only`.** With `icon:` and `name:`, the name is drawn in a
 `<span class="btn-label">`. The class `is-icon-only` on the button — rendered with
@@ -4103,7 +4118,7 @@ Navigation links, optionally styled as buttons.
 ```
 
 **When to use Button vs Link:**
-- Use `Button` for **actions** (submit, click handlers)
+- Use `Button` for **actions** (submit, click handlers, and a change of state sent to a URL with `href:` + `method:`)
 - Use `Link` for **navigation** (goes to a URL)
 
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;

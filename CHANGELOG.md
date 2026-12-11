@@ -16,6 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   secreto enmascarado). Sin la opción, nada cambia. afal-apps puede cambiar la fuente `sr-only`
   y el `rounded-l-lg` de `_join_code` y `screen_captures/show` por `value:`.
 
+- **`Bali::Button` envía un formulario con `href:`, `method:` y `params:`** (#1646). Es el
+  `button_to` de Rails con las variantes, estilos, tamaños e ícono del botón; `aria:` y `data:`
+  llegan al `<button>` (`aria-pressed`, `data-turbo-confirm`, `data-bali-confirm-*`) y el `<form>`
+  es `contents` salvo que se pase `form_class:`. `method:` es obligatorio (`:post`, `:patch`,
+  `:put` o `:delete`): un `href:` sin él lanza `ArgumentError`, porque ir a una URL es
+  `Bali::Link`; ninguna app pasa hoy `href:` a un `Button`. Dentro de otro formulario,
+  `in_form: true`, con el mecanismo de `DeleteLink` (#1473): quien registra controlador por
+  controlador necesita `delete-link`. Sin `href:`, el botón sale igual. afal-apps puede cambiar
+  sus `button_to` con clases de daisyUI escritas a mano.
+
 ### Fixed
 
 - **`Clipboard::Trigger` con texto se anuncia por su texto, no como «Copiar al portapapeles»**
