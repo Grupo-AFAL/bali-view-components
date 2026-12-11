@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dependencies
+
+- **Sólo el entorno de desarrollo de Bali:** `view_component` 4.23.0 → 4.25.0, `lookbook` 2.3.15 →
+  2.3.17, `pagy` 43.8.2 → 43.8.9, `puma` 8.0.4 → 8.2.0, `brakeman` 8.1.0 → 8.1.1, `cypress` 16.3.0
+  → 16.5.0, `@babel/core`, `@babel/eslint-parser` y `@babel/preset-env` → 8.1.5 y `cross-spawn`
+  7.0.6 → 7.1.2. El gemspec no cambia; ninguna app tiene que hacer nada. Reemplaza a los PRs de
+  Dependabot #1705, #1706, #1707, #1710, #1711, #1720, #1722, #1723, #1724 y #1725.
+
 ## [v3.31.0] - 2026-12-04
 
 ### Added
