@@ -391,6 +391,37 @@ describe('HoverCard', () => {
     })
   })
 
+  // `keydown.esc->modal#close` sits on the dialog, an ancestor of the card portaled into it.
+  describe('opened by click inside a modal', () => {
+    const dialog = '#hover-card-modal'
+    const isModal = expected => $dialog => expect($dialog[0].matches(':modal'), ':modal').to.equal(expected)
+
+    beforeEach(() => {
+      cy.visit('/bali/hover_card/in_modal')
+      trigger().should($t => expect($t[0]._tippy, 'tippy mounted').to.exist)
+      cy.window().then((win) => {
+        win.document.dispatchEvent(new win.CustomEvent('bali:modal:open', { detail: { id: 'hover-card-modal', options: {} } }))
+      })
+      cy.get(dialog).should(isModal(true))
+    })
+
+    it('closes only the card on the first Escape and the modal on the second', () => {
+      cy.get(`${dialog} [data-hovercard-target="trigger"] button`).focus()
+      cy.then(() => pressKey('Enter'))
+      cy.focused().should('contain.text', 'Open Monday')
+
+      cy.then(() => pressKey('Escape'))
+
+      cy.get('.tippy-box[data-state="visible"]').should('not.exist')
+      cy.get(dialog).should(isModal(true))
+      cy.focused().should('contain.text', 'Monday review')
+
+      cy.then(() => pressKey('Escape'))
+
+      cy.get(dialog).should(isModal(false))
+    })
+  })
+
   describe('opened by click, with remote content', () => {
     beforeEach(() => {
       cy.intercept('GET', '/show-content-in-hovercard', {

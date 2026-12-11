@@ -4947,7 +4947,8 @@ Popup card that displays content on hover (or click), positioned with Tippy.js. 
 the focus to the first link, button or field inside it, if there is one. The card hangs at the
 end of `<body>`, but the keyboard walks it as if it sat right after its trigger: Tab past its last
 control carries on after the trigger, Shift+Tab before its first goes back to the trigger, and
-either one closes it. Escape closes it and hands the focus back to the trigger. Focus leaving
+either one closes it. Escape closes it and hands the focus back to the trigger; inside a Modal
+it closes only the card, and the next Escape the modal. Focus leaving
 the trigger and the card for anything else closes it too, so opening the next card never leaves
 the last one up. A pointer opening the card leaves the focus where it was.
 

@@ -58,6 +58,14 @@ module Bali
         render_with_template(locals: { placement: placement, append_to: append_to })
       end
 
+      # In A Modal
+      # ----------
+      # A card opened by click inside a Modal hangs inside the dialog. Escape closes the card
+      # first, and the modal on the second press.
+      def in_modal
+        render_with_template
+      end
+
       # With Hover URL
       # --------------
       # Content is loaded asynchronously from the provided URL.
