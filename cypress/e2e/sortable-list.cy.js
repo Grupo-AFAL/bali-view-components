@@ -690,6 +690,53 @@ describe('SortableList', () => {
       cy.focused().should('contain.text', 'Task 2, saved')
     })
 
+    // The user tabbed into a link inside the item while its save waited behind another one. The
+    // item going back, or a stream putting a new one in its place, drops that focus on <body>: the
+    // item takes it.
+    describe('with the focus inside the item', () => {
+      const withALink = (id) => item(id).then(($item) => {
+        const link = $item[0].ownerDocument.createElement('a')
+        link.href = '#details'
+        link.textContent = 'Details'
+        $item[0].append(link)
+      })
+      // Item 4's save holds the queue, so item 1's starts once the link has the focus.
+      const moveWithTheFocusInside = (answerForItem1) => {
+        const release = holdRequest({ method: 'PATCH', pathname: '/sortable_list' }, (req) =>
+          req.reply(req.url.includes('item=1') ? answerForItem1 : { statusCode: 204 }), 'save')
+        withALink(1)
+        item(4).focus().type('{downArrow}')
+        item(1).focus().type('{downArrow}')
+        item(1, WHILE_HELD).find('a').focus()
+        cy.then(release)
+        cy.wait('@save')
+        cy.wait('@save')
+      }
+
+      it('gives the focus back to the item that went back', () => {
+        moveWithTheFocusInside({ statusCode: 422, body: '' })
+
+        expectIds('todo', ['1', '2', '3'])
+        item(1).should('not.have.attr', 'aria-busy')
+        cy.focused().should('have.attr', 'data-sortable-item-id', '1')
+      })
+
+      it('gives the focus to the item a turbo-stream put in its place', () => {
+        moveWithTheFocusInside({
+          statusCode: 200,
+          headers: { 'content-type': 'text/vnd.turbo-stream.html; charset=utf-8' },
+          body: '<turbo-stream action="update" target="confirmation-todo"><template>' +
+            '<div class="sortable-item" tabindex="0" data-sortable-item-id="2">Task 2</div>' +
+            '<div class="sortable-item" tabindex="0" data-sortable-item-id="1">Task 1, saved</div>' +
+            '<div class="sortable-item" tabindex="0" data-sortable-item-id="3">Task 3</div>' +
+            '</template></turbo-stream>'
+        })
+
+        item(1).should('contain.text', 'Task 1, saved')
+        cy.focused().should('contain.text', 'Task 1, saved')
+      })
+    })
+
     // Tailwind 4's `space-y-*` gives every child but the last a bottom margin: a template after
     // the last list would give it one too. The margins are compared as well as the boxes, because
     // a margin collapses into the one that follows and can push nothing visible.

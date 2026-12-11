@@ -265,7 +265,7 @@ export class SortableListController extends Controller {
       // it was before that one undid this move too, and the server never saw either.
       if (failuresOf(item) > move.failuresBefore) return
 
-      const hadFocus = document.activeElement === item
+      const hadFocus = hasFocusIn(item)
       const response = await this.send(move)
       if (this.succeeded(response)) {
         if (hadFocus) await this.restoreFocus(item, response)
@@ -318,7 +318,7 @@ export class SortableListController extends Controller {
   async revert (move, response) {
     const { item, from, anchor } = move
     const to = item.parentElement ?? move.to
-    const hadFocus = document.activeElement === item
+    const hadFocus = hasFocusIn(item)
 
     restore(item, anchor)
     this.dispatch('revert', {
@@ -342,7 +342,8 @@ export class SortableListController extends Controller {
 
   // Putting the item back, or a turbo-stream replacing it, drops the focus on <body>, and a
   // keyboard user would start over from the top of the page. Focus the user already took
-  // elsewhere stays there.
+  // elsewhere stays there. Focus that was on something inside the item, a link in a card, comes
+  // back to the item itself: in a replacement that link is another element.
   //
   // Turbo 8 applies a stream on the repaint after request.js resolves `patch` (StreamElement
   // awaits nextRepaint), so until then the item looks untouched. Turbo puts the focus back on an
@@ -402,6 +403,11 @@ async function streamShown (response) {
   } catch {
     return false
   }
+}
+
+// On the item or on something inside it, a link in a card: moving the item drops either.
+function hasFocusIn (item) {
+  return item.contains(document.activeElement)
 }
 
 // The element a turbo-stream put in the place of `item`, found by the record it shows.
