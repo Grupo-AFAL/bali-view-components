@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<button>`, y en Chromium un doble clic o un arrastre sobre él no selecciona nada, con o sin la
   clase. Qué hacer: nada; el `select-text` que se puso como rodeo en el contenido (afal-apps,
   gobierno-corporativo) sobra y se puede quitar.
+- **`Reveal`: un refresco por morph ya no lo cierra (#1685).** Si la persona lo abrió o lo cerró,
+  el morph conserva esa elección (también en los `item`); uno que nadie tocó sigue al servidor. Lo
+  escrito en sus campos no lo conserva. `reveal#hide` sirve para un «Cancelar» dentro del contenido
+  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: en páginas
+  que refrescan por morph, darle `id:`; sin él, el morph reemplaza la caja del contenido.
 
 ### Dependencies
 

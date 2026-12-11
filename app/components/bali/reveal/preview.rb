@@ -17,6 +17,15 @@ module Bali
         render_with_template(template: 'bali/reveal/previews/external_controls')
       end
 
+      # Inline form with Cancel
+      # ---------------
+      # A "+ Add …" that folds only from its own Cancel: a reset button inside
+      # the content, and `reset->reveal#hide` on the form. Focus goes back to the
+      # trigger. A refresh by morph leaves it as the reader left it.
+      def inline_form
+        render_with_template(template: 'bali/reveal/previews/inline_form')
+      end
+
       # Defaults the caller can beat
       # ---------------
       # The trigger's and the content's default spacing, and the chevron's

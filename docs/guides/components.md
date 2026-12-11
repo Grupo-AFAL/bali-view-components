@@ -4994,6 +4994,31 @@ until your build has processed the new `@import` in `bali/components.css` the ac
 with no spacing at all. If you assemble the package's sheets by hand instead of importing
 `bali.css`, add `components/bali/reveal/index.css` to your list, layered in `components`.
 
+**Folding from inside: `reveal#hide`.** The controller's three actions — `reveal#show`,
+`reveal#hide`, `reveal#toggle` — work from any element inside the component, not only the
+trigger. For an inline "+ Add …" form, Cancel is a reset button and the form's `reset` folds it;
+the browser empties the fields, and focus goes back to the trigger:
+
+```erb
+<%= render Bali::Reveal::Component.new(id: 'add-decision') do |c| %>
+  <% c.with_trigger(show_border: false) { |t| t.with_title { '+ Add a decision' } } %>
+
+  <%= form_with(url: '/decisions', scope: :decision, builder: Bali::FormBuilder,
+                data: { action: 'reset->reveal#hide' }) do |f| %>
+    <%= f.text_group :title %>
+    <%= render Bali::Button::Component.new(name: 'Save', type: :submit, variant: :primary) %>
+    <%= render Bali::Button::Component.new(name: 'Cancel', type: :reset, variant: :ghost) %>
+  <% end %>
+<% end %>
+```
+
+**A refresh by morph leaves it as the reader left it.** Once the reader has opened or closed a
+Reveal, a morph (`turbo_refreshes_with method: :morph`, a `refresh` stream, a `replace` with
+`method: :morph`) keeps that choice; one nobody has touched follows what the server draws. What
+is typed in its fields is not the Reveal's to keep: a morph rewrites those like any other on the
+page. Give it an `id:` on such a page — without one the content box gets a random id on every
+render, and the morph replaces it instead of updating it.
+
 #### SortableList
 
 Drag-and-drop sortable list using SortableJS; supports handles, nested lists, and cross-list moves — this component powers the Kanban board. Dropping an item moves it in the browser at once and sends a PATCH to that item's `update_url` with its new `position` (and `list_id` for cross-list moves). The server only confirms: a move it refuses goes back ([The server confirms the move](#the-server-confirms-the-move)).
