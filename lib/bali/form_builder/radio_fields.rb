@@ -111,7 +111,7 @@ module Bali
       private
 
       def build_radio_label_class(html_options)
-        variant = html_options.fetch(:variant, :default)
+        variant = html_options[:variant] || :default
         label_class = VARIANTS.fetch(variant.to_sym) do
           raise ArgumentError, "radio variant must be one of #{VARIANTS.keys.inspect}, got #{variant.inspect}"
         end

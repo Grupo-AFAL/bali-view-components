@@ -1,5 +1,5 @@
-/* `radio_group`'s `html: { variant: :card }` (#1635): each option a bordered row, the
-   whole row its radio's click target, marked while that radio is checked. */
+/* Emitted by `radio_group`'s `html: { variant: :card }` and an option's `hint:`
+   (lib/bali/form_builder/radio_fields.rb). */
 .radio-card {
   @apply flex cursor-pointer items-center gap-3 rounded-box border border-base-300 px-3 py-2 text-sm;
 
@@ -8,7 +8,6 @@
   }
 }
 
-/* A figure or a short second text beside an option's own, at the row's far end. */
 .radio-hint {
   @apply ms-auto text-end text-xs text-base-content/70;
 }
