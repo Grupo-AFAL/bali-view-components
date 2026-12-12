@@ -70,15 +70,6 @@ module Bali
         @percentage_id ||= "#{options[:id] || "progress-#{SecureRandom.hex(4)}"}-percentage"
       end
 
-      # `"aria-label":` and `aria: { label: }` are one attribute to Rails, so both spellings land in
-      # one hash.
-      def split_aria(given)
-        attributes = given.transform_keys(&:to_s)
-        aria = attributes.delete("aria").to_h.transform_keys { |key| key.to_s.tr("_", "-") }
-        attributes.keys.grep(/\Aaria-/).each { |key| aria[key.delete_prefix("aria-")] = attributes.delete(key) }
-        [ attributes, aria ]
-      end
-
       def progress_classes
         class_names(
           "progress",

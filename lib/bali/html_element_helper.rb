@@ -89,6 +89,15 @@ module Bali
 
     private
 
+    # `"aria-label":` and `aria: { label: }` are one attribute to Rails: the options without
+    # either spelling, and every aria value keyed without its prefix in one hash.
+    def split_aria(options)
+      attributes = options.transform_keys(&:to_s)
+      aria = attributes.delete("aria").to_h.transform_keys { |key| key.to_s.tr("_", "-") }
+      attributes.keys.grep(/\Aaria-/).each { |key| aria[key.delete_prefix("aria-")] = attributes.delete(key) }
+      [ attributes, aria ]
+    end
+
     def normalize_data_attribute_value(value)
       value.is_a?(Hash) || value.is_a?(Array) ? value.to_json : value
     end
