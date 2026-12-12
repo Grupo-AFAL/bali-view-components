@@ -58,8 +58,9 @@ module Bali
         #   travels as `q[<fields>]` (`q[term]` for `search_fields :term`), is drawn, counted,
         #   saved and restored as always, and never reaches Ransack. The host reads `search_value`
         #   and applies its own rule, in `result` or wherever the term goes. That name may not be
-        #   a key the form already reads (an attribute, a simple filter, a date range): the form
-        #   raises `ArgumentError` when it is built.
+        #   a key the form already reads (an attribute, a simple filter, a date range), nor may a
+        #   simple filter be keyed with the old predicate: the form raises `ArgumentError` when
+        #   it is built.
         #
         # @example
         #   search_fields :name, :email, icon: 'search', aria_label: 'Search users'
