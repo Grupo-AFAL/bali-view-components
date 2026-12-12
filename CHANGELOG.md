@@ -241,6 +241,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Cinco textos en español dejan las mayúsculas del inglés** (RAE: sólo la primera palabra).
+  «Aplicar filtros» (botón de Filters), «Sin registros» y «Sin resultados» (tabla vacía),
+  «Mostrar/ocultar columnas» (selector de columnas de DataTable) e «Historial de versiones»
+  (DocumentEditor). Ninguna app sobrescribe esas llaves. **Qué hacer:** centinela-web cambia
+  «Sin Resultados» por «Sin resultados» en `test/acceptance/functional/incidents/index_test.rb:189`
+  y `:288`, que se ponen en rojo. costa-norte cambia `/Sin Registros/` por `/Sin registros/` en
+  `wms_monitor_test.rb:109`: sigue en verde, pero ya no vigila nada. Los casos manuales que citan
+  el texto viejo (centinela `CEN-ADM-009`, GC `PUB-MVP-0001.43`) se actualizan a mano.
+
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
