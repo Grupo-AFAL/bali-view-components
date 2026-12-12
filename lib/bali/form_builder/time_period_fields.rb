@@ -14,7 +14,7 @@ module Bali
       def time_period_group(method, select_options, selected: nil, **options)
         @template.render(
           Bali::FieldGroupWrapper::Component.new(
-            self, method, options.merge(control_id: period_select_id(method))
+            self, method, options.merge(control_id: period_select_id(method, options))
           )
         ) do
           time_period_field(method, select_options, selected: selected, **options)
@@ -33,8 +33,8 @@ module Bali
           safe_join([
                       hidden_field(method, hidden_field_options(options, selected_value)),
                       time_periods_select(method, final_select_options,
-                                          is_custom ? "" : selected_value),
-                      time_periods_date_field(method, is_custom ? selected_value : nil)
+                                          is_custom ? "" : selected_value, options),
+                      time_periods_date_field(method, is_custom ? selected_value : nil, options)
                     ])
         end
       end
@@ -42,12 +42,14 @@ module Bali
       private
 
       # `input_name:` names the hidden field, because that is the control the form
-      # submits — the select beside it is UI the controller reads. Not `input_id:`:
-      # the caption already points at the select (see `control_id` above), and a
-      # hidden input is not labelable anyway.
+      # submits — the select beside it is UI the controller reads. `input_id:` is
+      # the root of the three ids, as the attribute is without it: the hidden
+      # field, `<input_id>_period` and `<input_id>_date_range`. Off the attribute
+      # alone, every row of a list repeated all three.
       def hidden_field_options(options, selected_value)
         attributes = { value: selected_value, data: { "#{CONTROLLER_NAME}-target": "input" } }
         attributes[:name] = options[:input_name] if options[:input_name]
+        attributes[:id] = options[:input_id] if options[:input_id].present?
         attributes
       end
 
@@ -70,12 +72,12 @@ module Bali
         select_options.none? { |_, range| range.to_s == selected.to_s }
       end
 
-      def time_periods_select(method, select_options, selected_value)
+      def time_periods_select(method, select_options, selected_value, options)
         tag.div(class: SELECT_WRAPPER_CLASSES) do
           @template.select_tag(
             "#{method}_period",
             @template.options_for_select(select_options, selected_value),
-            id: period_select_id(method),
+            id: period_select_id(method, options),
             class: SELECT_CLASSES,
             data: select_data_attributes
           )
@@ -86,8 +88,8 @@ module Bali
       # `created_at_period`: no object name, no index, and therefore the same id
       # twice as soon as two forms for the same model share a page. Only the id
       # changes — the name is left alone in case a host reads it.
-      def period_select_id(method)
-        field_id(method, "period")
+      def period_select_id(method, options)
+        field_part_id(method, "period", options)
       end
 
       def select_data_attributes
@@ -97,9 +99,10 @@ module Bali
         }
       end
 
-      def time_periods_date_field(method, value)
+      def time_periods_date_field(method, value, options)
         date_field(
           "#{method}_date_range",
+          id: field_part_id(method, "date_range", options),
           mode: "range",
           alt_input: false,
           label: false,

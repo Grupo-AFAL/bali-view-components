@@ -292,6 +292,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`time_period_group`: los ids de cada fila siguen a `input_id:`** (#1764). El select del
+  periodo, el campo oculto y el campo de rango sacaban su id del atributo, así que una lista de
+  filas repetía los tres y la etiqueta de cada fila nombraba el select de la primera. Con
+  `input_id:` ahora son `<input_id>`, `<input_id>_period` y `<input_id>_date_range`; sin la
+  opción salen igual que antes. **Qué hacer:** nada; ninguna app usa `time_period_group`.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro
