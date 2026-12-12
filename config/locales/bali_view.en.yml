@@ -38,6 +38,7 @@ en:
         and: "AND"
         or: "OR"
       host_condition_and_only: "This page applies one of these conditions itself, so they combine with AND."
+      between_and_only: "A “between” condition is one range, so its group combines with AND."
       combinator_toggle: "Combine conditions with"
 
       # Accessible names of a condition's controls (no visible caption)

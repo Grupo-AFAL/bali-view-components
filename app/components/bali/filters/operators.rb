@@ -97,7 +97,8 @@ module Bali
       end
 
       # The Ransack predicates the panel writes for the attribute: one per operator, and the
-      # `gteq`/`lteq` pair a range operator ("between") travels as.
+      # `gteq`/`lteq` pair a range operator ("between") travels as, each alone too: a half-filled
+      # "between" sends only its filled end (condition_controller.js#hasValue).
       #
       # @param attribute [Hash] `{ type:, operators: }`
       # @return [Array<String>]

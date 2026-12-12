@@ -5794,7 +5794,9 @@ makes it a first-class popover attribute with no new API.
   condition widened the listing instead of narrowing it (#1121); a group that arrives in
   the URL with `m=or` keeps it. Groups combine with AND unless the toggle between them says
   OR (`q[m]=or`). Whatever the groups' combinator, the panel is ANDed with the quick search
-  and the rest of `q` (#1345).
+  and the rest of `q` (#1345). A "between" travels as its `_gteq` and `_lteq` side by side, so
+  choosing one holds its group on AND, with a line that says why: under OR it read "≥ a or
+  ≤ b". A pair that arrives under `m=or` is drawn as the two rows it applies.
 - Type-specific operators (text, number, date, select, boolean)
 - Quick search with clear button (x) for easy clearing
 - Filter persistence with bookmark toggle. Inside a `DataTable` the bookmark is painted
@@ -5954,7 +5956,8 @@ alike (see [Accepting ransack 6](ransack-6.md)).
 cache or a URL carrying `q[g][0][employee_id_cont]` is no filter, and the panel does not
 paint it. That makes `operators:` the way to keep the panel off an operator a `ransacker`
 cannot take. "Between" travels as a `gteq` and an `lteq`, and each of them also filters
-alone — in an OR group, or in a view saved with one end. The panel paints that condition with
+alone — in an OR group, in a view saved with one end, or from a "between" row with one end
+filled, which sends only that end. The panel paints that condition with
 its own operator ("on or after"), which the row's select then offers beside the declared ones.
 A number's "between" is the same pair, drawn as two number fields (v3.29.0).
 
@@ -6279,10 +6282,13 @@ The box submits `q[name_or_email]`; a bookmark or a remembered search under the 
 `q[name_or_email_i_cont]` still reads as the term. Suggestions while typing come in through
 `html:` — `search_html:` on the form, `search: { html: }` on the component — with the host's
 own Stimulus controller, its `data-action` and its targets, or a native `<datalist>`
-(`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name is
-not checked against the form's other keys: `search_fields :created_at, ransack: false` beside a
-`created_at` date range would share `q[created_at]`, so name it after something else. Only
-`q[s]`, `q[g]` and `q[m]`, Ransack's own, raise.
+(`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name may
+not be a key the form already reads: `search_fields :created_at, ransack: false` beside a
+`created_at` date range, an `attribute :created_at` or a simple filter keyed `created_at` would
+share `q[created_at]`, and the form raises `ArgumentError` when it is built. So does a simple
+filter keyed with the old predicate, and `q[s]`, `q[g]` and `q[m]`, Ransack's own. An
+`attribute` left over with the old predicate (`attribute :name_or_email_i_cont`) reads as the
+term and does not reach Ransack.
 
 #### Calendar
 

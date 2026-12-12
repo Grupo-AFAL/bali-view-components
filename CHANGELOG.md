@@ -235,9 +235,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Búsqueda rápida con la regla de la app: `search_fields …, ransack: false` y `html:`** (#1733,
   #1684). La caja manda `q[name_or_email]`, sin predicado; Bali la dibuja, la cuenta y la guarda
   como siempre, Ransack no la ve y la app aplica `search_value` (un `q[…_i_cont]` viejo se sigue
-  leyendo). `html:` (`search_html:` en el form) llega al `<input>` para sugerir al escribir.
-  **Qué hacer:** costa-norte y afal-apps (`suppressions`, `stakeholders`) pueden cambiar el
-  `ransack_params` que quita la llave por `ransack: false`.
+  leyendo, declarado como `attribute` tampoco llega a Ransack ni cuenta dos veces, y una vista
+  guardada con él no se lee como modificada). `html:` (`search_html:` en el form) llega al
+  `<input>` para sugerir al escribir. **Qué hacer:** costa-norte y afal-apps (`suppressions`,
+  `stakeholders`) pueden cambiar el `ransack_params` que quita la llave por `ransack: false`. El
+  nombre de la caja no puede ser una llave que el form ya lee (un `attribute`, un filtro simple,
+  la llave pelona de un rango de fechas), ni un filtro simple llevar el predicado viejo: el form
+  levanta `ArgumentError` al construirse.
 
 ### Changed
 
@@ -841,6 +845,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`WorkflowSteps`: la barra N/M tiene nombre accesible** (#1764): «Pasos resueltos»
   (`bali_view.workflow_steps.progress_label`). Era una `progressbar` sin nombre. **Qué hacer:**
   nada.
+- **Filtros avanzados: un «entre» a medias filtra por el extremo que tiene** (#1764). Con sólo
+  «desde» o sólo «hasta» en un «entre» numérico, el panel no mandaba nada: la lista volvía
+  completa y la fila desaparecía con la recarga, aunque el servidor ya aplicaba un `_gteq` o un
+  `_lteq` solo cuando llegaba de una liga o de una vista. Ahora viaja el extremo lleno y la fila
+  vuelve como «≥» o «≤». En un «entre» de fechas, un solo clic en el calendario, que flatpickr
+  descarta al cerrarse, dejaba viajar bajo un campo vacío el par que la fila tenía antes; ahora no
+  viaja nada, como cualquier fila sin valor. **Qué hacer:** nada. Lo ven los paneles con números
+  (afal-apps, gobierno-corporativo) y con fechas (afal-apps, costa-norte, gobierno-corporativo,
+  identity).
+- **Filtros avanzados: un «entre» deja su grupo en «Y»** (#1764). En un grupo «O» sus dos extremos
+  viajaban como dos condiciones y la lista traía «≥ a O ≤ b», casi todas las filas. Ahora elegir
+  «entre» pasa su grupo a «Y» y esconde «O», con una línea que dice por qué; una liga o vista
+  guardada con esa forma se sigue pintando como las dos filas que aplica. Lo ven los paneles con
+  números o fechas (afal-apps, costa-norte, gobierno-corporativo, identity). **Qué hacer:** nada.
+- **Filtros avanzados: una condición agregada a un grupo nuevo viaja en su grupo** (#1764). En un
+  grupo agregado desde el panel, cada condición agregada después de la primera se mandaba como
+  `q[g][NaN][…]`, que FilterForm lee como un grupo aparte, en «Y», en vez de combinarla con las
+  demás de su grupo. **Qué hacer:** nada.
+- **`SavedViews`: un atajo sobre un filtro simple se marca activo** (#1764). `default_views:`
+  comparaba toda la `q` plana del atajo con los atributos del form, y el valor de un filtro simple
+  se guarda aparte, así que un atajo como `q[status_eq]=active` nunca se marcaba ni le daba su
+  nombre al botón. Ahora las llaves de un filtro simple se comparan con los filtros simples (una
+  lista, un rango de fechas, una llave de `formerly:` y los controles vacíos que manda el
+  formulario incluidos). Lo ven los atajos de centinela-web (alertas, incidencias, rondines y
+  turnos) y afal-apps (entregables, retroalimentación y pagos).
+  `FilterForm#state_matches_current_state?` pasa a privado; ninguna app lo llama, y para un atajo
+  está `query_matches_current_state?`. **Qué hacer:** nada; con el estado del atajo aplicado, el
+  botón «Vistas» dice su nombre.
 
 ### Dependencies
 

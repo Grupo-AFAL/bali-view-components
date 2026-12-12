@@ -153,10 +153,11 @@ module Bali
       #   matches whole. Only these reach Ransack from the panel, so a saved view, the
       #   filter cache or a URL carrying another one (`q[g][0][code_cont]`) is no filter
       #   and the panel does not paint it. "between" reaches it as its `gteq` and `lteq`,
-      #   each of which also filters alone (an OR group, a view saved with one end): the
-      #   panel paints that condition with its own operator, which its select then offers
-      #   beside these. With a single one, and no such condition, the operator select is
-      #   fixed. The simple UI keeps `predicate:`. Raises on an operator the type does not offer.
+      #   each of which also filters alone (an OR group, a view saved with one end, a row with
+      #   one end filled): the panel paints that condition with its own operator, which its
+      #   select then offers beside these. With a single one, and no such condition, the
+      #   operator select is fixed. The simple UI keeps `predicate:`. Raises on an operator the
+      #   type does not offer.
       #   Under ransack 6 a text one may be written `:cont` or `:i_cont` alike
       #   ({Bali::RansackParamName.text_predicate}).
       # @param default_operator [Symbol] The operator a condition opens on when the user
@@ -524,6 +525,7 @@ module Bali
       q_params = with_current_simple_filter_keys(normalized_q_params(params))
       @q_params = q_params # Store for simple_filters value extraction
       perm_attrs = permitted_attributes
+      ensure_search_box_name_is_free
       permitted = q_params.permit(perm_attrs)
       permitted_h = permitted.to_h
       attributes = permitted_h.select { |k, _| self.class.attribute_names.include?(k.to_s) }
@@ -571,6 +573,7 @@ module Bali
       attributes = attributes.select do |key, value|
         self.class.attribute_names.include?(key.to_s) && queryable_condition?(key.to_s, value)
       end
+      attributes = attributes_without_search_field(attributes) unless search_ransack?
 
       # Last, after persistence — see {GroupByConfiguration#apply_default_group_by} (#1156).
       apply_default_group_by
@@ -1030,6 +1033,10 @@ module Bali
     # narrowed by a term no longer visible anywhere — and since the cache was rewritten with it
     # inside, on every later visit too (#1017). Under every name the search is read from: a
     # door declared with `_cont` stays one under ransack 6 (identity's AccountsFilterForm).
+    #
+    # Under `search_fields …, ransack: false` the door is closed on every request, not only in the
+    # cache: a bookmark with the old predicate reads as the term, and kept as an attribute it also
+    # reached Ransack, which applied its `_cont` over the host's rule and counted it twice.
     def attributes_without_search_field(attributes)
       return attributes unless search_enabled? && attributes.is_a?(Hash)
 

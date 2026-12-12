@@ -38,6 +38,7 @@ es:
         and: "Y"
         or: "O"
       host_condition_and_only: "Esta página aplica por su cuenta una de estas condiciones, así que se combinan con «Y»."
+      between_and_only: "Una condición «entre» es un solo rango, así que su grupo se combina con «Y»."
       combinator_toggle: "Combinar condiciones con"
 
       # Accessible names of a condition's controls (no visible caption)
