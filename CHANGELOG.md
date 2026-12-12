@@ -278,10 +278,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   demás migas mientras su tope no pase del nuestro.
 - **Filtros avanzados: una negación ya cuenta las filas sin valor** (#1671). «Género no es Drama»
   dejaba fuera las películas sin género (`!=`, `NOT IN` y `NOT LIKE` dan NULL, en SQLite y en
-  Postgres). Ahora cada negación del panel va a Ransack con su `_null` en un «o»; URL, píldora,
-  vistas y memoria no cambian, ni un filtro simple con `predicate: :not_eq`. **Qué hacer:** nada;
-  para sólo las filas con valor, agregar «no está vacío» (`nullable: true`) como segunda
-  condición.
+  Postgres). Ahora cada negación del panel va a Ransack con su `_null` en un «o», salvo en un
+  atributo `_or_` (Ransack partiría el `_null` por campo); una negación sin valor ya no es
+  condición. Un filtro simple con `predicate: :not_eq` no cambia. **Qué hacer:** avisar que una
+  liga, la memoria o una vista guardada con «no es»/«no contiene» ahora trae también las filas
+  sin valor. Para excluirlas hace falta «no está vacío», que sólo aparece en atributos con
+  `nullable: true`: decláralo donde importe. Ofrecen negaciones en el panel afal-apps,
+  costa-norte, garita, gobierno-corporativo e identity.
 
 ### Fixed
 
@@ -614,9 +617,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Filters`: una condición plana de la URL filtraba, pero el panel no la mostraba y «Aplicar»
   la borraba** (#1699). Con `?q[register_status_eq]=CERRADA` no había insignia y «Aplicar» mandaba
   la fila vacía. Ahora el panel dibuja las que sabe escribir como un grupo «y» más y las cuenta;
-  las demás (un scope pelón, un `advanced: false`, un rango de fechas) viajan ocultas. Con «o»
-  entre grupos no se dibuja ninguna. **Qué hacer:** nada; un `preserved_params:` con esas llaves
-  (GC, Políticas de Acceso IA) las deja como estaban.
+  las demás (un scope pelón, un `advanced: false`, un rango de fechas, o un filtro simple cuando
+  la página pinta su fila) viajan ocultas. Un `false` booleano (`q[archived_eq]=false`) ya cuenta
+  y viaja. Con «o» entre grupos no se dibuja ninguna. **Qué hacer:** nada; un
+  `preserved_params:` con esas llaves (GC, Políticas de Acceso IA) las deja como estaban.
 - **Filtros avanzados: el operador y el «entre» numérico recortaban su texto** (#1671). La columna
   del operador medía 112 px y cortaba «no comienza con», «no es ninguno de» o «does not start
   with»; ahora mide 152, salvo en un «entre», que la sigue usando para su valor (un rango de

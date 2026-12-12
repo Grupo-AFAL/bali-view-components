@@ -6,7 +6,7 @@ require "test_helper"
 class BaliFilterFormHostConditionsTest < ActiveSupport::TestCase
   class HostConditionForm < Bali::FilterForm
     filter_attribute :genre, type: :select, options: [ %w[Drama Drama], %w[Action Action] ]
-    filter_attribute :pending_for, type: :select, ransack: false, options: [ %w[Ana 7], %w[Bob 9] ]
+    filter_attribute :pending_for, type: :select, ransack: false, operators: %i[eq], options: [ %w[Ana 7], %w[Bob 9] ]
     filter_attribute :mentions, type: :text, ransack: false
 
     def result(...)
@@ -60,7 +60,7 @@ class BaliFilterFormHostConditionsTest < ActiveSupport::TestCase
     host = form([ { m: "and", mentions_i_cont: "budget" } ])
 
     assert_nil host.ransack_params[:g]
-    assert_no_match(/budget/, host.result.to_sql)
+    assert_equal [ @seven, @nine ], host.result.order(:name).to_a
   end
 
   test "beside a host condition every or is an and" do
@@ -109,11 +109,43 @@ class BaliFilterFormHostConditionsTest < ActiveSupport::TestCase
     assert_equal [ %w[reviewed_on between], %w[score gt], %w[flagged eq] ], host.host_conditions.map { |c| c.values_at(:attribute, :operator) }
     assert_equal 3, host.filter_groups.first[:conditions].size
     assert_equal 3, host.active_filter_details.size
+    assert_nil host.ransack_params[:g]
     assert_no_match(/reviewed_on|score|flagged/, host.result.to_sql)
     assert_nothing_raised do
       ApplicationController.render(Bali::Filters::Component.new(url: "/movies", filter_form: host,
                                                                  available_attributes: host.available_attributes), layout: false)
     end
+  end
+
+  # The guide's example: its `result` reads no operator, so the attribute offers only "is".
+  test "an operator the rule does not read is no condition" do
+    assert_empty form([ { m: "and", pending_for_not_eq: "7" } ]).host_conditions
+  end
+
+  class CostlyOptionsForm < Bali::FilterForm
+    filter_attribute :genre, type: :select, options: -> { raise "options resolved" }
+    filter_attribute :pending_for, type: :select, ransack: false, options: -> { raise "options resolved" }
+  end
+
+  test "a listing with no condition resolves no options: lambda" do
+    costly = CostlyOptionsForm.new(Movie.all, ActionController::Parameters.new(q: { m: "or" }))
+
+    assert_nothing_raised do
+      costly.ransack_params
+      costly.result.to_a
+    end
+  end
+
+  class RebuiltAttributesForm < HostConditionForm
+    def available_attributes = super.map { |attribute| attribute.except(:host) }
+  end
+
+  test "a form that rebuilds available_attributes without host: still keeps it from Ransack" do
+    rebuilt = RebuiltAttributesForm.new(Movie.all, ActionController::Parameters.new(
+      q: { g: { "0" => { m: "and", pending_for_eq: "7" } } }
+    ))
+
+    assert_nil rebuilt.ransack_params[:g]
   end
 
   test "a simple filter cannot be the host's" do

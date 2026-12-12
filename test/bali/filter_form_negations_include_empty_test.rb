@@ -74,8 +74,25 @@ class BaliFilterFormNegationsIncludeEmptyTest < ActiveSupport::TestCase
     assert_match(/"tenants"\."name" != 'Acme' OR "tenants"\."name" IS NULL/, sql)
   end
 
+  # budget_band is a CASE with an ELSE, never NULL: the rows cannot tell, the SQL can.
   test "a ransacker takes its IS NULL too" do
-    assert_equal [ @drama, @action, @unknown ], result(SelectFilterForm, budget_band_not_eq: "mid")
+    sql = SelectFilterForm.new(Movie.all, ActionController::Parameters.new(
+      q: { g: { "0" => { m: "and", budget_band_not_eq: "mid" } } }
+    )).result.to_sql
+
+    assert_match(/!= 'mid' OR CASE .* END IS NULL/, sql)
+  end
+
+  test "a negation with no value is no condition, and no IS NULL" do
+    assert_equal [ @drama, @action, @unknown ], result(SelectFilterForm, genre_not_eq: "")
+    assert_equal [ @drama, @action, @unknown ], result(SelectFilterForm, genre_not_in: [ "" ])
+    assert_empty SelectFilterForm.new(Movie.all, ActionController::Parameters.new(
+      q: { g: { "0" => { m: "and", genre_not_eq: "" } } }
+    )).filter_groups
+  end
+
+  test "an _or_ attribute keeps SQL's reading" do
+    assert_equal [ @drama, @action ], result(SelectFilterForm, "genre_or_name_#{text('not_cont')}": "Cy")
   end
 
   test "a timestamp's whole-day is not keeps its own OR, now with the empty rows" do

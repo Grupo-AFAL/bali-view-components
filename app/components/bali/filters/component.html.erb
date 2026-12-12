@@ -107,7 +107,7 @@
               <%= preserved_params_hidden_fields %>
               <%= flat_filter_hidden_fields %>
               <div class="p-4 space-y-4 max-sm:flex-1 max-sm:overflow-y-auto">
-                <p class="hidden [.filters:has(option[data-host]:checked)_&]:block text-xs text-base-content/70">
+                <p class="<%= Bali::Filters::Component::HOST_LOCKED_REASON %> text-xs text-base-content/70">
                   <%= t('bali_view.filters.host_condition_and_only') %>
                 </p>
                 <%# Filter groups container - no header for compact layout %>
@@ -225,7 +225,7 @@
 
         <div class="divider my-0"></div>
 
-        <p class="hidden [.filters:has(option[data-host]:checked)_&]:block text-xs text-base-content/70">
+        <p class="<%= Bali::Filters::Component::HOST_LOCKED_REASON %> text-xs text-base-content/70">
           <%= t('bali_view.filters.host_condition_and_only') %>
         </p>
 

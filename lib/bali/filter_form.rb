@@ -246,7 +246,7 @@ module Bali
       #   only with "and". Panel only: a simple filter goes straight to Ransack.
       #
       # @example A condition with the host's rule
-      #   filter_attribute :pending_for, type: :select, ransack: false,
+      #   filter_attribute :pending_for, type: :select, ransack: false, operators: %i[eq],
       #     options: -> { Approver.pluck(:name, :id) }
       #
       # @example An optional field the panel can ask about being empty
@@ -695,8 +695,9 @@ module Bali
     # it travels raw (a preset like `this_month` stays a token the server re-resolves),
     # while the attribute form travels frozen, already resolved.
     def active_filters
-      @active_filters || begin
-        filters = query_params.except("s").compact_blank
+      # `false` is a value: `q[archived_eq]=false` filters, so it is counted, drawn and resent.
+      @active_filters ||= begin
+        filters = query_params.except("s").reject { |_, value| value != false && value.blank? }
                               .merge(active_date_range_filters)
                               .merge(active_simple_filters)
         filters[search_field_name] = search_value if search_enabled? && search_value.present?

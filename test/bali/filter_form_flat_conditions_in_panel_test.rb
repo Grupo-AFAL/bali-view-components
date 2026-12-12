@@ -93,4 +93,18 @@ class BaliFilterFormFlatConditionsInPanelTest < ViewComponent::TestCase
     assert_no_selector "[data-filters-target='dropdown'] > button .badge"
     assert_selector "[data-filters-target='form'] input[type='hidden'][name='q[genre_eq]']", count: 1, visible: :all
   end
+
+  # A page that paints the simple row too: that row draws the condition, so the panel neither
+  # draws it nor counts it, and re-emits it hidden so Apply keeps it flat for the row.
+  [ %i[simple_filters filters_panel], %i[filters_panel simple_filters] ].each do |order|
+    test "with the simple row painted, #{order.join(' then ')}, the row draws it and the panel keeps it hidden" do
+      render_inline(Bali::DataTable::Component.new(url: "/movies", filter_form: form(genre_eq: "Drama"))) do |table|
+        order.each { |slot| table.public_send(:"with_#{slot}") }
+      end
+
+      assert_no_selector "[data-filters-target='form'] select[data-condition-target='attribute'] option[selected][value='genre']"
+      assert_no_selector "[data-filters-target='dropdown'] > button .badge"
+      assert_selector "[data-filters-target='form'] input[type='hidden'][name='q[genre_eq]'][value='Drama']", visible: :all
+    end
+  end
 end

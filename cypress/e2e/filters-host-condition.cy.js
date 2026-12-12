@@ -36,7 +36,7 @@ describe('Filters: a condition the host applies', () => {
 
     firstAttribute().select('status')
 
-    cy.get('[data-combinator="or"]').should('be.visible')
+    cy.get('[data-combinator="or"]').each($or => expect($or).to.be.visible)
     cy.contains(reason).should('not.be.visible')
   })
 })

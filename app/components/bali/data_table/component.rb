@@ -116,6 +116,10 @@ module Bali
         # it can draw) unless `filter_groups:` is given, and re-emits the flat filters it does not
         # draw (#1699).
         options[:filter_form] = @filter_form if !options.key?(:filter_form) && @filter_form.respond_to?(:filter_groups)
+        # The simple filters' row draws its own conditions; the panel re-emits them hidden.
+        options[:drawn_elsewhere] ||= lambda {
+          simple_filters? && @filter_form.respond_to?(:simple_filter_param_names) ? @filter_form.simple_filter_param_names : []
+        }
 
         # Auto-populate storage_id from filter_form unless explicitly provided
         options[:storage_id] ||= @filter_form&.storage_id if @filter_form.respond_to?(:storage_id)

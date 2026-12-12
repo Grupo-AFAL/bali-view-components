@@ -38,9 +38,10 @@ module Bali
       # does not drop it. The quick search is not here; its box carries it.
       #
       # @param except [Array<String>] as in {#panel_filter_groups}
+      # @param unfolded [Array<String>] keys another surface draws: kept here, never folded
       # @return [Hash{String => Object}]
-      def flat_filters_outside_panel(except: [])
-        flat_filter_state(except).except(*panel_foldable_filters(except).keys)
+      def flat_filters_outside_panel(except: [], unfolded: [])
+        flat_filter_state(except).except(*panel_foldable_filters(except + unfolded.map(&:to_s)).keys)
       end
 
       # The panel's conditions on a `filter_attribute ..., ransack: false`, for the host to
@@ -49,6 +50,8 @@ module Bali
       #
       # @return [Array<Hash>]
       def host_conditions
+        return [] if host_attribute_keys.empty?
+
         applied_filter_conditions.select { |condition| host_attribute_keys.include?(condition[:attribute].to_s) } +
           flat_host_conditions
       end
@@ -67,8 +70,14 @@ module Bali
         end
       end
 
+      # Off the declarations, not `available_attributes`: that one resolves every `options:`
+      # lambda, and `ransack_params` asks here on every `result` (exports, bulk actions, a
+      # listing with no panel). A host that rebuilds `available_attributes` without `host:`
+      # does not leak the condition to Ransack either.
       def host_attribute_keys
-        @host_attribute_keys ||= available_attributes.select { |attribute| attribute[:host] }.to_set { |attribute| attribute[:key].to_s }
+        @host_attribute_keys ||= self.class.filter_attributes
+                                     .select { |attribute| attribute[:ransack] == false && attribute[:advanced] != false }
+                                     .to_set { |attribute| attribute[:key].to_s }
       end
 
       # Ransack never sees a host condition, nor a group left with none. Casting, column probes
@@ -82,6 +91,8 @@ module Bali
 
       # The host applies these after Ransack, as an AND over its result: an "or" around one would
       # read as a union nobody computes. A URL, a saved view or the memory may still carry one.
+      # The panel's half is filters_controller.js#holdHostCombinators, with `applied_combinator`
+      # for the "or" between groups.
       def only_and_beside_host_conditions(groupings)
         return groupings if groupings.nil?
         return groupings unless groupings.values.any? { |group| group.keys.any? { |key| host_condition_key?(key) } } ||
@@ -134,8 +145,12 @@ module Bali
         group.merge("#{parse_condition_key(key.to_s).first}_null" => "1")
       end
 
+      # Not on an `_or_` attribute: Ransack splits `leader_id_or_co_leader_links_user_id_null`
+      # into one `IS NULL` per field, and "Leader is not Ana" would list what Ana leads with no
+      # co-leader (afal-apps' TDFlow::InitiativesFilterForm). Those keep SQL's reading.
       def negated_condition?(key)
-        Bali::Filters::Operators.negation?(parse_condition_key(key.to_s)&.last)
+        attribute, operator = parse_condition_key(key.to_s)
+        Bali::Filters::Operators.negation?(operator) && !attribute.include?("_or_")
       end
 
       def flat_filter_state(except)
@@ -220,6 +235,8 @@ module Bali
       end
 
       def applicable_condition?(key, value)
+        return false if blank_condition_value?(value)
+
         if panel_condition_keys
           return false unless panel_condition_keys.include?(key)
           return false if valueless_predicate?(key) && !flag_condition?(value)
@@ -227,6 +244,14 @@ module Bali
         return host_value?(key, value) if host_condition_key?(key)
 
         queryable_condition?(key, value)
+      end
+
+      # An empty value is no condition: Ransack drops `genre_not_eq=""`, but the `_null` a
+      # negation now carries beside it would not be (#1671), and the panel would paint an empty
+      # row. A native submit before Stimulus connects, the memory or a typed URL send them.
+      # `false` stays: it is a boolean's value.
+      def blank_condition_value?(value)
+        Array.wrap(value).all? { |member| member.nil? || (member.is_a?(String) && member.strip.empty?) }
       end
 
       # The value the query can take under `key`, whoever wrote it: the panel, a flat

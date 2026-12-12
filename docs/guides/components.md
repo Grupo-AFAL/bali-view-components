@@ -5789,8 +5789,10 @@ AND group and counts them on its button, and Apply sends them in the group shape
 bare scope key, an `advanced: false` filter, a date range) travel as hidden fields of the panel
 and of the quick search, so Apply keeps them. Under an OR between the panel's groups nothing is
 drawn, because the extra group would change the query: everything travels hidden. A flat key
-the host already hands the panel through `preserved_params:` (a screen that also paints the
-simple row) is left as it is.
+the host already hands the panel through `preserved_params:` is left as it is. In a `DataTable`
+that also paints `with_simple_filters`, that row draws its own conditions: the panel neither
+draws nor counts them, and carries them hidden so Apply keeps them, whichever slot comes first.
+A boolean `false` (`q[archived_eq]=false` on an `attribute`) is a value like any other.
 
 **Four things turn the redirect off**, each of them the user having already answered:
 
@@ -5882,7 +5884,7 @@ searches a document. Declare them with `ransack: false` and apply them yourself:
 
 ```ruby
 class RequestsFilterForm < Bali::FilterForm
-  filter_attribute :pending_for, type: :select, ransack: false,
+  filter_attribute :pending_for, type: :select, ransack: false, operators: %i[eq],
                                  options: -> { Approver.pluck(:name, :id) }
 
   def result(...)
@@ -5892,6 +5894,10 @@ class RequestsFilterForm < Bali::FilterForm
   end
 end
 ```
+
+`operators: %i[eq]` is part of the rule: a select also offers "is not", "is any of" and "is not
+any of", and a `result` that does not read `condition[:operator]` would apply "is not Ana" as
+"is Ana". Offer only what the rule reads, or branch on the operator.
 
 The panel offers it, draws its pill, counts it, and keeps it in saved views and the filter
 memory like any other; Ransack never sees it. `host_conditions` hands the host the applied
@@ -5913,7 +5919,10 @@ number's "≠" — goes to Ransack in an OR with the attribute's `_null`, becaus
 `NOT IN` and `NOT LIKE` leave NULL out on SQLite and Postgres alike. The URL, the pill, a saved
 view and the filter memory keep the condition as it was written; only the query changes. To ask
 for the rows that do have a value and are not Drama, add "is not empty" (`nullable: true`) as a
-second condition. A simple filter declared with `predicate: :not_eq` keeps SQL's reading.
+second condition. A simple filter declared with `predicate: :not_eq` keeps SQL's reading, and so
+does an `_or_` attribute (`leader_id_or_co_leader_id`): Ransack would split its `_null` into
+one `IS NULL` per field, and "Leader is not Ana" would list what Ana leads with no co-leader. A
+negation with no value is no condition at all.
 
 #### Asking whether a field is empty (`nullable:`)
 
