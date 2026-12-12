@@ -4074,6 +4074,7 @@ Primary interactive element for actions.
 - `loading` - Draw a spinner beside the label and disable the button (`disabled` plus `aria-busy`). A button that is waiting is not one you can press, and it keeps its box: `loading` on the `<button>` itself is a daisyUI 5 spinner, not a modifier
 - `modal` / `drawer` - `{ id:, local: true }` opens an overlay already rendered on the page, by name and with no fetch (`id:` is mandatory). Only the local mode: a button fetches nothing, so the remote mode stays on `Link`. Not with `href:`
 - `responsive` - With `icon:`, the label hides below `sm` and the button goes square, with the name as its `aria-label` (default: `true`)
+- `input_name` - The HTML `name` attribute, which `name:` cannot be because it is the label. With `value:` (passed through like any attribute), a submit button that sends a value: `input_name: 'person_id', value: person.id, type: :submit`
 - `href` + `method` - The button submits a form of its own to `href` (Rails' `button_to`): a change of state that works without JavaScript. `method` is `:post`, `:patch`, `:put` or `:delete`, and is required; a GET is navigation, which is `Link`
 - `params` - Hash sent along as hidden fields, nested hashes included
 - `form_class` - Class of the `<form>`, `contents` by default so the button lays out as a plain `Button` would in a flex row. A class of yours replaces it

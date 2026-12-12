@@ -57,6 +57,14 @@ module Bali
         render_with_template
       end
 
+      # Sends a value
+      # ---------------
+      # `name:` is the label, so the button's own HTML `name` is `input_name:`; `value:` passes
+      # through as it is. One submit per choice, each sending its id.
+      def sends_a_value
+        render_with_template
+      end
+
       # @label Button Group
       # Shows buttons grouped together with consistent spacing
       def button_group

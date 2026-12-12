@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   con el mecanismo de `DeleteLink` (#1473). Sin `href:`, el botón sale igual. **Qué hacer:** nada;
   quien registre controladores uno a uno y use `in_form:` registra `delete-link` (las seis apps
   usan `registerAll`). afal-apps puede cambiar sus `button_to` con clases de daisyUI escritas a mano.
+- **`Bali::Button` toma `input_name:`: el atributo HTML `name` de un botón que envía un valor**
+  (#1646). `name:` es la etiqueta, así que un *submit* con `name="person_id" value="7"` no se podía
+  escribir con Bali; `value:` ya pasaba como atributo. Se llama como el `input_name:` con que el
+  FormBuilder nombra el parámetro de un control. Sin la opción, el botón sale igual. **Qué hacer:** nada;
+  afal-apps puede cambiar el `button_tag` de `meetings/meetings/_line_people.html.erb` por
+  `Bali::Button::Component.new(name: person.name, input_name: "person_id", value: person.id,
+  type: :submit, …)`.
 
 ### Changed
 

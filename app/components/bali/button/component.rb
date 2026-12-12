@@ -41,13 +41,15 @@ module Bali
       #   `form:` takes the form's other attributes, as in `button_to`.
       # @param method [Symbol] `:post`, `:patch`, `:put` or `:delete`; required with `href:`.
       # @param params [Hash] Sent along as hidden fields.
+      # @param input_name [String] The HTML `name` attribute, which `name:` cannot be because
+      #   it is the label: a submit button that sends a value, with `value:`.
       # @param in_form [Boolean] `true` when the button sits inside another `<form>`: see
       #   Bali::DetachedForm. There is no form around the button for `form_class:` to style.
       # rubocop:disable Metrics/ParameterLists
       def initialize(name: nil, variant: nil, style: nil, size: nil, icon: nil,
                      icon_name: nil, type: :button, disabled: false, loading: false,
                      responsive: true, modal: false, drawer: false,
-                     href: nil, method: nil, params: nil, in_form: false, **options)
+                     href: nil, method: nil, params: nil, in_form: false, input_name: nil, **options)
         @name = name
         @modal_options = validate_local_only_overlay!(:modal, modal)
         @drawer_options = validate_local_only_overlay!(:drawer, drawer)
@@ -63,6 +65,7 @@ module Bali
         @http_method = method&.to_sym
         @params = params
         @in_form = in_form
+        @input_name = input_name
         validate_form_submission!(options)
         @form_options = { class: options.delete(:form_class) || "contents" }.merge(options.delete(:form) || {}) if href
         @options = options
@@ -112,7 +115,8 @@ module Bali
         attrs = @options.merge(
           class: class_names(button_classes, @options[:class]),
           type: @type,
-          disabled: @disabled || @loading || nil
+          disabled: @disabled || @loading || nil,
+          name: @input_name
         )
         attrs[:"aria-busy"] = "true" if @loading
         attrs[:"aria-label"] = @name if responsive_icon_only? && @name.present?

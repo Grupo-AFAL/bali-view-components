@@ -362,4 +362,11 @@ class BaliButtonComponentTest < ComponentTestCase
       assert_match(/go with `href:`/, error.message)
     end
   end
+
+  # afal-apps `meetings/meetings/_line_people.html.erb`: one submit per person, sending its id.
+  def test_input_name_is_the_html_name_of_the_button
+    render_inline(Bali::Button::Component.new(name: "Ana García", input_name: "person_id", value: 7, type: :submit))
+
+    assert_selector("button[type='submit'][name='person_id'][value='7']", text: "Ana García")
+  end
 end
