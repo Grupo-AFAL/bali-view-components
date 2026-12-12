@@ -61,8 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cortada por la izquierda a media palabra. Ahora ninguna miga que no sea la página actual pasa del
   40 % del ancho de la pantalla (20rem desde 800 px); la página actual no se topa. El nombre
   completo sigue en la página y en el `title` de la miga, e `Item` acepta `title:` para poner otro.
-  Una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:** nada; un
-  nombre que la app ya recorta a mano dentro de `name:` sigue igual.
+  Una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:** nada. Un
+  nombre que la app ya recorta a mano dentro de `name:` sigue igual en la página actual, y en las
+  demás migas mientras su tope no pase del nuestro.
 
 ### Fixed
 
