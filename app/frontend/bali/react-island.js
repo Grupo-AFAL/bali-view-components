@@ -165,12 +165,14 @@ export class ReactIslandController extends Controller {
   beforeUnmount () {}
 
   async connect () {
-    this._disconnected = false
+    // A generation, not a flag: a move in the DOM is a disconnect and a connect, and the second
+    // connect cleared the flag the first one, still awaiting its imports, then read: both mounted.
+    const generation = (this._generation = (this._generation || 0) + 1)
     this._addTurboCacheMeta()
 
     try {
       const loaded = await this.loadComponent()
-      if (this._disconnected) return
+      if (generation !== this._generation) return
 
       const react = commonJs(loaded.react, 'createElement')
       const reactDom = commonJs(loaded.reactDom, 'createRoot')
@@ -222,7 +224,7 @@ export class ReactIslandController extends Controller {
   }
 
   disconnect () {
-    this._disconnected = true
+    this._generation = (this._generation || 0) + 1
     this._fallbackRetired = false
     this._removeTurboCacheMeta()
 

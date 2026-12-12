@@ -382,8 +382,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Reveal`: un refresco por morph ya no lo cierra (#1685).** Si la persona lo abrió o lo cerró,
   el morph conserva esa elección (también en los `item`); uno que nadie tocó sigue al servidor. Lo
   escrito en sus campos no lo conserva. `reveal#hide` sirve para un «Cancelar» dentro del contenido
-  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: en páginas
-  que refrescan por morph, darle `id:` (sin él, el morph reemplaza la caja del contenido); y si el
+  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: si el
   servidor debe decidir con `opened:` después de que la persona lo tocó, reemplazarlo sin morph
   (los tres `opened:` de afal-apps están en páginas sin morph). afal-apps puede volver a Reveal en
   `meetings/_origin_advanced` y `minute/_new_line`, que usan `<details>` por este issue.
@@ -710,8 +709,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (HTML saneado, Markdown reformateado), el editor conserva lo suyo hasta que se vuelve a visitar
   la página o el servidor lo cierra. En un editor de sólo lectura, el comentario de un lector no
   cuenta como edición. El índice y el panel de hilos se conservan si son internos o si sus
-  contenedores llevan el mismo `id` en cada dibujo; los de `DocumentEditor` no (sus `id` son
-  aleatorios). **Qué hacer:** nada; no marcar el editor
+  contenedores llevan el mismo `id` en cada dibujo, como los de `DocumentEditor`. **Qué hacer:** nada; no marcar el editor
   `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con alguien
   escribiendo le da al editor, desde el primer dibujo, un `id` que cambie con esa versión. En
   afal-apps no cambia nada: `meetings--kept` envuelve el editor y cancela el *morph* antes de que
@@ -906,6 +904,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   formulario se reinicia, también con un botón `type="reset"`; una fecha que un host escriba justo
   después de su propio `reset()` queda reemplazada un instante después. **Qué hacer:** nada;
   ninguna app llama `reset()` desde su JS.
+- **`BlockEditor` movido en el DOM conserva lo escrito** (#1764). Cuando el elemento se mueve
+  (Stimulus desconecta y vuelve a conectar el controlador), el editor se volvía a montar con lo que
+  dibujó el servidor: lo escrito desde entonces desaparecía de la pantalla, y si el movimiento caía
+  dentro de los 500 ms del *debounce*, también del input oculto. Ahora se monta con lo escrito y lo
+  escribe en el input (con su `input`, como lo habría hecho el *debounce*), también si se vuelve a
+  mover antes de terminar ese montaje. Un editor que nadie tocó sigue montándose con lo del
+  servidor. **Qué hacer:** nada.
+- **Las islas de React (`BlockEditor`, `BpmnEditor`, `Gantt`) movidas mientras cargan montan una
+  sola raíz** (#1764). Si el elemento se movía en el DOM mientras el primer montaje esperaba sus
+  `import()`, la segunda conexión le quitaba la marca de desconectada a la primera y montaban las
+  dos (medido en `BlockEditor`: dos editores). **Qué hacer:** nada.
+- **`SlimSelect` movido mientras se arma ya no le quita el widget al `<select>`** (#1764). Si el
+  elemento se mueve en el DOM mientras el primer montaje espera su `import()`, Stimulus lo
+  desconecta y lo vuelve a conectar, y Chromium puede resolver primero el `import()` de la conexión
+  nueva. La vieja construía entonces su instancia y la destruía, y al destruirse le quitaba `slim` y
+  `aria-hidden` al `<select>` de la instancia viva (medido: 5 de 14 cargas con el *chunk* retenido).
+  Ahora una conexión vieja no construye nada. **Qué hacer:** nada.
+- **`Reveal` sin `id:`: un refresco por *morph* actualiza la caja del contenido en vez de
+  reemplazarla** (#1764). Sin `id:`, la caja lleva un `id` al azar en cada dibujo e idiomorph
+  reemplazaba el nodo y, con él, todo lo que tenía dentro sin `id`. Ahora el controlador le pone al
+  dibujo nuevo el `id` que ya tiene la página, también en el `aria-controls` del disparador, y la
+  caja se actualiza. **Qué hacer:** nada; ya no hace falta darle `id:` para esto.
+- **`DocumentEditor` conserva su editor en un refresco por *morph*** (#1764). Los contenedores del
+  índice y de los hilos llevaban un `id` al azar en cada dibujo, y el editor, que los compara para
+  saber si es otro documento, se volvía a montar en cada refresco (y mientras se conservaba, sus
+  paneles quedaban vacíos). Ahora se llaman como el `id:` del componente o, sin él, como su
+  `document_url:` (`document-editor-documents-42-toc`). Un panel abierto se sigue cerrando en el
+  refresco. **Qué hacer:** nada; quien abra el mismo documento en dos `DocumentEditor` de una
+  página les da un `id:` a cada uno. Ninguna app lee esos `id` (gobierno-corporativo dibuja un solo
+  editor por página).
+- **`BlockEditor`: una subida que falla sin un rechazo del servidor también avisa** (#1764). Un
+  error de red, o una respuesta 2xx sin una URL utilizable (un cuerpo que no es JSON, como una página
+  de inicio de sesión), no pasaban por el aviso: sólo quedaba el bloque de BlockNote. Ahora sale el
+  aviso, una sola vez, con la cadena nueva `bali_view.block_editor.upload_failed_without_status`
+  («Error al subir el archivo»). **Qué hacer:** nada.
+- **`Gantt`: el zoom ya no deja desfasada la dirección que guarda Turbo** (#1764). El
+  `gantt_zoom` se escribía con un `history.replaceState` suelto, así que
+  `Turbo.session.history.location` seguía en la dirección anterior: es el `Referer` de la visita
+  siguiente (un `redirect_back` volvía al zoom de antes). Ahora pasa por el historial de Turbo, como
+  el `report_param:` de `FeedbackWidget` (#1754), y por `replaceState` sólo sin Turbo. **Qué
+  hacer:** nada.
 
 ### Dependencies
 

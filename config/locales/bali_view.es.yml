@@ -1389,6 +1389,7 @@ es:
       upload_not_configured: "La carga de archivos no está configurada"
       upload_too_large: "El archivo es demasiado grande (%{size} MB). El máximo permitido es %{max} MB."
       upload_failed: "Error al subir el archivo (%{status})"
+      upload_failed_without_status: "Error al subir el archivo"
       # Se muestra en un hilo de comentarios cuando un id de usuario no resuelve
       # a ningún nombre.
       user_fallback: "Usuario %{id}"

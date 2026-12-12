@@ -4,8 +4,10 @@
 // Bali::Gantt::TimeScale, which resolves `zoom: :auto` server-side into one of
 // them (a test compares the two lists). The choice persists in the URL under a
 // NAMESPACED param (default `gantt_zoom`, decision D14 — never a bare `zoom`,
-// which collides with any other control on the page) via history.replaceState,
-// without navigating.
+// which collides with any other control on the page) by replacing the address
+// (utils/address.js), without navigating.
+
+import { replaceAddress } from '../../../assets/javascripts/bali/utils/address.js'
 
 // Zoom levels: header band unit + pxPerDay. Order = buttons. Labels come from
 // the island's i18n (`zoom_day` / `zoom_week` / `zoom_month`).
@@ -38,13 +40,13 @@ export function initialZoomFromUrl (param = DEFAULT_ZOOM_PARAM, fallback = 'week
   return normalizeZoom(params.get(param), fallback)
 }
 
-// Persists the zoom in the URL without navigating (replaceState): keeps every
-// other param (view, filters) and does not reload the island.
+// Persists the zoom in the URL without navigating: keeps every other param
+// (view, filters) and does not reload the island.
 export function persistZoomInUrl (zoomKey, param = DEFAULT_ZOOM_PARAM) {
   if (typeof window === 'undefined') return
   const url = new URL(window.location.href)
   url.searchParams.set(param, zoomKey)
-  window.history.replaceState(window.history.state, '', url)
+  replaceAddress(url)
 }
 
 export default function ZoomControls ({ zoom, onChange, t }) {
