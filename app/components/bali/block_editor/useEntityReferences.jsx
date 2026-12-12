@@ -5,6 +5,7 @@ import {
   getActiveEntityConfig,
   resolveColor
 } from './inlineContent'
+import { csrfToken } from '../../../assets/javascripts/bali/utils/csrf.js'
 
 export function useEntityReferences (editor, { referencesUrl, referencesResolveUrl, referencesConfig, typeLabels = {} }) {
   // Merge host-provided entity type config with defaults
@@ -124,13 +125,13 @@ export function useEntityReferences (editor, { referencesUrl, referencesResolveU
       )
 
       try {
-        const csrfMeta = document.querySelector('meta[name="csrf-token"]')
+        const token = csrfToken()
         const response = await fetch(referencesResolveUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
-            ...(csrfMeta ? { 'X-CSRF-Token': csrfMeta.content } : {})
+            ...(token === undefined ? {} : { 'X-CSRF-Token': token })
           },
           body: JSON.stringify({ refs: uniqueRefs })
         })

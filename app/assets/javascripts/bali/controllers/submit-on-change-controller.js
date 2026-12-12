@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
 import debounce from 'lodash.debounce'
+import { csrfParam } from '../utils/csrf.js'
 
 /**
  * SubmitOnChange Controller
@@ -22,8 +23,6 @@ import debounce from 'lodash.debounce'
 
 /** Debounce applied to `debouncedSubmit` when the form declares no `delay` of its own. */
 const DEFAULT_DELAY = 300
-
-const csrfParam = () => document.querySelector('meta[name="csrf-param"]')?.content ?? 'authenticity_token'
 
 export class SubmitOnChangeController extends Controller {
   static targets = ['submitter']

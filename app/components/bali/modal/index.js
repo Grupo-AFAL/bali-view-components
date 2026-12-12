@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
 import { confirmDialog } from '../../../assets/javascripts/bali/confirm/confirm_dialog.js'
+import { csrfParam, csrfToken } from '../../../assets/javascripts/bali/utils/csrf.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -990,9 +991,9 @@ export class ModalController extends Controller {
 
     if (sendsWithGet) {
       // Without the form's CSRF token, which in a URL lands in server and proxy logs.
-      const csrfParam = document.querySelector('meta[name="csrf-param"]')?.content ?? 'authenticity_token'
+      const param = csrfParam()
       for (const [name, value] of body) {
-        if (name !== csrfParam && typeof value === 'string') url.searchParams.append(name, value)
+        if (name !== param && typeof value === 'string') url.searchParams.append(name, value)
       }
     } else {
       options.body = body
@@ -1012,8 +1013,8 @@ export class ModalController extends Controller {
 
     // The page's token, as Turbo sends it. The form's own `authenticity_token` is minted for its
     // action and method (`per_form_csrf_tokens`), so a submitter carrying `_method` gets a 422.
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
-    if (csrfToken) options.headers['X-CSRF-Token'] = csrfToken
+    const token = csrfToken()
+    if (token) options.headers['X-CSRF-Token'] = token
 
     let redirected = false
     let redirectURL = null

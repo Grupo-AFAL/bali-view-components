@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 import { confirmDialog } from '../../../assets/javascripts/bali/confirm/confirm_dialog.js'
 import { interpolate } from '../../../assets/javascripts/bali/utils/interpolate.js'
+import { csrfToken } from '../../../assets/javascripts/bali/utils/csrf.js'
 
 /**
  * DocumentEditor Controller
@@ -187,7 +188,6 @@ export class DocumentEditorController extends Controller {
     this._editedWhileSaving = false
     this._updateStatus(this.statusSavingValue)
 
-    const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
     const body = { [this.paramKeyValue]: attributes }
 
     try {
@@ -195,7 +195,7 @@ export class DocumentEditorController extends Controller {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken,
+          'X-CSRF-Token': csrfToken(),
           Accept: 'application/json'
         },
         body: JSON.stringify(body)
@@ -254,14 +254,12 @@ export class DocumentEditorController extends Controller {
     const confirmed = await confirmDialog(this.restoreConfirmValue, null, event.currentTarget)
     if (!confirmed) return
 
-    const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
-
     try {
       const response = await fetch(this.restoreVersionUrlValue, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken,
+          'X-CSRF-Token': csrfToken(),
           Accept: 'application/json'
         },
         body: JSON.stringify({ version_id: versionId })
