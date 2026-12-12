@@ -133,16 +133,10 @@ module Bali
           @week_range && period == :week
         end
 
-        # The same days as the calendar's grid: `all_week`, then `weekdays_only`.
-        def week_days
-          days = start_date.all_week.to_a
-          @weekdays_only ? days.select(&:on_weekday?) : days
-        end
-
         # Month names as the locale writes them inside a date, lowercase in Spanish: the
         # range is a date, not a month standing alone like the month view's title.
         def week_range_title
-          first, last = week_days.values_at(0, -1)
+          first, last = week_days(start_date, @weekdays_only).values_at(0, -1)
           shape = if first.year != last.year then :other_year
           elsif first.month != last.month then :other_month
           else :same_month

@@ -180,7 +180,7 @@ module Bali
 
       def hours_grid_component
         HoursGrid::Component.new(
-          days: filter_week(date_range),
+          days: week_days(start_date, @weekdays_only),
           events_by_date: sorted_events,
           hours: @hours,
           start_attribute: @start_attribute,

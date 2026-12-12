@@ -29,6 +29,12 @@ module Bali
       def normalize_period(value)
         Component::PERIODS.find { |period| period.to_s == value.to_s } || :month
       end
+
+      # The days the calendar draws for the week of `date`: `all_week`, then `weekdays_only`.
+      def week_days(date, weekdays_only)
+        days = date.all_week.to_a
+        weekdays_only ? days.select(&:on_weekday?) : days
+      end
     end
   end
 end
