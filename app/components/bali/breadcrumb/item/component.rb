@@ -43,8 +43,10 @@ module Bali
 
         attr_reader :href, :name, :icon
 
-        def item_classes
-          class_names(@options[:class])
+        # `class` stays even when empty: the trail's markup is pinned byte for byte
+        # (layout_markup_golden_test).
+        def item_attributes
+          @options.merge(class: class_names(@options[:class]))
         end
 
         # `text-overflow` does not reach the anonymous text of the crumb's flex box: the name needs

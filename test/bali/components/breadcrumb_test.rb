@@ -118,6 +118,15 @@ class BaliBreadcrumbComponentTest < ComponentTestCase
     assert_selector("li.item-custom")
   end
 
+  def test_item_options_reach_the_list_item
+    render_inline(Bali::Breadcrumb::Component.new) do |c|
+      c.with_item(name: "Home", href: "/home", id: "crumb-home", data: { step: "1" }, class: "item-custom")
+      c.with_item(name: "Projects", id: "crumb-current", aria: { describedby: "trail-note" })
+    end
+    assert_selector('li#crumb-home.item-custom[data-step="1"] > a[href="/home"]')
+    assert_selector('li#crumb-current[aria-describedby="trail-note"] > span[aria-current="page"]')
+  end
+
   # The box breadcrumb/index.css caps: a long name ends in «…» there, so its title carries it whole.
   def test_long_names_puts_each_name_in_a_box_titled_with_it
     render_inline(Bali::Breadcrumb::Component.new) do |c|

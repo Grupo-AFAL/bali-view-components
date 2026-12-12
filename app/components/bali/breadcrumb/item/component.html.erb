@@ -1,4 +1,4 @@
-<li class="<%= item_classes %>">
+<li <%= tag.attributes(item_attributes) %>>
   <% if link? %>
     <%= render Bali::Link::Component.new(href: href, name: crumb_label, icon: icon, plain: true, class: link_classes) %>
   <% else %>
