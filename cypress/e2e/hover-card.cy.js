@@ -549,7 +549,7 @@ describe('HoverCard', () => {
       mounted()
     })
 
-    it('keeps the open card, and says so on its button', () => {
+    it('keeps the open card, and says so on its button and its element', () => {
       cy.get(opener).first().click()
       card().should('be.visible')
 
@@ -557,6 +557,7 @@ describe('HoverCard', () => {
 
       card().should('be.visible')
       cy.get(opener).first().should('have.attr', 'aria-expanded', 'true')
+      cy.get('[data-controller~="hovercard"]').first().should('have.class', 'is-active')
     })
 
     it('keeps saying the closed card is collapsed', () => {

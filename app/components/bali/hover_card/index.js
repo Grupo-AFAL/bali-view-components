@@ -165,11 +165,13 @@ export class HovercardController extends Controller {
     return focusableIn(this.triggerTarget, { includeHidden: true })[0]
   }
 
-  // The morph writes the server's attributes back, and the server renders no `aria-expanded`.
+  // The morph writes the server's attributes back, and the server renders neither `is-active`
+  // nor `aria-expanded`.
   restoreAfterMorph = (event) => {
-    if (event.target !== this.element || !this.opensOnClick) return
+    if (event.target !== this.element) return
 
-    this.opener?.setAttribute('aria-expanded', String(this.tippy.state.isVisible))
+    this.element.classList.toggle('is-active', this.tippy.state.isVisible)
+    if (this.opensOnClick) this.opener?.setAttribute('aria-expanded', String(this.tippy.state.isVisible))
   }
 
   listenForKeyboard (...nodes) {
