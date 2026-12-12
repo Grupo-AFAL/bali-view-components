@@ -302,7 +302,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Las islas de React (`BlockEditor`, `BpmnEditor`, `Gantt`) movidas mientras cargan montan una
   sola raíz** (#1764). Si el elemento se movía en el DOM mientras el primer montaje esperaba sus
   `import()`, la segunda conexión le quitaba la marca de desconectada a la primera y montaban las
-  dos: dos editores, o uno solo con la raíz de la otra viva fuera de la página. **Qué hacer:** nada.
+  dos (medido en `BlockEditor`: dos editores). **Qué hacer:** nada.
 - **`SlimSelect` movido mientras se arma ya no le quita el widget al `<select>`** (#1764). Si el
   elemento se mueve en el DOM mientras el primer montaje espera su `import()`, Stimulus lo
   desconecta y lo vuelve a conectar, y Chromium puede resolver primero el `import()` de la conexión

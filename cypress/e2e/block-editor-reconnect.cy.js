@@ -9,16 +9,16 @@ const PREVIEW = '/bali/block_editor/with_initial_content'
 const editor = () => cy.get('.block-editor-component .bn-editor')
 const output = () => cy.get('input[data-block-editor-target="output"]')
 
-// Out and back in, so the page is again what the server drew and a later morph lands on the
-// element itself.
-const moveTheEditor = () => {
+// `back`: out and in again in the same task, so the page is again what the server drew and a
+// later morph lands on the element itself.
+const moveTheEditor = ({ back = false } = {}) => {
   editor().then(($editor) => { $editor[0].mountedBefore = true })
   cy.document().then((doc) => {
     const element = doc.querySelector('[data-controller~="block-editor"]')
     const wrapper = doc.createElement('div')
     element.before(wrapper)
     wrapper.append(element)
-    wrapper.replaceWith(element)
+    if (back) wrapper.replaceWith(element)
   })
   editor().should($editor => expect($editor[0].mountedBefore, 'mounted again').to.equal(undefined))
 }
@@ -74,7 +74,7 @@ describe('BlockEditor moved in the DOM', () => {
     cy.visit(PREVIEW)
     editor().find('h1').should('contain.text', 'Block Editor Showcase')
 
-    moveTheEditor()
+    moveTheEditor({ back: true })
     editor().find('h1').should('contain.text', 'Block Editor Showcase')
 
     cy.intercept({ method: 'GET', pathname: `/lookbook/preview${PREVIEW}` }, (req) => {
