@@ -4943,11 +4943,26 @@ Popup card that displays content on hover (or click), positioned with Tippy.js. 
 **Options:**
 - `hover_url` - URL to fetch content from asynchronously (default: `nil`)
 - `placement` - Tippy.js placement, e.g. `auto`, `top`, `bottom-start`, `right-end` (default: `"auto"`)
+- `fallback_placements` - Placements to try, in order, when `placement` does not fit, from the
+  same list (default: `nil`). Left out, a side placement tries what Popper tries — the other
+  alignment, then the other side — and then `bottom` and `top`: `right-start` falls back to
+  `right-end`, `left-start`, `left-end`, `bottom`, `top`. On a phone the card opens below instead
+  of off the screen, and it leaves the sides only when it fits on neither. Any other placement
+  keeps Popper's own default.
 - `open_on_click` - Open on click instead of hover (default: `false`)
 - `append_to` - Where to append the popup: `'body'`, `'parent'`, or CSS selector (default: `"body"`)
 - `z_index` - Z-index for the popup (default: `nil`, which reads `--bali-z-tooltip` when the card connects)
 - `content_padding` - Add padding around the content (default: `true`)
 - `arrow` - Show an arrow pointing to the trigger (default: `true`)
+
+**Keyboard, with `open_on_click: true`.** Enter or Space on the trigger opens the card and moves
+the focus to the first link, button or field inside it, if there is one. The card hangs at the
+end of `<body>`, but the keyboard walks it as if it sat right after its trigger: Tab past its last
+control carries on after the trigger, Shift+Tab before its first goes back to the trigger, and
+either one closes it. Escape closes it and hands the focus back to the trigger; inside a Modal
+it closes only the card, and the next Escape the modal. Focus leaving
+the trigger and the card for anything else closes it too, so opening the next card never leaves
+the last one up. A pointer opening the card leaves the focus where it was.
 
 **Touch screens.** The first tap on a trigger opens the card and holds back its default action —
 following a link, submitting a form — until the second tap. A tap outside closes the card, and
@@ -4971,12 +4986,18 @@ Collapsible content section toggled by a trigger with a rotating chevron indicat
 
 **Options:**
 - `opened` - Render with the content revealed initially (default: `false`)
-- `content_class` - Extra classes for the revealed content box (default: `nil`)
+- `content_class` - Extra classes for the revealed content box (default: `nil`). Nothing that
+  sets `display` — a utility (`grid`, `flex`) or a daisyUI component (`card`, `menu`,
+  `fieldset`): it beats shut and open alike and shows the box shut too. Put it on a child
+- `open_from` - Breakpoint (`:sm`, `:md`, `:lg`, `:xl`, `:"2xl"`) from which the trigger is
+  hidden and the content always shown (default: `nil`)
 
 **Trigger slot** — `with_trigger(show_border:, icon_class:, **html_options)`:
 - `show_border` - Rule under the trigger (default: `true`)
 - `icon_class` - Extra classes for the chevron, e.g. `'text-primary'` (default: `nil`)
-- Anything else becomes an attribute of the `<button>`; `class:` is appended to Bali's own
+- Anything else becomes an attribute of the `<button>`; `class:` is appended to Bali's own. A
+  class that sets `display` there (`btn`, `inline-flex`) beats `open_from:`, which can no longer
+  hide the trigger
 
 **The spacing is yours to change, without `!`.** The trigger's `pb-6 mb-6`, the content's
 `mb-8` and the chevron's `h-3.5` are declared in `reveal/index.css`, inside `@layer
@@ -5001,10 +5022,54 @@ only source order decides, and Tailwind emits `.pb-0` before `.pb-6`), so a host
 `pb-0! mb-0!`. That still works; it is no longer necessary. Note that `show_border: true`
 leaves the rule flush against the title once you take the padding to 0.
 
-**Rebuild your CSS when you take this version.** The defaults are no longer in the HTML, so
-until your build has processed the new `@import` in `bali/components.css` the accordion renders
-with no spacing at all. If you assemble the package's sheets by hand instead of importing
-`bali.css`, add `components/bali/reveal/index.css` to your list, layered in `components`.
+**Rebuild your CSS when you take a new version.** The defaults are not in the HTML, so a
+stale build leaves the accordion with no spacing, and — since whether the content shows moved
+into the sheet too (#1672) — every Reveal open, its trigger unable to shut it. If you assemble
+the package's sheets by hand instead of importing `bali.css`, add
+`components/bali/reveal/index.css` to your list, layered in `components`.
+
+**Open from a breakpoint.** Filters folded under a trigger on a phone and always in the form's
+grid on a wide screen: `open_from: :lg` hides the trigger and shows the content from `lg`. Whether
+the content shows is a rule in `reveal/index.css` too, so your own `lg:contents` on the reveal
+and on its box beats it, open or shut, with no `!`:
+
+```erb
+<%= render Bali::Reveal::Component.new(id: 'more-filters', open_from: :lg,
+      class: 'lg:contents', content_class: 'mb-0 lg:contents') do |c| %>
+  <% c.with_trigger(show_border: false) { |t| t.with_title { 'Filters' } } %>
+
+  <div class="grid gap-3 lg:contents">
+    <%# the fields, each with its own lg:col-span-* %>
+  </div>
+<% end %>
+```
+
+**Folding from inside: `reveal#hide`.** The controller's three actions — `reveal#show`,
+`reveal#hide`, `reveal#toggle` — work from any element inside the component, not only the
+trigger. For an inline "+ Add …" form, Cancel is a reset button and the form's `reset` folds it;
+the browser empties the fields, and focus goes back to the trigger:
+
+```erb
+<%= render Bali::Reveal::Component.new(id: 'add-decision') do |c| %>
+  <% c.with_trigger(show_border: false) { |t| t.with_title { '+ Add a decision' } } %>
+
+  <%= form_with(url: '/decisions', scope: :decision, builder: Bali::FormBuilder,
+                data: { action: 'reset->reveal#hide' }) do |f| %>
+    <%= f.text_group :title %>
+    <%= render Bali::Button::Component.new(name: 'Save', type: :submit, variant: :primary) %>
+    <%= render Bali::Button::Component.new(name: 'Cancel', type: :reset, variant: :ghost) %>
+  <% end %>
+<% end %>
+```
+
+**A refresh by morph leaves it as the reader left it.** Once the reader has opened or closed a
+Reveal, a morph (`turbo_refreshes_with method: :morph`, a `refresh` stream, a `replace` with
+`method: :morph`) keeps that choice; one nobody has touched follows what the server draws. So
+once the reader has acted, a morph no longer applies the server's `opened:` — for the server to
+decide, replace the Reveal without `method: :morph`. What is typed in its fields is not the
+Reveal's to keep: a morph rewrites those like any other on the page. Give it an `id:` on such a
+page — without one the content box gets a random id on every render, and the morph replaces it
+instead of updating it.
 
 #### SortableList
 
