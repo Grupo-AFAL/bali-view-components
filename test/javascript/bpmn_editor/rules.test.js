@@ -420,6 +420,47 @@ test('without a translator an unnamed merge is named as ctx.name names it, not b
   assert.equal(issue.message, '[] in [Is it urgent?]')
 })
 
+// The diagram of #1704: the outer split's «No» also enters the inner merge X,
+// so of the two paths the parallel split G opens, one reaches the merge M
+// straight and the other through X. Above M only the opening is common to
+// both sources (G and Q): G is inner to the «Yes» branch, not to the graph.
+const sharedInnerMerge = () => {
+  const d = clean()
+  d.lanes = [{ id: 'l1', name: 'Secretariat', kind: 'internal', order: 1, size: 600 }]
+  d.nodes = [
+    node('s', 'start_event', 'l1', 40, 100), node('o', 'exclusive_gateway', 'l1', 120, 100, { name: 'Any instructions?' }),
+    node('i', 'task', 'l1', 200, 60, { name: 'Give instructions' }), node('g', 'parallel_gateway', 'l1', 300, 60, { name: '' }),
+    node('x', 'exclusive_gateway', 'l1', 400, 160, { name: '' }), node('c', 'task', 'l1', 500, 160, { name: 'Share' }),
+    node('r', 'task', 'l1', 600, 160, { name: 'Review' }), node('q', 'exclusive_gateway', 'l1', 700, 160, { name: 'Follow-up needed?' }),
+    node('f', 'end_event', 'l1', 800, 260), node('m', 'exclusive_gateway', 'l1', 800, 60, { name: '' }),
+    node('t', 'task', 'l1', 900, 60, { name: 'Classify the request' }), node('e', 'end_event', 'l1', 1000, 60)
+  ]
+  d.edges = [flow('1', 's', 'o'), flow('2', 'o', 'i', { label: 'Yes' }), flow('3', 'i', 'g'), flow('4', 'g', 'm'), flow('5', 'g', 'x'),
+    flow('6', 'o', 'x', { label: 'No' }), flow('7', 'x', 'c'), flow('8', 'c', 'r'), flow('9', 'r', 'q'), flow('10', 'q', 'm', { label: 'Yes' }),
+    flow('11', 'q', 'f', { label: 'No' }), flow('12', 'm', 't'), flow('13', 't', 'e')]
+  return d
+}
+
+test('COM-20 names the inner split when the outer split\'s other branch shares its paths', () => {
+  const d = sharedInnerMerge()
+  by(d, 'g').type = 'inclusive_gateway'
+  by(d, 'g').name = 'Who reviews?'
+  const issue = run(d).find((i) => i.rule === 'COM-20')
+  assert.equal(issue.element_id, 'm')
+  assert.match(issue.message, /^Inside «Any instructions\?», the paths that «Who reviews\?» opens reach «Unnamed merge» separately/)
+})
+
+test('COM-20 says that past a parallel inner split an exclusive merge runs what follows once per path', () => {
+  const issue = run(sharedInnerMerge()).find((i) => i.rule === 'COM-20')
+  assert.match(issue.message, /^Inside «Any instructions\?», the paths that «Unnamed split» opens reach «Unnamed merge» separately/)
+  assert.match(issue.message, /everything after «Unnamed merge» would run once per path/)
+  const es = evaluate(sharedInnerMerge(), ALL_ON, TRANSLATORS.es).find((i) => i.rule === 'COM-20')
+  assert.match(es.message, /todo lo que sigue a «Cierre sin nombre» se haría una vez por cada camino/)
+  const inclusive = sharedInnerMerge()
+  by(inclusive, 'g').type = 'inclusive_gateway'
+  assert.doesNotMatch(run(inclusive).find((i) => i.rule === 'COM-20').message, /once per path/, 'only a parallel split runs both paths')
+})
+
 test('ctx.structure.opening works detached from the structure', () => {
   const check = (_d, ctx) => {
     const { opening } = ctx.structure

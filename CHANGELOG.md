@@ -94,6 +94,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`BpmnEditor`: COM-20 nombra el gateway interior aunque otra rama de la apertura entre a sus
+  caminos** (#1704). Si el «No» de la decisión exterior llegaba a un cierre por el que pasaba uno
+  de los caminos del gateway interior, el aviso decía «un camino se divide sin gateway» y no
+  nombraba al gateway. Ahora el interior se busca dentro de la rama, no desde el inicio del flujo.
+  Cuando el interior es paralelo y el cierre exclusivo, el aviso dice además que todo lo que sigue
+  al cierre se haría una vez por cada camino (llave nueva `rule_COM-20_parallel`). **Qué hacer:**
+  nada. Una app que reescriba COM-20 con `messages:` (ninguna de la flota lo hace) sigue viendo su
+  texto también en el caso paralelo, sin esa frase.
 - **`Progress`: el nombre accesible va en la `<progress>`, no en el `<div>` que la envuelve**
   (#1728). `aria-label`, `aria-labelledby` y `aria-describedby` (también dentro de `aria: {}`)
   llegaban al `<div>`, que no tiene rol, y nadie los anunciaba. Sin ninguno, la barra toma por
