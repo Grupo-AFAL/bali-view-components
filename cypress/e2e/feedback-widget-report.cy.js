@@ -119,10 +119,6 @@ describe('FeedbackWidget opened on a report', () => {
     cy.intercept('GET', `${appOrigin}/modal_redirect/go*`, (req) => {
       req.redirect(full(`${preview}?report=42`))
     })
-    // The preview page has no <title>, and `_replaceBodyAndURL` throws on a page without one.
-    cy.intercept({ method: 'GET', pathname: `/lookbook/preview${preview}`, query: { report: '42' } }, (req) => {
-      req.continue((res) => { res.body = res.body.replace('</head>', '<title>Report</title></head>') })
-    })
     cy.visit(`${appOrigin}/modal_redirect`)
     spyOnEmbed()
 

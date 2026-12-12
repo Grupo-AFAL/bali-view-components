@@ -682,8 +682,9 @@ method.
 
 A `type="submit"` button's `formaction` sends the form there instead of the form's
 `action`. Its `formmethod: :get` sends a GET with the fields as the query, the
-CSRF token left out, and shows the answer in the panel without
-`bali:modal:success` and without closing it; any other `formmethod` POSTs, as
+CSRF token left out, asking for HTML only (as Turbo, `data-turbo` or not); an
+answer that does not redirect is shown in the panel without
+`bali:modal:success`. Any other `formmethod` POSTs, as
 `f.button(formmethod: :delete)` renders `formmethod="post"` plus `_method`.
 
 ```erb

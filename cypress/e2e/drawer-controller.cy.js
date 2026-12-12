@@ -343,6 +343,16 @@ describe('DrawerController', () => {
       cy.get('@submit.all').should('have.length', 0)
     })
 
+    it('asks a GET for HTML only, data-turbo="true" included, as Turbo does', () => {
+      cy.intercept('GET', '/fake/elsewhere*', { body: '<p id="get-answer">Results</p>' }).as('elsewhere')
+      cy.get(APPROVE).invoke('attr', 'data-turbo', 'true')
+      cy.get(APPROVE).invoke('attr', 'formaction', '/fake/elsewhere')
+      cy.get(APPROVE).invoke('attr', 'formmethod', 'get')
+      cy.get(APPROVE).click()
+
+      cy.wait('@elsewhere').its('request.headers.accept').should('equal', HTML)
+    })
+
     it('shows what a GET answers in the panel, without saying the form saved', () => {
       cy.intercept('GET', '/fake/elsewhere*', { body: '<p id="get-answer">Results</p>' }).as('elsewhere')
       cy.document().then(doc => {

@@ -127,6 +127,16 @@ describe('modal history', () => {
     cy.window().its('__atLoad').should('deep.equal', { drawerConnected: true, outgoingControllers: 0 })
   })
 
+  // The bare origin is titled «Sign In»; the landing, the app layout's «Kitchen Sink Demo».
+  it('puts the title of the page it swaps in on the tab', () => {
+    cy.visit(`${appOrigin}/modal_redirect/bare`)
+    cy.title().should('equal', 'Sign In')
+    cy.get('#bare-redirecting-trigger').click()
+    cy.get('#modal-redirect-landing').should('exist')
+
+    cy.title().should('equal', 'Kitchen Sink Demo')
+  })
+
   it('connects the overlay controllers of the page it swaps in', () => {
     cy.visit(`${appOrigin}/modal_redirect/bare`)
     cy.window().then((win) => { win.__cySurvivesSwap = true })

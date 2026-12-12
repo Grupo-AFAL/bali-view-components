@@ -374,9 +374,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   toma como GET: sin Turbo, el cambio salía como GET con todos los campos en la URL, el token
   CSRF incluido. Ahora lleva `formmethod="post"` y el verbo viaja en `_method`, como en un
   formulario de Rails; con Turbo, lo que era un DELETE de verdad es ahora un POST que Rails enruta
-  igual. Sin Turbo, el token de un `form_with` vale sólo para su propio método, así que un
-  `method` distinto recibe 422 en lugar de salir en la URL. **Qué hacer:** nada; ninguna app pasa
-  un `method` que no sea GET.
+  igual; un formulario escrito `method="delete"` a mano, con sólo `action`, manda ese verbo en
+  `_method`. Sin Turbo, el token de un `form_with` vale sólo para su propia acción y método, así
+  que un `method` distinto recibe 422 en lugar de salir en la URL. Con `method: "get"`, el token
+  del formulario ya no va en la URL (afal-apps, `scholarships/my_requests/beneficiaries/_form`, lo
+  mandaba en la del frame). **Qué hacer:** nada; ninguna app pasa un `method` que no sea GET.
 - **`TextareaController`: un morph de Turbo le quitaba la altura a `auto_grow` y vaciaba el
   contador** (#1652). El morph pone los atributos del servidor sobre el mismo campo sin
   reconectar el controlador: la altura volvía a `rows` con el texto cortado, y el
@@ -532,8 +534,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Modal`/`Drawer`: el envío respeta `formaction` y `formmethod` del botón** (#1764). `submit`
   mandaba siempre un POST a la acción del formulario. Ahora el `formaction` del botón pulsado
   cambia el destino, y `formmethod="get"` manda un GET con los campos como consulta, sin el token
-  CSRF; su respuesta se pinta en el panel sin emitir `bali:modal:success` ni cerrarlo. Cualquier
-  otro `formmethod` sigue siendo POST, que es lo que escribe `f.button(formmethod: :delete)` (con
+  CSRF y pidiendo sólo HTML, como Turbo; una respuesta que no redirige se pinta en el panel sin
+  emitir `bali:modal:success`. Cualquier otro `formmethod` sigue siendo POST, que es lo que escribe `f.button(formmethod: :delete)` (con
   `_method`). **Qué hacer:** nada. «Leer fotos» de afal-apps conviene que siga con su envío
   nativo: es un POST que no guarda nada, y `drawer#submit` toma todo POST con 200 como guardado
   (emite `bali:modal:success` y, si pidiera streams con `data-turbo="true"`, el stream que
@@ -544,7 +546,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nuevos y desconectara los viejos: lo oían los de la página que se iba. Ahora llega después,
   como tras una visita de Turbo. **Qué hacer:** nada. Los listeners de `turbo:load` de las apps
   (gobierno-corporativo, `glossary_tooltips` y `package_uploads`; afal-apps,
-  `feedback-widget-opener`) ahora trabajan sobre la página nueva.
+  `feedback-widget-opener`) ahora trabajan sobre la página nueva. La pestaña también toma el
+  `<title>` de la página nueva, y una página sin `<title>` ya no detiene el cambio.
 - **`Modal`/`Drawer`: abrir uno cuyo primer campo es una fecha ya no abre el calendario**
   (#1610). El panel enfocaba ese campo y flatpickr abría el calendario donde estaba el campo en ese
   momento: con el cajón todavía entrando, fuera de la ventana (x ≈ 1460 a 1280 px), y a 390 px la

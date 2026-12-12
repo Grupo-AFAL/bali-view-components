@@ -23,6 +23,8 @@ import debounce from 'lodash.debounce'
 /** Debounce applied to `debouncedSubmit` when the form declares no `delay` of its own. */
 const DEFAULT_DELAY = 300
 
+const csrfParam = () => document.querySelector('meta[name="csrf-param"]')?.content ?? 'authenticity_token'
+
 export class SubmitOnChangeController extends Controller {
   static targets = ['submitter']
   static values = {
@@ -94,7 +96,13 @@ export class SubmitOnChangeController extends Controller {
     if (!this.hasActionValue && !this.hasMethodValue) return this.element.requestSubmit()
 
     this.placeSubmitter()
+
+    // The CSRF token stays out of a GET's URL, where it lands in server and proxy logs. The
+    // browser and Turbo both read the fields inside `requestSubmit`, so it is back right after.
+    const token = this.submitsWithGet && this.element.querySelector(`[name="${csrfParam()}"]`)
+    if (token) token.disabled = true
     this.element.requestSubmit(this.submitterTarget)
+    if (token) token.disabled = false
   }
 
   // The submitter is also the form's default button: in a form with no button of its own, Enter
@@ -150,10 +158,11 @@ export class SubmitOnChangeController extends Controller {
     // Rails takes the verb from `_method`, and the form of a saved record carries one (`patch`)
     // that `formmethod` does not replace: `method: post` reached the server as a PATCH (#1686).
     // The submitter's entry goes after every field, and the last `_method` is the one Rack reads.
-    // Not on a GET, which Rack never overrides and where it would only add to the URL.
-    if (this.hasMethodValue && !this.submitsWithGet) {
+    // Not on a GET, which Rack never overrides and where it would only add to the URL. A form
+    // written `method="delete"` by hand has no `_method` of its own, so it gets this one.
+    if (!this.submitsWithGet && (this.hasMethodValue || this.formMethod.toLowerCase() !== 'post')) {
       input.name = '_method'
-      input.value = this.methodValue
+      input.value = this.formMethod
     }
 
     return input

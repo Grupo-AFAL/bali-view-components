@@ -736,7 +736,7 @@ export class ModalController extends Controller {
 
     return {
       body: element.querySelector('body'),
-      title: element.querySelector('title').text
+      title: element.querySelector('title')?.text
     }
   }
 
@@ -747,6 +747,7 @@ export class ModalController extends Controller {
     // `modal drawer`, #1268), and a children-only swap leaves the origin's attributes on it,
     // so the destination's controllers never connect and the origin's stay on.
     document.body.replaceWith(body)
+    if (title) document.title = title
 
     if (window.Turbo) {
       window.Turbo.session.history.push(new URL(url))
@@ -768,7 +769,7 @@ export class ModalController extends Controller {
       // directly, the event reached the outgoing page's controllers and none of the new one's.
       queueMicrotask(() => window.Turbo.session.pageBecameInteractive())
     } else {
-      history.pushState({}, title, url)
+      history.pushState({}, '', url)
     }
   }
 
@@ -997,7 +998,9 @@ export class ModalController extends Controller {
       options.body = body
     }
 
-    if (enableTurbo) {
+    // Not for a GET, as in Turbo, which asks for streams on one only with `data-turbo-stream`:
+    // a stream answer closes the panel the way a save does.
+    if (enableTurbo && !sendsWithGet) {
       options.headers = {
         Accept: 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'
       }
@@ -1038,7 +1041,7 @@ export class ModalController extends Controller {
         // method, and one name for "the form inside the overlay saved" is what a
         // host wants to listen for.
         //
-        // A GET saved nothing, so it neither says so nor closes the panel.
+        // A GET saved nothing, so it does not say so.
         const dispatchSuccess = () => {
           if (sendsWithGet) return
 
@@ -1063,7 +1066,7 @@ export class ModalController extends Controller {
           // <turbo-stream> markup as inert HTML. Close only on success: an
           // error stream may re-render the form inside the modal/drawer.
           window.Turbo.renderStreamMessage(responseText)
-          if (responseOk && !sendsWithGet) {
+          if (responseOk) {
             this._dirty = false
             this._closeModal()
           }

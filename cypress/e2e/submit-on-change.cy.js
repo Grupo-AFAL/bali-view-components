@@ -164,6 +164,44 @@ describe('SubmitOnChangeController on the form of a saved record', () => {
     })
   }
 
+  for (const turbo of ['true', 'false']) {
+    it(`sends the verb of a form written method="delete", with only action, with data-turbo ${turbo}`, () => {
+      cy.intercept('**/lookbook/noop*', { statusCode: 200, body: '<p>Sent</p>' }).as('anyNoop')
+      form().invoke('attr', 'data-turbo', turbo)
+      form().invoke('attr', 'method', 'delete')
+      form().invoke('removeAttr', 'data-submit-on-change-method-value')
+      form().find('input[type="hidden"][name="_method"]').invoke('remove')
+      form().find('[data-submit-on-change-target="submitter"]').invoke('remove')
+      cy.get('#form_record_select').select('Comedy')
+
+      cy.wait('@anyNoop').its('request').then(request => {
+        expect(request.method).to.equal('POST')
+        expect(new URLSearchParams(request.body).getAll('_method')).to.deep.equal(['delete'])
+      })
+    })
+
+    it(`leaves the CSRF token out of a GET's URL, with data-turbo ${turbo}`, () => {
+      cy.intercept('**/lookbook/noop*', { statusCode: 200, body: '<p>Sent</p>' }).as('anyNoop')
+      form().invoke('attr', 'data-turbo', turbo)
+      form().invoke('attr', 'data-submit-on-change-method-value', 'get')
+      form().find('[data-submit-on-change-target="submitter"]').invoke('remove')
+      form().then(([element]) => {
+        const token = element.querySelector('input[name="authenticity_token"]')
+        expect(token, 'the form carries a token').not.to.equal(null)
+        element.ownerDocument.defaultView.Stimulus
+          .getControllerForElementAndIdentifier(element, 'submit-on-change').submitNow()
+        expect(token.disabled, 'the token once the submit is out').to.equal(false)
+      })
+
+      cy.wait('@anyNoop').its('request').then(request => {
+        const query = new URL(request.url).searchParams
+        expect(request.method).to.equal('GET')
+        expect(query.get('form_record[select]')).to.equal('1')
+        expect(query.has('authenticity_token'), 'the token in the URL').to.equal(false)
+      })
+    })
+  }
+
   it('still sends Enter through action/method after a morph refresh', () => {
     form().invoke('attr', 'data-before-refresh', '')
     cy.document().then(doc => doc.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">'))
