@@ -5922,7 +5922,8 @@ alike (see [Accepting ransack 6](ransack-6.md)).
 cache or a URL carrying `q[g][0][employee_id_cont]` is no filter, and the panel does not
 paint it. That makes `operators:` the way to keep the panel off an operator a `ransacker`
 cannot take. "Between" travels as a `gteq` and an `lteq`, and each of them also filters
-alone — in an OR group, or in a view saved with one end. The panel paints that condition with
+alone — in an OR group, in a view saved with one end, or from a "between" row with one end
+filled, which sends only that end. The panel paints that condition with
 its own operator ("on or after"), which the row's select then offers beside the declared ones.
 A number's "between" is the same pair, drawn as two number fields (v3.29.0).
 

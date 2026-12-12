@@ -314,6 +314,19 @@ class BaliDataTableSavedViewsComponentTest < ComponentTestCase
     Rails.cache = original_cache
   end
 
+  class RenamedSimpleFilterForm < Bali::FilterForm
+    filter_attribute :genre, type: :select, simple: true, advanced: false, formerly: :category,
+                             options: [ %w[Drama Drama] ]
+  end
+
+  def test_a_shortcut_written_under_a_simple_filters_former_key_is_active
+    renamed = RenamedSimpleFilterForm.new(Movie.all, ActionController::Parameters.new(q: { "genre_eq" => "Drama" }),
+                                          saved_views_store: FakeStore.new([]))
+    render_component(renamed, default_views: [ { name: "Dramas", url: "/listado?q%5Bcategory_eq%5D=Drama" } ])
+
+    assert_selector "a.text-primary", text: "Dramas"
+  end
+
   # centinela-web's «Hoy» writes `q[created_at_gteq]`, a key its form does not read: the listing it
   # opens is unfiltered, and that is not the shortcut's state.
   def test_a_shortcut_with_a_key_the_form_does_not_read_is_not_active

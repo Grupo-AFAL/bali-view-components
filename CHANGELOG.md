@@ -717,12 +717,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   vuelve como «≥» o «≤». En un «entre» de fechas, un solo clic en el calendario, que flatpickr
   descarta al cerrarse, dejaba viajar bajo un campo vacío el par que la fila tenía antes; ahora no
   viaja nada, como cualquier fila sin valor. **Qué hacer:** nada. Lo ven los paneles con números
-  (gobierno-corporativo) y con fechas (afal-apps, costa-norte, gobierno-corporativo, identity).
+  (afal-apps, gobierno-corporativo) y con fechas (afal-apps, costa-norte, gobierno-corporativo,
+  identity).
 - **`SavedViews`: un atajo sobre un filtro simple se marca activo** (#1764). `default_views:`
   comparaba toda la `q` plana del atajo con los atributos del form, y el valor de un filtro simple
   se guarda aparte, así que un atajo como `q[status_eq]=active` nunca se marcaba ni le daba su
   nombre al botón. Ahora las llaves de un filtro simple se comparan con los filtros simples (una
-  lista y un rango de fechas incluidos). Lo ven los atajos de
+  lista, un rango de fechas y una llave de `formerly:` incluidos). Lo ven los atajos de
   centinela-web (alertas, incidencias, rondines y turnos) y afal-apps (entregables,
   retroalimentación y pagos). **Qué hacer:** nada; con el estado del atajo aplicado, el botón
   «Vistas» dice su nombre.
