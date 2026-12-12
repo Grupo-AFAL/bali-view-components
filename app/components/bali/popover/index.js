@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
-import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
+import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
-import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { focusableIn, tabExit, claimEscape } from '../../../assets/javascripts/bali/utils/focusable.js'
 import { inPortaledPopup } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // Hardcoded, as in HoverCard: the event names stay put under another identifier.

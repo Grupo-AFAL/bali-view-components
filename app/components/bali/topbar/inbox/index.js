@@ -257,7 +257,7 @@ export class TopbarInboxController extends Controller {
       this.close()
       return
     }
-    if (event.key !== 'Tab' || !this.panel.contains(document.activeElement)) return
+    if (event.key !== 'Tab' || !this.panel.contains(event.target)) return
 
     if (tabExit(event, this.panel)) {
       event.preventDefault()

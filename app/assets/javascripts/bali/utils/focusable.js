@@ -1,3 +1,5 @@
+import { topLayerHost } from './top-layer.js'
+
 // Only the first `summary` of a `details` takes the focus.
 const FOCUSABLE = [
   'a[href]', 'area[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea',
@@ -18,8 +20,14 @@ export const focusableIn = (root, { includeHidden = false } = {}) =>
 
 // Which way a Tab leaves a panel hung far from its opener: 'back' from its first control or from
 // `firstStop`, 'forward' from its last, else null. `same` lets Dropdown count a radio group as one.
-export function tabExit (event, panel, firstStop = panel, same = (node, control) => node === control) {
+export function tabExit (event, panel, { firstStop = panel, same = (node, control) => node === control } = {}) {
   const controls = focusableIn(panel)
   if (event.shiftKey) return event.target === firstStop || same(event.target, controls[0]) ? 'back' : null
   return same(event.target, controls.at(-1)) ? 'forward' : null
+}
+
+// In a modal dialog a popup's Escape is not also the dialog's. `keydown.esc->modal#close` (and
+// `drawer#close`) cannot read `defaultPrevented` instead: SlimSelect cancels every Escape, open or not.
+export function claimEscape (event, element) {
+  if (topLayerHost(element)) event.stopPropagation()
 }

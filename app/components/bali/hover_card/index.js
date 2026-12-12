@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
-import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
+import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
-import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { focusableIn, tabExit, claimEscape } from '../../../assets/javascripts/bali/utils/focusable.js'
 import { keepThroughRefresh } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 import { onMorph } from '../../../assets/javascripts/bali/utils/morph.js'
 
@@ -207,7 +207,7 @@ export class HovercardController extends Controller {
     // A press on the card's text leaves the focus on tippy's box (`tabindex="-1"`), and from
     // there Shift+Tab went to whatever comes before the card at the end of <body>: the box
     // counts as the card's first stop, as Topbar::Inbox counts its panel.
-    const exit = tabExit(event, this.tippy.popper, this.tippy.popper.firstElementChild)
+    const exit = tabExit(event, this.tippy.popper, { firstStop: this.tippy.popper.firstElementChild })
     // Forward, no preventDefault: the browser's Tab moves on from the trigger, once focus is there.
     if (exit === 'back') event.preventDefault()
     if (exit) this.close()

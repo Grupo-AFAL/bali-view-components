@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
-import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
+import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { inPortaledPopup, keepThroughRefresh } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
-import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { focusableIn, tabExit, claimEscape } from '../../../assets/javascripts/bali/utils/focusable.js'
 import { onMorph } from '../../../assets/javascripts/bali/utils/morph.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
@@ -496,7 +496,7 @@ export class DropdownController extends Controller {
       return
     }
 
-    const exit = tabExit(event, this.menu, this.menu, sameStop)
+    const exit = tabExit(event, this.menu, { same: sameStop })
     if (exit === 'back') {
       event.preventDefault()
       this.triggerTarget.focus()

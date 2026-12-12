@@ -75,12 +75,6 @@ export function topLayerHost (element) {
   return null
 }
 
-// In a modal dialog a popup's Escape is not also the dialog's. `keydown.esc->modal#close` (and
-// `drawer#close`) cannot read `defaultPrevented` instead: SlimSelect cancels every Escape, open or not.
-export function claimEscape (event, element) {
-  if (topLayerHost(element)) event.stopPropagation()
-}
-
 // Moves `popup` into `host` and puts it in the top layer. Returns false when the
 // browser has no Popover API, which is the signal to leave the widget alone
 // rather than reparent it half-way: a reparented popup with no top layer is
