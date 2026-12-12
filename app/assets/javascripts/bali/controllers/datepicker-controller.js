@@ -100,6 +100,8 @@ export class DatepickerController extends Controller {
     const native = this.flatpickr.mobileInput
     if (native?.validity.rangeUnderflow) native.removeAttribute('min')
     if (native?.validity.rangeOverflow) native.removeAttribute('max')
+    this.renderedValue = input.value
+    input.form?.addEventListener('reset', this.restoreRenderedDate)
     this.forwardAccessibleName(input)
     // flatpickr's own keydown handler skips Escape while allowInput is on and
     // focus is in the input (allowKeydown gate), leaving the calendar stuck open.
@@ -203,8 +205,24 @@ export class DatepickerController extends Controller {
   }
 
   disconnect () {
+    clearTimeout(this.restoreTimer)
+    this.flatpickr?.input.form?.removeEventListener('reset', this.restoreRenderedDate)
     this.flatpickr?._input?.removeEventListener('keydown', this.closeOnEscape)
     this.flatpickr?.destroy()
+  }
+
+  // `reset()` leaves a hidden input alone, and behind its altInput flatpickr's field is one: a GET
+  // filter that submit-on-change resets as Turbo caches it came back from Back with the date just
+  // picked. The field is put back at once, since Turbo clones it a tick later and mounts the next
+  // flatpickr from it; what flatpickr shows follows once the form has reset, unless the page has
+  // gone by then.
+  restoreRenderedDate = () => {
+    this.flatpickr.input.value = this.renderedValue
+    this.restoreTimer = setTimeout(() => {
+      this.flatpickr.set('allowInvalidPreload', true)
+      this.flatpickr.setDate(this.renderedValue, false)
+      this.flatpickr.set('allowInvalidPreload', false)
+    })
   }
 
   defaultDates () {

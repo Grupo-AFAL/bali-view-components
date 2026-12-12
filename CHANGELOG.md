@@ -365,8 +365,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   vuelve a lo que dibujó el servidor (`form.reset()`), SlimSelect y campos de texto incluidos.
   Se quedan como estaban los que guardan al cambiar (POST/PATCH), los que llenan un `turbo-frame`
   o viven dentro de uno, y los que tienen un control `data-turbo-permanent`: en ellos lo que el
-  servidor dibujó no es lo de la URL. Tampoco vuelve la fecha de un `Datepicker` (flatpickr hace
-  su campo `type="hidden"`, que `reset()` no toca). **Qué hacer:** nada; un
+  servidor dibujó no es lo de la URL. La fecha de un `Datepicker` vuelve también desde #1764.
+  **Qué hacer:** nada; un
   `turbo_exempts_page_from_cache` puesto sólo por esto en un filtro de página completa (como el
   calendario de Comunicación en afal-apps) puede quitarse.
 - **`submit-on-change` con `action`/`method` dejaba de enviar tras un refresco por morph.** El
@@ -736,6 +736,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   anterior; editar la regla y guardarla escribía ese día. Lo ve afal-apps, cuya subclase escribe
   la fecha sola, cuando el formulario vuelve con un error o con Atrás. Lo que Bali escribe no
   cambia. **Qué hacer:** nada.
+- **`Datepicker`: con Atrás, un filtro GET ya no muestra la fecha recién elegida** (#1764).
+  flatpickr hace su campo `type="hidden"`, que el `form.reset()` de `submit-on-change` (#1602) no
+  toca, así que la página guardada en la caché de Turbo traía la fecha nueva sobre la URL
+  anterior. Ahora el controlador `datepicker` devuelve la fecha con que se dibujó cuando su
+  formulario se reinicia, también con un botón `type="reset"`. **Qué hacer:** nada.
 
 ### Dependencies
 

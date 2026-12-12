@@ -205,6 +205,40 @@ describe('SubmitOnChangeController on Back', () => {
     noRequestOnBack()
   })
 
+  // flatpickr makes its field `type="hidden"`, which `reset()` leaves alone, and the next
+  // flatpickr mounts from that field (#1764).
+  it('puts a datepicker back as well', () => {
+    const date = '#form_record_date'
+    const mounted = () => cy.get(date).should(($input) => {
+      expect($input[0]._flatpickr, 'flatpickr mounted').to.be.an('object')
+    })
+
+    cy.visit(`${PREVIEW}?form_record%5Bdate%5D=2026-03-10`)
+    mounted().then(($input) => $input[0]._flatpickr.setDate('2026-05-20', true))
+    cy.get('[data-testid="query"]').should('contain.text', 'form_record%5Bdate%5D=2026-05-20')
+    spyOnLoads('default')
+
+    cy.go('back')
+    cy.location('search').should('eq', '?form_record%5Bdate%5D=2026-03-10')
+    mounted().should('have.value', '2026-03-10')
+    cy.get(`${date} + input`).should('have.value', '10/03/2026')
+    noRequestOnBack()
+  })
+
+  // On a form still on screen, flatpickr's altInput kept showing the date picked.
+  it('shows the rendered date again when a form on screen is reset', () => {
+    cy.visit(`${PREVIEW}?form_record%5Bdate%5D=2026-03-10`)
+    cy.get('#form_record_date').should(($input) => {
+      expect($input[0]._flatpickr, 'flatpickr mounted').to.be.an('object')
+    }).then(($input) => $input[0]._flatpickr.setDate('2026-05-20', false))
+    cy.get('#form_record_date + input').should('have.value', '20/05/2026')
+
+    form().then(([element]) => element.reset())
+
+    cy.get('#form_record_date').should('have.value', '2026-03-10')
+    cy.get('#form_record_date + input').should('have.value', '10/03/2026')
+  })
+
   // The form is not rendered with the frame it fills, so its defaults are those of the first
   // render: reset when the page is left, Back to `?select=2` showed Drama over Comedy's results.
   it('leaves alone a form that fills a frame', () => {
