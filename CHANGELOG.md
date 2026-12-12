@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`FeedbackWidget` se abre directo en un reporte: `report_param:` y `bali:feedback:open`**
+  (#1618). Con `report_param: "retroalimentacion"`, una página cuya dirección trae
+  `?retroalimentacion=42` abre el panel en `{opina_url}/embed/feedback_posts/42` y quita el
+  parámetro de la dirección. Se lee en cada `turbo:load` (la carga completa también lo dispara),
+  así que también funciona desde el `open_item` y el `open_notice` de la bandeja, que redirigen.
+  El id sólo admite letras, números, `_` y `-`. Desde JavaScript, `bali:feedback:open` en
+  `document` con `detail: { report: 42 }` hace lo mismo; sin `report`, abre la lista. Sin la opción
+  nada cambia, y el `src` del `iframe` se sigue asignando dentro del clic del `trigger`.
+  **Qué hacer:** nada;
+  afal-apps puede pasar `report_param: TDFlow::FeedbackItem::PANEL_PARAM` en
+  `shared/_feedback_widget` y retirar `feedback_widget_opener_controller.js`, su registro en
+  `controllers/index.js` y el `div` que lo envuelve.
+- **`FeedbackWidget` dice quién actúa cuando el anfitrión suplanta: `acting_user_id:`** (#1617).
+  `Component` y `TokenGenerator` lo firman como el claim `act: { sub: }` de RFC 8693, junto al
+  `sub` de la persona suplantada. Así el panel puede negarse a escribir en su nombre. Sin la
+  opción, el token sale idéntico byte por byte. **Qué hacer:** las apps con bali-auth (centinela-web,
+  costa-norte, garita, gobierno-corporativo, pos-bridge y afal-apps) agregan
+  `acting_user_id: (true_user&.idp_id if impersonating?)` en `shared/_feedback_widget`; identity no
+  suplanta y no cambia. El token sólo informa: TDFlow tiene que leer `act` para rechazar la
+  escritura.
 - **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra
   a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite

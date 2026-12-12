@@ -6030,6 +6030,26 @@ opens, as Bali's dark themes do, and `light` for anything else, `light dark` inc
 the embed's first page receives it, so the embed has to carry it through its own
 navigations; an Opina that does not read it ignores it, and the panel stays light.
 
+To open the panel on one report instead of the list (the link in a notice, an email or an inbox
+row), give the widget `report_param:`. A page whose address carries `?<report_param>=<id>` opens
+the panel on `{opina_url}/embed/feedback_posts/<id>` and takes the parameter out of the address,
+so neither a reload nor a back opens it again. The address is read on every `turbo:load`, which
+a full page load fires too once the page has loaded: a Turbo visit that follows a redirect, like
+the inbox's `open_item`, only shows its final address at that point. An id is letters, digits, `_` and `-`; any other value
+is dropped without opening anything. From script, the same is
+`document.dispatchEvent(new CustomEvent('bali:feedback:open', { detail: { report: 42 } }))`, and
+without `report` it opens the list, as the button does.
+
+While the host impersonates someone, pass whoever is really acting as `acting_user_id:`. The
+generated token then carries `act: { sub: <acting_user_id> }` (RFC 8693) beside the
+impersonated person's `sub`, so the embed can refuse to write in that person's name. It only
+reaches a token the widget generates from `secret:`. Without it, the token is unchanged. With
+bali-auth:
+
+```erb
+acting_user_id: (true_user&.idp_id if impersonating?)
+```
+
 ```erb
 <%= render Bali::FeedbackWidget::Component.new(
   project_slug: 'my-project',
@@ -6073,10 +6093,12 @@ screen readers is the real one.
 - `user_id` - User ID for token generation, required when using `secret` (default: `nil`)
 - `email` - User email for token generation, required when using `secret` (default: `nil`)
 - `user_name` - User display name for token generation (default: `nil`)
+- `acting_user_id` - Who is really acting while the host impersonates `user_id`, signed into the generated token as `act: { sub: }`; ignored with `token:` (default: `nil`)
 - `title` - Drawer header title (default: `nil`, falls back to `bali_view.feedback_widget.title`)
 - `token_expires_in` - Token expiry in seconds (default: `3600`)
 - `badge_interval` - Polling interval in ms for the badge count (default: `300000`)
 - `trigger` - The button that opens the panel: `:floating` (fixed to the bottom-right corner), `:icon` (a round button the height of `Bali::Topbar::IconAction`) or `:labeled` (the icon and `bali_view.feedback_widget.trigger_label`, icon alone below `sm`); any other value raises (default: `:floating`)
+- `report_param` - The query parameter of the page's address that opens the panel on a report, `?<report_param>=<id>` (default: `nil`, off)
 - `**options` - HTML attributes for the wrapper `div` (e.g. `id:`); `class:` and `data:` are added to the component's own, and a `data: { controller: }` joins `feedback-widget`
 
 ---
