@@ -34,14 +34,17 @@ describe('FeedbackWidget opened on a report', () => {
     cy.intercept('POST', `${appOrigin}/api/v1/projects/*/badge/read`, { statusCode: 204 })
   })
 
-  it('opens on the report the address names, once, and takes the parameter out of it', () => {
+  it('opens straight on the report the address names, and takes the parameter out of it', () => {
     spyOnEmbed()
     cy.visit(`${preview}?report=42`)
 
     expectOpenOn('/embed/feedback_posts/42')
     cy.location('search').should('equal', '')
-    cy.wait('@embed')
-    cy.get('@embed.all').should('have.length', 1)
+    // Turbo's own record of the address too: it is the `Referer` of the next visit, and what
+    // tells a form's same-page redirect (`replace`) from a new entry (`advance`).
+    cy.window().its('Turbo.session.history.location.search').should('equal', '')
+    // The first page the frame asks for is the report, not the list on the way to it.
+    cy.wait('@embed').its('request.url').should('include', '/embed/feedback_posts/42?')
 
     // The report gets the token like the list does: by message, once the frame has loaded.
     frame().its('0.contentDocument.body').find('#received-token').should(($token) => {
@@ -108,6 +111,26 @@ describe('FeedbackWidget opened on a report', () => {
     cy.window().its('firstRenderWasPreview').should('equal', true)
 
     expectOpenOn('/embed/feedback_posts/42')
+  })
+
+  // A drawer or modal whose response is a whole page swaps the body and fires `turbo:load`
+  // before Stimulus has disconnected the outgoing widget (modal/index.js `_replaceBodyAndURL`).
+  // That widget must leave the parameter alone, for a reload to open the report.
+  it('leaves the address alone when the widget hearing turbo:load is no longer on the page', () => {
+    cy.visit(preview)
+    cy.wait('@badge')
+    spyOnEmbed()
+
+    // The three steps of `_replaceBodyAndURL`, in one tick as there.
+    cy.window().then((win) => {
+      win.document.body.replaceWith(win.document.createElement('body'))
+      win.Turbo.session.history.push(new URL(`${win.location.pathname}?report=42`, win.location.href))
+      win.Turbo.session.pageBecameInteractive()
+    })
+
+    cy.wait(500)
+    cy.get('@embed.all').should('have.length', 0)
+    cy.location('search').should('equal', '?report=42')
   })
 
   describe('bali:feedback:open', () => {
