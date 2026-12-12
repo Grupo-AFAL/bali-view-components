@@ -5545,19 +5545,25 @@ attribute and every condition under the old key is no filter: the listing comes 
 under the view's name, with no error. `formerly:` names the keys it had before (#1608):
 
 ```ruby
-class InitiativesFilterForm < Bali::FilterForm
-  filter_attribute :effective_program_id, type: :select, formerly: :project_program_id,
-                   options: -> { Program.order(:name).pluck(:name, :id) }
+class TasksFilterForm < Bali::FilterForm
+  filter_attribute :owner_id, type: :select, formerly: :assignee_id,
+                   options: -> { User.order(:name).pluck(:name, :id) }
 end
 ```
 
-`q[g][0][project_program_id_eq]=3` then applies, is painted and counts as
-`effective_program_id_eq`, from a URL, a saved view or the filter memory, and a saved view
-written under the old key still reads as unmodified. On `simple: true` it covers the row's
-keys too (`q[project_program_id_eq]`, the `_gteq`/`_lteq` of a range, the bare key of a date
-range). It takes an array for an attribute renamed more than once. An `available_attributes`
-override takes it in each hash, and an instance-level `simple_filters:` hash too. Where a request
-carries both keys, the current one wins.
+`q[g][0][assignee_id_eq]=3` then applies, is painted and counts as `owner_id_eq`, from a URL,
+a saved view or the filter memory, and a saved view written under the old key still reads as
+unmodified. On `simple: true` it covers the row's keys too (`q[assignee_id_eq]`, the
+`_gteq`/`_lteq` of a range, the bare key of a date range). It takes an array for an attribute
+renamed more than once. Where a request carries both keys, the current one wins.
+
+**Declare it where the panel reads the attribute.** A form that overrides
+`available_attributes` builds its panel from those hashes, not from the `filter_attribute`
+lines: there `formerly:` goes in the attribute's hash. On a `filter_attribute` with
+`advanced: false` it renames only the simple row's keys. An instance-level `simple_filters:`
+hash takes it too.
+
+`groupings` keeps the key as it arrived; read `filter_groups`, which speaks the current one.
 
 It covers the keys of `filter_attribute`, not a flat `attribute :old_eq`: a flat attribute the
 form no longer declares is no filter, and the filter memory that still holds one restores the

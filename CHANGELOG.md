@@ -59,13 +59,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `radio_group`.
 - **`FilterForm`: `formerly:` declara las llaves anteriores de un filtro renombrado** (#1608). Una
   vista guardada, la memoria de filtros o una liga con la llave vieja listaban todo, en silencio y
-  con el nombre de la vista en «Vistas». Con `filter_attribute :effective_program_id, formerly:
-  :project_program_id` (o `formerly:` en un hash de `available_attributes` o de `simple_filters:`),
-  las condiciones del panel y las llaves de un filtro simple escritas con la llave vieja se aplican,
-  se pintan y se comparan con la nueva. Guía: «Renaming a filter's key». **Qué hacer:** nada; las
+  con el nombre de la vista en «Vistas». Con `filter_attribute :owner_id, formerly: :assignee_id`
+  (o `formerly:` en un hash de `available_attributes` o de `simple_filters:`), las condiciones del
+  panel y las llaves de un filtro simple escritas con la llave vieja se aplican, se pintan y se
+  comparan con la nueva. Va donde el panel lee el atributo: en un form que sobrescribe
+  `available_attributes`, en ese hash. Guía: «Renaming a filter's key». **Qué hacer:** nada; las
   apps que renombraron llaves pueden cambiar sus sobrescrituras de métodos privados por
-  `formerly:` (afal-apps: `TDFlow::InitiativesFilterForm#normalize_groupings` y los tres métodos de
-  `Finance::Terminals::RestaurantsFilterForm`).
+  `formerly:`. En afal-apps, `TDFlow::InitiativesFilterForm` lo pone en el hash de
+  `effective_program_id` de su `available_attributes` (no en su `filter_attribute`, que es
+  `advanced: false`) y borra su `normalize_groupings`; su `status_chosen?` sigue funcionando con
+  el de Bali, que conserva las llaves de estado. `Finance::Terminals::RestaurantsFilterForm`
+  cambia sus tres métodos por `formerly: :vigencia` en `filter_attribute :register_status`.
 
 ### Changed
 
@@ -299,11 +303,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   la página. Ahora esa llave no es filtro, igual que en una vista guardada. **Qué hacer:** nada;
   afal-apps puede retirar el `attribute :without_responsible` con su writer vacío de
   `Finance::Terminals::DistrictsFilterForm`.
-- **`FilterForm`: un rango de fechas que no se puede leer ya no da 500** (#1601). Escrito a mano en
-  la URL (`?q[created_at]=basura`, un mes 13, `2026-01-01..basura`), `Bali::Types::DateRangeValue#cast`
-  tronaba; ahora regresa `nil`, y el `FilterForm` lo trata como sin filtro: ni filtra, ni cuenta,
-  ni se pinta (en un filtro simple tampoco se guarda en la memoria), y una memoria o vista guardada
-  que ya lo tenga abre el listado completo. Un extremo dado e ilegible ya no se lee como rango abierto.
+- **`FilterForm`: un rango de fechas que no se puede leer ya no da 500** (#1601). Escritos a mano en
+  la URL, `?q[created_at]=basura` y un mes 13 hacían tronar `Bali::Types::DateRangeValue#cast`, y
+  `2026-01-01..basura` filtraba desde enero; ahora los tres regresan `nil`, y el `FilterForm` los
+  trata como sin filtro: ni filtra, ni cuenta, ni se pinta (en un filtro simple tampoco se guarda
+  en la memoria), y una memoria o vista guardada que ya lo tenga abre el listado completo.
   **Qué hacer:** nada; afal-apps puede retirar el `initialize` de
   `Communications::ArchiveFilterForm` que quitaba el rango antes de `super`.
 - **`SavedViews`: un atajo o una vista guardada sobre un atributo tipado del `FilterForm` ya se
