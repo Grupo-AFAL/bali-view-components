@@ -92,6 +92,27 @@ module Bali
         render_with_template(locals: { model: form_record })
       end
 
+      # Date as the First Field
+      # ---
+      # A drawer whose first field is a date. Opening it must not open the calendar:
+      # flatpickr opens on focus and places the calendar where the field is at that
+      # moment, which is still off screen while the panel slides in (#1610). Used by
+      # the Cypress suite.
+      def date_first_field
+        render_with_template(locals: { model: form_record })
+      end
+
+      # Server Content
+      # ---
+      # A named drawer (`shared: false`) opened by a local trigger, over the content the
+      # server rendered for it. A refresh by morph leaves it alone while it is open, but a
+      # `turbo-frame` with `refresh: :morph` inside it still reloads; closing it puts back
+      # the server's latest content for it, not the content of the first load (#1643).
+      # Used by the Cypress suite.
+      def server_content
+        render_with_template(locals: { model: form_record })
+      end
+
       # Skeleton Placeholder
       # ---
       # A named drawer (`shared: false`) whose only content is the `Bali::Skeleton` a

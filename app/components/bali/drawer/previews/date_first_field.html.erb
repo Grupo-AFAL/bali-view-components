@@ -1,0 +1,10 @@
+<%= render Bali::Button::Component.new(name: 'Set due date', variant: :primary,
+                                       drawer: { id: 'due-date-drawer', local: true }) %>
+
+<%= render Bali::Drawer::Component.new(drawer_id: 'due-date-drawer', shared: false) do %>
+  <%= form_with(model: model, url: '/fake/submit', builder: Bali::FormBuilder, class: 'space-y-4') do |form| %>
+    <%= form.date_group :date, label: 'Due date' %>
+    <%= form.text_group :text, label: 'Note' %>
+    <%= form.submit_group 'Save', drawer: true %>
+  <% end %>
+<% end %>

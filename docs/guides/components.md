@@ -537,8 +537,10 @@ that is not `class:` is passed through to the tag.
 
 Dialog overlay for focused interactions. Renders a native `<dialog>` and opens it with
 `showModal()`, so the panel is painted in the top layer, the page behind it is inert, and
-Escape comes from the element. Closing gives the focus back to what opened it; when nothing
-did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
+Escape comes from the element. Opening gives the focus to the content's `autofocus`, else to
+its first control, or to the panel itself when that control is a date or time field (flatpickr),
+whose calendar would open by itself. Closing gives the focus back to what opened it; when
+nothing did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
 `Bali::AppLayout` needs `tabindex="-1"` to take it. See
 [Overlays and the top layer](overlays-and-the-top-layer.md) for what that means for
 anything you render over it.
@@ -586,6 +588,14 @@ open event that names no modal must never open this one alongside the layout's s
 `#main-modal` (#854) — and gives it its own controller instance so the event naming it is
 answered by this dialog and not the first one in the DOM.
 
+**On a page that refreshes by morph**, an open modal or drawer is left as it is, so what the
+reader is looking at or typing does not move under them. A `turbo-frame` with `src:` and
+`refresh: :morph` inside it still reloads, as Turbo reloads that frame anywhere else on the
+page: put there what has to stay current while the panel is open. Closing puts back the
+content of the latest refresh — a remote panel's skeleton, a local panel's server-rendered
+content — so a local panel opened again shows what the page shows, and a form left half
+typed is discarded.
+
 #### Drawer
 
 Slide-in panel from edge of screen. Like `Modal`, a native `<dialog>` opened with
@@ -620,6 +630,13 @@ the browser's own submit does: `f.submit "Approve", name: "decision", value:
 "approve", drawer: true`. `Bali::Button` sends no pair: it renders
 `type="button"` unless given `type: :submit`, and its `name:` is the label, not
 the attribute.
+
+The submit validates when the browser's own would: `novalidate` on the form, or
+`formnovalidate` on the button, sends the form as it is, so a required field left
+empty reaches the server and its errors are the ones shown. It sends the page's
+token (`meta[name="csrf-token"]`) in `X-CSRF-Token`, as Turbo does, so a button
+carrying `name: "_method"` is not refused for a form token minted for another
+method.
 
 ```erb
 <%# In the drawer content %>
@@ -4550,6 +4567,32 @@ The `data-bali-confirm-*` are read off the button that submits, then off its for
 a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link that already
 carries `method:` (`Bali::Link` with `method: :delete`) is read too, off the link itself, because
 Turbo submits it through a form of its own that carries none of them.
+
+**A list under the message.** `data-bali-confirm-details` names a `<template>` on the page,
+and the dialog shows a copy of its content under the `data-turbo-confirm` text — what the
+action does not undo, say. It is read like the other `data-bali-confirm-*`. The content is
+yours: the classes on it have to be in your Tailwind build, as anything in your views is.
+
+```erb
+<template id="reopen-consequences">
+  <ul class="list-disc space-y-1 pl-5">
+    <li>The email the 12 attendees received stays sent.</li>
+    <li>The 4 tasks created from the action items stay open.</li>
+  </ul>
+</template>
+
+<%= button_to "Reopen", reopen_minute_path(minute), method: :post,
+      form: { data: {
+        turbo_confirm: "The minutes go back to draft. Reopening does not undo:",
+        bali_confirm_title: "Reopen the minutes?",
+        bali_confirm_details: "reopen-consequences"
+      } } %>
+```
+
+A refresh by morph leaves an open dialog where it is. When the form submits to the page (not
+to a `<turbo-frame>`), Turbo itself stops the submission that asked as the refresh's visit
+starts, so accepting that one question sends nothing (#1750); the confirmations after it ask
+and act as usual.
 
 A button the trigger leaves unlabelled reads **Aceptar**/**Cancelar** under
 `<html lang="es">` (or any `es-*`) and **OK**/**Cancel** under any other

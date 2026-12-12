@@ -99,6 +99,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carriles, pinta el bloque mismo con el color del estado, corta en la medianoche la sesión que la
   cruza y abre el cajón desde cada media hora, y Bali no hace ninguna de las cuatro.
   `week_grid.rb`, `_week_day`, `_overflow` y `week_grid_test.rb` se quedan.
+- **`ConfirmDialog`: una lista bajo el mensaje con `data-bali-confirm-details`** (#1644). El
+  atributo nombra un `<template>` de la página y el diálogo muestra una copia de su contenido
+  debajo del texto de `data-turbo-confirm`. Se lee como los demás `data-bali-confirm-*`: del
+  botón, del formulario o de la liga con `method:`. Sin él, la confirmación es la de siempre.
+  **Qué hacer:** nada.
 
 ### Changed
 
@@ -360,6 +365,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `due_time` por su cuenta. La etiqueta del detalle,
   `bali_view.inbox.detail.due`, pasa de «Vence» a «Plazo» («Due» → «Deadline»). **Qué hacer:**
   nada; afal-apps puede quitar su `detail.due: "Plazo"` de `config/locales/es.yml`.
+- **`Modal`/`Drawer`: `submit` manda el token de la página en `X-CSRF-Token`** (#1687). Sólo iba
+  el `authenticity_token` del formulario, que Rails liga a su acción y su método, así que un botón
+  con `name="_method"` que cambia el método recibía 422 (`InvalidAuthenticityToken`). Ahora va
+  también el de `meta[name="csrf-token"]`, como lo manda Turbo. **Qué hacer:** nada; un
+  formulario que firmaba su token para otro método (afal-apps, `meetings/terms/_form`) puede
+  quitar ese `authenticity_token:`.
+- **`Modal`/`Drawer`: el envío respeta `novalidate` y `formnovalidate`** (#1603). `submit` llamaba
+  a `form.reportValidity()` siempre, así que un formulario con `novalidate` o un botón con
+  `formnovalidate` no llegaba al servidor con un campo `required` vacío. Ahora valida sólo cuando
+  validaría el envío del navegador. **Qué hacer:** nada. Un formulario con `novalidate` en un
+  modal o un cajón ahora llega al servidor con sus `required` vacíos y pinta los errores del
+  modelo; el rodeo que quitaba `required` antes de `drawer#submit` (gobierno-corporativo,
+  `form-outcome#choose`) ya no hace falta.
+- **`Modal`/`Drawer`: abrir uno cuyo primer campo es una fecha ya no abre el calendario**
+  (#1610). El panel enfocaba ese campo y flatpickr abría el calendario donde estaba el campo en ese
+  momento: con el cajón todavía entrando, fuera de la ventana (x ≈ 1460 a 1280 px), y a 390 px la
+  página se ensanchaba a 698 px y sacaba los botones del pie; tras un 422 tapaba el error. Ahora,
+  si el primer control es un campo de fecha u hora (flatpickr), el foco va al panel y Tab llega
+  al campo; un `autofocus` sigue mandando. **Qué hacer:** nada; el `tabindex="-1" autofocus` que
+  desviaba el foco (afal-apps, `td_flow/initiatives/interview_invitations/new`) puede quitarse.
+- **`Modal`/`Drawer` locales: cerrar ya no regresa el contenido de la carga inicial, y un
+  `turbo-frame` con `refresh: :morph` adentro se recarga aunque el panel esté abierto** (#1643).
+  Cerrar ponía el contenido que el panel tenía cuando se conectó el controlador, así que deshacía
+  cada refresco por morph que hubo después. Ahora pone el del refresco más reciente (en uno remoto
+  sigue siendo el esqueleto), y un formulario a medio escribir se sigue descartando. Abierto, el
+  panel sigue fuera del morph, salvo sus `turbo-frame[src][refresh=morph]`, que se recargan como
+  en el resto de la página. **Qué hacer:** nada; la acción que recargaba en `turbo:morph` un
+  marco dentro de un cajón abierto (afal-apps, `meetings--drawer-frame#reload`) ya no hace falta.
+  El marco de asuntos de la sesión que recarga tiene un buscador y el campo de un asunto nuevo:
+  lo tecleado ahí se pierde en un refresco, igual que hoy con esa acción.
+- **`ConfirmDialog`: un refresh por morph ya no quita el diálogo abierto ni deja la página sin
+  confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
+  `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
+  diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
+  `<body>`) la siguiente confirmación pregunta de nuevo. Si el formulario se envía a la página
+  (no a un `<turbo-frame>`), aceptar la pregunta que estaba abierta durante el refresh no envía
+  nada: Turbo detiene ese envío al empezar la visita (#1750).
+  **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
 
 ### Dependencies
 
