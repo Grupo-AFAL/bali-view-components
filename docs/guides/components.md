@@ -5888,6 +5888,8 @@ not a spelled-out `_cont`:
 | `label` | String | Accessible name for the input. Without it, the placeholder |
 | `icon` | String | Icon name — the submit button in `Filters`, a leading addon in `SimpleFilters` |
 | `width` | String | Tailwind width classes for the box |
+| `ransack` | Boolean | `false` for a search the host applies: the box submits `q[name_or_email]`, with no predicate. On a `FilterForm`, declare it in `search_fields` — the form reads it from there, not from this hash |
+| `html` | Hash | Attributes for the `<input>`. `data:` and `class:` join Bali's own (an action after Bali's); `type`, `name`, `value` and `id` stay Bali's |
 
 ```erb
 <%# Not `params.dig(:q, ...)`: `?q=x` or `?q[]=x` make `q` a String or an Array, and `dig` raises on both. %>
@@ -5910,6 +5912,30 @@ a `DataTable` the hash is only for overrides:
 
 Any key outside that table raises `ArgumentError`. For a standalone search box not attached to
 a filter panel, use the FormBuilder's `search_group`.
+
+**A search with the host's rule.** Ransack's `_cont` matches the whole term as one substring, with
+accents. A rule of the host's — word by word, accent-insensitive, ranked — goes through
+`ransack: false`: Bali draws the box, counts it, saves it in views and in the filter memory, and
+never hands it to Ransack; the host reads `search_value` and applies it.
+
+```ruby
+class PeopleFilterForm < Bali::FilterForm
+  search_fields :name, :email, ransack: false
+
+  def result(...)
+    search_value.present? ? super.matching(search_value) : super
+  end
+end
+```
+
+The box submits `q[name_or_email]`; a bookmark or a remembered search under the old
+`q[name_or_email_i_cont]` still reads as the term. Suggestions while typing come in through
+`html:` — `search_html:` on the form, `search: { html: }` on the component — with the host's
+own Stimulus controller, its `data-action` and its targets, or a native `<datalist>`
+(`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name is
+not checked against the form's other keys: `search_fields :created_at, ransack: false` beside a
+`created_at` date range would share `q[created_at]`, so name it after something else. Only
+`q[s]`, `q[g]` and `q[m]`, Ransack's own, raise.
 
 #### Calendar
 

@@ -19,7 +19,7 @@
               not offer a login when it is focused. Applies to every DataTable
               search box; the name can contain tokens like "name"/"email"
               (e.g. q[name_or_email_cont]) that trigger their heuristics. %>
-          <%= tag.input(
+          <%= tag.input(**search_input_attributes(
                 type: "text",
                 id: search_input_id,
                 name: search_field_name,
@@ -29,7 +29,7 @@
                 autocomplete: "off",
                 data: { "1p-ignore": "", lpignore: "true", "form-type": "other" },
                 class: "input input-sm w-full #{'join-item rounded-l-none border-l-0' if search_icon}"
-              ) %>
+              )) %>
         </div>
       </div>
     <% end %>

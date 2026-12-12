@@ -28,7 +28,7 @@
               to it, instead of giving them width. %>
           <div class="join focus-within:ring-2 focus-within:ring-primary/20 rounded-lg w-full sm:w-auto min-w-0">
             <label class="input input-sm join-item <%= search_width %> min-w-0 flex items-center gap-2">
-              <%= tag.input(
+              <%= tag.input(**search_input_attributes(
                     type: "text",
                     name: search_field_name,
                     value: search_value,
@@ -39,7 +39,7 @@
                       filters_target: "searchInput",
                       action: "input->filters#toggleSearchClear"
                     }
-                  ) %>
+                  )) %>
               <%# Clear button - shown when search has value %>
               <button type="button"
                       class="cursor-pointer p-0 w-4 h-4 flex items-center justify-center text-base-content/55 hover:text-base-content/70 <%= 'hidden' if search_value.blank? %>"

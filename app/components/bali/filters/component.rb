@@ -45,6 +45,8 @@ module Bali
       #   - :label [String] Accessible name for the search input (default: the placeholder)
       #   - :icon [String] Icon for the submit button (default: "search")
       #   - :width [String] Width classes for the search box
+      #   - :ransack [Boolean] false for a search the host applies: it travels as `q[<fields>]`
+      #   - :html [Hash] Attributes for the `<input>`; `data:` and `class:` join Bali's own
       # @param storage_id [String] Optional storage ID indicating filters can be persisted
       # @param persist_enabled [Boolean] Whether user has opted into filter persistence
       # @param persistence_toggle [Boolean] Render the bookmark toggle inside this panel
@@ -130,6 +132,10 @@ module Bali
       # "q[name_or_genre_cont]"
       def search_field_name
         @search.param_name
+      end
+
+      def search_input_attributes(**own)
+        @search.input_attributes(**own)
       end
 
       # The same rule that decides what travels and the one `FilterForm#active_filters_count`

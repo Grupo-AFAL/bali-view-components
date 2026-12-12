@@ -420,6 +420,8 @@ module Bali
     # @param context [String] Optional context for cache key namespacing
     # @param search_fields [Array<Symbol>] Fields for quick text search (alternative to DSL)
     # @param search_placeholder [String] Placeholder text for search input
+    # @param search_html [Hash] Attributes for the search `<input>`, joined with Bali's own
+    #   (see {Bali::SearchConfig#input_attributes}): what a host's suggestions need (#1733)
     # @param persist_enabled [Boolean] Whether user has opted into filter persistence
     #   (default: false). When false, filters are saved but not restored.
     # @param simple_filters [Array<Hash>] Simple inline filters (alternative to DSL)
@@ -442,7 +444,7 @@ module Bali
     # rubocop:disable Metrics/ParameterLists
     def initialize(scope, params = {}, storage_id: nil, context: nil, search_fields: nil,
                    search_placeholder: nil, search_icon: nil, search_aria_label: nil,
-                   search_width: nil, search_label: nil,
+                   search_width: nil, search_label: nil, search_html: nil,
                    persist_enabled: nil, simple_filters: nil,
                    group_by_attributes: nil, group_by_modes: nil, view_param: nil, display_mode: nil,
                    saved_views_store: nil, saved_views_owner: nil)
@@ -462,6 +464,7 @@ module Bali
       @instance_search_icon = search_icon
       @instance_search_label = search_aria_label
       @instance_search_width = search_width
+      @instance_search_html = search_html
       @instance_simple_filters = simple_filters
       @instance_group_by_attributes = group_by_attributes
       @instance_group_by_modes = group_by_modes
@@ -781,8 +784,8 @@ module Bali
       params[:g] = applied_groupings if applied_groupings
       params[:m] = @combinator if @combinator.present?
 
-      # Add quick search parameter
-      params[search_field_name] = @search_value if search_enabled? && @search_value.present?
+      # Add quick search parameter, unless the host applies it (`search_fields ..., ransack: false`)
+      params[search_field_name] = @search_value if search_enabled? && search_ransack? && @search_value.present?
 
       # Add simple filter parameters
       add_simple_filter_params(params) if simple_filters_enabled?

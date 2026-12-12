@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Búsqueda rápida con la regla de la app: `search_fields …, ransack: false` y `html:`** (#1733,
+  #1684). La caja manda `q[name_or_email]`, sin predicado; Bali la dibuja, la cuenta y la guarda
+  como siempre, Ransack no la ve y la app aplica `search_value` (un `q[…_i_cont]` viejo se sigue
+  leyendo). `html:` (`search_html:` en el form) llega al `<input>` para sugerir al escribir.
+  **Qué hacer:** costa-norte y afal-apps (`suppressions`, `stakeholders`) pueden cambiar el
+  `ransack_params` que quita la llave por `ransack: false`.
 - **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra
   a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
