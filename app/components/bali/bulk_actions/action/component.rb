@@ -148,13 +148,8 @@ module Bali
           )
         end
 
-        # `id: nil` because these same fields are painted in EVERY form of the bar.
         def filter_params_fields
-          return if @filter_params.blank?
-
-          safe_join(
-            @filter_params.map { |name, value| helpers.hidden_field_tag(name, value, id: nil) }
-          )
+          Filters::PreservedParams.hidden_fields(helpers, @filter_params) if @filter_params.present?
         end
 
         # A GET action has no hidden fields to put the filters in, so they travel in its

@@ -23,6 +23,13 @@ module Bali
       # pushes and the ones Clear and the search's × visit.
       EXCLUDED_PARAMS = %w[q clear_filters clear_search saved_view].freeze
 
+      # `id: nil` because these fields can be painted in more than one form of the same document
+      # (the quick-search form and the panel's in popover mode, every form of a BulkActions bar),
+      # and with an id derived from the name they left duplicate ids behind.
+      def self.hidden_fields(view, pairs)
+        view.safe_join(pairs.map { |name, value| view.hidden_field_tag(name, value, id: nil) })
+      end
+
       # Extract non-filter query params to preserve them when submitting.
       # Combines params parsed from the URL with any explicitly-passed
       # `preserved_params` (e.g. an active `group_by`), which win on key
@@ -56,12 +63,7 @@ module Bali
 
       private
 
-      # `id: nil` because these fields can be painted in more than one form of the same
-      # document (in popover mode they go in the quick-search one AND in the panel one), and
-      # with an id derived from the name they left duplicate ids behind.
-      def hidden_fields(pairs)
-        safe_join(pairs.map { |name, value| helpers.hidden_field_tag(name, value, id: nil) })
-      end
+      def hidden_fields(pairs) = PreservedParams.hidden_fields(helpers, pairs)
 
       # Nested params hash into [name, value] pairs.
       # e.g., {"sort" => {"column" => "name"}} becomes [["sort[column]", "name"]]
