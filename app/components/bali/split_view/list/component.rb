@@ -168,7 +168,7 @@ module Bali
           adapter.next_page && adapter.page_url(adapter.next_page)
         end
 
-        def paginated? = pagy.present? && pagy.pages > 1
+        def paginated? = pagy.present? && Bali::Pagination::PagyAdapter.new(pagy).navigable?
 
         private
 

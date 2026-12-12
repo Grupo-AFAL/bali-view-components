@@ -1261,7 +1261,10 @@ is a preset of this one, not a second implementation.
   either way.
 - `menu` - `<ul role="menu">` semantics (default: `true`). Pass `false` when the panel holds
   a form or checkboxes rather than menu items: `role="menu"` exposes children it does not
-  allow and puts a screen reader into menu mode over a form.
+  allow and puts a screen reader into menu mode over a form. A `slim_select_group` or a
+  `date_group` works in that panel: their list and calendar hang off `<body>`, and a click
+  or the focus there still counts as inside the dropdown. With `popover: true` any Tab inside
+  the panel closes it, so a form panel that is filled from the keyboard wants the CSS mode.
 
 **Items.** `with_item` builds the right element from what the item does, and `icon:`
 means the same in all of them:
@@ -1269,7 +1272,7 @@ means the same in all of them:
 | The item… | Write | Renders |
 |---|---|---|
 | navigates | `href:` | `<a>` (`Bali::Link`) |
-| mutates state | `href:` + `method: :post/:patch/:put` | a real `button_to` styled as an item — the transition survives without JavaScript (#641) |
+| mutates state | `href:` + `method: :post/:patch/:put` | a real `button_to` styled as an item — the transition survives without JavaScript (#641). `confirm:` asks first, as on a delete item, but there is no default question |
 | deletes | `href:` + `method: :delete` | `button_to` via `DeleteLink`, with the confirm dialog |
 | opens a remote modal/drawer | `href:` + `modal: true` (or `{ id: }`) / `drawer:` | `<a>` that fetches the href into the overlay |
 | opens an overlay already on the page | `modal: { id:, local: true }` / `drawer:` — no `href:` | a real `<button>` that opens the named overlay as it is; nothing is fetched |
@@ -1280,7 +1283,8 @@ means the same in all of them:
 ```erb
 <% dd.with_item(tag: :title, name: "Export") %>            <%# section heading %>
 <% dd.with_item(name: "CSV", href: "/x.csv", icon: "download") %>
-<% dd.with_item(name: "Approve", href: "/x/approval", method: :post, icon: "check") %>
+<% dd.with_item(name: "Approve", href: "/x/approval", method: :post, icon: "check",
+                confirm: "Approve it?") %>                <%# asks first %>
 <% dd.with_item(name: "Delete", href: "/x", method: :delete) %>   <%# DeleteLink + confirm %>
 <% dd.with_item(name: "Edit health", icon: "heart-pulse",
                 modal: { id: "health-modal", local: true }) %>    <%# no fetch %>
@@ -1290,6 +1294,14 @@ means the same in all of them:
 <% dd.with_item(name: "Retire", href: "/x/retirement", icon: "archive",
                 authorized: can_retire) %>
 ```
+
+Activating an item closes the menu and hands the focus back to the trigger, unless the item took
+it elsewhere. It closes also when the item does not leave the page (a download with
+`data: { turbo: false }`, a Turbo Stream, a Stimulus action), and also with
+`close_on_click: false`, which is about clicks outside. A `menuitemcheckbox` and an
+`aria-disabled` item leave it open, and so does any item of a `hoverable:` dropdown, which
+closes when the pointer and the focus leave it. An item of a dropdown nested in the panel closes
+both.
 
 The local mode requires the `id:` — an open event that names no overlay is a broadcast,
 and a broadcast opens every shared overlay on the page (#854). Render the modal it names
@@ -1785,7 +1797,7 @@ second field. `turbo_confirm` goes on the destructive half only.
 
 #### Pagination
 
-Pagination controls (DaisyUI `join` buttons) built from a Pagy object; renders nothing when there is only one page.
+Pagination controls (DaisyUI `join` buttons) built from a Pagy object; renders nothing when there is no other page to go to. A page past the end — `?page=5` of a one-page list — still gets the way back.
 
 ```erb
 <%= render Bali::Pagination::Component.new(pagy: @pagy, size: :sm, variant: :outline) %>
@@ -1811,7 +1823,7 @@ Everything the component knows about Pagy goes through `Bali::Pagination::PagyAd
 
 #### PaginationFooter
 
-Footer row combining a "Showing X-Y of Z items" summary with `Pagination` controls. This is *the* summary-plus-controls band in the library — `Bali::DataTable` renders it instead of an inline copy, and anything else that needs a listing footer should too. Renders nothing without a Pagy object, and nothing when there is neither a summary nor controls left to draw — including `count == 0`, where "Showing 0-0 of 0 movies" said nothing worth saying.
+Footer row combining a "Showing X-Y of Z items" summary with `Pagination` controls. This is *the* summary-plus-controls band in the library — `Bali::DataTable` renders it instead of an inline copy, and anything else that needs a listing footer should too. Renders nothing without a Pagy object, and nothing when there is neither a summary nor controls left to draw — including `count == 0`, where "Showing 0-0 of 0 movies" said nothing worth saying. A page past the end has no summary either, only the way back.
 
 ```erb
 <%= render Bali::PaginationFooter::Component.new(pagy: @pagy, item_name: 'movies') %>
@@ -1896,6 +1908,11 @@ The container's own attributes go in `table_container:`, a sub-hash like `tbody:
 <%# → <div id="movies" class="overflow-x-auto table-component rounded-box border">
       <table class="table table-zebra min-w-full table-sm"> %>
 ```
+
+While the table has no rows the container is also an `@container`, so the empty-state
+message can measure the visible width; its own width then stops coming from its content, and
+inside a parent that shrinks to fit (a `flex` row without `flex-1`, `w-fit`) the empty table
+disappears whole, headers included — give the container a width (`w-full`, `flex-1`).
 
 **`table_container:` is for classes and data attributes, not for the id.** The sub-hash is
 splatted onto the `<div>` *after* the component's own id, so an `id:` inside it wins that one
@@ -2058,8 +2075,10 @@ Caveats:
   overlap.
 - Rows given `group: nil` (or with no `group:` while other rows have one) are
   collected under a localized "Ungrouped" header (i18n
-  `bali_view.table.ungrouped`). When **no** row has a `group:`, the table renders
-  exactly as it does without the feature — no header rows.
+  `bali_view.table.ungrouped`) — or under the name `group_label:` gives it (below).
+  When **no** row has a `group:`, the table renders exactly as it does without the
+  feature — no header rows — unless its `form:` is applying a grouping: then a page
+  whose rows are all `nil` still gets its NULL band, count included.
 
 **Translating the band label** — the band is labelled with the raw group value, which for
 an enum is the database's (`table`, `view`). Do **not** translate it by passing the
@@ -2078,12 +2097,15 @@ painted instead:
 
 <%# The escape hatch, for a label that is not a key-per-value lookup %>
 <%= render Bali::Table::Component.new(group_counts: counts,
-                                      group_label: ->(value) { value.to_date.strftime("%B %Y") }) %>
+                                      group_label: ->(month) { month&.to_date&.strftime("%B %Y") }) %>
 ```
 
-`group_label:` wins over `group_i18n_scope:`. Neither sees `nil`, the SQL NULL band — that
-one already has its own translatable key. And because the label never reaches the row, the
-group's select-all token keeps deriving from the value rather than from its translation.
+`group_label:` wins over `group_i18n_scope:`. Only `group_label:` is asked about `nil`, the
+SQL NULL band — so the band of a column that is optional can say "No program" instead of the
+global "Ungrouped". A blank answer (`nil`, `""`) leaves it on `bali_view.table.ungrouped`, which
+is why the example uses `&.`: a callable that calls a method on the value raises on that band.
+And because the label never reaches the row, the group's select-all token keeps deriving from
+the value rather than from its translation.
 
 **Collapsible groups** — `collapsible_groups: true` turns every band into a disclosure
 button that folds and unfolds the rows of its run, driven by the `table-groups` Stimulus
@@ -2847,7 +2869,7 @@ The avatar is hidden from screen readers, because the name is printed beside it.
 
 Complete data table wrapper with filters, quick search, summary, and pagination. Integrates with `Bali::FilterForm` — when a `filter_form` is given, `with_filters_panel` auto-configures attributes, filter groups, and search.
 
-The component owns three bands: a **bare** toolbar (identical in every display mode), the **content**, and a bare footer (summary + pagination). The surface travels with the content slot, so the host does **not** wrap the DataTable in `Bali::Card`.
+The component owns three bands: a **bare** toolbar (identical in every display mode), the **content**, and a footer (summary + pagination). The surface travels with the content slot and the footer travels with the surface — inside the table's card, under the table; bare under a grid — so the host does **not** wrap the DataTable in `Bali::Card`.
 
 The canonical composition — the seven toolbar control families, row selection and
 pagination — is the `Complete` scenario of the DataTable preview, and the same body inside
@@ -2946,8 +2968,9 @@ listing's params along and go back to the `replace` above.
 | `with_content(surface:, scroll:)` | `surface:` (default `true`) | `scroll:` (default `false`) |
 
 `with_table` and `with_grid` are sugar over `with_content`. Extra keywords go straight to
-the `Bali::Card` surface (`style:`, `class:`, `shadow:`, `body_class:`). Content that brings
-its own chrome — a calendar, a map — passes `surface: false`.
+the `Bali::Card` surface (`style:`, `class:`, `shadow:`, `body_class:`); the footer sits inside
+that card too, so its `id:` and `body_class:` reach the footer as well. Content that brings
+its own chrome — a calendar, a map — passes `surface: false`, and the footer goes bare under it.
 
 Declaring two content slots raises `Bali::DataTable::Component::DuplicateContent`: to
 alternate between modes, pick which one you declare with an `if` on `dt.display_mode`.
@@ -4120,8 +4143,25 @@ Primary interactive element for actions.
 - `type` - The HTML attribute: `:button`, `:submit`, `:reset`. Never a look
 - `disabled` - Disable button
 - `loading` - Draw a spinner beside the label and disable the button (`disabled` plus `aria-busy`). A button that is waiting is not one you can press, and it keeps its box: `loading` on the `<button>` itself is a daisyUI 5 spinner, not a modifier
-- `modal` / `drawer` - `{ id:, local: true }` opens an overlay already rendered on the page, by name and with no fetch (`id:` is mandatory). Only the local mode: a button has no href to fetch, so the remote mode stays on `Link`
+- `modal` / `drawer` - `{ id:, local: true }` opens an overlay already rendered on the page, by name and with no fetch (`id:` is mandatory). Only the local mode: a button fetches nothing, so the remote mode stays on `Link`. Not with `href:`
 - `responsive` - With `icon:`, the label hides below `sm` and the button goes square, with the name as its `aria-label` (default: `true`)
+- `input_name` - The HTML `name` attribute, which `name:` cannot be because it is the label. With `value:` (passed through like any attribute), a submit button that sends a value: `input_name: 'person_id', value: person.id, type: :submit`
+- `href` + `method` - The button submits a form of its own to `href` (Rails' `button_to`): a change of state that works without JavaScript. `method` is `:post`, `:patch`, `:put` or `:delete`, and is required; a GET is navigation, which is `Link`
+- `params` - Hash sent along as hidden fields, nested hashes included
+- `form_class` - Class of the `<form>`, `contents` by default so the button lays out as a plain `Button` would in a flex row. A class of yours replaces it
+- `form` - The `<form>`'s other attributes, as in `button_to` (a confirm written on the form, say)
+- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that DeleteLink's `delete-link` controller places before the outer form when it is pressed (`Bali::DetachedForm`). `form_class` does not apply: there is no form around the button
+
+**A button that submits a form.** `aria:` and `data:` reach the `<button>`: `aria-pressed` for a
+toggle, `data-turbo-confirm` and `data-bali-confirm-*` for a confirm.
+
+```erb
+<%= render Bali::Button::Component.new(name: 'Wrong', icon: 'x', href: '/lookbook/verdict', method: :patch,
+                                       params: { verdict: 'rejected' }, size: :sm, aria: { pressed: false }) %>
+<%= render Bali::Button::Component.new(name: 'Correct', icon: 'check', href: '/lookbook/verdict', method: :delete,
+                                       size: :sm, aria: { pressed: true },
+                                       data: { turbo_confirm: 'Remove the verdict?', bali_confirm_variant: 'warning' }) %>
+```
 
 **Icon only at any width: `.is-icon-only`.** With `icon:` and `name:`, the name is drawn in a
 `<span class="btn-label">`. The class `is-icon-only` on the button — rendered with
@@ -4151,7 +4191,7 @@ Navigation links, optionally styled as buttons.
 ```
 
 **When to use Button vs Link:**
-- Use `Button` for **actions** (submit, click handlers)
+- Use `Button` for **actions** (submit, click handlers, and a change of state sent to a URL with `href:` + `method:`)
 - Use `Link` for **navigation** (goes to a URL)
 
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;
@@ -4899,7 +4939,25 @@ Copy-to-clipboard button with visual success feedback (shown for 2 seconds after
 ```
 
 **Options:**
+- `value` - The text to copy, as written, line breaks and tabs included. Without it the trigger
+  copies the source's `innerText`, which follows the source box's CSS: its `truncate` puts every
+  line on one. With a source, `value` is what is copied and the source only what is shown
 - `**options` - HTML attributes for the wrapper; customize feedback duration with `data: { clipboard_success_duration_value: 3000 }`
+
+**A copy button for a value the page already shows.** With `value:` and no `with_source`, the
+Clipboard is just its button, drawn with all four corners:
+
+```erb
+<p class="font-mono text-4xl">WEEKL2</p>
+<%= render Bali::Clipboard::Component.new(value: 'WEEKL2') do |c| %>
+  <% c.with_trigger('Copy the code', square: false) %>
+<% end %>
+```
+
+**Accessible name.** A trigger that is only an icon is labelled «Copy to clipboard»
+(`bali_view.clipboard.copy_label`). A trigger with text, visible or `sr-only`, is named by that
+text and gets no `aria-label`, so a voice-control user can say what they read (WCAG 2.5.3).
+`aria-label:` or `aria: { label: }` on `with_trigger` still names it.
 
 #### DeleteLink
 

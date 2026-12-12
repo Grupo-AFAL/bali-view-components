@@ -313,13 +313,10 @@ A versatile button component with multiple variants and sizes.
 ) { "Delete" } %>
 \`\`\`
 
-### As Link
+### Navigation is a Link
 
 \`\`\`erb
-<%= render Bali::Button::Component.new(
-  tag: :a,
-  href: "/dashboard"
-) { "Go to Dashboard" } %>
+<%= render Bali::Link::Component.new(name: "Go to Dashboard", href: "/dashboard", variant: :primary) %>
 \`\`\`
 
 ## Accessibility
