@@ -17,7 +17,7 @@ const touch = (type, touchPoints) =>
 
 // CDP takes coordinates in the runner's top-level page; the app runs in an iframe that
 // Cypress scales to fit its panel (0.74 at 390px under `cypress run`).
-const inRunner = (x, y) => {
+export const inRunner = (x, y) => {
   const frame = window.top.document.querySelector('.aut-iframe')
   const rect = frame.getBoundingClientRect()
   const scale = rect.width / frame.offsetWidth
