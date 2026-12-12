@@ -165,7 +165,10 @@ Everything else is a value: `enable-time`, `no-calendar` (time-only),
 `enable-seconds`, `time24hr` (one word — the value is `time24hr`, so the attribute is
 `data-datepicker-time24hr-value`), `mode` (`single`/`range`), `default-date` /
 `default-dates`, `min-date` / `max-date`, `min-time` / `max-time`,
-`disable-weekends`, `disabled-dates`, `alt-format`, `static`, `locale`.
+`disable-weekends`, `disabled-dates`, `alt-format`, `static`, `locale`. The date the
+field arrives with is shown even outside `min-date`/`max-date` or on a disabled day, so a
+record saved before today's minimum keeps its date on screen; a date the user picks or
+types is still held to them.
 
 ```html
 <input type="text" data-controller="datepicker"

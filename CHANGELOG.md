@@ -723,6 +723,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   diciembre con `prev-month`/`next-month` (`opacity-60`). Ahora esas dos clases salen sólo en la
   vista de mes. Cambia la semana que cruza de mes en afal-apps (Sesiones y eventos de guardería):
   todos sus días se ven igual. **Qué hacer:** nada; ninguna app lee esas clases.
+- **`Datepicker`: una fecha guardada fuera de `min_date`/`max_date` o en un día deshabilitado ya
+  no desaparece del campo** (#1764). flatpickr la descartaba al montar: el campo se veía vacío
+  mientras el oculto la seguía enviando, y en un teléfono el campo nativo quedaba vacío. Ahora se
+  muestra; lo que la persona elige o escribe sigue sujeto a los límites. En un teléfono el campo
+  nativo suelta su `min`/`max` sólo cuando la fecha guardada lo rebasa, para no bloquear el
+  formulario. **Qué hacer:** nada; afal-apps puede quitar el
+  `min_date: (Date.current unless ….errors.include?(:due_on))` de `interview_invitations/new` e
+  `interview_invitation_batches/new`, que rodeaba esto tras un error del servidor.
 
 ### Dependencies
 

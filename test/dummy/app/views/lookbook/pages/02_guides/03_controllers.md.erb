@@ -170,7 +170,10 @@ the minimal form is:
 Everything else is a value: `enable-time`, `no-calendar` (time-only),
 `enable-seconds`, `time-24hr`, `mode` (`single`/`range`), `default-date` /
 `default-dates`, `min-date` / `max-date`, `min-time` / `max-time`,
-`disable-weekends`, `disabled-dates`, `alt-format`, `static`, `locale`.
+`disable-weekends`, `disabled-dates`, `alt-format`, `static`, `locale`. The date the
+field arrives with is shown even outside `min-date`/`max-date` or on a disabled day, so a
+record saved before today's minimum keeps its date on screen; a date the user picks or
+types is still held to them.
 
 ```html
 <input type="text" data-controller="datepicker"

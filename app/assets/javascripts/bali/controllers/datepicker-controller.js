@@ -77,6 +77,7 @@ export class DatepickerController extends Controller {
       mode: this.modeValue,
       disable: this.disableWeekendsValue ? [this.isWeekend, ...this.disabledDatesValue] : this.disabledDatesValue,
       allowInput: this.allowInputValue,
+      allowInvalidPreload: true,
       static: this.staticValue,
       onOpen: [this.joinTopLayer],
       onClose: [this.quitTopLayer]
@@ -89,6 +90,16 @@ export class DatepickerController extends Controller {
     const focusedBeforeMount = input === document.activeElement
 
     this.flatpickr = flatpickr(input, options)
+    // flatpickr drops a preloaded date outside `minDate`/`maxDate` or on a `disable` day, so a
+    // saved date before today's `min_date` showed an empty field over a hidden one that still
+    // submitted it. The option also covers every later `setDate`, typed dates included: on only
+    // while mounting.
+    this.flatpickr.set('allowInvalidPreload', false)
+    // On a phone the field is flatpickr's native `mobileInput`, whose own `min`/`max` made the
+    // saved date invalid and blocked the form; flatpickr still refuses a new pick outside them.
+    const native = this.flatpickr.mobileInput
+    if (native?.validity.rangeUnderflow) native.removeAttribute('min')
+    if (native?.validity.rangeOverflow) native.removeAttribute('max')
     this.forwardAccessibleName(input)
     // flatpickr's own keydown handler skips Escape while allowInput is on and
     // focus is in the input (allowKeydown gate), leaving the calendar stuck open.
