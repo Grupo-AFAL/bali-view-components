@@ -57,7 +57,7 @@ class BaliFilterFormHostConditionsTest < ActiveSupport::TestCase
   end
 
   test "a group left with only host conditions does not reach Ransack" do
-    host = form([ { m: "and", mentions_i_cont: "budget" } ])
+    host = form([ { m: "and", "mentions_#{Bali::RansackParamName.text_predicate('cont')}": "budget" } ])
 
     assert_nil host.ransack_params[:g]
     assert_equal [ @seven, @nine ], host.result.order(:name).to_a

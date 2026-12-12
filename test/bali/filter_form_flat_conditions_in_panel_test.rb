@@ -27,6 +27,9 @@ class BaliFilterFormFlatConditionsInPanelTest < ViewComponent::TestCase
     LinkedFilterForm.new(Movie.all, ActionController::Parameters.new(q: q))
   end
 
+  # `i_cont` under ransack 6, `cont` under 5: Bali writes and reads only the one it runs on.
+  def contains = Bali::RansackParamName.text_predicate("cont")
+
   def panel(form, **options)
     render_inline(Bali::DataTable::Component.new(url: "/movies", filter_form: form)) do |table|
       table.with_filters_panel(**options)
@@ -52,13 +55,13 @@ class BaliFilterFormFlatConditionsInPanelTest < ViewComponent::TestCase
   end
 
   test "after the panel's own groups, which stay first" do
-    groups = form(genre_eq: "Drama", g: { "0" => { m: "and", name_i_cont: "a" } }).panel_filter_groups
+    groups = form(genre_eq: "Drama", g: { "0" => { m: "and", "name_#{contains}": "a" } }).panel_filter_groups
 
-    assert_equal [ %w[name i_cont], %w[genre eq] ], groups.map { |g| g[:conditions].first.values_at(:attribute, :operator) }
+    assert_equal [ [ "name", contains ], %w[genre eq] ], groups.map { |g| g[:conditions].first.values_at(:attribute, :operator) }
   end
 
   test "under an OR between groups nothing folds: it would change the query" do
-    linked = form(genre_eq: "Drama", m: "or", g: { "0" => { m: "and", name_i_cont: "a" } })
+    linked = form(genre_eq: "Drama", m: "or", g: { "0" => { m: "and", "name_#{contains}": "a" } })
 
     assert_equal 1, linked.panel_filter_groups.size
     assert_equal({ "genre_eq" => "Drama" }, linked.flat_filters_outside_panel)
