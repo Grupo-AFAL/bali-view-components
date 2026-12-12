@@ -50,10 +50,11 @@ module Bali
       #
       # @param position [Symbol] select [top_start, top_center, top_end, middle_start, middle_center, middle_end, bottom_start, bottom_center, bottom_end]
       # @param title toggle
-      def in_a_drawer(position: :top_end, title: true)
+      # @param active toggle
+      def in_a_drawer(position: :top_end, title: true, active: true)
         render_with_template(
           template: "bali/toast_container/previews/in_a_drawer",
-          locals: { position: position.to_sym, title: title }
+          locals: { position: position.to_sym, title: title, active: active }
         )
       end
     end

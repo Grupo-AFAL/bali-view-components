@@ -58,8 +58,6 @@ export class DrawerController extends ModalController {
 
     // Store the default size class from the panel
     this._defaultSizeClass = SIZE_CLASSES[DEFAULT_SIZE]
-
-    this._publishHeaderHeight()
   }
 
   disconnect () {
@@ -67,10 +65,12 @@ export class DrawerController extends ModalController {
     this._headerObserver?.disconnect()
   }
 
-  // Observed, not measured once: a title that wraps when the window narrows makes
-  // the header taller while the drawer is open. Closed, the drawer is still
-  // rendered (index.css), so the height is there before it opens.
-  _publishHeaderHeight () {
+  // From each open and not once at connect: a morph of the closed drawer strips the
+  // inline property and leaves the header's size alone, so an observer set up earlier
+  // never writes it back. Observed, not measured: a title that wraps when the window
+  // narrows makes the header taller while the drawer is open.
+  _observeHeader () {
+    this._headerObserver?.disconnect()
     if (!this.hasTemplateTarget || !this.hasWrapperTarget) return
 
     const header = this.wrapperTarget.querySelector(':scope > .drawer-header')
@@ -89,6 +89,7 @@ export class DrawerController extends ModalController {
   _showOverlay () {
     if (this.hasTemplateTarget) this.templateTarget.inert = false
     super._showOverlay()
+    this._observeHeader()
   }
 
   _hideOverlay () {

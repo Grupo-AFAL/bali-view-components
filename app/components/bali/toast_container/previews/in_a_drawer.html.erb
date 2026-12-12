@@ -2,7 +2,9 @@
     is when a flash or a Turbo Stream toast reaches a page with one open. The two
     drawers inside are components that ship their own: one with a header, one
     without. Neither is the open drawer, so neither moves its stack. %>
-<%= render Bali::Drawer::Component.new(drawer_id: "toast-drawer", active: true, title: ("Meeting subjects" if title)) do %>
+<%= render Bali::Button::Component.new(name: "Show subjects", drawer: { id: "toast-drawer", local: true }) %>
+
+<%= render Bali::Drawer::Component.new(drawer_id: "toast-drawer", shared: false, active: active, title: ("Meeting subjects" if title)) do %>
   <p>Budget review</p>
   <p>Hiring plan</p>
 

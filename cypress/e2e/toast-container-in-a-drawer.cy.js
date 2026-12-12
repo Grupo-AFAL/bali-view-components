@@ -44,8 +44,14 @@ describe('ToastContainer in an open drawer', () => {
   }
 
   // The drawer writes its header's height from a ResizeObserver, a frame after it
-  // connects: a margin read before then is 0px whatever the CSS says, and a `should`
-  // that expects 0px passes on that first read.
+  // opens: a margin read before then is 0px whatever the CSS says, and a `should`
+  // that expects 0px passes on that first read. Two frames: the observer reports
+  // after the first frame's animation callbacks.
+  const afterTheObserver = () =>
+    cy.window().then(win => new Cypress.Promise(resolve => {
+      win.requestAnimationFrame(() => win.requestAnimationFrame(resolve))
+    }))
+
   const headerHeightPublished = id =>
     cy.get(`#${id}`).should($dialog => {
       const height = $dialog[0].style.getPropertyValue('--bali-drawer-header-height')
@@ -74,6 +80,28 @@ describe('ToastContainer in an open drawer', () => {
         expect($grown[0].offsetHeight, 'header height').to.be.greaterThan(before)
       })
     })
+    clearsTheHeader()
+  })
+
+  it('clears the header of a drawer a morph refreshed while it was closed', () => {
+    cy.visit(`${PREVIEW}?position=top_end&active=false`)
+    cy.get('#toast-drawer').should('not.match', '[open]')
+
+    cy.window().then(win => {
+      win.__morphed = false
+      win.addEventListener('turbo:morph', () => { win.__morphed = true }, { once: true })
+      win.Turbo.renderStreamMessage('<turbo-stream action="refresh" method="morph"></turbo-stream>')
+    })
+    cy.window().its('__morphed', { timeout: 15000 }).should('equal', true)
+
+    cy.contains('button', 'Show subjects').click()
+    cy.get('#toast-drawer').should('match', ':modal')
+    // The panel slides in; the close button is measured where it comes to rest.
+    cy.get('#toast-drawer > .drawer-panel').should($panel => {
+      expect($panel[0].getAnimations(), 'slide-in still running').to.have.length(0)
+    })
+    cy.document().then(addToast)
+    inTheDrawer()
     clearsTheHeader()
   })
 
@@ -144,7 +172,7 @@ describe('ToastContainer in an open drawer', () => {
     cy.visit(`${PREVIEW}?position=top_end&title=false`)
     inTheDrawer()
     cy.get(HEADER).should('not.exist')
-    headerHeightPublished('subject-history')
+    afterTheObserver()
     marginTop('0px')
   })
 
