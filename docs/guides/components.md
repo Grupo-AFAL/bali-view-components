@@ -6247,10 +6247,12 @@ The box submits `q[name_or_email]`; a bookmark or a remembered search under the 
 `q[name_or_email_i_cont]` still reads as the term. Suggestions while typing come in through
 `html:` — `search_html:` on the form, `search: { html: }` on the component — with the host's
 own Stimulus controller, its `data-action` and its targets, or a native `<datalist>`
-(`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name is
-not checked against the form's other keys: `search_fields :created_at, ransack: false` beside a
-`created_at` date range would share `q[created_at]`, so name it after something else. Only
-`q[s]`, `q[g]` and `q[m]`, Ransack's own, raise.
+(`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name may
+not be a key the form already reads: `search_fields :created_at, ransack: false` beside a
+`created_at` date range, an `attribute :created_at` or a simple filter keyed `created_at` would
+share `q[created_at]`, and the form raises `ArgumentError` when it is built (`q[s]`, `q[g]` and
+`q[m]`, Ransack's own, already raise where `search_fields` is declared). An `attribute` left over with the old predicate
+(`attribute :name_or_email_i_cont`) reads as the term and does not reach Ransack.
 
 #### Calendar
 

@@ -86,4 +86,61 @@ class BaliFilterFormHostSearchTest < ActiveSupport::TestCase
     error = assert_raises(ArgumentError) { Class.new(Bali::FilterForm) { search_fields :s, ransack: false } }
     assert_match(/q\[s\] is Ransack's own/, error.message)
   end
+
+  # The old predicate, declared as an attribute: what a form that searched through Ransack carries.
+  class DeclaredPredicateForm < HostSearchForm
+    attribute Bali::RansackParamName.predicate(%i[name genre]).to_sym
+  end
+
+  test "a declared old predicate reads as the term and reaches Ransack through no other door" do
+    predicate = Bali::RansackParamName.predicate(%i[name genre])
+    host = form(DeclaredPredicateForm, { predicate => "Ana zzz" })
+
+    assert_equal "Ana zzz", host.search_value
+    assert_nil host.ransack_params[predicate]
+    assert_equal [ @ana ], host.result.to_a
+    assert_equal({ "name_or_genre" => "Ana zzz" }, host.active_filters)
+    assert_nil host.current_view_payload["attributes"]&.dig(predicate)
+  end
+
+  test "a box named like a key the form reads raises, declared in either order" do
+    shapes = {
+      "date range after" => proc do
+        search_fields :created_at, ransack: false
+        filter_attribute :created_at, type: :date, input: :date_range, simple: true, advanced: false
+      end,
+      "date range before" => proc do
+        filter_attribute :created_at, type: :date, input: :date_range, simple: true, advanced: false
+        search_fields :created_at, ransack: false
+      end,
+      "attribute" => proc do
+        search_fields :name, ransack: false
+        attribute :name
+      end,
+      "simple filter" => proc do
+        filter_attribute :genre, type: :select, simple: true, advanced: false, options: [ %w[Drama Drama] ]
+        search_fields :genre_eq, ransack: false
+      end
+    }
+    shapes.each { |label, body| assert_box_collision(label) { form(Class.new(Bali::FilterForm, &body)) } }
+  end
+
+  test "a box named like a key raises from the instance options and a subclass too" do
+    host_box = Class.new(Bali::FilterForm) { search_fields :term, ransack: false }
+    inherited = Class.new(Class.new(Bali::FilterForm) { attribute :name }) { search_fields :name, ransack: false }
+
+    assert_box_collision("instance") do
+      form(host_box, {}, search_fields: %i[created_at], simple_filters: [ { attribute: :created_at, type: :date_range } ])
+    end
+    assert_box_collision("Ransack's own") { form(host_box, {}, search_fields: %i[s]) }
+    assert_box_collision("subclass") { form(inherited) }
+    assert_nothing_raised { form(host_box, { "term" => "Ana" }) }
+  end
+
+  private
+
+  def assert_box_collision(label, &)
+    error = assert_raises(ArgumentError, label, &)
+    assert_match(/search box's q\[\w+\] is also a key the form reads/, error.message, label)
+  end
 end

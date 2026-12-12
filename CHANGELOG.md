@@ -235,9 +235,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Búsqueda rápida con la regla de la app: `search_fields …, ransack: false` y `html:`** (#1733,
   #1684). La caja manda `q[name_or_email]`, sin predicado; Bali la dibuja, la cuenta y la guarda
   como siempre, Ransack no la ve y la app aplica `search_value` (un `q[…_i_cont]` viejo se sigue
-  leyendo). `html:` (`search_html:` en el form) llega al `<input>` para sugerir al escribir.
-  **Qué hacer:** costa-norte y afal-apps (`suppressions`, `stakeholders`) pueden cambiar el
-  `ransack_params` que quita la llave por `ransack: false`.
+  leyendo, y declarado como `attribute` tampoco llega a Ransack ni cuenta dos veces). `html:`
+  (`search_html:` en el form) llega al `<input>` para sugerir al escribir. **Qué hacer:**
+  costa-norte y afal-apps (`suppressions`, `stakeholders`) pueden cambiar el `ransack_params` que
+  quita la llave por `ransack: false`. El nombre de la caja no puede ser una llave que el form ya
+  lee (un `attribute`, un filtro simple, la llave pelona de un rango de fechas): el form levanta
+  `ArgumentError` al construirse.
 
 ### Changed
 
