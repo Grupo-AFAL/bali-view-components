@@ -4355,7 +4355,7 @@ Primary interactive element for actions.
 - `params` - Hash sent along as hidden fields, nested hashes included
 - `form_class` - Class of the `<form>`, `contents` by default so the button lays out as a plain `Button` would in a flex row. A class of yours replaces it
 - `form` - The `<form>`'s other attributes, as in `button_to` (a confirm written on the form, say)
-- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that DeleteLink's `delete-link` controller places before the outer form when it is pressed (`Bali::DetachedForm`). `form_class` does not apply: there is no form around the button
+- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that the `detached-form` controller places before the outer form when it is pressed (`Bali::DetachedForm`, shared with DeleteLink). `form_class` does not apply: there is no form around the button
 
 **A button that submits a form.** `aria:` and `data:` reach the `<button>`: `aria-pressed` for a
 toggle, `data-turbo-confirm` and `data-bali-confirm-*` for a confirm.
@@ -4398,6 +4398,10 @@ Navigation links, optionally styled as buttons.
 **When to use Button vs Link:**
 - Use `Button` for **actions** (submit, click handlers, and a change of state sent to a URL with `href:` + `method:`)
 - Use `Link` for **navigation** (goes to a URL)
+
+`method:` other than `:get` is deprecated and goes in 4.0: the link carries
+`data-turbo-method`, and without JavaScript it sends a GET. `Bali::Button` with `href:` and
+`method:` sends a real form, with `in_form: true` inside another form.
 
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;
 `modal: { id: }` addresses the modal with that id; `modal: { id:, local: true }` opens a
@@ -4498,7 +4502,7 @@ to 4 columns side by side and stacks on mobile; `layout: :flow` puts every
 column on a single horizontally scrolling row (`w-72` each) — the shape for
 boards with 5+ status columns. `height:` is opt-in: `nil` (default) lets the
 board grow with its content; `:viewport` caps it to
-`calc(100vh - var(--bali-kanban-offset, 17rem))` — override
+`calc(100dvh - var(--bali-kanban-offset, 17rem))` — override
 `--bali-kanban-offset` on any ancestor to match your app's header chrome —
 `:full` fills what its page leaves instead of guessing an offset (see
 [Filling the screen height](#filling-the-screen-height-height-full)), and
@@ -4733,7 +4737,7 @@ the element `class:` reaches, so a utility of yours replaces it without `!`:
 `lg:min-h-0` takes it away. `box: short` in the `bali/kanban/full_height` scenario is that short
 screen.
 
-Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
+Below `lg` the board is capped like `:viewport` (`calc(100dvh - var(--bali-kanban-offset,
 17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with
 its cards, from the floor up. The `bali/kanban/full_height` scenario in Lookbook is the whole
 pairing.
@@ -4775,9 +4779,9 @@ delete items). Auto-installed via `registerAll` — no per-app code needed.
 ```
 
 The `data-bali-confirm-*` are read off the button that submits, then off its form. An action is
-a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link that already
-carries `method:` (`Bali::Link` with `method: :delete`) is read too, off the link itself, because
-Turbo submits it through a form of its own that carries none of them.
+a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link with
+`data-turbo-method` is read too, off the link itself, because Turbo submits it through a form of
+its own that carries none of them.
 
 **A list under the message.** `data-bali-confirm-details` names a `<template>` on the page,
 and the dialog shows a copy of its content under the `data-turbo-confirm` text — what the
@@ -5261,7 +5265,7 @@ the form, so `bali_confirm_title`, `bali_confirm_accept`, `bali_confirm_variant`
 inner `<form>` start tag, so the button submits the outer form, and the inner `</form>` closes
 the outer one early, leaving every field and the submit button after it outside. With
 `in_form:` the button renders on its own and names its form with the `form` attribute; the
-form waits in a `<template>`, and the `delete-link` controller (registered by `registerAll`)
+form waits in a `<template>`, and the `detached-form` controller (registered by `registerAll`)
 places it before the outer form when the button is pressed. The confirm dialog is the same. The
 button carries `data-turbo="true"` unless you pass `turbo:` in its `data:`, so an outer
 `data-turbo="false"`, usual on an upload form, does not send the DELETE without the confirm.
@@ -5567,7 +5571,7 @@ A column that scrolls beside other content from `lg`, and opens whole only on a 
 
 ```erb
 <%= render Bali::Overflow::Component.new(class: "lg:sticky lg:top-12",
-      content_class: "max-h-80 lg:max-h-[calc(100vh-8rem)]",
+      content_class: "max-h-80 lg:max-h-[calc(100dvh-8rem)]",
       actions_class: "border-t border-base-300 lg:hidden",
       show_all: t('.show_whole_transcript')) do %>
   …
@@ -5601,9 +5605,10 @@ own toast. The model and the controller are the Kanban's
 ([Wiring the drop PATCH](#wiring-the-drop-patch)) with `list_id` where the board has `status`:
 `positioned on: :list_id` in the model, and
 `task.update!(list_id: move[:list_id], position: { after: move[:after_id] })` in the action.
-Not the record's own `update`, which answers its form with a redirect: the list follows it and
-fetches a whole page only to throw it away, and under `response_kind: :turbo_stream` a redirect
-puts every move back.
+Not the record's own `update`, which answers its form with a redirect: the list follows it, and
+under `response_kind: :turbo_stream` a redirect puts every move back. Under `:html` a 303 fetches
+a whole page only to throw it away, and after Rails' default 302 the move is saved but the item
+goes back (below).
 
 **Options:**
 - `resource_name` - Resource name to namespace params, e.g. `'task'` sends `task[position]` (default: `nil`)
@@ -5636,7 +5641,11 @@ shown. An item with no id sends the params it always sent. `resource_name:` name
 **What confirms it:** a 2xx. With `:turbo_stream` a 2xx that **reached the page through a
 redirect** is not one: `fetch` follows redirects without telling the app, and a session that
 expired mid-drag answers 200 with the sign-in page, which saved nothing. With `:html` it is
-accepted, because redirecting back to the list's page is how an HTML list answers.
+accepted, because redirecting back to the list's page is how an HTML list answers, but only
+after a 303 (`redirect_to …, status: :see_other`), which `fetch` follows with a GET. After Rails'
+default 302 `fetch` sends the same PATCH to the new address: the move is saved, but the item goes
+back and the list says the save failed. A page that only answers GET returns 404; an `update`
+that redirects to itself runs once per redirect until `fetch` gives up after 20.
 
 **What puts it back:** any other status (a 4xx or a 5xx), a network error, or no answer in 20
 seconds. The item returns next to the item it followed — else before the one that followed it,

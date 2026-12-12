@@ -40,7 +40,7 @@ module Bali
       # caps the board to the visible viewport so each column's card list
       # scrolls internally instead of stretching the page.
       #
-      # The `:viewport` height is `calc(100vh - var(--bali-kanban-offset, 17rem))`
+      # The `:viewport` height is `calc(100dvh - var(--bali-kanban-offset, 17rem))`
       # — override `--bali-kanban-offset` on any ancestor to match your app's
       # header chrome.
       #

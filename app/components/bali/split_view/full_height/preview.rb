@@ -18,7 +18,7 @@ module Bali
 
         # The split fills the screen and **each pane scrolls on its own** — the
         # inbox shape. It is `height: 100%` plus a flex chain: no measured offset,
-        # no `calc(100vh - …)`, no JavaScript. So it needs an ancestor with a
+        # no `calc(100dvh - …)`, no JavaScript. So it needs an ancestor with a
         # definite height and fills nothing without one, which is why this
         # scenario renders the whole pairing rather than a bare component.
         #

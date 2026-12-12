@@ -84,6 +84,30 @@ class BaliFormBuilderErrorAndHelpTest < FormBuilderTestCase
     assert_equal "movie_name_help", builder.help_message_id(:name)
   end
 
+  # A `.fieldset` gives its messages 12px. A bare field has none around them,
+  # and its help, error and counter read at the page's 16px.
+  def test_every_message_carries_the_size_a_fieldset_would_give_it
+    size = Bali::FormBuilder::HtmlUtils::MESSAGE_SIZE_CLASS
+    failures = FAMILIES.filter_map do |name, render|
+      messages = Capybara.string(render_with_error(render))
+                         .all("p.fieldset-label, p[data-textarea-target=counter]", visible: :all)
+      unsized = messages.reject { |message| message[:class].split.include?(size) }
+
+      "#{name}: #{unsized.map { |message| message[:class] }.inspect}" if unsized.any?
+    end
+
+    assert_empty failures, "Messages with no size of their own:\n#{failures.join("\n")}"
+  end
+
+  # The line that says the dictation did not happen sits in the same box as the
+  # counter, and off a bare text area it read 16px as well.
+  def test_the_dictation_status_line_carries_the_same_size
+    status = Capybara.string(builder.text_area(:synopsis, dictation: true))
+                     .find('p[data-speech-input-target="status"]', visible: :all)
+
+    assert_includes status[:class].split, Bali::FormBuilder::HtmlUtils::MESSAGE_SIZE_CLASS
+  end
+
   def test_no_message_renders_when_the_field_has_neither_help_nor_error
     html = builder.text_field(:name)
 
