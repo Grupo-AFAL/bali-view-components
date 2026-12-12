@@ -118,6 +118,39 @@ class BaliBreadcrumbComponentTest < ComponentTestCase
     assert_selector("li.item-custom")
   end
 
+  # The box breadcrumb/index.css caps: a long name ends in «…» there, so its title carries it whole.
+  def test_long_names_puts_each_name_in_a_box_titled_with_it
+    render_inline(Bali::Breadcrumb::Component.new) do |c|
+      c.with_item(name: "Budget 2027 for Finance", href: "/budgets/2027")
+      c.with_item(name: "Review")
+    end
+    assert_selector('li a > .breadcrumb-label[title="Budget 2027 for Finance"]', text: "Budget 2027 for Finance")
+    assert_selector('li [aria-current="page"] > .breadcrumb-label[title="Review"]', text: "Review")
+  end
+
+  def test_long_names_takes_a_title_of_the_callers_own
+    render_inline(Bali::Breadcrumb::Component.new) do |c|
+      c.with_item(name: "Q3", href: "/q3", title: "Third quarter of 2027")
+    end
+    assert_selector('li a .breadcrumb-label[title="Third quarter of 2027"]', text: "Q3")
+  end
+
+  def test_long_names_titles_a_markup_name_with_its_text
+    render_inline(Bali::Breadcrumb::Component.new) do |c|
+      c.with_item(name: "<em>Tom</em> &amp; Jerry".html_safe, href: "/shows/1")
+    end
+    assert_selector('.breadcrumb-label[title="Tom & Jerry"] em', text: "Tom")
+  end
+
+  def test_long_names_draws_no_box_for_a_crumb_that_is_only_an_icon
+    render_inline(Bali::Breadcrumb::Component.new) do |c|
+      c.with_item(name: "", href: "/home", icon: "home")
+      c.with_item(name: "Settings")
+    end
+    assert_selector("li:first-child a svg")
+    assert_no_selector("li:first-child .breadcrumb-label")
+  end
+
   def test_link_behavior_renders_as_link_when_href_provided_and_not_active
     render_inline(Bali::Breadcrumb::Component.new) do |c|
       c.with_item(name: "Section", href: "/section")

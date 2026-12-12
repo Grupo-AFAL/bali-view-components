@@ -67,6 +67,12 @@ module Bali
       options
     end
 
+    # The text of a label that may be markup (a block, an html_safe name), for an attribute such
+    # as `title`: `strip_tags` would leave its entities escaped, and the attribute escapes again.
+    def plain_text(label)
+      label.html_safe? ? Nokogiri::HTML5.fragment(label).text.squish : label.to_s
+    end
+
     def hyphenize_keys(options)
       options.transform_keys { |k| hyphenize(k) }
     end

@@ -1,0 +1,20 @@
+<% week_path = ->(date) { "/lookbook/preview/bali/calendar/own_header?start_date=#{date}" } %>
+<%= render Bali::Calendar::Component.new(start_date: monday, period: :week, weekdays_only: true,
+                                         events: events, template: 'bali/calendar/previews/template') do |c| %>
+  <% c.with_header do %>
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-1">
+        <%= render Bali::Link::Component.new(href: week_path.(monday - 1.week), icon: 'chevron-left', variant: :ghost,
+                                             size: :sm, aria: { label: 'Previous week' }) %>
+        <%= render Bali::Link::Component.new(name: 'Today', href: week_path.(Date.current), style: :outline, size: :sm) %>
+        <%= render Bali::Link::Component.new(href: week_path.(monday + 1.week), icon: 'chevron-right', variant: :ghost,
+                                             size: :sm, aria: { label: 'Next week' }) %>
+      </div>
+      <h2 class="flex-1 text-base font-semibold">Week of <%= l(monday, format: :long) %></h2>
+      <%= render Bali::ViewSwitch::Component.new(aria_label: 'Views', size: :sm) do |switch| %>
+        <% switch.with_view(name: 'Week', href: week_path.(monday), active: true) %>
+        <% switch.with_view(name: 'Month', href: "/lookbook/preview/bali/calendar/default?start_date=#{monday}") %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

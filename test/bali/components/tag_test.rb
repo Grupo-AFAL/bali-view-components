@@ -211,6 +211,89 @@ class BaliTagComponentTest < ComponentTestCase
     assert_selector("span.icon-component", count: 1)
   end
 
+  # `text-overflow` does not reach the anonymous text of the `inline-flex` badge, so the label
+  # needs a box of its own; the hook class is what tag/index.css caps at the container's width.
+  def test_truncate_puts_the_label_in_a_box_of_its_own_with_the_whole_text_in_its_title
+    render_inline(Bali::Tag::Component.new(text: "Restaurant alarms in SmartSuite", truncate: true))
+    assert_selector('span.badge.is-truncated > span.truncate[title="Restaurant alarms in SmartSuite"]',
+                    text: "Restaurant alarms in SmartSuite")
+  end
+
+  def test_truncate_leaves_the_icon_outside_the_box_it_cuts
+    render_inline(Bali::Tag::Component.new(text: "Done", icon: "check", truncate: true))
+    assert_selector("span.badge > span.icon-component + span.truncate", text: "Done")
+  end
+
+  def test_truncate_keeps_a_title_of_the_callers_own
+    render_inline(Bali::Tag::Component.new(text: "ana@afal.mx", title: "Ana García", truncate: true))
+    assert_selector('span.badge[title="Ana García"] > span.truncate:not([title])', text: "ana@afal.mx")
+  end
+
+  # How a host writes a title that only some tags have: `title: (t(".primary") if primary?)`.
+  def test_truncate_titles_the_label_when_the_callers_title_is_nil
+    render_inline(Bali::Tag::Component.new(text: "Restaurant alarms", title: nil, truncate: true))
+    assert_selector('span.badge:not([title]) > span.truncate[title="Restaurant alarms"]')
+  end
+
+  def test_truncate_titles_a_block_label_with_its_text
+    render_inline(Bali::Tag::Component.new(truncate: true)) do
+      "<b>Tom</b> &amp; Jerry".html_safe
+    end
+    assert_selector('span.truncate[title="Tom & Jerry"] b', text: "Tom")
+  end
+
+  def test_without_truncate_the_label_is_the_badge_text
+    render_inline(Bali::Tag::Component.new(text: "Hello"))
+    assert_no_selector(".is-truncated")
+    assert_no_selector("span.badge span")
+  end
+
+  # The other half of this contract is tag/index.js, which reads the value and sends it in
+  # `bali:tag:remove`; cypress/e2e/tag-remove.cy.js drives it.
+  def test_removable_draws_a_button_named_after_the_tag_and_wires_the_tag_controller
+    render_inline(Bali::Tag::Component.new(text: "Ana García", value: "ana@example.com", removable: true))
+    assert_selector('span.badge[data-controller="tag"][data-tag-value-value="ana@example.com"]')
+    assert_selector('span.badge > button[type="button"][data-action="tag#remove"]' \
+                    '[aria-label="Remove Ana García"] svg')
+  end
+
+  def test_removable_sends_the_label_when_there_is_no_value
+    render_inline(Bali::Tag::Component.new(text: "ana@example.com", removable: true))
+    assert_selector('span.badge[data-tag-value-value="ana@example.com"]')
+  end
+
+  def test_removable_names_its_button_in_the_current_locale
+    I18n.with_locale(:es) do
+      render_inline(Bali::Tag::Component.new(text: "Ana García", removable: true))
+    end
+    assert_selector('button[aria-label="Quitar Ana García"]')
+  end
+
+  def test_removable_keeps_the_callers_data_and_leaves_its_hash_alone
+    data = { controller: "chips", opening_chip: "ana@example.com" }
+    render_inline(Bali::Tag::Component.new(text: "Ana", removable: true, data: data))
+    assert_selector('span.badge[data-controller="tag chips"][data-opening-chip="ana@example.com"]')
+    assert_equal({ controller: "chips", opening_chip: "ana@example.com" }, data)
+  end
+
+  def test_removable_and_truncate_cut_the_label_and_never_the_button
+    render_inline(Bali::Tag::Component.new(text: "Ana García", removable: true, truncate: true))
+    assert_selector("span.badge > span.truncate + button.tag-remove")
+  end
+
+  def test_removable_refuses_a_link
+    error = assert_raises(ArgumentError) do
+      Bali::Tag::Component.new(text: "Ana", href: "/people/1", removable: true)
+    end
+    assert_includes error.message, "<button>"
+  end
+
+  def test_without_removable_there_is_no_button_and_no_controller
+    render_inline(Bali::Tag::Component.new(text: "Ana"))
+    assert_no_selector("button")
+    assert_no_selector("[data-controller]")
+  end
+
   def test_for_resolves_color_icon_and_i18n_label_from_the_map
     I18n.backend.store_translations(:en, tickets: { statuses: { active: "Active!" } })
     render_inline(Bali::Tag.for(:active,

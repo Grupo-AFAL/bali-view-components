@@ -5,7 +5,7 @@ module Bali
     module DateFields
       def date_group(method, **options)
         @template.render Bali::FieldGroupWrapper::Component.new self, method, options do
-          date_field(method, options)
+          grouped_date_control(method, options)
         end
       end
 

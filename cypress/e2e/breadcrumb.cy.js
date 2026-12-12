@@ -135,6 +135,35 @@ describe('breadcrumb', () => {
     })
   })
 
+  // #1625: at 390px a 64-character crumb between two short ones put the first 248px out of view.
+  it('ends a long crumb in an ellipsis instead of pushing the trail out of its box', () => {
+    cy.viewport(390, 640)
+    cy.visit('/bali/breadcrumb/long_crumb')
+
+    cy.get('.breadcrumbs').should(($nav) => {
+      const nav = $nav[0]
+      const label = nav.querySelectorAll('.breadcrumb-label')[1]
+      const text = nav.ownerDocument.createRange()
+      text.selectNodeContents(label)
+
+      expect(nav.scrollWidth, 'the whole trail fits its box').to.be.at.most(nav.clientWidth)
+      expect(text.getBoundingClientRect().width, 'the name is cut').to.be.greaterThan(label.getBoundingClientRect().width)
+      expect(getComputedStyle(label).textOverflow, 'with an ellipsis').to.equal('ellipsis')
+      expect(label.title, 'the whole name is its title').to.equal(label.textContent.trim())
+    })
+  })
+
+  // A host that already cuts the current page's name (afal-apps' `meetings_crumb`, an
+  // `inline-block truncate` up to 224px at 390px) had it clipped again at 156px, with no «…».
+  it('leaves the current page uncapped', () => {
+    cy.viewport(390, 640)
+    cy.visit('/bali/breadcrumb/long_crumb')
+
+    cy.get('.breadcrumbs [aria-current="page"] .breadcrumb-label').should(($label) => {
+      expect(getComputedStyle($label[0]).maxWidth).to.equal('none')
+    })
+  })
+
   it('starts a trail that fits at the start of its box', () => {
     cy.viewport(1280, 800)
     cy.visit('/bali/breadcrumb/three_levels')

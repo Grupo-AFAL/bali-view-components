@@ -188,6 +188,10 @@ es:
     breadcrumb:
       aria_label: "Navegación de migas de pan"
 
+    # Tag
+    tag:
+      remove: "Quitar %{name}"
+
     # Direct upload
     direct_upload:
       drop_zone:
@@ -231,6 +235,18 @@ es:
         # nombre de mes, día, año) en vez del orden habitual en español, porque
         # es el texto literal que el campo va a intentar interpretar.
         allow_input_placeholder: "ej. diciembre 31, 2026"
+        # The placeholder a date field derives from its format, one flatpickr
+        # token at a time: `d/m/Y` reads «dd/mm/aaaa».
+        placeholder_tokens:
+          "d": "dd"
+          "j": "d"
+          "m": "mm"
+          "Y": "aaaa"
+          "H": "HH"
+          "h": "hh"
+          "i": "MM"
+          "S": "ss"
+          "K": "AM/PM"
         clear: "Limpiar fecha"
         previous: "Fecha anterior"
         next: "Fecha siguiente"
@@ -452,6 +468,15 @@ es:
         year: Año
         previous: Anterior
         next: Siguiente
+        today: Hoy
+        week_range:
+          same_month: "%{first_day} – %{last_day} de %{last_month} de %{last_year}"
+          other_month: "%{first_day} de %{first_month} – %{last_day} de %{last_month} de %{last_year}"
+          other_year: "%{first_day} de %{first_month} de %{first_year} – %{last_day} de %{last_month} de %{last_year}"
+      hours:
+        heading: Hora
+        all_day: Todo el día
+        slot: "Crear a las %{time}, %{weekday} %{day}"
     bpmn_editor:
       loading: "Cargando el diagrama"
       noscript: "Este diagrama necesita JavaScript para mostrarse."

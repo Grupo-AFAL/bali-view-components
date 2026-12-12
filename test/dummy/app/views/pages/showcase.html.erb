@@ -173,8 +173,9 @@
     %>
 
     <%= form_with model: demo_record, url: '#', builder: Bali::FormBuilder, local: true, class: 'space-y-4' do |f| %>
-      <%# Error Summary - the new component %>
-      <%= f.error_summary(title: 'Please fix the following errors:') %>
+      <%# Errors seeded on a GET, halfway down a catalogue page: the summary's focus would
+          scroll the page 905px on load. %>
+      <%= f.error_summary(title: 'Please fix the following errors:', autofocus: false) %>
 
       <%= render Bali::Columns::Component.new(cols: 1, cols_md: 2, gap: :lg) do %>
         <%# Text fields %>
