@@ -77,9 +77,22 @@ class BaliToastContainerComponentTest < ComponentTestCase
     end
   end
 
-  def test_unknown_position_falls_back_to_bottom_end
-    render_inline(Bali::ToastContainer::Component.new(position: :nowhere, flash: { notice: "Saved" }))
+  def test_unknown_position_raises
+    error = assert_raises(ArgumentError) do
+      Bali::ToastContainer::Component.new(position: :top_rigth, flash: { notice: "Saved" })
+    end
+    assert_includes error.message, ":top_rigth"
+    assert_includes error.message, ":top_end"
+  end
+
+  def test_nil_position_is_the_default_corner
+    render_inline(Bali::ToastContainer::Component.new(position: nil, flash: { notice: "Saved" }))
     assert_selector("div.toast.toast-bottom.toast-end")
+  end
+
+  def test_a_string_position_is_accepted
+    render_inline(Bali::ToastContainer::Component.new(position: "top_center", flash: { notice: "Saved" }))
+    assert_selector("div.toast.toast-top.toast-center")
   end
 
   # daisyUI's `.toast` has no z-index of its own, so a toast reporting on a modal

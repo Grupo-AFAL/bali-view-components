@@ -736,7 +736,7 @@ export class ModalController extends Controller {
 
     return {
       body: element.querySelector('body'),
-      title: element.querySelector('title').text
+      title: element.querySelector('title')?.text
     }
   }
 
@@ -747,6 +747,7 @@ export class ModalController extends Controller {
     // `modal drawer`, #1268), and a children-only swap leaves the origin's attributes on it,
     // so the destination's controllers never connect and the origin's stay on.
     document.body.replaceWith(body)
+    if (title) document.title = title
 
     if (window.Turbo) {
       window.Turbo.session.history.push(new URL(url))
@@ -762,9 +763,13 @@ export class ModalController extends Controller {
       // `Turbo.session.view.cacheSnapshot()`, which is private and not exposed on
       // `window.Turbo`. Accepted as a minor cost on an infrequent path; the spec
       // pins the count so a change that makes it worse fails loudly.
-      window.Turbo.session.pageBecameInteractive()
+      //
+      // It also fires `turbo:load`, so not synchronously: Stimulus hears the swap in the
+      // MutationObserver's microtask, queued by `replaceWith` ahead of this one. Called
+      // directly, the event reached the outgoing page's controllers and none of the new one's.
+      queueMicrotask(() => window.Turbo.session.pageBecameInteractive())
     } else {
-      history.pushState({}, title, url)
+      history.pushState({}, '', url)
     }
   }
 
@@ -959,26 +964,43 @@ export class ModalController extends Controller {
     // the entry list, the submitter included (measured in Chromium 148 and Firefox 150). A
     // `type="button"`, which is what `Bali::Button` renders by default, is no submitter,
     // and FormData throws if handed one.
-    const body = new FormData(form, button.type === 'submit' ? button : null)
+    const submitter = button.type === 'submit' ? button : null
+    const body = new FormData(form, submitter)
     this._startSubmitting(button)
 
-    const formURL = form.getAttribute('action')
+    // The attribute, not `formAction`, which hands back the page's URL when the button has none.
+    const formURL = submitter?.getAttribute('formaction') || form.getAttribute('action')
+    // `get` is the one value that changes what goes out: `f.button(formmethod: :delete)` renders
+    // `formmethod="post"` plus `_method`, and that POST is what this always sent.
+    const sendsWithGet = submitter?.getAttribute('formmethod')?.toLowerCase() === 'get'
     // Turbo's reading of a submitter with Drive off (`elementIsNavigatable`): the nearest
     // `data-turbo` decides, and only the string "true" opts in — `dataset` hands back
     // strings, and `"false"` is truthy. Turbo also asks the form, which would turn off the
     // button-only opt-in identity and ga-apps write on a form without the attribute.
     const enableTurbo = button.closest('[data-turbo]')?.dataset.turbo === 'true'
 
-    const url = this._buildURL(formURL, this.redirectTo)
+    // A GET's fields replace the action's own query, as in the browser and in Turbo.
+    const url = new URL(this._buildURL(sendsWithGet ? formURL?.split('?')[0] : formURL, this.redirectTo))
     const options = {
-      method: 'POST',
+      method: sendsWithGet ? 'GET' : 'POST',
       mode: 'same-origin',
       redirect: 'follow',
-      credentials: 'include',
-      body
+      credentials: 'include'
     }
 
-    if (enableTurbo) {
+    if (sendsWithGet) {
+      // Without the form's CSRF token, which in a URL lands in server and proxy logs.
+      const csrfParam = document.querySelector('meta[name="csrf-param"]')?.content ?? 'authenticity_token'
+      for (const [name, value] of body) {
+        if (name !== csrfParam && typeof value === 'string') url.searchParams.append(name, value)
+      }
+    } else {
+      options.body = body
+    }
+
+    // Not for a GET, as in Turbo, which asks for streams on one only with `data-turbo-stream`:
+    // a stream answer closes the panel the way a save does.
+    if (enableTurbo && !sendsWithGet) {
       options.headers = {
         Accept: 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml'
       }
@@ -1018,11 +1040,13 @@ export class ModalController extends Controller {
         // Always `bali:modal:success`, drawers included: the drawer inherits this
         // method, and one name for "the form inside the overlay saved" is what a
         // host wants to listen for.
-        const dispatchSuccess = () => this.dispatch('success', {
-          prefix: MODAL_EVENT_PREFIX,
-          target: document,
-          detail: redirectData
-        })
+        //
+        // A GET saved nothing, so it does not say so.
+        const dispatchSuccess = () => {
+          if (sendsWithGet) return
+
+          this.dispatch('success', { prefix: MODAL_EVENT_PREFIX, target: document, detail: redirectData })
+        }
 
         if (redirected) {
           // A successful submit is not a discard — clear dirty so the close

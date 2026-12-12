@@ -18,8 +18,10 @@
                                          data: { turbo_confirm: "Close the capture?" }) %>
   <%= render Bali::Button::Component.new(name: "Lock the minutes", href: lock_confirm_refresh_path, method: :post,
                                          data: { turbo_confirm: "Lock the minutes?" }) %>
-  <%= render Bali::Link::Component.new(name: "Return the role", href: "/lookbook/noop", method: :post,
-                                       data: { turbo_confirm: "Return the role to its holder?" }) %>
+  <%# `link_to`, not Bali::Link: its non-GET `method:` is deprecated, and what this exercises is
+      Turbo's own `data-turbo-method`, which a host can still write. %>
+  <%= link_to "Return the role", "/lookbook/noop", class: "link",
+              data: { turbo_method: :post, turbo_confirm: "Return the role to its holder?" } %>
 
   <%# `button_to`, not Bali::Button: the frame's answer is a GET, which Bali::Button does not send. %>
   <%= turbo_frame_tag "token-frame" do %>

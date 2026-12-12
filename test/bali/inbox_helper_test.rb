@@ -54,12 +54,31 @@ class BaliInboxHelperTest < ActionView::TestCase
     end
   end
 
+  # Without travel_to: the clock is weeks past `now`, and the time since the due time is counted
+  # up to the `now` the caller passes, not up to the clock.
+  def test_a_due_time_is_late_by_the_now_it_is_given
+    now = Time.zone.local(2026, 11, 13, 15)
+
+    assert_equal "due about 6 hours ago", inbox_due_text(due(Time.zone.local(2026, 11, 13, 9)), now)
+  end
+
   def test_the_spanish_copy
     I18n.with_locale(:es) do
       travel_to Time.zone.local(2026, 11, 13, 0, 5) do
         assert_equal "venció hace 2 días", inbox_due_text(due(Date.new(2026, 11, 11)))
         assert_equal "venció ayer", inbox_due_text(due(Date.new(2026, 11, 12)))
       end
+    end
+  end
+
+  # Rails ships `datetime.distance_in_words` in English only, and an app without rails-i18n read
+  # «venció hace 1 day».
+  def test_the_spanish_copy_of_a_due_time
+    I18n.with_locale(:es) do
+      now = Time.zone.local(2026, 11, 13, 15)
+
+      assert_equal "venció hace 1 día", inbox_due_text(due(Time.zone.local(2026, 11, 12, 9)), now)
+      assert_equal "venció hace alrededor de 6 horas", inbox_due_text(due(Time.zone.local(2026, 11, 13, 9)), now)
     end
   end
 end

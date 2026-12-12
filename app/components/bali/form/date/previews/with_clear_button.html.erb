@@ -1,0 +1,5 @@
+<%= form_with(model: model, url: '/', builder: Bali::FormBuilder) do |form| %>
+  <%= form.date_group :date, value: Date.today, clear: true %>
+
+  <%= form.date_group :end_date, label: 'With arrows', value: Date.today, manual: true, period: 'day', clear: true %>
+<% end %>

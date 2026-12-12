@@ -145,6 +145,63 @@ describe('SubmitOnChangeController on the form of a saved record', () => {
     cy.wait('@noop').its('response.statusCode').should('eq', 200)
   })
 
+  // A browser reads `formmethod="delete"` as GET: with Turbo off the fields went out in the URL,
+  // the CSRF token among them.
+  for (const turbo of ['true', 'false']) {
+    it(`sends method: "delete" as a POST carrying _method, with data-turbo ${turbo}`, () => {
+      cy.intercept('**/lookbook/noop*', { statusCode: 200, body: '<p>Sent</p>' }).as('anyNoop')
+      form().invoke('attr', 'data-turbo', turbo)
+      form().invoke('attr', 'data-submit-on-change-method-value', 'delete')
+      // Put back by the next change, with the method the form has now.
+      form().find('[data-submit-on-change-target="submitter"]').invoke('remove')
+      cy.get('#form_record_select').select('Comedy')
+
+      cy.wait('@anyNoop').its('request').then(request => {
+        expect(request.method).to.equal('POST')
+        expect(new URL(request.url).search, 'the query').to.equal('')
+        expect(new URLSearchParams(request.body).getAll('_method')).to.deep.equal(['patch', 'delete'])
+      })
+    })
+  }
+
+  for (const turbo of ['true', 'false']) {
+    it(`sends the verb of a form written method="delete", with only action, with data-turbo ${turbo}`, () => {
+      cy.intercept('**/lookbook/noop*', { statusCode: 200, body: '<p>Sent</p>' }).as('anyNoop')
+      form().invoke('attr', 'data-turbo', turbo)
+      form().invoke('attr', 'method', 'delete')
+      form().invoke('removeAttr', 'data-submit-on-change-method-value')
+      form().find('input[type="hidden"][name="_method"]').invoke('remove')
+      form().find('[data-submit-on-change-target="submitter"]').invoke('remove')
+      cy.get('#form_record_select').select('Comedy')
+
+      cy.wait('@anyNoop').its('request').then(request => {
+        expect(request.method).to.equal('POST')
+        expect(new URLSearchParams(request.body).getAll('_method')).to.deep.equal(['delete'])
+      })
+    })
+
+    it(`leaves the CSRF token out of a GET's URL, with data-turbo ${turbo}`, () => {
+      cy.intercept('**/lookbook/noop*', { statusCode: 200, body: '<p>Sent</p>' }).as('anyNoop')
+      form().invoke('attr', 'data-turbo', turbo)
+      form().invoke('attr', 'data-submit-on-change-method-value', 'get')
+      form().find('[data-submit-on-change-target="submitter"]').invoke('remove')
+      form().then(([element]) => {
+        const token = element.querySelector('input[name="authenticity_token"]')
+        expect(token, 'the form carries a token').not.to.equal(null)
+        element.ownerDocument.defaultView.Stimulus
+          .getControllerForElementAndIdentifier(element, 'submit-on-change').submitNow()
+        expect(token.disabled, 'the token once the submit is out').to.equal(false)
+      })
+
+      cy.wait('@anyNoop').its('request').then(request => {
+        const query = new URL(request.url).searchParams
+        expect(request.method).to.equal('GET')
+        expect(query.get('form_record[select]')).to.equal('1')
+        expect(query.has('authenticity_token'), 'the token in the URL').to.equal(false)
+      })
+    })
+  }
+
   it('still sends Enter through action/method after a morph refresh', () => {
     form().invoke('attr', 'data-before-refresh', '')
     cy.document().then(doc => doc.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">'))
@@ -203,6 +260,40 @@ describe('SubmitOnChangeController on Back', () => {
     cy.location('search').should('eq', '')
     cy.get('#form_record_text').should('have.value', '')
     noRequestOnBack()
+  })
+
+  // flatpickr makes its field `type="hidden"`, which `reset()` leaves alone, and the next
+  // flatpickr mounts from that field (#1764).
+  it('puts a datepicker back as well', () => {
+    const date = '#form_record_date'
+    const mounted = () => cy.get(date).should(($input) => {
+      expect($input[0]._flatpickr, 'flatpickr mounted').to.be.an('object')
+    })
+
+    cy.visit(`${PREVIEW}?form_record%5Bdate%5D=2026-03-10`)
+    mounted().then(($input) => $input[0]._flatpickr.setDate('2026-05-20', true))
+    cy.get('[data-testid="query"]').should('contain.text', 'form_record%5Bdate%5D=2026-05-20')
+    spyOnLoads('default')
+
+    cy.go('back')
+    cy.location('search').should('eq', '?form_record%5Bdate%5D=2026-03-10')
+    mounted().should('have.value', '2026-03-10')
+    cy.get(`${date} + input`).should('have.value', '10/03/2026')
+    noRequestOnBack()
+  })
+
+  // On a form still on screen, flatpickr's altInput kept showing the date picked.
+  it('shows the rendered date again when a form on screen is reset', () => {
+    cy.visit(`${PREVIEW}?form_record%5Bdate%5D=2026-03-10`)
+    cy.get('#form_record_date').should(($input) => {
+      expect($input[0]._flatpickr, 'flatpickr mounted').to.be.an('object')
+    }).then(($input) => $input[0]._flatpickr.setDate('2026-05-20', false))
+    cy.get('#form_record_date + input').should('have.value', '20/05/2026')
+
+    form().then(([element]) => element.reset())
+
+    cy.get('#form_record_date').should('have.value', '2026-03-10')
+    cy.get('#form_record_date + input').should('have.value', '10/03/2026')
   })
 
   // The form is not rendered with the frame it fills, so its defaults are those of the first

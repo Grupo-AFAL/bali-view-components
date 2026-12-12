@@ -8,7 +8,7 @@ module Bali
 
         def initialize(text = "", **options)
           @text = text
-          @options = options
+          @options = detach_data(options)
         end
 
         def call

@@ -99,13 +99,27 @@ module Bali
         state_matches_current_state?(normalized_view_payload(view))
       end
 
-      # Same contract for a state that comes from a URL (the dropdown's static shortcuts): it
-      # is given the payload's shape and compared the same way.
-      def state_matches_current_state?(payload)
-        comparable = comparable_view_state(payload)
-        return false if comparable.empty?
-
-        comparable == comparable_view_state(current_view_payload)
+      # Whether a URL's query (a static shortcut's, `{ "q" => …, "group_by" => … }`) describes the
+      # current state. Its flat `q` is split the way {#current_view_payload} splits the live state:
+      # a simple filter's keys under `simple_filters`, a declared attribute's under `attributes`
+      # (a key that is both, under both), and any other key stays in `attributes`, so a shortcut
+      # that asks for more than the listing applies never matches.
+      #
+      # @param params [Hash] the query, parsed (`Rack::Utils.parse_nested_query`)
+      # @return [Boolean]
+      def query_matches_current_state?(params)
+        q = params.fetch("q", {})
+        q = {} unless q.is_a?(Hash)
+        flat = with_current_simple_filter_keys(q.except("g", "m", *search_param_names))
+        simple = flat.slice(*simple_filter_param_names)
+        state_matches_current_state?(
+          "attributes" => flat.reject { |key, _| simple.key?(key) && !self.class.attribute_names.include?(key) },
+          "simple_filters" => simple,
+          "groupings" => q["g"],
+          "combinator" => q["m"],
+          "search_value" => q.values_at(*search_param_names).compact.first,
+          "group_by" => params["group_by"]
+        )
       end
 
       # The full CURRENT state, ready to be saved as a view. Without `columns`: that lives in
@@ -136,6 +150,15 @@ module Bali
 
       private
 
+      # A payload in the shape of {#current_view_payload}, a saved view's or a shortcut's
+      # ({#query_matches_current_state?}), against the current state.
+      def state_matches_current_state?(payload)
+        comparable = comparable_view_state(payload)
+        return false if comparable.empty?
+
+        comparable == comparable_view_state(current_view_payload)
+      end
+
       # `:default` = the engine's storage, scoped to the owner and to the form's storage_id.
       # With no owner or no storage_id there is no store (the dropdown does not paint): better
       # switched off than a badly built scope. An explicit store passes through intact.
@@ -160,7 +183,7 @@ module Bali
       def comparable_view_state(payload)
         state = payload.to_h.deep_stringify_keys.except("columns").reject { |_k, v| v.blank? }
         state["attributes"] = comparable_attributes(state["attributes"]) if state["attributes"].is_a?(Hash)
-        state["simple_filters"] = with_current_simple_filter_keys(state["simple_filters"]) if state["simple_filters"].is_a?(Hash)
+        state["simple_filters"] = comparable_simple_filters(state["simple_filters"]) if state["simple_filters"].is_a?(Hash)
         groupings = state["groupings"]
         if groupings.is_a?(Hash)
           state["groupings"] = groupings.transform_values do |group|
@@ -178,9 +201,21 @@ module Bali
       # type casts — `"1"` is `true`, `"7"` is `7`, `"2026-11-12"` is a `Date` —, so a typed
       # attribute never matched (#1607). Only Strings are cast: that is the one shape that differs,
       # and a type handed a jsonb's Hash may raise.
+      #
+      # The search box's old predicate is left to `search_value`: a view saved before `search_fields
+      # …, ransack: false` carries it among its attributes, which the live state no longer does.
       def comparable_attributes(attributes)
-        attributes.to_h { |key, value| [ key, value.is_a?(String) ? self.class.attribute_types[key].cast(value) : value ] }
-                  .reject { |_key, value| value.nil? || value == "" || value == [] }
+        attributes_without_search_field(attributes)
+          .to_h { |key, value| [ key, value.is_a?(String) ? self.class.attribute_types[key].cast(value) : value ] }
+          .reject { |_key, value| value.nil? || value == "" || value == [] }
+      end
+
+      # A shortcut's query carries every control the SimpleFilters form submitted, the emptied
+      # ones and a list's blank member included, which the live state drops
+      # ({SimpleFiltersConfiguration#active_simple_filters}).
+      def comparable_simple_filters(filters)
+        with_current_simple_filter_keys(filters).transform_values { |value| value.is_a?(Array) ? value.compact_blank : value }
+                                                .reject { |_key, value| value.blank? }
       end
 
       # The payload comes either from a jsonb round-trip (String keys) or from a freshly built

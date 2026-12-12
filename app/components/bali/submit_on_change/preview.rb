@@ -20,7 +20,8 @@ module Bali
 
       # @label Default
       # A select that submits immediately next to a text input that submits after the
-      # `delay`. Both controls sit on the same form, on the same controller.
+      # `delay`, and a date that submits when it is picked. All of them sit on the same form,
+      # on the same controller.
       #
       # The form GETs its own URL, so the query string below is the whole story: it is
       # empty until a control changes, and every submit rewrites it.

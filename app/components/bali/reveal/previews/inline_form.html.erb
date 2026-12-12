@@ -1,7 +1,5 @@
 <%# An inline "+ Add …" form. Cancel is a reset button: the browser empties the
-    form, and the form's `reset` folds the reveal through `reveal#hide`. `id:` is
-    what lets a refresh by morph keep the content box as the same node; without
-    one its id is random on every render and the morph replaces it. %>
+    form, and the form's `reset` folds the reveal through `reveal#hide`. %>
 <%= render Bali::Reveal::Component.new(id: 'add-decision', content_class: 'mb-0') do |c| %>
   <% c.with_trigger(show_border: false, class: 'pb-0 mb-2 justify-start gap-2') do |trigger| %>
     <% trigger.with_title do %>

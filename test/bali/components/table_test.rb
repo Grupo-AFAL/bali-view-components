@@ -20,10 +20,6 @@ class BaliTableComponentTest < ComponentTestCase
     assert_equal("overflow-x-auto table-component", Bali::Table::Component::CONTAINER_CLASSES)
   end
 
-  def test_constants_defines_sticky_classes
-    assert_includes(Bali::Table::Component::STICKY_CLASSES, "overflow-visible")
-  end
-
   def test_headers_renders_a_table_with_headers_using_array_syntax
     render_inline(component) do |c|
       c.with_headers([
@@ -567,19 +563,18 @@ class BaliTableComponentTest < ComponentTestCase
     assert_match(/selectable: true/, error.message)
   end
 
-  def test_sticky_headers_applies_sticky_classes_when_enabled
-    @options = { sticky_headers: true }
-    render_inline(component) do |c|
-      c.with_header(name: "Name")
+  def test_sticky_headers_warns_and_renders_nothing_of_its_own
+    assert_deprecated(/sticky_headers:\) never pinned the header/, Bali.deprecator) do
+      render_inline(Bali::Table::Component.new(sticky_headers: true)) { |c| c.with_header(name: "Name") }
     end
-    assert_selector(".overflow-visible")
+    assert_selector("div.table-component.overflow-x-auto")
+    assert_no_selector("div.table-component[class*='thead_tr'], div.table-component.overflow-visible")
   end
 
-  def test_sticky_headers_does_not_apply_sticky_classes_by_default
-    render_inline(component) do |c|
-      c.with_header(name: "Name")
+  def test_a_table_without_sticky_headers_warns_nothing
+    assert_not_deprecated(Bali.deprecator) do
+      render_inline(component) { |c| c.with_header(name: "Name") }
     end
-    assert_no_selector(".overflow-visible")
   end
 
   def test_daisyui_classes_applies_table_and_table_zebra_classes

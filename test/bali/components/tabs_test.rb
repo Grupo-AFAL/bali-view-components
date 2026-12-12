@@ -529,6 +529,68 @@ class BaliTabsComponentTest < ComponentTestCase
     assert_selector('a.tab-active[href="/showcase"][aria-current="page"]', count: 1)
   end
 
+  # The URL check compared the path only, so tabs that differ in `?tab=` were all current.
+  def test_tabs_that_differ_in_their_query_mark_only_the_matching_one
+    with_request_url("/showcase?tab=team") { render_inline(query_tabs) }
+
+    assert_equal [ "Team" ], current_tabs
+    assert_selector('a.tab-active[aria-current="page"]', count: 1)
+  end
+
+  def test_a_parameter_no_tab_names_does_not_count
+    with_request_url("/showcase?page=2&tab=team") { render_inline(query_tabs) }
+
+    assert_equal [ "Team" ], current_tabs
+  end
+
+  def test_at_the_bare_path_no_query_tab_is_current
+    with_request_url("/showcase") { render_inline(query_tabs) }
+
+    assert_no_selector("a[aria-current], a.tab-active")
+  end
+
+  # The tab without a query is the default one: current until a sibling's parameter is in the URL.
+  def test_a_tab_without_a_query_gives_way_to_a_sibling_that_names_one
+    tabs = lambda do
+      Bali::Tabs::Component.new.tap do |c|
+        c.with_tab(title: "Summary", href: "/showcase")
+        c.with_tab(title: "Team", href: "/showcase?tab=team")
+      end
+    end
+
+    with_request_url("/showcase?tab=team") { render_inline(tabs.call) }
+    assert_equal [ "Team" ], current_tabs
+
+    with_request_url("/showcase?page=2") { render_inline(tabs.call) }
+    assert_equal [ "Summary" ], current_tabs
+  end
+
+  # costa-norte's queue tabs: different paths carrying the listing's filters, the URL with more
+  # filters than the tabs carry, a page, and brackets escaped on one side only.
+  def test_tabs_carrying_filters_match_the_listing_they_point_to
+    with_request_url("/showcase?q%5Bkind_eq%5D=sync&q%5Bowner_role_eq%5D=ops&page=2") do
+      render_inline(Bali::Tabs::Component.new) do |c|
+        c.with_tab(title: "Failures", href: "/showcase?q[owner_role_eq]=ops")
+        c.with_tab(title: "Findings", href: "/workspace?q[owner_role_eq]=ops")
+      end
+    end
+
+    assert_equal [ "Failures" ], current_tabs
+  end
+
+  # A filter only "Mine" carries, on a link to another listing, is not one the
+  # requests listing has to match.
+  def test_a_parameter_named_only_by_a_link_to_another_path_does_not_count
+    with_request_url("/showcase?q%5Bowner_id_eq%5D=7") do
+      render_inline(Bali::Tabs::Component.new) do |c|
+        c.with_tab(title: "Requests", href: "/showcase")
+        c.with_tab(title: "Mine", href: "/workspace?q[owner_id_eq]=5")
+      end
+    end
+
+    assert_equal [ "Requests" ], current_tabs
+  end
+
   def test_the_reason_describes_the_tab_and_feeds_its_tooltip
     render_inline(Bali::Tabs::Component.new) do |c|
       c.with_tab(title: "Summary", href: "/summary")
@@ -626,16 +688,39 @@ class BaliTabsComponentTest < ComponentTestCase
     assert_selector('#tabpanel-1[role="tabpanel"]:not(.hidden)', text: "Open items")
   end
 
-  # The stand-in is for a disabled tab given `active: true` only. A set where no tab has
-  # `active:` opens none, disabled tab or not: that is older than `disabled:` and has its own
-  # follow-up, so `disabled:` must not change it on the way.
-  def test_a_disabled_tab_leaves_a_set_without_active_as_it_was
+  # With no `active:` every tab was `tabindex="-1"` and every panel hidden: no tab stop.
+  def test_a_panel_set_without_active_opens_its_first_tab
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Open") { "Open items" }
+      c.with_tab(title: "Closed") { "Closed items" }
+    end
+
+    assert_selector('[role="tab"][aria-selected="true"][tabindex="0"]', count: 1)
+    assert_selector('#tab-0[aria-selected="true"][tabindex="0"].tab-active', text: "Open")
+    assert_selector('[role="tabpanel"]:not(.hidden)', count: 1)
+    assert_selector("#tabpanel-0:not(.hidden)", text: "Open items")
+  end
+
+  def test_a_panel_set_without_active_skips_a_disabled_first_tab
     render_inline(Bali::Tabs::Component.new) do |c|
       c.with_tab(title: "Archived", disabled: true) { "Archived items" }
       c.with_tab(title: "Open") { "Open items" }
     end
 
-    assert_no_selector('[aria-selected="true"]')
+    assert_selector('[role="tab"][aria-selected="true"][tabindex="0"]', count: 1)
+    assert_selector('#tab-1[aria-selected="true"]', text: "Open")
+    assert_selector('#tabpanel-1[role="tabpanel"]:not(.hidden)', text: "Open items")
+  end
+
+  # The tab the caller chose is the one that opens, wherever it sits.
+  def test_an_active_tab_further_along_is_the_only_one_open
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Open") { "Open items" }
+      c.with_tab(title: "Closed", active: true) { "Closed items" }
+    end
+
+    assert_selector('[role="tab"][aria-selected="true"]', count: 1)
+    assert_selector('#tab-1[aria-selected="true"]', text: "Closed")
   end
 
   # In a set of links that would mark another page as the current one.
@@ -649,6 +734,17 @@ class BaliTabsComponentTest < ComponentTestCase
   end
 
   private
+
+  def current_tabs
+    page.all('a[aria-current="page"]').map { |tab| tab.text.squish }
+  end
+
+  def query_tabs
+    Bali::Tabs::Component.new.tap do |tabs|
+      tabs.with_tab(title: "Summary", href: "/showcase?tab=summary")
+      tabs.with_tab(title: "Team", href: "/showcase?tab=team")
+    end
+  end
 
   def initiative_tabs
     Bali::Tabs::Component.new.tap do |tabs|

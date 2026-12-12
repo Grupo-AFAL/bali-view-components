@@ -45,6 +45,18 @@ class BaliFormBuilderTimePeriodFieldsTest < FormBuilderTestCase
     assert_html(result, "select.select.select-bordered.w-full")
   end
 
+  # `input_id:` is the root of all three ids, and the caption names the select:
+  # pointed at `input_id:` itself it would name the hidden field, which no
+  # label can name.
+  def test_time_period_group_takes_its_ids_from_input_id
+    html = builder.time_period_group(:release_date, [ %w[T t] ], input_id: "row_1")
+
+    assert_html(html, "input[type=hidden]#row_1", visible: false)
+    assert_html(html, "select#row_1_period")
+    assert_html(html, "label[for=row_1_period]")
+    assert_html(html, "input#row_1_date_range", visible: :all)
+  end
+
   # #time_period_field
 
   def test_time_period_field_renders_a_wrapper_div_with_stimulus_controller

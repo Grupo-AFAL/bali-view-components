@@ -314,9 +314,9 @@ class BaliButtonComponentTest < ComponentTestCase
                                                          params: { project: { clear: "1" } }, in_form: true))
 
     assert_no_selector("form button", visible: :all)
-    button = page.find("button[type='submit'][data-controller='delete-link']" \
-                       "[data-action='delete-link#placeForm'][data-turbo='true']")
-    form = fragment.at_css("button > template[data-delete-link-target='template'] > form")
+    button = page.find("button[type='submit'][data-controller='detached-form']" \
+                       "[data-action='detached-form#placeForm'][data-turbo='true']")
+    form = fragment.at_css("button > template[data-detached-form-target='template'] > form")
     assert_equal button[:form], form[:id]
     assert_equal "/health", form[:action]
     assert form.at_css("input[name='_method'][value='patch']"), form.to_html
@@ -344,7 +344,7 @@ class BaliButtonComponentTest < ComponentTestCase
     fragment = render_inline(Bali::Button::Component.new(name: "Yes, it is Ana", href: "/voices", method: :post,
                                                          params: { person_id: person }, in_form: true))
 
-    form = fragment.at_css("button > template[data-delete-link-target='template'] > form")
+    form = fragment.at_css("button > template[data-detached-form-target='template'] > form")
     assert_equal "7", form.at_css("input[name='person_id']")&.[](:value), form.to_html
   end
 
@@ -352,7 +352,7 @@ class BaliButtonComponentTest < ComponentTestCase
     fragment = render_inline(Bali::Button::Component.new(name: "Redraft", href: "/drafts", method: :post, in_form: true,
                                                          form: { data: { turbo_confirm: "Redraft?" } }))
 
-    form = fragment.at_css("button > template[data-delete-link-target='template'] > form")
+    form = fragment.at_css("button > template[data-detached-form-target='template'] > form")
     assert_equal "Redraft?", form["data-turbo-confirm"], form.to_html
   end
 

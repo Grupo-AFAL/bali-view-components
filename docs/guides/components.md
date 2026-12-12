@@ -680,6 +680,13 @@ token (`meta[name="csrf-token"]`) in `X-CSRF-Token`, as Turbo does, so a button
 carrying `name: "_method"` is not refused for a form token minted for another
 method.
 
+A `type="submit"` button's `formaction` sends the form there instead of the form's
+`action`. Its `formmethod: :get` sends a GET with the fields as the query, the
+CSRF token left out, asking for HTML only (as Turbo, `data-turbo` or not); an
+answer that does not redirect is shown in the panel without
+`bali:modal:success`. Any other `formmethod` POSTs, as
+`f.button(formmethod: :delete)` renders `formmethod="post"` plus `_method`.
+
 ```erb
 <%# In the drawer content %>
 <%= form_with model: @tag, data: { turbo: true } do |f| %>
@@ -1146,7 +1153,9 @@ Navigation path indicator.
 By default, the last crumb is the current page (`aria-current="page"`), and only when it has
 no `href`. A crumb without `href` before it — a menu group, a level the viewer cannot open — is
 plain text. `active: true` makes a crumb the current page even with an `href`; `active: false`
-never does.
+never does. Any other option of `with_item` (`id:`, `data:`, `aria:`, `class:`) lands on the
+crumb's `<li>`. `url:` and `path:` are not options: they warn and are dropped, and the crumb
+stays text. The link is `href:`.
 
 A crumb wider than 40% of the screen (20rem from 800px up) ends in «…», so one long name — a
 record's, in the middle of the trail — does not push the crumbs before it out of the box. The
@@ -1180,6 +1189,9 @@ Stimulus controller.
 <% end %>
 ```
 
+With no tab given `active:`, the first enabled one opens: a set with every panel hidden would
+leave every tab at `tabindex="-1"`, out of the tab order.
+
 The triggers and panels are `tab-0` / `tabpanel-0`, and so on. Two sets of panel tabs on one
 page need `id_prefix:` on one of them (`id_prefix: "activity"` gives `activity-tab-0`), or the
 second set's `aria-controls` names the first set's panels.
@@ -1196,8 +1208,12 @@ no panel to control, so this renders `<nav aria-label>` with plain links and
 <% end %>
 ```
 
-Without `active:`, an `href:` tab decides for itself by comparing the URL against the current
-path; pass `active:` to override that.
+Without `active:`, an `href:` tab decides for itself (`PathHelper#current_link?`): it is the
+current page when the URL has its path and the same value for every query parameter that the
+set's links to that path name. Tabs told apart by `?scope=` mark only the one in the URL, and a
+tab with no query is current until a sibling's parameter is in it; at the bare path, a set whose
+every link carries `?scope=` marks none. A parameter no tab names, such as `page`, does not
+count, nor does one named only by a link to another path. Pass `active:` to override that.
 
 In navigation mode each link carries `data-turbo-action="advance"` by default. On a full-page
 visit that is a no-op (advance is already Turbo's default); the value shows when the tabs
@@ -1214,11 +1230,14 @@ renders — an empty scope is information. The count stays in the link's accessi
 
 ```erb
 <%= render Bali::Tabs::Component.new(label: "Inbox scopes") do |tabs| %>
-  <% tabs.with_tab(title: "Mine", count: @counts[:mine], href: inbox_path(scope: :mine)) %>
+  <% tabs.with_tab(title: "Mine", count: @counts[:mine], href: inbox_path) %>
   <% tabs.with_tab(title: "Team", count: @counts[:team], href: inbox_path(scope: :team)) %>
   <% tabs.with_tab(title: "Done", count: @counts[:done], href: inbox_path(scope: :done)) %>
 <% end %>
 ```
+
+«Mine» links to the bare `inbox_path` because it is the scope the page opens on: a tab with no
+query is the current one until the URL names a `scope`.
 
 `count:` also takes a string (`"99+"`), and renders in panel mode too. When a page has two of
 these navs (a hub page plus a sub-navigation), give each its own `label:` — it is the only
@@ -1301,7 +1320,7 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 <%# Selector mode: slicing the data shown, not switching sibling views.
     No icons (a data-slice selector should not dress up as tabs), usually :xs. %>
 <%= render Bali::ViewSwitch::Component.new(aria_label: "Months window", mode: :selector, size: :xs) do |switch| %>
-  <% switch.with_view(name: "12 months", href: plan_path(months: 12)) %>
+  <% switch.with_view(name: "12 months", href: plan_path) %>
   <% switch.with_view(name: "24 months", href: plan_path(months: 24)) %>
 <% end %>
 ```
@@ -1335,7 +1354,7 @@ without `param:` raise.
 - `name` - Label of the view (visible text, or tooltip + `aria-label` when `icon_only`)
 - `icon` - Icon name rendered before the label; omit it for text-only views, the norm in `mode: :selector` (default: `nil`)
 - `href` - Path this view links to
-- `active` - Explicit active state; when omitted it is autodetected by matching the request path against `href` (query strings ignored)
+- `active` - Explicit active state; when omitted it is autodetected as in `Tabs`: the request has `href`'s path and the same value for every query parameter the switch's views to that path name, so the default view links to the bare path (default: `nil`)
 - `**options` - Additional HTML attributes for the link, e.g. `data: { turbo_action: "replace" }`
 
 **Each `with_option`:**
@@ -1477,6 +1496,12 @@ title, or a free content block for arbitrary markup.
 <% end %>
 ```
 
+**What a screen reader hears.** The circle says a step's state in colour, a ✓ or a number, so
+each step also says it in words: the active step is `aria-current="step"`, and the others carry a
+visually hidden «Completed» or «Pending» after the title (`bali_view.stepper.states.done` and
+`.pending`). When the step has `href:` both go on the link, where tabbing lands, and
+`current_page: true` makes it `aria-current="page"` instead.
+
 **In a narrow strip.** A label wider than its share of the strip widens its own column and the
 others give it room, so it is never cut at the strip's edge. Each step keeps `--step-gutter`
 (`.25rem`) either side so labels do not touch; change it through that variable, not with
@@ -1487,8 +1512,7 @@ others give it room, so it is never cut at the strip's edge. Each step keeps `--
 and the list is wrapped in a `<nav>` named by `label:`. `current_page:` marks the step whose
 page is open with `aria-current="page"`; it is independent of `current:`, which says how far
 the flow got (a meeting on its third stage can show its first). There is no detection from the
-URL: stages told apart by the query string (`?tab=`) would all match. Steps with and without
-`href:` can share a stepper.
+URL: the caller says which step is open. Steps with and without `href:` can share a stepper.
 
 ```erb
 <%= render Bali::Stepper::Component.new(current: 2, label: "Meeting stages") do |s| %>
@@ -1549,7 +1573,8 @@ positional.
   `:progress` (their connectors already say how far the flow got); `false`
   drops it and `true` turns it on. Asking for one on `:vertical` raises — that
   shape has no header for it — and so does asking on `:segments`, which are
-  that count already.
+  that count already. The bar is named by `bali_view.workflow_steps.progress_label`
+  ("Resolved steps").
 - HTML attributes for the root element pass through, `style:` included: this
   component has no `style:` keyword, so `style: "max-width:40rem"` lands on the
   root as a live inline style.
@@ -2247,9 +2272,6 @@ Caveats:
 - **Zebra striping shifts.** `table-zebra` stripes by `:nth-child`, so injected
   header rows offset the alternating background of the data rows. This is
   cosmetic and expected.
-- **Group headers are not sticky.** They scroll with the table body even when
-  `sticky_headers: true` (which only pins the `<thead>`), so the two never
-  overlap.
 - Rows given `group: nil` (or with no `group:` while other rows have one) are
   collected under a localized "Ungrouped" header (i18n
   `bali_view.table.ungrouped`) — or under the name `group_label:` gives it (below).
@@ -3667,7 +3689,6 @@ Vertical list of rows (DaisyUI `list`) where each item has a title, subtitle, op
 
 **Options:**
 - `borderless` - Remove the outer border and rounded box (default: false)
-- `relaxed_spacing` - Add extra vertical padding to rows (default: false)
 - `**options` - Additional HTML attributes
 
 Slots: `with_item` (each item takes `with_title`, `with_subtitle`, and repeatable `with_action`; extra block content renders in the middle column).
@@ -4340,7 +4361,7 @@ Primary interactive element for actions.
 - `params` - Hash sent along as hidden fields, nested hashes included
 - `form_class` - Class of the `<form>`, `contents` by default so the button lays out as a plain `Button` would in a flex row. A class of yours replaces it
 - `form` - The `<form>`'s other attributes, as in `button_to` (a confirm written on the form, say)
-- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that DeleteLink's `delete-link` controller places before the outer form when it is pressed (`Bali::DetachedForm`). `form_class` does not apply: there is no form around the button
+- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that the `detached-form` controller places before the outer form when it is pressed (`Bali::DetachedForm`, shared with DeleteLink). `form_class` does not apply: there is no form around the button
 
 **A button that submits a form.** `aria:` and `data:` reach the `<button>`: `aria-pressed` for a
 toggle, `data-turbo-confirm` and `data-bali-confirm-*` for a confirm.
@@ -4383,6 +4404,15 @@ Navigation links, optionally styled as buttons.
 **When to use Button vs Link:**
 - Use `Button` for **actions** (submit, click handlers, and a change of state sent to a URL with `href:` + `method:`)
 - Use `Link` for **navigation** (goes to a URL)
+
+`method:` other than `:get` is deprecated and goes in 4.0: the link carries
+`data-turbo-method`, and without JavaScript it sends a GET. `Bali::Button` with `href:` and
+`method:` sends a real form, with `in_form: true` inside another form.
+
+`disabled: true` drops the `href` and renders `role="link" aria-disabled="true"`, out of the tab
+order. It also writes a `disabled` attribute: the browser ignores it on an `<a>`, but it is what
+greys out a Link without a `variant:` (`a[disabled]` in `bali/general.css`). In tests, select
+`[aria-disabled=true]`.
 
 A GET link raises on `confirm:`: it sends nothing a question could hold, so the attribute
 was painted and the click went ahead. Ask before the request that changes something:
@@ -4489,7 +4519,7 @@ to 4 columns side by side and stacks on mobile; `layout: :flow` puts every
 column on a single horizontally scrolling row (`w-72` each) — the shape for
 boards with 5+ status columns. `height:` is opt-in: `nil` (default) lets the
 board grow with its content; `:viewport` caps it to
-`calc(100vh - var(--bali-kanban-offset, 17rem))` — override
+`calc(100dvh - var(--bali-kanban-offset, 17rem))` — override
 `--bali-kanban-offset` on any ancestor to match your app's header chrome —
 `:full` fills what its page leaves instead of guessing an offset (see
 [Filling the screen height](#filling-the-screen-height-height-full)), and
@@ -4724,7 +4754,7 @@ the element `class:` reaches, so a utility of yours replaces it without `!`:
 `lg:min-h-0` takes it away. `box: short` in the `bali/kanban/full_height` scenario is that short
 screen.
 
-Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
+Below `lg` the board is capped like `:viewport` (`calc(100dvh - var(--bali-kanban-offset,
 17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with
 its cards, from the floor up. The `bali/kanban/full_height` scenario in Lookbook is the whole
 pairing.
@@ -4766,9 +4796,9 @@ delete items). Auto-installed via `registerAll` — no per-app code needed.
 ```
 
 The `data-bali-confirm-*` are read off the button that submits, then off its form. An action is
-a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link that already
-carries `method:` (`Bali::Link` with `method: :delete`) is read too, off the link itself, because
-Turbo submits it through a form of its own that carries none of them.
+a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link with
+`data-turbo-method` is read too, off the link itself, because Turbo submits it through a form of
+its own that carries none of them.
 
 **A list under the message.** `data-bali-confirm-details` names a `<template>` on the page,
 and the dialog shows a copy of its content under the `data-turbo-confirm` text — what the
@@ -5180,6 +5210,8 @@ switch.
 #### Clipboard
 
 Copy-to-clipboard button with visual success feedback (shown for 2 seconds after copying).
+It needs something to copy: `value:` or a `with_source` slot. With neither, rendering raises
+`ArgumentError`, and so does a `value:` that is `nil` with no source.
 
 ```erb
 <%= render Bali::Clipboard::Component.new do |c| %>
@@ -5252,7 +5284,7 @@ the form, so `bali_confirm_title`, `bali_confirm_accept`, `bali_confirm_variant`
 inner `<form>` start tag, so the button submits the outer form, and the inner `</form>` closes
 the outer one early, leaving every field and the submit button after it outside. With
 `in_form:` the button renders on its own and names its form with the `form` attribute; the
-form waits in a `<template>`, and the `delete-link` controller (registered by `registerAll`)
+form waits in a `<template>`, and the `detached-form` controller (registered by `registerAll`)
 places it before the outer form when the button is pressed. The confirm dialog is the same. The
 button carries `data-turbo="true"` unless you pass `turbo:` in its `data:`, so an outer
 `data-turbo="false"`, usual on an upload form, does not send the DELETE without the confirm.
@@ -5520,9 +5552,7 @@ Reveal, a morph (`turbo_refreshes_with method: :morph`, a `refresh` stream, a `r
 `method: :morph`) keeps that choice; one nobody has touched follows what the server draws. So
 once the reader has acted, a morph no longer applies the server's `opened:` — for the server to
 decide, replace the Reveal without `method: :morph`. What is typed in its fields is not the
-Reveal's to keep: a morph rewrites those like any other on the page. Give it an `id:` on such a
-page — without one the content box gets a random id on every render, and the morph replaces it
-instead of updating it.
+Reveal's to keep: a morph rewrites those like any other on the page.
 
 #### Overflow
 
@@ -5563,7 +5593,7 @@ A column that scrolls beside other content from `lg`, and opens whole only on a 
 
 ```erb
 <%= render Bali::Overflow::Component.new(class: "lg:sticky lg:top-12",
-      content_class: "max-h-80 lg:max-h-[calc(100vh-8rem)]",
+      content_class: "max-h-80 lg:max-h-[calc(100dvh-8rem)]",
       actions_class: "border-t border-base-300 lg:hidden",
       show_all: t('.show_whole_transcript')) do %>
   …
@@ -5597,9 +5627,10 @@ own toast. The model and the controller are the Kanban's
 ([Wiring the drop PATCH](#wiring-the-drop-patch)) with `list_id` where the board has `status`:
 `positioned on: :list_id` in the model, and
 `task.update!(list_id: move[:list_id], position: { after: move[:after_id] })` in the action.
-Not the record's own `update`, which answers its form with a redirect: the list follows it and
-fetches a whole page only to throw it away, and under `response_kind: :turbo_stream` a redirect
-puts every move back.
+Not the record's own `update`, which answers its form with a redirect: the list follows it, and
+under `response_kind: :turbo_stream` a redirect puts every move back. Under `:html` a 303 fetches
+a whole page only to throw it away, and after Rails' default 302 the move is saved but the item
+goes back (below).
 
 **Options:**
 - `resource_name` - Resource name to namespace params, e.g. `'task'` sends `task[position]` (default: `nil`)
@@ -5632,7 +5663,11 @@ shown. An item with no id sends the params it always sent. `resource_name:` name
 **What confirms it:** a 2xx. With `:turbo_stream` a 2xx that **reached the page through a
 redirect** is not one: `fetch` follows redirects without telling the app, and a session that
 expired mid-drag answers 200 with the sign-in page, which saved nothing. With `:html` it is
-accepted, because redirecting back to the list's page is how an HTML list answers.
+accepted, because redirecting back to the list's page is how an HTML list answers, but only
+after a 303 (`redirect_to …, status: :see_other`), which `fetch` follows with a GET. After Rails'
+default 302 `fetch` sends the same PATCH to the new address: the move is saved, but the item goes
+back and the list says the save failed. A page that only answers GET returns 404; an `update`
+that redirects to itself runs once per redirect until `fetch` gives up after 20.
 
 **What puts it back:** any other status (a 4xx or a 5xx), a network error, or no answer in 20
 seconds. The item returns next to the item it followed — else before the one that followed it,
@@ -5774,7 +5809,9 @@ makes it a first-class popover attribute with no new API.
   condition widened the listing instead of narrowing it (#1121); a group that arrives in
   the URL with `m=or` keeps it. Groups combine with AND unless the toggle between them says
   OR (`q[m]=or`). Whatever the groups' combinator, the panel is ANDed with the quick search
-  and the rest of `q` (#1345).
+  and the rest of `q` (#1345). A "between" travels as its `_gteq` and `_lteq` side by side, so
+  choosing one holds its group on AND, with a line that says why: under OR it read "≥ a or
+  ≤ b". A pair that arrives under `m=or` is drawn as the two rows it applies.
 - Type-specific operators (text, number, date, select, boolean)
 - Quick search with clear button (x) for easy clearing
 - Filter persistence with bookmark toggle. Inside a `DataTable` the bookmark is painted
@@ -5934,7 +5971,8 @@ alike (see [Accepting ransack 6](ransack-6.md)).
 cache or a URL carrying `q[g][0][employee_id_cont]` is no filter, and the panel does not
 paint it. That makes `operators:` the way to keep the panel off an operator a `ransacker`
 cannot take. "Between" travels as a `gteq` and an `lteq`, and each of them also filters
-alone — in an OR group, or in a view saved with one end. The panel paints that condition with
+alone — in an OR group, in a view saved with one end, or from a "between" row with one end
+filled, which sends only that end. The panel paints that condition with
 its own operator ("on or after"), which the row's select then offers beside the declared ones.
 A number's "between" is the same pair, drawn as two number fields (v3.29.0).
 
@@ -6259,10 +6297,13 @@ The box submits `q[name_or_email]`; a bookmark or a remembered search under the 
 `q[name_or_email_i_cont]` still reads as the term. Suggestions while typing come in through
 `html:` — `search_html:` on the form, `search: { html: }` on the component — with the host's
 own Stimulus controller, its `data-action` and its targets, or a native `<datalist>`
-(`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name is
-not checked against the form's other keys: `search_fields :created_at, ransack: false` beside a
-`created_at` date range would share `q[created_at]`, so name it after something else. Only
-`q[s]`, `q[g]` and `q[m]`, Ransack's own, raise.
+(`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name may
+not be a key the form already reads: `search_fields :created_at, ransack: false` beside a
+`created_at` date range, an `attribute :created_at` or a simple filter keyed `created_at` would
+share `q[created_at]`, and the form raises `ArgumentError` when it is built. So does a simple
+filter keyed with the old predicate, and `q[s]`, `q[g]` and `q[m]`, Ransack's own. An
+`attribute` left over with the old predicate (`attribute :name_or_email_i_cont`) reads as the
+term and does not reach Ransack.
 
 #### Calendar
 
@@ -6754,9 +6795,8 @@ The address is read on every `turbo:load`, which is when a Turbo visit that foll
 like the inbox's `open_item`, shows its final address. On a full page load that is the page's
 `load`, not its first frame, and it requires the bundle to load as `type: "module"` (or
 `defer`), as every fleet app does: with a blocking script Turbo fires it before Stimulus has
-connected the widget. A form in a drawer or modal whose response is a whole page at such an
-address does not open the panel: Bali swaps the body and fires `turbo:load` before the new
-widget has connected, so the parameter stays in the address and a reload opens the report.
+connected the widget. A drawer or modal whose response is a whole page at such an address opens
+it too: Bali swaps the body in and fires `turbo:load` once the new widget has connected.
 
 From script, the same is
 `document.dispatchEvent(new CustomEvent('bali:feedback:open', { detail: { report: 42 } }))`;
@@ -6874,6 +6914,7 @@ neither feature enabled and no warning.
 - `editable` - Read-only when false (default: true)
 - `auto_save` - Save automatically while editing (default: true)
 - `auto_save_delay` - Auto-save debounce in ms (default: 30000)
+- `id` - The overlay's `id`, and the prefix of its panel containers' ids (default: none, and the containers are named after `document_url`). Pass one when the same document is open in two editors on one page
 
 See the component class for the full list (`comments`, `export`, `input_name`, `ai_url`, `mentions_url`, `references_url`, ...).
 

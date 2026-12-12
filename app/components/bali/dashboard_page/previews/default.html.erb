@@ -48,7 +48,7 @@
                 <span><%= genre[:name] %></span>
                 <span class="text-base-content/50"><%= genre[:count] %></span>
               </div>
-              <%= render Bali::Progress::Component.new(value: genre[:pct], variant: :primary, class: "h-2") %>
+              <%= render Bali::Progress::Component.new(value: genre[:pct], color: :primary, class: "h-2") %>
             </div>
           <% end %>
         </div>
