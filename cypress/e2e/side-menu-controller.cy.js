@@ -203,6 +203,45 @@ describe('SideMenuComponent', () => {
     })
   })
 
+  // An inline sidebar opened with less room under it than the floor is left uncapped, so the page
+  // scrolls to its options; a fixed one stays capped, since its page has nothing to scroll.
+  context('a switcher opened with less room under it than about three options', () => {
+    const details = () => cy.get('.menu-switcher > details').last()
+    const list = () => details().find('.dropdown-content')
+    const open = (fixed, height) => {
+      cy.viewport(1280, height)
+      cy.visit(`/bali/side_menu/with_stacked_switchers?fixed=${fixed}&extra_options=12`)
+      // Where it lies: Cypress would first scroll the summary to the top, and the room with it.
+      details().find('summary').click({ scrollBehavior: false })
+      details().should('have.attr', 'open')
+    }
+
+    it('in an inline sidebar, lets the page scroll to its last option', () => {
+      open(false, 210)
+      list().should(($list) => {
+        const panel = $list[0]
+        expect(panel.getAnimations(), 'transitions settled').to.have.length(0)
+        expect(panel.ownerDocument.defaultView.getComputedStyle(panel).maxHeight, 'its cap').to.equal('none')
+      })
+      list().then(($list) => {
+        const last = $list[0].querySelector(':scope > li:last-child')
+        last.scrollIntoView({ block: 'nearest' })
+        const { left, right, top, bottom } = last.getBoundingClientRect()
+        const hit = last.ownerDocument.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+        expect(hit?.closest('li'), 'what is under the last option').to.equal(last)
+      })
+    })
+
+    it('in a fixed sidebar, still ends inside the window', () => {
+      open(true, 330)
+      list().should(($list) => {
+        const panel = $list[0]
+        expect(panel.getAnimations(), 'transitions settled').to.have.length(0)
+        expect(panel.getBoundingClientRect().bottom, 'bottom of the list').to.be.at.most(panel.ownerDocument.defaultView.innerHeight)
+      })
+    })
+  })
+
   context('mobile drawer', () => {
     const trigger = () =>
       cy.get('button[data-controller~="side-menu-trigger"]').filter(':visible').first()

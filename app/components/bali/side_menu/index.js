@@ -19,6 +19,8 @@ const SWITCHER = '.menu-switcher > details'
 // Read by ./index.css as the open panel's height cap. 8px is the gap left under it.
 const SWITCHER_ROOM_PROPERTY = '--bali-switcher-room'
 const SWITCHER_ROOM_GUTTER = 8
+// About three options: under it an inline sidebar's panel is not capped (see fitSwitcherPanel).
+const SWITCHER_ROOM_FLOOR_REM = 8
 
 // The scrolling half of the sidebar, and the one link inside it that points at the page
 // you are on. Both are emitted by this component (`component.html.erb` and
@@ -136,10 +138,21 @@ export class SideMenuController extends Controller {
   // The panel may only be as tall as what is left of the viewport under its top edge: a fixed
   // sidebar leaves the page nothing to scroll (#1606). Measured on every open: the level, the
   // collapsed rail, the page's scroll and the window move that edge.
+  //
+  // An inline sidebar opened with less than the floor under it is left uncapped, and the page
+  // scrolls to the options: capped, a 210px window gave it 0px, which the page's scroll never
+  // grows back. A fixed one keeps the cap however small, because uncapped its options are out
+  // of reach again.
   fitSwitcherPanel (details) {
     const panel = details.querySelector('.dropdown-content')
     const room = window.innerHeight - panel.getBoundingClientRect().top - SWITCHER_ROOM_GUTTER
-    panel.style.setProperty(SWITCHER_ROOM_PROPERTY, `${Math.max(room, 0)}px`)
+    const floor = SWITCHER_ROOM_FLOOR_REM * parseFloat(getComputedStyle(document.documentElement).fontSize)
+
+    if (!this.fixedValue && room < floor) {
+      panel.style.removeProperty(SWITCHER_ROOM_PROPERTY)
+    } else {
+      panel.style.setProperty(SWITCHER_ROOM_PROPERTY, `${Math.max(room, 0)}px`)
+    }
   }
 
   // `pointerdown` and not `click`: a press that starts inside the open panel and drifts

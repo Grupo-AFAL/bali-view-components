@@ -104,8 +104,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opciones que quedaban bajo el borde de la ventana no se alcanzaban (costa-norte, el selector
   «Integración» con 8 opciones). Ahora, al abrirla, la lista mide a lo más lo que queda de ventana
   bajo ella y se desplaza dentro de sí misma; una lista que cabe no cambia. Vale para el selector de
-  módulos y para cada `with_switcher`, en el menú fijo, en línea y en el riel colapsado. **Qué
-  hacer:** costa-norte debe quitar su regla `.menu-switcher .dropdown-content` de
+  módulos y para cada `with_switcher`, en el menú fijo, en línea y en el riel colapsado. En un
+  menú en línea abierto con menos de 8rem bajo el selector, la lista no se acota y se desplaza la
+  página. **Qué hacer:** costa-norte debe quitar su regla `.menu-switcher .dropdown-content` de
   `app/assets/tailwind/application.css`: está fuera de capa, así que mientras siga su tope de
   `min(60vh, 24rem)` gana sobre la medida de Bali.
 - **`Topbar::Inbox`: el ícono vuelve a abrir después de un refresco por morph que lo dibuja de
