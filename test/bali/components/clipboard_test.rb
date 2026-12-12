@@ -176,6 +176,29 @@ class BaliClipboardComponentTest < ComponentTestCase
     assert_equal "2026-12-11", page.find(".clipboard-component")["data-clipboard-value-value"]
   end
 
+  # The button would copy nothing: the controller reads the value, then the source.
+  def test_without_a_value_or_a_source_raises
+    error = assert_raises(ArgumentError) do
+      render_inline(Bali::Clipboard::Component.new) { |c| c.with_trigger("Copy") }
+    end
+    assert_includes error.message, "value:"
+    assert_includes error.message, "with_source"
+  end
+
+  def test_leaves_the_callers_data_hash_alone
+    data = { testid: "copy-code" }
+    render_inline(Bali::Clipboard::Component.new(value: "WEEKL2", data: data)) { |c| c.with_trigger("Copy") }
+    assert_selector('div[data-controller="clipboard"][data-testid="copy-code"]')
+    assert_equal({ testid: "copy-code" }, data)
+  end
+
+  def test_trigger_leaves_the_callers_data_hash_alone
+    data = { testid: "copy-button" }
+    render_inline(Bali::Clipboard::Component.new(value: "WEEKL2")) { |c| c.with_trigger("Copy", data: data) }
+    assert_selector('button[data-clipboard-target="button"][data-testid="copy-button"]')
+    assert_equal({ testid: "copy-button" }, data)
+  end
+
   def test_base_classes_constants_defines_base_classes_on_main_component
     assert_includes(Bali::Clipboard::Component::BASE_CLASSES, "clipboard-component")
     assert_includes(Bali::Clipboard::Component::BASE_CLASSES, "inline-flex")

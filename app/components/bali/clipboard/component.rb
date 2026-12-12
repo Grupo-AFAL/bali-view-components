@@ -15,7 +15,14 @@ module Bali
       #   `index.js` reads it as the `value` Stimulus value.
       def initialize(value: nil, **options)
         @value = value&.to_s
-        @options = options
+        @options = detach_data(options)
+      end
+
+      # `index.js` copies the value, else the source's text: with neither, the click does nothing.
+      def before_render
+        return if @value || source?
+
+        raise ArgumentError, "Bali::Clipboard::Component has nothing to copy: pass `value:` or a `with_source` slot."
       end
 
       private

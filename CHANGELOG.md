@@ -241,6 +241,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`Clipboard` sin `value:` ni `with_source` lanza `ArgumentError`** (#1764). El botón no copiaba
+  nada y sólo la consola lo decía (Stimulus atrapa la falta del target). Además, `Clipboard` y su
+  `Trigger` ya no escriben en el hash `data:` del anfitrión: se le quedaban pegados el controlador,
+  el target y la acción. **Qué hacer:** nada; los siete Clipboards de las apps (afal-apps, garita,
+  gobierno-corporativo e identity) tienen `with_source`.
 - **`ToastContainer` lanza `ArgumentError` con una `position:` que no conoce** (#1764). Caía en
   silencio a `:bottom_end`: un `:top_rigth`, o un `"top_center "` con espacio, dejaba el stack abajo
   sin decir por qué. `nil` sigue siendo `:bottom_end`, y lo mismo vale para
