@@ -5712,6 +5712,37 @@ What evaluates the panel's operators by name (an in-memory filter that switches 
 declares no attributes, a link with `q[g][0][name_null]=1` now reaches `filter_groups` as
 `null`.
 
+#### Renaming a filter's key (`formerly:`)
+
+A saved view, the filter memory and a bookmark keep the key they were written with. Rename the
+attribute and every condition under the old key is no filter: the listing comes out whole,
+under the view's name, with no error. `formerly:` names the keys it had before (#1608):
+
+```ruby
+class TasksFilterForm < Bali::FilterForm
+  filter_attribute :owner_id, type: :select, formerly: :assignee_id,
+                   options: -> { User.order(:name).pluck(:name, :id) }
+end
+```
+
+`q[g][0][assignee_id_eq]=3` then applies, is painted and counts as `owner_id_eq`, from a URL,
+a saved view or the filter memory, and a saved view written under the old key still reads as
+unmodified. On `simple: true` it covers the row's keys too (`q[assignee_id_eq]`, the
+`_gteq`/`_lteq` of a range, the bare key of a date range). It takes an array for an attribute
+renamed more than once. Where a request carries both keys, the current one wins.
+
+**Declare it where the panel reads the attribute.** A form that overrides
+`available_attributes` builds its panel from those hashes, not from the `filter_attribute`
+lines: there `formerly:` goes in the attribute's hash. On a `filter_attribute` with
+`advanced: false` it renames only the simple row's keys. An instance-level `simple_filters:`
+hash takes it too.
+
+`groupings` keeps the key as it arrived; read `filter_groups`, which speaks the current one.
+
+It covers the keys of `filter_attribute`, not a flat `attribute :old_eq`: a flat attribute the
+form no longer declares is no filter, and the filter memory that still holds one restores the
+rest (#1701).
+
 #### A filter with no caption (`label: false` + `aria_label:`)
 
 A SimpleFilters row is tight, and some filters read fine without a caption over them — a

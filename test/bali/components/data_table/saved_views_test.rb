@@ -237,6 +237,39 @@ class BaliDataTableSavedViewsComponentTest < ComponentTestCase
     assert_selector "[data-dropdown-target='trigger']", text: "Míos"
   end
 
+  # #1607: the shortcut's query is strings, the live attributes are cast by their type.
+  class TypedMovieFilterForm < Bali::FilterForm
+    attribute :indie_eq, :boolean
+    attribute :rating_gteq, :integer
+    attribute :release_date_eq, :date
+  end
+
+  TYPED_STATE = { indie_eq: "1", rating_gteq: "7", release_date_eq: "2026-11-12" }.freeze
+
+  def typed_form(params, views_store: FakeStore.new([]))
+    TypedMovieFilterForm.new(Movie.all, ActionController::Parameters.new(params), saved_views_store: views_store)
+  end
+
+  def test_a_shortcut_on_a_typed_attribute_is_active
+    TYPED_STATE.each do |key, value|
+      render_component(typed_form({ q: { key => value } }),
+                       default_views: [ { name: "Typed", url: "/listado?q%5B#{key}%5D=#{value}" },
+                                        { name: "Other", url: "/listado?q%5B#{key}%5D=0" } ])
+
+      assert_selector "a.text-primary", text: "Typed"
+      assert_no_selector "a.text-primary", text: "Other"
+    end
+  end
+
+  # A jsonb hands the date back as a String; a boolean and an integer come back as written.
+  def test_a_saved_view_on_a_typed_attribute_is_active_by_state
+    payload = { "attributes" => { "indie_eq" => true, "rating_gteq" => 7, "release_date_eq" => "2026-11-12" } }
+    views = FakeStore.new([ SavedView.new(id: 4, name: "Typed", payload: payload) ])
+    render_component(typed_form({ q: TYPED_STATE }, views_store: views))
+
+    assert_selector "a[href='/listado?saved_view=4'].text-primary"
+  end
+
   # --- The active marker cannot LIE ---
 
   def test_a_view_whose_payload_normalizes_to_empty_never_matches_by_state
