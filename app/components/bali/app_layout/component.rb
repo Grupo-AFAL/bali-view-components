@@ -158,7 +158,10 @@ module Bali
         class_names(
           "app-layout",
           "flex flex-col",
-          "min-h-screen",
+          # Not under the lock: a `min-height: 100vh` floors the `height: 100dvh`
+          # of ./index.css, and iPhone Safari's 100vh is the viewport with its bars
+          # hidden — the page's bottom sat under the bar, out of reach (#1721).
+          { "min-h-screen" => !viewport_locked? },
           "bg-base-200",
           { "app-layout--has-fixed-sidebar" => fixed_sidebar? },
           { "app-layout--has-navbar" => navbar? },

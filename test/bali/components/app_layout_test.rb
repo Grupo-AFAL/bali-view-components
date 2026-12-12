@@ -733,6 +733,30 @@ class BaliAppLayoutComponentTest < ComponentTestCase
     assert_selector(".app-layout--viewport-locked")
   end
 
+  # #1721 — `min-height: 100vh` floors any height, and iPhone Safari's 100vh is
+  # taller than what shows with its bottom bar up.
+  def test_the_locked_shell_has_no_min_height_floor
+    render_inline(Bali::AppLayout::Component.new(viewport_locked: true)) do |layout|
+      layout.with_body { "Content" }
+    end
+    assert_selector(".app-layout--viewport-locked")
+    assert_no_selector(".min-h-screen")
+  end
+
+  def test_a_page_that_scrolls_keeps_its_min_height
+    render_inline(Bali::AppLayout::Component.new(viewport_locked: false)) do |layout|
+      layout.with_body { "Content" }
+    end
+    assert_selector(".app-layout.min-h-screen")
+  end
+
+  def test_the_locked_shell_is_as_tall_as_the_visible_viewport
+    rule = Bali::Engine.root.join("app/components/bali/app_layout/index.css").read[/\.app-layout--viewport-locked\s*\{[^}]*\}/]
+
+    assert_includes(rule, "height: 100dvh;")
+    assert_no_match(/height:\s*100vh/, rule)
+  end
+
   private
 
   # `Bali.layout_banners` is one Hash for the whole process, so whatever a test

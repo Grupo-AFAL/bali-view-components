@@ -250,6 +250,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `bottom_*`, un cajón sin título y un `Modal` quedan como estaban. **Qué hacer:** reconstruir el
   CSS. afal-apps quita `body:has(#meeting_subjects_drawer[open]) #subject_change_toast { top: 4rem }`
   de `application.css`: con ella el toast baja dos veces y queda a 129 px en vez de 81.
+- **`AppLayout` con `viewport_locked` mide la altura visible: `100dvh`** (#1721). En Safari de
+  iPhone `100vh` es la ventana con las barras ocultas, y con la barra de abajo a la vista el pie de
+  la página (el compositor de un chat) quedaba debajo de ella, sin scroll para alcanzarlo. El
+  `<body>` bloqueado deja además de llevar `min-h-screen`: su `min-height: 100vh` dejaba la altura
+  en `100vh` aunque la regla dijera `100dvh`. **Qué hacer:** reconstruir el CSS. afal-apps quita su
+  `.app-layout--viewport-locked { height: 100dvh }` de `application.css`: sin quitar el
+  `min-h-screen` no alcanzaba.
 
 ### Dependencies
 
