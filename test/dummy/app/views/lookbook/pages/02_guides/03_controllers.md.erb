@@ -662,10 +662,12 @@ filter forms. Two actions, so a select and a search box can share one controller
   widget over options with `data-inner-html`, which submitted a form nobody had
   touched. Set it to `false` only if your app relies on a submit in that frame.
 - `action` / `method` submit somewhere other than the form's own target, via a
-  submitter with `formaction`/`formmethod` created for each submit (the form's normal
-  submit button keeps its own destination). That submitter skips browser validation, so
-  a `required` field still empty does not stop the re-render; a form without
-  `action`/`method` submits itself and validates as usual.
+  hidden submitter with `formaction`/`formmethod` (the form's normal submit button
+  keeps its own destination). That submitter skips browser validation, so a `required`
+  field still empty does not stop the re-render; a form without `action`/`method`
+  submits itself and validates as usual. It is also the default button of a form with
+  no submit button of its own, so Enter in a field goes to `action`/`method` too; the
+  controller puts it back when a morph or a Turbo Stream takes it out.
 - `method` other than GET is also sent as `_method`, after every field, so it wins over
   the hidden `_method=patch` Rails writes in the form of a saved record. With `action`
   alone the form keeps its own method, `_method` included.
@@ -685,11 +687,18 @@ nothing to drop there: SlimSelect 4.5 and 4.6 dispatch no `change` while they mo
 
 Turbo caches the page it leaves with each control's current value, which on a filter
 is the one that just navigated away. So before Turbo caches a page it is replacing, a
-form that submits with GET is reset to what the server rendered, and Back shows the
-filter of the URL it returns to. A form that saves as it changes (POST, PATCH) is left
-as it is: the value it shows is the saved one. Not covered: a form that fills a
-`turbo-frame` with `data-turbo-action="advance"`, whose page Turbo copies as the form
-is submitted, and a datepicker's date — flatpickr turns its field into
+form that submits with GET and is rendered with the page is reset to what the server
+rendered, and Back shows the filter of the URL it returns to. Left as they are, because
+their rendered values are not the URL's:
+
+- a form that saves as it changes (POST, PATCH): the value it shows is the saved one;
+- a form that fills a `turbo-frame`, or sits inside one: it is not rendered again with
+  each result, and with `data-turbo-action="advance"` Turbo copies the page as the form
+  is submitted anyway;
+- a form holding a `data-turbo-permanent` control, which keeps the element across
+  visits.
+
+A datepicker's date is not reset either: flatpickr turns its field into
 `type="hidden"`, which `reset()` leaves alone.
 
 If your app carries a local `auto_submit_controller.js`, this controller replaces

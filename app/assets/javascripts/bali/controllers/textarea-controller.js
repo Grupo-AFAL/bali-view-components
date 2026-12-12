@@ -39,8 +39,8 @@ export class TextareaController extends Controller {
   }
 
   // A morph writes the server's attributes and text over what this controller set, without
-  // reconnecting it: the field's inline height, `resize` and `overflow` — its text cut at one
-  // line, with no way to scroll it (#1652) — and the counter's count and colour. The event
+  // reconnecting it: the field's inline height, `resize` and `overflow` — the field went back to
+  // its `rows`, scrolling what had fit (#1652) — and the counter's count and colour. The event
   // bubbles from every node the morph touched, the counter after the field.
   //
   // Not `fit()`: the floor it re-measures empties the field and puts the text back, which drops

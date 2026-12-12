@@ -4,8 +4,14 @@
               data: { controller: 'submit-on-change',
                       submit_on_change_action_value: '/lookbook/noop',
                       submit_on_change_method_value: 'post' }) do |form| %>
-  <div class="w-64">
-    <%= form.select_group :select, [['Drama', 1], ['Comedy', 2]], label: 'Genre',
-          html: { data: { action: 'submit-on-change#submit' } } %>
+  <div class="flex flex-wrap gap-4 items-end">
+    <div class="w-64">
+      <%= form.select_group :select, [['Drama', 1], ['Comedy', 2]], label: 'Genre',
+            html: { data: { action: 'submit-on-change#submit' } } %>
+    </div>
+
+    <div class="w-64">
+      <%= form.text_group :text, label: 'Note' %>
+    </div>
   </div>
 <% end %>
