@@ -73,11 +73,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hacer:** quitar la regla que la app agregó para `.inline`; conservar sólo lo que sea decisión
   propia (`box-shadow: none`, `border: 0`).
 - **Campos de fecha: el placeholder derivado habla el idioma de la app** (#1624). En español
-  `date_group` decía `dd/mm/yyyy`; ahora dice `dd/mm/aaaa` (y `dd/mm/aaaa HH:MM` con hora). Cada
-  letra del formato tiene su llave en `bali_view.form_builder.date_fields.placeholder_tokens`, en
-  inglés y en español; sólo cambia el año, las horas siguen `HH:MM`. Una prueba que buscaba
-  `yyyy` en una vista en español ahora busca `aaaa`. **Qué hacer:** quitar el `placeholder:` que
-  sólo estaba para decir `dd/mm/aaaa`.
+  `date_group` decía `dd/mm/yyyy`; ahora dice `dd/mm/aaaa` (y `dd/mm/aaaa HH:MM` en un
+  `datetime_group` con `time_24hr: true`). Cada letra del formato tiene su llave en
+  `bali_view.form_builder.date_fields.placeholder_tokens`, en inglés y en español, y la que falte
+  en el idioma de la app sale en inglés; sólo cambia el año, las horas siguen `HH:MM`. Una prueba
+  que buscaba `yyyy` en una vista en español ahora busca `aaaa`. **Qué hacer:** quitar el
+  `placeholder:` que sólo estaba para decir `dd/mm/aaaa`.
 - **`date_group`, `datetime_group` y `time_group` quedan a la altura de los demás campos de la
   fila** (#1661). La envoltura del datepicker llevaba `.fieldset`, anidado dentro del del grupo, y
   su `padding-block` subía la etiqueta 8 px y la separaba 6 px del campo en vez de 2. Ahora la

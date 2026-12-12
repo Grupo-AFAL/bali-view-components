@@ -265,10 +265,12 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     end
   end
 
-  # Only the year differs: centinela-web asserts «HH:MM» on its Spanish time fields, and
-  # `H` and `h` are separate keys, 24 and 12 hours.
+  # Only the year differs: centinela-web (`default_locale :es`) asserts «HH:MM» on its
+  # five `time_group … time_24hr: true` (route_schedules_controller_test.rb:173-175,
+  # shift_schedules_controller_test.rb:108-109), and `H` and `h` are separate keys.
   def test_datetime_group_in_spanish_keeps_the_time_hint
     I18n.with_locale(:es) do
+      assert_html(builder.time_group(:release_date, time_24hr: true), 'input[placeholder="HH:MM"]')
       assert_html(builder.datetime_group(:release_date, time_24hr: true), 'input[placeholder="dd/mm/aaaa HH:MM"]')
       assert_html(builder.datetime_group(:release_date), 'input[placeholder="dd/mm/aaaa hh:MM AM/PM"]')
     end
@@ -277,6 +279,20 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
   def test_date_group_copies_a_format_letter_with_no_hint
     result = builder.date_group(:release_date, alt_format: "D d/m/y")
     assert_html(result, 'input[placeholder="D dd/mm/y"]')
+  end
+
+  # The dummy falls back to English on its own; an app without fallbacks did not.
+  def test_date_group_takes_the_english_hint_for_a_letter_its_locale_lacks
+    fallbacks = I18n.fallbacks
+    I18n.fallbacks = I18n::Locale::Fallbacks.new
+    I18n.backend.store_translations(:es, bali_view: { form_builder: { date_fields: { placeholder_tokens: { Y: nil } } } })
+
+    I18n.with_locale(:es) do
+      assert_html(builder.date_group(:release_date), 'input[placeholder="dd/mm/yyyy"]')
+    end
+  ensure
+    I18n.fallbacks = fallbacks
+    I18n.reload!
   end
 
   def test_date_group_with_explicit_placeholder_keeps_the_explicit_placeholder

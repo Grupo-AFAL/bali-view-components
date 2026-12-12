@@ -8,6 +8,7 @@ module Bali
       JOIN_ITEM_CLASS = "join-item"
       CLEAR_BUTTON_CLASS = "#{BUTTON_CLASS} #{JOIN_ITEM_CLASS}".freeze
       NAV_BUTTON_CLASS = "#{BUTTON_CLASS} #{JOIN_ITEM_CLASS}".freeze
+      PLACEHOLDER_TOKENS_SCOPE = "bali_view.form_builder.date_fields.placeholder_tokens"
 
       def date_field(method, options = {})
         date_control(method, options)
@@ -113,11 +114,13 @@ module Bali
         end
       end
 
-      # The hint for one flatpickr token, in the app's language. `F`, the month's
-      # name, has no key: it has no literal hint, which is why a format with one
-      # takes the sample sentence above instead.
+      # The hint for one flatpickr token, in the app's language, else in English —
+      # explicitly, for an app with no I18n fallbacks — else the letter itself.
+      # `F`, the month's name, has no key: it has no literal hint, which is why a
+      # format with one takes the sample sentence above instead.
       def placeholder_token(token)
-        I18n.t(token, scope: "bali_view.form_builder.date_fields.placeholder_tokens", default: token)
+        english = I18n.t(token, scope: PLACEHOLDER_TOKENS_SCOPE, locale: :en, default: token)
+        I18n.t(token, scope: PLACEHOLDER_TOKENS_SCOPE, default: english)
       end
 
       # Ruby port of DatepickerController#altFormat() in datepicker-controller.js,
