@@ -1,5 +1,6 @@
 <div class="flex justify-center items-start min-h-[420px] p-8">
-  <%= render Bali::Dropdown::Component.new(menu: false, popover: popover, width: :xl, id: 'form-panel') do |c| %>
+  <%= render Bali::Dropdown::Component.new(menu: false, popover: popover, close_on_click: close_on_click,
+                                           width: :xl, id: 'form-panel') do |c| %>
     <% c.with_trigger(class: 'btn-ghost') { 'Filter' } %>
     <%= form_with(model: model, url: '/fake/submit', builder: Bali::FormBuilder, class: 'p-2') do |form| %>
       <%= form.slim_select_group :select, [['Action', 1], ['Comedy', 2], ['Drama', 3]], multiple: true %>

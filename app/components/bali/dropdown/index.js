@@ -33,6 +33,8 @@ export class DropdownController extends Controller {
       document.addEventListener('click', this.handleOutsideClick)
     }
     this.listenOn(this.element)
+    document.addEventListener('focusout', this.handlePopupFocusOut)
+    document.addEventListener('pointerdown', this.rememberPress, true)
     this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
     this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
     if (this.popoverValue) {
@@ -53,6 +55,8 @@ export class DropdownController extends Controller {
       document.removeEventListener('click', this.handleOutsideClick)
     }
     this.stopListeningOn(this.element)
+    document.removeEventListener('focusout', this.handlePopupFocusOut)
+    document.removeEventListener('pointerdown', this.rememberPress, true)
     if (this.menu) this.stopListeningOn(this.menu)
     this.menu?.removeEventListener('click', this.closeOnItem)
     this.element.removeEventListener('turbo:before-morph-element', this.rememberMarks)
@@ -246,6 +250,23 @@ export class DropdownController extends Controller {
     if (event.relatedTarget && this.owns(event.relatedTarget)) return
 
     this.letGo()
+  }
+
+  // A portaled popup counts as this dropdown's own (`owns`), but it hangs outside the wrapper and
+  // the menu, where `handleFocusOut` does not listen: with the focus in SlimSelect's search box
+  // and `close_on_click: false`, a click outside left the panel open, out of Escape's reach.
+  //
+  // A press on one of SlimSelect's options, which take no focus, sends the focus to <body> just
+  // as a press outside does (measured: `relatedTarget` null for both); where it landed tells
+  // them apart.
+  handlePopupFocusOut = (event) => {
+    if (!event.target.closest?.(PORTALED_POPUPS)) return
+    if (this.owns(event.relatedTarget ?? this.pressed)) return
+    if (this.isOpen) this.letGo()
+  }
+
+  rememberPress = (event) => {
+    this.pressed = event.target
   }
 
   letGo () {

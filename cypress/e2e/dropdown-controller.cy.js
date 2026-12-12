@@ -817,6 +817,29 @@ describe('DropdownController', () => {
       })
     })
 
+    // The focus in SlimSelect's search box is outside the wrapper and the menu, and a click
+    // outside took it to <body> with the panel still open: nothing but `close_on_click` closed
+    // it, and Escape no longer reached it.
+    ;[['CSS mode', ''], ['popover mode', '&popover=true']].forEach(([mode, query]) => {
+      it(`with close_on_click: false, closes in ${mode} when the focus leaves its SlimSelect for the page`, () => {
+        cy.visit(`/bali/dropdown/with_form?close_on_click=false${query}`)
+        if (query) cy.get('#form-panel').find(menu).should('not.exist')
+        cy.get(`#form-panel ${trigger}`).click()
+        cy.get(select).should(($s) => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+
+        cy.get('.ss-main').click()
+        cy.get('.ss-content.ss-open').contains('.ss-option', 'Comedy').click()
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+        cy.get('.ss-main').click()
+        cy.focused().should(($el) => expect($el[0].closest('.ss-content'), 'focus in the list').to.exist)
+
+        cy.get('body').click('bottomRight')
+
+        cy.get('#form-panel').should('not.have.class', 'dropdown-open')
+        cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'false')
+      })
+    })
+
     // A panel of fields is no menu, where Tab leaves: in popover mode any Tab inside the popper
     // closed it, and Tab from the trigger went on past the panel, which hangs at the end of
     // <body>. Walked as the CSS mode walks it, right after its trigger.
