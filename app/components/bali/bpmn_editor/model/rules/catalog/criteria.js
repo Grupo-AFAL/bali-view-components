@@ -25,7 +25,10 @@ function throughFrom (ctx, entry, id) {
 function innerSplit (ctx, sources, entry) {
   const [first, ...others] = sources.map((source) => throughFrom(ctx, entry, source))
   const common = first.filter((id) => others.every((through) => through.includes(id)))
-  const nearest = common.find((id) => common.every((other) => other === id || !ctx.structure.reach(id).has(other)))
+  const nearest = common.find((id) => {
+    const below = ctx.structure.reach(id)
+    return common.every((other) => other === id || !below.has(other))
+  })
   const node = ctx.byId.get(nearest)
   return node && isGateway(node) && ctx.structure.forwardOut(node).length > 1 ? node : null
 }
