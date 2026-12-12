@@ -203,9 +203,13 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     assert_html(result, 'div[data-datepicker-period-value="day"]')
   end
 
-  def test_date_group_with_custom_wrapper_options_merges_custom_wrapper_options
-    result = builder.date_group(:release_date, wrapper_options: { class: "custom-wrapper" })
-    assert_html(result, 'div.custom-wrapper[data-controller="datepicker"]')
+  def test_a_class_in_wrapper_options_is_added_to_the_wrappers_own
+    custom = { wrapper_options: { class: "custom-wrapper" } }
+
+    assert_html(builder.date_group(:release_date, manual: true, **custom),
+                'div.flatpickr.join.custom-wrapper[data-controller="datepicker"]')
+    assert_html(builder.datetime_group(:release_date, **custom), "div.flatpickr.custom-wrapper")
+    assert_html(builder.time_field(:duration, **custom), "div.flatpickr.custom-wrapper")
   end
 
   def test_date_group_with_wrapper_options_data_keeps_the_datepicker_data

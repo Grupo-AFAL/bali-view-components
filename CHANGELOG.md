@@ -241,6 +241,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Fechas: una clase en `wrapper_options:` se suma a la de la envoltura** (#1764). `date_*`,
+  `datetime_*` y `time_*` ponían la clase del llamador en lugar de `flatpickr`, y con
+  `manual: true` también en lugar de `join`, así que las flechas quedaban apiladas en vez de
+  pegadas al campo. Ahora se suma, como ya se sumaba `data:`. **Qué hacer:** nada. La única llamada
+  en las apps (afal-apps, `meetings/searches/show`) pasa `class: "flatpickr"`, que sale igual y
+  sobra desde #1661. Ya no hay forma de quitarle `flatpickr` ni `join` a la envoltura.
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
