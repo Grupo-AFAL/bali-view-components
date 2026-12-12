@@ -768,11 +768,11 @@ includes the daisyUI variants `size:` and `color:` and the list's
 
 `variant: :card` in `html:` draws each option as a bordered row, the whole row the
 click target, marked while its radio is checked; `:default` is the plain list. An
-option's own hash, its third element, takes `hint:` — a figure or a short text at the
-row's far end, read out as part of the option's name:
+option's own hash, its third element, takes `meta:` — a figure or a short text after the
+option's own, at the far end of a card's row, and read out as part of the option's name:
 
 ```erb
-<%= f.radio_group :role_id, roles.map { |role| [ role.name, role.id, { hint: "#{role.people_count} people" } ] },
+<%= f.radio_group :role_id, roles.map { |role| [ role.name, role.id, { meta: "#{role.people_count} people" } ] },
                   html: { variant: :card, size: :sm, color: :primary } %>
 ```
 

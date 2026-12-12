@@ -54,13 +54,14 @@ module Bali
 
         # @label Radio Group as Cards
         # `html: { variant: :card }` draws each option as a bordered row, the whole row
-        # the click target, marked while its radio is checked. `hint:` in an option's
+        # the click target, marked while its radio is checked. `meta:` in an option's
         # own hash puts a figure or a short text at the row's far end.
+        # @param variant select { choices: [card, default] }
         # @param orientation select { choices: [vertical, horizontal] }
-        def radio_group_cards(orientation: :vertical)
+        def radio_group_cards(variant: :card, orientation: :vertical)
           render_with_template(
             template: 'bali/form/radio/previews/field_group_cards',
-            locals: { model: Workout.new, orientation: orientation.to_sym }
+            locals: { model: Workout.new, variant: variant.to_sym, orientation: orientation.to_sym }
           )
         end
 

@@ -5,7 +5,7 @@ module Bali
     module RadioFields
       RADIO_CLASS = "radio"
       LABEL_CLASS = "label cursor-pointer justify-start gap-3"
-      HINT_CLASS = "radio-hint"
+      META_CLASS = "radio-meta"
 
       # The row each option is drawn as, by `html: { variant: }`. The card's look
       # is in bali/radio.css, in @layer components, so `radio_label_class:` beats
@@ -177,14 +177,14 @@ module Bali
           display, value, item_options = display_value
           item_opts = item_options || {}
           merged_data = shared_data.merge(item_opts[:data] || {})
-          merged_options = radio_options.merge(item_opts.except(:data, :hint)).merge(data: merged_data)
-          hint = content_tag(:span, item_opts[:hint], class: HINT_CLASS) if item_opts[:hint].present?
+          merged_options = radio_options.merge(item_opts.except(:data, :meta)).merge(data: merged_data)
+          meta = content_tag(:span, item_opts[:meta], class: META_CLASS) if item_opts[:meta].present?
 
           label(method, class: label_class, value: value) do
             safe_join(
               [ radio_button(method, value, merged_options),
                content_tag(:span, display),
-               hint ].compact
+               meta ].compact
             )
           end
         end

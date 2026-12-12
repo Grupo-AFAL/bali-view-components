@@ -18,8 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
 - **`radio_group`: opciones como filas tipo tarjeta, con una cifra o un texto al lado** (#1635).
   `html: { variant: :card }` dibuja cada opción como un renglón con borde, todo el renglón es el
-  objetivo del clic y se marca cuando su radio está elegido; `hint:` en el hash de cada opción
-  (su tercer elemento) pone una cifra o un texto corto al final del renglón. Sin esas dos opciones
+  objetivo del clic y se marca cuando su radio está elegido; `meta:` en el hash de cada opción
+  (su tercer elemento) pone una cifra o un texto corto al final del renglón, o junto al texto en
+  la lista de siempre. Sin esas dos opciones
   la salida no cambia. Hoja nueva `bali/radio.css`, en `@layer components`. **Qué hacer:** nada;
   quien dibujaba esas filas a mano (afal-apps, «Abrir a más personas») puede pasarse a
   `radio_group`.
