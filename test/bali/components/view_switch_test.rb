@@ -176,4 +176,78 @@ class BaliViewSwitchComponentTest < ComponentTestCase
     end
     assert_selector("div.view-switch-component.join.shrink-0[data-testid='switch']")
   end
+
+  def render_place_switch(**component_options)
+    render_inline(Bali::ViewSwitch::Component.new(aria_label: "Where Ana will be", param: "participant[place]",
+                                                  **component_options)) do |switch|
+      switch.with_option(name: "Automatic", value: "", active: true)
+      switch.with_option(name: "Room", value: "room")
+      switch.with_option(name: "Remote", value: "remote")
+    end
+  end
+
+  # A value that is saved travels in a form, not in a link: each option is a submit button of
+  # the host's form, carrying the switch's field name and its own value.
+  def test_options_are_submit_buttons_carrying_the_param_and_their_value
+    render_place_switch
+
+    assert_selector("div.view-switch-component.join[role='group'] > button.btn.join-item", count: 3)
+    assert_selector("button[type='submit'][name='participant[place]'][value='room']", text: "Room")
+    assert_selector("button[type='submit'][name='participant[place]'][value='remote']", text: "Remote")
+    assert_no_selector("a")
+  end
+
+  def test_an_empty_value_still_renders_the_value_attribute
+    render_place_switch
+
+    assert_selector("button[name='participant[place]'][value='']", text: "Automatic")
+  end
+
+  def test_the_saved_option_is_pressed_and_the_others_are_not
+    render_place_switch
+
+    assert_selector("button.btn-active.btn-primary[aria-pressed='true']", count: 1, text: "Automatic")
+    assert_selector("button.btn-outline[aria-pressed='false']", count: 2)
+    assert_no_selector("[aria-current]")
+  end
+
+  def test_options_take_the_size_and_icon_only_of_the_switch
+    render_inline(Bali::ViewSwitch::Component.new(aria_label: "Layout", param: :layout, size: :xs,
+                                                  icon_only: true)) do |switch|
+      switch.with_option(name: "List", icon: "list", value: "list", active: true)
+    end
+
+    assert_selector("button.btn-xs.btn-square[title='List'][aria-label='List'] span.icon-component")
+    assert_no_text("List")
+  end
+
+  def test_option_html_options_pass_through
+    render_inline(Bali::ViewSwitch::Component.new(aria_label: "Place", param: :place)) do |switch|
+      switch.with_option(name: "Room", value: "room", class: "custom-option", form: "place_form")
+    end
+
+    assert_selector("button.btn.join-item.custom-option[form='place_form']")
+  end
+
+  def test_options_without_a_param_raise
+    error = assert_raises(ArgumentError) do
+      render_inline(Bali::ViewSwitch::Component.new(aria_label: "Place")) do |switch|
+        switch.with_option(name: "Room", value: "room")
+      end
+    end
+
+    assert_includes(error.message, "param:")
+  end
+
+  def test_views_and_options_cannot_share_a_switch
+    error = assert_raises(ArgumentError) do
+      render_inline(Bali::ViewSwitch::Component.new(aria_label: "Place", param: :place)) do |switch|
+        switch.with_view(name: "List", href: "/list")
+        switch.with_option(name: "Room", value: "room")
+      end
+    end
+
+    assert_includes(error.message, "with_view")
+    assert_includes(error.message, "with_option")
+  end
 end

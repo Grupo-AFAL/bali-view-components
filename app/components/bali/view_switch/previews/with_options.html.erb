@@ -1,0 +1,7 @@
+<%= form_with url: "/lookbook/noop", method: :post, id: "place_form" do %>
+  <%= render Bali::ViewSwitch::Component.new(aria_label: "Where Ana will be", param: "participant[place]") do |switch| %>
+    <% switch.with_option(name: "Automatic", value: "", active: true) %>
+    <% switch.with_option(name: "Room", value: "room") %>
+    <% switch.with_option(name: "Remote", value: "remote") %>
+  <% end %>
+<% end %>

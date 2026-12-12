@@ -14,6 +14,11 @@ Rails.application.routes.draw do
   # leaving the page: a preview that navigates away is not showing you the component, and a
   # preview that reloads quietly takes the teeth out of every test that checks what survives.
   post "/lookbook/noop", to: proc { [ 200, { "Content-Type" => "text/vnd.turbo-stream.html" }, [ "" ] ] }
+  # A frame that reads differently on every request, for a refresh to have something to change.
+  get "/lookbook/token_frame", to: proc {
+    [ 200, { "Content-Type" => "text/html" },
+      [ %(<turbo-frame id="token-frame"><span data-test="frame-token">#{SecureRandom.hex(4)}</span></turbo-frame>) ] ]
+  }
 
   root "dashboard#index"
   get "landing", to: "pages#landing"

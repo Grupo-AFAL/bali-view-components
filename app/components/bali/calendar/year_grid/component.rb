@@ -59,6 +59,7 @@ module Bali
         # @param start_date [Date] Any date in the year to draw.
         # @param events_by_date [Hash<Date, Array>] Already grouped by the parent.
         # @param template [String, nil] Host partial rendered inside the hover card.
+        # @param template_locals [Hash] Passed to `template` beside its three locals.
         # @param show_date [Boolean] Draw the day number inside each cell.
         # @param day_url [Proc, nil] `->(day, events) { url }`. nil, or a nil return,
         #   leaves the day unlinked.
@@ -69,12 +70,14 @@ module Bali
         # @param month_size [Symbol] Size of one miniature month: :xs, :sm, :md, :lg,
         #   :xl — :xs fits many per row, :xl few. The container decides the count.
         # rubocop:disable Metrics/ParameterLists
-        def initialize(start_date:, events_by_date: {}, template: nil, show_date: true,
-                       day_url: nil, day_variant: nil, month_summary: nil, month_size: :md)
+        def initialize(start_date:, events_by_date: {}, template: nil, template_locals: {},
+                       show_date: true, day_url: nil, day_variant: nil, month_summary: nil,
+                       month_size: :md)
           # rubocop:enable Metrics/ParameterLists
           @start_date = start_date
           @events_by_date = events_by_date
           @template = template
+          @template_locals = template_locals
           @show_date = show_date
           @day_url = day_url
           @day_variant = day_variant
@@ -82,7 +85,7 @@ module Bali
           @month_size_class = month_size_class!(month_size)
         end
 
-        attr_reader :start_date, :template, :show_date, :month_size_class
+        attr_reader :start_date, :template, :template_locals, :show_date, :month_size_class
 
         # @return [Array<Date>] The first day of each of the twelve months.
         def months
