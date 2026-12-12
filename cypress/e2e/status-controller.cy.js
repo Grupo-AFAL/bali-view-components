@@ -106,6 +106,13 @@ describe('StatusController', () => {
         expect(panel.scrollTop, 'scrollTop').to.be.closeTo(panel.scrollHeight - panel.clientHeight, 1)
         expect(rect($panel.find('.status-option').last()).bottom, 'last option').to.be.at.most(rect($panel).bottom)
       })
+
+      // A resize, or the page's scroll, places the panel again.
+      cy.window().then(win => win.dispatchEvent(new win.Event('resize')))
+      cy.get('.status-panel').first().should(($panel) => {
+        const panel = $panel[0]
+        expect(panel.scrollTop, 'scrollTop after a resize').to.be.closeTo(panel.scrollHeight - panel.clientHeight, 1)
+      })
     })
   })
 

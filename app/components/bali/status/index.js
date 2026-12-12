@@ -80,13 +80,8 @@ export class StatusController extends Controller {
   // the cell's flow, and in a row whose other cells are taller it re-centres the pill —
   // measured 20px higher in afal-apps' payments table than where it sits once the panel is out
   // of the flow (#1595).
-  //
-  // The panel's own scroll reaches the capturing `scroll` listener too, and moves nothing; the
-  // height measured again from scratch would clamp the `scrollTop` it has just reached.
-  reposition (event) {
+  reposition () {
     const panel = this.panelTarget
-    if (event?.target === panel) return
-
     panel.style.position = 'fixed'
     const trigger = this.triggerTarget.getBoundingClientRect()
 
@@ -102,11 +97,15 @@ export class StatusController extends Controller {
 
     // Open downward, or upward if there isn't room below. Where it fits neither way it is cut
     // to the room on its side and scrolls: its 20rem opened at top −194 in a 173px window.
+    // Measured again from its full height on every resize and scroll — its own included — which
+    // clamps `scrollTop`, so that is put back.
+    const { scrollTop } = panel
     panel.style.maxHeight = ''
     const belowSpace = window.innerHeight - trigger.bottom
     const opensUp = belowSpace < panel.offsetHeight && trigger.top > belowSpace
     const room = (opensUp ? trigger.top : belowSpace) - 2 * PANEL_MARGIN
     if (panel.offsetHeight > room) panel.style.maxHeight = `${Math.max(room, 0)}px`
+    panel.scrollTop = scrollTop
 
     const panelHeight = panel.offsetHeight
     const desiredTop = opensUp
