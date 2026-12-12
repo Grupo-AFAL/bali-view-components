@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
-import { inPortaledPopup } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
+import { inPortaledPopup, keepThroughRefresh } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
@@ -144,17 +144,13 @@ export class DropdownController extends Controller {
       onHide: this.onPopoverHide
     })
 
-    // A refresh morphs `<body>`, and the server's page has no popper in it: the open menu went
-    // with it, leaving `dropdown-open` and `aria-expanded="true"` over nothing. Turbo's morph
-    // neither removes nor morphs a permanent node, and the popper carries the `id` Turbo also
-    // asks of one. A closed popper is not in the page to remove.
-    this.tippy.popper.setAttribute('data-turbo-permanent', '')
+    keepThroughRefresh(this.tippy.popper)
     document.addEventListener('turbo:before-render', this.keepOpenPanelOutOfMorph)
     this.element.addEventListener('mousedown', this.holdTriggerFocus)
     if (this.openOnMount) this.open()
   }
 
-  // `data-turbo-permanent` is not enough when the open panel has controls with an `id`: a refresh
+  // `keepThroughRefresh` is not enough when the open panel has controls with an `id`: a refresh
   // matches ids across all of `<body>`, pulled them into the server's copy of the panel, and
   // dropped the popper they left through Idiomorph's pantry, which asks no node whether it is
   // permanent (Turbo 8.0.23). With that copy out of the page to come, the ids match nothing.

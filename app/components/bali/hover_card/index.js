@@ -4,6 +4,7 @@ import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/util
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
 import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { keepThroughRefresh } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -80,9 +81,7 @@ export class HovercardController extends Controller {
       onHide: this.onHide
     })
 
-    // A refresh morphs `<body>`, whose server copy has no popper: the open card went, and tippy
-    // still had it up. Turbo's morph neither removes nor morphs a permanent node (it has an `id`).
-    this.tippy.popper.setAttribute('data-turbo-permanent', '')
+    keepThroughRefresh(this.tippy.popper)
     this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
     this.triggerTarget.addEventListener('pointerdown', this.onPointerDown)
     this.triggerTarget.addEventListener('click', this.onClick)
