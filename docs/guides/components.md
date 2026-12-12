@@ -5859,7 +5859,11 @@ drawn, because the extra group would change the query: everything travels hidden
 the host already hands the panel through `preserved_params:` is left as it is. In a `DataTable`
 that also paints `with_simple_filters`, that row draws its own conditions: the panel neither
 draws nor counts them, and carries them hidden so Apply keeps them, whichever slot comes first.
-A boolean `false` (`q[archived_eq]=false` on an `attribute`) is a value like any other.
+Outside a `DataTable` (a `SimpleFilters::Component` and a `Bali::Filters` drawn side by side by
+hand), pass the panel `preserved_params:` with the row's keys, or `drawn_elsewhere:` with their
+names (`@filter_form.simple_filter_param_names`).
+A boolean `false` (`q[archived_eq]=false` on an `attribute`) is a value like any other: drawn
+in the panel, it is counted and travels too.
 
 **Four things turn the redirect off**, each of them the user having already answered:
 

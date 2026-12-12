@@ -91,6 +91,15 @@ class BaliFilterFormNegationsIncludeEmptyTest < ActiveSupport::TestCase
     )).filter_groups
   end
 
+  # The browser's half of this contract is condition_controller.js#selectedValues, covered in
+  # filters-condition-controller.cy.js.
+  test "a value of only spaces is no value either" do
+    assert_equal [ @drama, @action, @unknown ], result(SelectFilterForm, genre_not_eq: "  ")
+    assert_empty SelectFilterForm.new(Movie.all, ActionController::Parameters.new(
+      q: { g: { "0" => { m: "and", "name_#{text('cont')}": "  " } } }
+    )).filter_groups
+  end
+
   test "an _or_ attribute keeps SQL's reading" do
     assert_equal [ @drama, @action ], result(SelectFilterForm, "genre_or_name_#{text('not_cont')}": "Cy")
   end

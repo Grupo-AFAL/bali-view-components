@@ -52,9 +52,10 @@ module Bali
       # @param persist_enabled [Boolean] Whether user has opted into filter persistence
       # @param persistence_toggle [Boolean] Render the bookmark toggle inside this panel
       #   (default: true). DataTable turns it off and paints it as its own toolbar control.
-      # @param drawn_elsewhere [#call, nil] The flat `q` keys another surface of the page draws,
-      #   which the panel re-emits but does not draw. DataTable passes its simple filters' when
-      #   it paints that row, read at render so the order of the two slots does not matter.
+      # @param drawn_elsewhere [Array<String>, #call, nil] The flat `q` keys another surface of the
+      #   page draws, which the panel re-emits but does not draw. DataTable passes its simple
+      #   filters' as a lambda when it paints that row, read at render so the order of the two
+      #   slots does not matter.
       # @param turbo_stream [Boolean] Whether to accept Turbo Stream responses (default: false)
       #   When true, forms will include data-turbo-stream="true" to accept stream responses.
       #   The URL is still updated via JavaScript before form submission.
@@ -252,7 +253,7 @@ module Bali
       end
 
       def drawn_elsewhere_keys
-        @drawn_elsewhere_keys ||= Array(@drawn_elsewhere&.call).map(&:to_s)
+        @drawn_elsewhere_keys ||= Array(@drawn_elsewhere.respond_to?(:call) ? @drawn_elsewhere.call : @drawn_elsewhere).map(&:to_s)
       end
 
       def normalize_attributes(attributes)

@@ -94,6 +94,31 @@ class BaliFilterFormFlatConditionsInPanelTest < ViewComponent::TestCase
     assert_selector "[data-filters-target='form'] input[type='hidden'][name='q[genre_eq]']", count: 1, visible: :all
   end
 
+  # A boolean `attribute` hands the fold Ruby's `false`, not the "false" the panel writes.
+  class BooleanLinkedFilterForm < Bali::FilterForm
+    search_fields :name
+    filter_attribute :indie, type: :boolean
+    attribute :indie_eq, :boolean
+  end
+
+  test "a boolean's false folded into the panel is counted and travels with the search" do
+    panel(BooleanLinkedFilterForm.new(Movie.all, ActionController::Parameters.new(q: { indie_eq: "false" })))
+
+    assert_selector "[data-filters-target='form'] select[name='q[g][0][indie_eq]'] option[selected][value='false']"
+    assert_selector "[data-filters-target='dropdown'] > button .badge", text: "1"
+    assert_selector "[data-filters-target='searchForm'] input[type='hidden'][name='q[g][0][indie_eq]'][value='false']",
+                    visible: :all
+  end
+
+  # Outside DataTable the keys are known when the panel is built.
+  test "drawn_elsewhere also takes the keys themselves" do
+    render_inline(Bali::Filters::Component.new(url: "/movies", available_attributes: LinkedFilterForm.new(Movie.all).available_attributes,
+                                               filter_form: form(genre_eq: "Drama"), drawn_elsewhere: %w[genre_eq]))
+
+    assert_no_selector "[data-filters-target='form'] select[data-condition-target='attribute'] option[selected][value='genre']"
+    assert_selector "[data-filters-target='form'] input[type='hidden'][name='q[genre_eq]'][value='Drama']", visible: :all
+  end
+
   # A page that paints the simple row too: that row draws the condition, so the panel neither
   # draws it nor counts it, and re-emits it hidden so Apply keeps it flat for the row.
   [ %i[simple_filters filters_panel], %i[filters_panel simple_filters] ].each do |order|

@@ -189,6 +189,19 @@ describe('ConditionController', () => {
       submitted().should('deep.equal', ['q[g][0][m]'])
     })
 
+    // The server's half of this contract is PanelConditions#blank_condition_value?, covered in
+    // filter_form_negations_include_empty_test.rb. `buildUrl` already kept the spaces out of
+    // the request; the row then vanished on the way back without a word.
+    it('flags a value of only spaces instead of letting it vanish', () => {
+      cy.get('[data-condition-target="attribute"]').select('name')
+      value().type('   ')
+      captureSubmission()
+
+      apply()
+
+      hint().should('have.class', 'is-shown')
+    })
+
     it('sends the condition the user did fill in', () => {
       pickValue('Drama')
       captureSubmission()

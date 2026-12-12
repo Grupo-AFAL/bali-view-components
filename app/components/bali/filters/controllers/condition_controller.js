@@ -209,8 +209,10 @@ export class ConditionController extends Controller {
       return Array.from(checkboxes).filter((box) => box.checked).map((box) => box.value)
     }
 
+    // Only spaces is no value, as `PanelConditions#blank_condition_value?` reads it on the
+    // server: the row stays flagged as unfinished instead of vanishing on the way back (#652).
     const input = this.valueContainerTarget.querySelector('select, input')
-    return input && input.value !== '' ? [input.value] : []
+    return input && input.value.trim() !== '' ? [input.value] : []
   }
 
   /**

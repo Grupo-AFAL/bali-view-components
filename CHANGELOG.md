@@ -686,8 +686,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   la fila vacía. Ahora el panel dibuja las que sabe escribir como un grupo «y» más y las cuenta;
   las demás (un scope pelón, un `advanced: false`, un rango de fechas, o un filtro simple cuando
   la página pinta su fila) viajan ocultas. Un `false` booleano (`q[archived_eq]=false`) ya cuenta
-  y viaja. Con «o» entre grupos no se dibuja ninguna. **Qué hacer:** nada; un
-  `preserved_params:` con esas llaves (GC, Políticas de Acceso IA) las deja como estaban.
+  y viaja, también dibujado en el panel. Con «o» entre grupos no se dibuja ninguna. **Qué
+  hacer:** nada; un `preserved_params:` con esas llaves las deja como estaban. En un `DataTable`
+  el panel ya re-emite lo que dibuja la fila simple: GC puede quitar, si quiere, el
+  `preserved_params: @filter_form.preserved_simple_filter_params` del panel en Políticas de
+  Acceso IA (el de la fila se queda). Fuera de `DataTable`, la fila y el panel dibujados a mano
+  lado a lado piden `preserved_params:` con las llaves de la fila, o `drawn_elsewhere:` con sus
+  nombres.
 - **Filtros avanzados: el operador y el «entre» numérico recortaban su texto** (#1671). La columna
   del operador medía 112 px y cortaba «no comienza con», «no es ninguno de» o «does not start
   with»; ahora mide 152, salvo en un «entre», que la sigue usando para su valor (un rango de

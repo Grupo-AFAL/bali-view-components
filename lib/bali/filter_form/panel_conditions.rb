@@ -27,7 +27,10 @@ module Bali
       #   `preserved_params:` on a screen that also paints the simple row
       # @return [Array<Hash>] the shape of {FilterGroupParser#filter_groups}
       def panel_filter_groups(except: [])
-        folded = panel_foldable_filters(except)
+        # A boolean `attribute` casts `"false"` to `false`, which `ActiveFilterParams.applied?`
+        # reads as blank: drawn, it would be neither counted nor re-emitted. Folded as the
+        # string the panel's own select writes.
+        folded = panel_foldable_filters(except).transform_values { |value| value == false ? "false" : value }
         return filter_groups if folded.empty?
 
         filter_groups + [ parse_filter_group(folded.merge("m" => "and").deep_symbolize_keys) ]
@@ -250,6 +253,10 @@ module Bali
       # negation now carries beside it would not be (#1671), and the panel would paint an empty
       # row. A native submit before Stimulus connects, the memory or a typed URL send them.
       # `false` stays: it is a boolean's value.
+      #
+      # Only spaces is blank too, as `condition_controller.js#selectedValues` reads it: there the
+      # row stays on screen flagged as unfinished, instead of vanishing on the way back (#652).
+      # Each side has its test.
       def blank_condition_value?(value)
         Array.wrap(value).all? { |member| member.nil? || (member.is_a?(String) && member.strip.empty?) }
       end
