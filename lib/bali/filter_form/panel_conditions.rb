@@ -82,6 +82,7 @@ module Bali
       # The value the query can take under `key`, whoever wrote it: the panel, a flat
       # `attribute` or a simple filter (#1351).
       def queryable_condition?(key, value)
+        return queryable_value?(value) && readable_date_range?(value) if date_range_attributes.include?(key)
         return queryable_value?(value) unless list_predicate?(key)
 
         Array.wrap(value).all? { |member| queryable_value?(member) } && fits_column?(key, value)
@@ -126,6 +127,12 @@ module Bali
       def list_predicate?(key)
         predicate = Ransack::Predicate.detect_from_string(key)
         predicate.present? && Ransack::Predicate.named(predicate).wants_array
+      end
+
+      # A range `result` would apply as no range (#1601). Read as emptied, not as absent, so the
+      # memory does not keep it and the control does not paint it.
+      def readable_date_range?(value)
+        value.blank? || !Bali::Types::DateRangeValue.new.cast(value).nil?
       end
 
       def queryable_value?(value)

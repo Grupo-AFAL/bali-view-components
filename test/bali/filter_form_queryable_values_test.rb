@@ -116,6 +116,52 @@ class BaliFilterFormQueryableValuesTest < ActiveSupport::TestCase
     assert_empty restored.active_filters
     assert_equal 2, restored.result.count
   end
+
+  # #1601: a range typed into the address bar, which the picker never sends.
+  class DateRangeFilterForm < Bali::FilterForm
+    attribute :created_at, Bali::Types::DateRangeValue.new
+    filter_attribute :release_date, type: :date, input: :date_range, simple: true, advanced: false
+  end
+
+  UNREADABLE_RANGES = [ "basura", "2026-13-45 to 2026-14-50", "2026-01-01..basura" ].freeze
+
+  def build_dated(params = {}, **options)
+    DateRangeFilterForm.new(Movie.all, ActionController::Parameters.new(params), **options)
+  end
+
+  test "a date range the query cannot read is no filter, as an attribute or as a simple filter" do
+    UNREADABLE_RANGES.product(%i[created_at release_date]).each do |value, key|
+      form = nil
+      assert_nothing_raised { form = build_dated({ q: { key => value } }) }
+
+      assert_empty form.active_filters, "#{key}=#{value}"
+      assert_equal 2, form.result.count
+    end
+  end
+
+  # Written by the version that let it through, it was a 500 on every visit until the memory expired.
+  test "the filter memory and a saved view holding one open the whole listing" do
+    form = build_dated(storage_id: "movies")
+    Rails.cache.write(form.cache_key, { attributes: { "created_at" => "basura" },
+                                        simple_filters: { "release_date" => "basura" } })
+    restored = nil
+    assert_nothing_raised { restored = build_dated(storage_id: "movies", persist_enabled: true) }
+    assert_empty restored.active_filters
+    assert_equal 2, restored.result.count
+
+    view = View.new(1, "Broken", { "attributes" => { "created_at" => "basura" },
+                                   "simple_filters" => { "release_date" => "basura" } })
+    applied = build_dated({ saved_view: "1" }, saved_views_store: Store.new(view))
+    assert_empty applied.active_filters
+    assert_equal 2, applied.result.count
+  end
+
+  test "and the memory does not keep one a request brings" do
+    build_dated({ q: { release_date: "basura", created_at: "basura" } }, storage_id: "movies")
+
+    stored = Rails.cache.read(build_dated(storage_id: "movies").cache_key)
+    assert_empty stored[:simple_filters]
+  end
 end
 
 class BaliFilterFormQueryableValuesRenderTest < ComponentTestCase

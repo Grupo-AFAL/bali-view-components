@@ -50,6 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   la página. Ahora esa llave no es filtro, igual que en una vista guardada. **Qué hacer:** nada;
   afal-apps puede retirar el `attribute :without_responsible` con su writer vacío de
   `Finance::Terminals::DistrictsFilterForm`.
+- **`FilterForm`: un rango de fechas que no se puede leer ya no da 500** (#1601). Escrito a mano en
+  la URL (`?q[created_at]=basura`, un mes 13, `2026-01-01..basura`), `Bali::Types::DateRangeValue#cast`
+  tronaba; ahora regresa `nil`, y el `FilterForm` lo trata como sin filtro: ni filtra, ni cuenta,
+  ni se pinta, ni se guarda en la memoria de filtros, y una memoria o vista guardada que ya lo
+  tenga abre el listado completo. Un extremo dado e ilegible ya no se lee como rango abierto.
+  **Qué hacer:** nada; afal-apps puede retirar el `initialize` de
+  `Communications::ArchiveFilterForm` que quitaba el rango antes de `super`.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro
