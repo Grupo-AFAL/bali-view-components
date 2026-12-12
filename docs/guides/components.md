@@ -4638,9 +4638,8 @@ screen.
 
 Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
 17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with
-its cards, from the floor up: from `lg`, one with a card per column is 22rem tall (352px, where
-it hugged them at 170px in that scenario). The `bali/kanban/full_height` scenario in Lookbook is
-the whole pairing.
+its cards, from the floor up. The `bali/kanban/full_height` scenario in Lookbook is the whole
+pairing.
 
 **What an element between the body and the board can be** (measured on that scenario, 1280×800):
 
@@ -5495,10 +5494,13 @@ The keyboard is a first-class alternative to the drag: every item is focusable, 
 
 `update_url:` is a resource of its own for the move, `resource :position, only: :update,
 module: :tasks` nested in your task routes, and it answers `head :no_content`, or a 422 with its
-own toast. The controller is the Kanban's ([Wiring the drop PATCH](#wiring-the-drop-patch)),
-reading `task[list_id]` where the board sends `task[status]`. Not the record's own `update`,
-which answers its form with a redirect: the list follows it and fetches a whole page only to
-throw it away, and under `response_kind: :turbo_stream` a redirect puts every move back.
+own toast. The model and the controller are the Kanban's
+([Wiring the drop PATCH](#wiring-the-drop-patch)) with `list_id` where the board has `status`:
+`positioned on: :list_id` in the model, and
+`task.update!(list_id: move[:list_id], position: { after: move[:after_id] })` in the action.
+Not the record's own `update`, which answers its form with a redirect: the list follows it and
+fetches a whole page only to throw it away, and under `response_kind: :turbo_stream` a redirect
+puts every move back.
 
 **Options:**
 - `resource_name` - Resource name to namespace params, e.g. `'task'` sends `task[position]` (default: `nil`)

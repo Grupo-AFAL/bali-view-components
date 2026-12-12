@@ -103,8 +103,7 @@
  * `min-height: 0`: on a short screen the chain hands the board what is left,
  * 84px under 400px of page chrome at 1093x526, a 30px list against a 106px
  * card, and `<main>` had nothing to scroll (#1755). At 22rem the board
- * overflows its links instead and `<main>` scrolls to it; a board the screen
- * leaves more room (458px at 1440x900) does not reach it. On the board, where
+ * overflows its links instead and `<main>` scrolls to it. On the board, where
  * `class:` lands, so a host's `lg:min-h-*` replaces it without `!`.
  */
 @media (width >= 64rem) {

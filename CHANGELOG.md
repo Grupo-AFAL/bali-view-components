@@ -544,16 +544,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `data` y `title` se quedan en el `<div>`. **Qué hacer:** nada; el `aria-label` que
   gobierno-corporativo ya pasa en la ocupación de salas empieza a anunciarse. Una barra informativa
   sin porcentaje visible necesita `"aria-label":`.
-- **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). La
-  cadena flex le daba al tablero sólo lo que dejaba la página: a 1093×526 (una laptop al 125 %),
-  bajo 400 px de encabezado, pestañas y filtros, 84 px, menos que una tarjeta, y `<main>` no se
-  desplazaba. Desde `lg` el `.kanban-board` tiene ahora `min-height: 22rem`: si la pantalla deja
-  menos, `<main>` se desplaza hasta el tablero; si deja más (1440×900), nada cambia. Un tablero
-  `:full` sin ancestro acotado y con pocas tarjetas mide ahora 22rem en vez de ajustarse a ellas.
-  **Qué hacer:** quitar el `lg:min-h-[22rem]` que se haya puesto en la `class:` del tablero; una
+- **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). Desde
+  `lg` el `.kanban-board` tiene `min-height: 22rem`: en una pantalla que le deja menos, `<main>` se
+  desplaza hasta el tablero. Un tablero `:full` sin caja acotada mide ahora al menos 22rem. **Qué
+  hacer:** quitar el `lg:min-h-[22rem]` que se haya puesto en la `class:` del tablero; una
   utilidad `lg:min-h-*` ahí sigue reemplazando el piso sin `!`, y `lg:min-h-0` lo quita.
-- **Docs (#1756):** el toast propio de un rechazo en `Kanban` se ve con cualquier `response_kind`,
-  no sólo con `:turbo_stream`; el ejemplo de `SortableList` usa el recurso de posición.
+- **Docs (#1756):** corrige el motivo de `response_kind: :turbo_stream` que dio v3.32.0 en `Kanban`:
+  el toast propio de un rechazo se ve con cualquiera de los dos. Sólo `:turbo_stream` regresa la
+  tarjeta ante un 2xx que llegó por redirección y corre la rama `format.turbo_stream` de un
+  `respond_to`. Los ejemplos de `SortableList` y de la guía de migración usan el recurso de posición.
 
 ### Dependencies
 

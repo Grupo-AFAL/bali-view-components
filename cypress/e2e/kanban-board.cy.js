@@ -646,8 +646,8 @@ describe('Kanban board, height: :full', () => {
   })
 
   // The two tests above run the default `:grid`. A `:flow` board is a flex row, which stretches
-  // its columns another way and, being a scroll container, does not need the board's
-  // `min-height: 0` the grid does.
+  // its columns another way and, being a scroll container, has no content minimum for the floor
+  // to replace.
   it('fills the same when the columns lie on one row', () => {
     cy.visit(`${PREVIEW}?layout=flow`)
     cy.get('.kanban-board').should('have.css', 'display', 'flex')
