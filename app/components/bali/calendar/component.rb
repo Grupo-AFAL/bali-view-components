@@ -7,6 +7,12 @@ module Bali
 
       PERIODS = %i[month week day year].freeze
 
+      # The days the calendar draws for the week of `date`, which its header titles too.
+      def self.week_days(date, weekdays_only)
+        days = date.all_week.to_a
+        weekdays_only ? days.select(&:on_weekday?) : days
+      end
+
       # The locals every render of `template` gets from the calendar itself.
       TEMPLATE_LOCALS = %w[events period day].freeze
 
@@ -180,7 +186,7 @@ module Bali
 
       def hours_grid_component
         HoursGrid::Component.new(
-          days: week_days(start_date, @weekdays_only),
+          days: self.class.week_days(start_date, @weekdays_only),
           events_by_date: sorted_events,
           hours: @hours,
           start_attribute: @start_attribute,
