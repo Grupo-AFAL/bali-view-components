@@ -6301,42 +6301,18 @@ opens, as Bali's dark themes do, and `light` for anything else, `light dark` inc
 the embed's first page receives it, so the embed has to carry it through its own
 navigations; an Opina that does not read it ignores it, and the panel stays light.
 
-To open the panel on one report instead of the list (the link in a notice, an email or an inbox
-row), give the widget `report_param:`. A page whose address carries `?<report_param>=<id>` opens
-the panel on `{opina_url}/embed/feedback_posts/<id>` and takes the parameter out of the address,
-so neither a reload nor a back opens it again. The address is read on every `turbo:load`, which
-a full page load fires too once the page has loaded: a Turbo visit that follows a redirect, like
-the inbox's `open_item`, only shows its final address at that point. An id is letters, digits, `_` and `-`; any other value
-is dropped without opening anything. From script, the same is
-`document.dispatchEvent(new CustomEvent('bali:feedback:open', { detail: { report: 42 } }))`, and
-without `report` it opens the list, as the button does.
-
-While the host impersonates someone, pass whoever is really acting as `acting_user_id:`. The
-generated token then carries `act: { sub: <acting_user_id> }` (RFC 8693) beside the
-impersonated person's `sub`, so the embed can refuse to write in that person's name. It only
-reaches a token the widget generates from `secret:`. Without it, the token is unchanged. With
-bali-auth, whose `impersonating?` and `true_user` are view helpers:
-
 ```erb
 <%= render Bali::FeedbackWidget::Component.new(
   project_slug: 'my-project',
   opina_url: 'https://opina.example.com',
   secret: Rails.application.credentials.opina_secret,
   user_id: current_user.idp_id,
-  email: current_user.email,
-  acting_user_id: (true_user&.idp_id if impersonating?)
-) %>
-```
-
-```erb
-<%= render Bali::FeedbackWidget::Component.new(
-  project_slug: 'my-project',
-  opina_url: 'https://opina.example.com',
-  secret: Rails.application.credentials.opina_secret,
-  user_id: current_user.id,
   email: current_user.email
 ) %>
 ```
+
+`user_id` is the person's account in the identity provider (`idp_id` in the bali-auth apps):
+the embed looks the person up by the token's `sub`.
 
 In the Topbar, as one of its actions:
 
@@ -6346,11 +6322,47 @@ In the Topbar, as one of its actions:
     project_slug: 'my-project',
     opina_url: 'https://opina.example.com',
     secret: Rails.application.credentials.opina_secret,
-    user_id: current_user.id,
+    user_id: current_user.idp_id,
     email: current_user.email,
     trigger: :labeled
   ) %>
 <% end %>
+```
+
+To open the panel on one report instead of the list (the link in a notice, an email or an
+inbox row), give the widget `report_param:`. A page whose address carries
+`?<report_param>=<id>` opens the panel on `{opina_url}/embed/feedback_posts/<id>` and takes the
+parameter out of the address, so neither a reload nor a back opens it again. An id is letters,
+digits, `_` and `-`; any other value is dropped without opening anything.
+
+The address is read on every `turbo:load`, which is when a Turbo visit that follows a redirect,
+like the inbox's `open_item`, shows its final address. On a full page load that is the page's
+`load`, not its first frame, and it requires the bundle to load as `type: "module"` (or
+`defer`), as every fleet app does: with a blocking script Turbo fires it before Stimulus has
+connected the widget. A form in a drawer or modal whose response is a whole page at such an
+address does not open the panel: Bali swaps the body and fires `turbo:load` before the new
+widget has connected, so the parameter stays in the address and a reload opens the report.
+
+From script, the same is
+`document.dispatchEvent(new CustomEvent('bali:feedback:open', { detail: { report: 42 } }))`;
+without `report` it opens the list, as the button does.
+
+While the host impersonates someone, pass whoever is really acting as `acting_user_id:`, the
+same kind of id as `user_id`. The generated token then carries `act: { sub: <acting_user_id> }`
+(RFC 8693) beside the impersonated person's `sub`, so the embed can refuse to write in that
+person's name. It is not signed when it names `user_id` itself, so bali-auth's `acting_user`
+view helper, which is `current_user` while nobody is impersonated, can be passed as it is. It
+only reaches a token the widget generates from `secret:`; without it, the token is unchanged.
+
+```erb
+<%= render Bali::FeedbackWidget::Component.new(
+  project_slug: 'my-project',
+  opina_url: 'https://opina.example.com',
+  secret: Rails.application.credentials.opina_secret,
+  user_id: current_user.idp_id,
+  email: current_user.email,
+  acting_user_id: acting_user&.idp_id
+) %>
 ```
 
 The badge asks `GET {opina_url}/api/v1/projects/{slug}/badge` with the token as
