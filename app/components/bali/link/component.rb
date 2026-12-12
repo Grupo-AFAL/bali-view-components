@@ -106,7 +106,7 @@ module Bali
       def link_attributes
         attrs = @options.except(:class)
         attrs[:href] = @href unless @disabled
-        attrs[:disabled] = true if @disabled
+        disable(attrs) if @disabled
         attrs[:data] = build_data_attributes(attrs[:data])
         attrs[:"aria-label"] = @name if responsive_icon_only? && @name.present?
         attrs.compact
@@ -115,6 +115,15 @@ module Bali
       private
 
       attr_reader :options
+
+      # Without `href` an `<a>` has no role, so `role="link"` is what `aria-disabled` describes
+      # (Tabs::Trigger#disable). `disabled` means nothing on an `<a>`, but host tests select
+      # `a[disabled]`: removing it waits for 4.0.
+      def disable(attrs)
+        attrs[:disabled] = true
+        attrs[:role] ||= "link"
+        attrs[:aria] = { disabled: true }.merge(attrs[:aria] || {})
+      end
 
       def reject_type!(options)
         return unless options.key?(:type)

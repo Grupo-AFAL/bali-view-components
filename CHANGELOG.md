@@ -241,6 +241,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Un `Bali::Link` con `disabled: true` se anuncia como enlace no disponible** (#1764). Sale con
+  `role="link"` y `aria-disabled="true"`: sin `href` un `<a>` no tiene rol y `disabled` no es
+  atributo suyo, así que el lector de pantalla leía sólo el texto. Se ve igual. **Qué hacer:**
+  nada; el atributo `disabled` se queda hasta 4.0, porque pruebas de afal-apps (16 aserciones) y
+  gobierno-corporativo (3) buscan `a[disabled]`. Las pruebas nuevas, mejor con `[aria-disabled=true]`.
 - **`Clipboard` sin `value:` ni `with_source` lanza `ArgumentError`** (#1764). El botón no copiaba
   nada y sólo la consola lo decía (Stimulus atrapa la falta del target). Además, `Clipboard` y su
   `Trigger` ya no escriben en el hash `data:` del anfitrión: se le quedaban pegados el controlador,

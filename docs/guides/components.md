@@ -4384,6 +4384,10 @@ Navigation links, optionally styled as buttons.
 - Use `Button` for **actions** (submit, click handlers, and a change of state sent to a URL with `href:` + `method:`)
 - Use `Link` for **navigation** (goes to a URL)
 
+`disabled: true` drops the `href` and renders `role="link" aria-disabled="true"`, out of the tab
+order. It also still writes a `disabled` attribute, which means nothing on an `<a>` and goes in
+4.0: a test selects `[aria-disabled=true]`.
+
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;
 `modal: { id: }` addresses the modal with that id; `modal: { id:, local: true }` opens a
 modal already rendered on the page as it is — no fetch, and the `id:` is mandatory.
