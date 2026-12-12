@@ -1,38 +1,49 @@
-// A select moved while its first mount is in flight: Stimulus disconnects and connects the
-// controller again, and two `import()`s wait for the same chunk. Chromium resolves each one on
-// its own, so the stale connect can resume after the live one has built its widget, and an
-// instance it built and destroyed then took `slim` and `aria-hidden` off the live <select>.
-// The order is not deterministic: with each chunk held 100 ms it went wrong in 8 of 8 loads of a
-// fresh browser, and fewer in a warm one, so the case is loaded several times.
+import { holdChunk } from '../support/chunks'
+
+// A select moved while its first mount waits for slim-select's chunk: Stimulus disconnects and
+// connects the controller again, and two `import()`s wait for the same chunk. The stale connect
+// used to build its own instance and destroy it, and the destroy took `slim` and `aria-hidden`
+// off the <select> of the live one whenever Chromium resumed the stale connect last.
 const PREVIEW = '/bali/form/slim_select/optional_blank'
 
-const moveOnLoad = (win) => {
-  win.document.addEventListener('DOMContentLoaded', () => {
-    const element = win.document.querySelector('[data-controller~="slim-select"]')
-    element.setAttribute('data-moved', '')
-    element.addEventListener('bali:slim-select:ready', () => { win.slimReady = true })
-    win.setTimeout(() => element.parentNode.appendChild(element), 0)
-  })
+// Counted at insertion: a widget built and destroyed in one turn is gone from the DOM before any
+// assertion can look for it.
+const countWidgetsInMoved = (win) => {
+  win.widgetsBuilt = 0
+  new win.MutationObserver((records) => {
+    for (const { target, addedNodes } of records) {
+      if (!target.closest?.('[data-moved]')) continue
+      for (const node of addedNodes) {
+        if (node.nodeType === 1 && node.matches('.ss-main')) win.widgetsBuilt += 1
+      }
+    }
+  }).observe(win.document, { childList: true, subtree: true })
 }
 
 describe('SlimSelect moved while its first mount is in flight', () => {
-  // A chunk served from the cache never reaches the intercept that holds it.
-  beforeEach(() => Cypress.automation('remote:debugger:protocol', { command: 'Network.clearBrowserCache' }))
+  it('builds one widget, and leaves the <select> to it', () => {
+    const chunk = holdChunk('slimselect.es')
+    cy.visit(PREVIEW, { onBeforeLoad: countWidgetsInMoved })
+    chunk.requested()
 
-  Cypress._.times(8, (load) => {
-    it(`leaves the <select> to the widget that owns it (load ${load + 1})`, () => {
-      cy.intercept('**/chunks/*.js', (req) => {
-        req.on('response', res => res.setDelay(100))
-      }).as('chunk')
-      cy.visit(PREVIEW, { onBeforeLoad: moveOnLoad })
-      cy.window().its('slimReady').should('equal', true)
+    cy.document().then((doc) => {
+      const element = doc.querySelector('[data-controller~="slim-select"]')
+      element.setAttribute('data-moved', '')
+      element.addEventListener('bali:slim-select:ready', () => { doc.defaultView.slimReady = true })
+      element.parentNode.appendChild(element)
+    })
+    chunk.release()
 
-      cy.get('[data-moved]').should(($element) => {
-        const select = $element.find('select')[0]
-        expect(select.slim, 'the <select> knows its instance').to.not.equal(undefined)
-        expect(select.getAttribute('aria-hidden'), 'the <select> hidden from assistive tech').to.equal('true')
-        expect($element.find('.ss-main'), 'one widget').to.have.length(1)
-      })
+    cy.window().its('slimReady').should('equal', true)
+    // A stale connect that does nothing leaves nothing to wait for: the count is read once both
+    // imports have long resolved.
+    cy.wait(300)
+    cy.window().its('widgetsBuilt').should('equal', 1)
+    cy.get('[data-moved]').should(($element) => {
+      const select = $element.find('select')[0]
+      expect(select.slim, 'the <select> knows its instance').to.not.equal(undefined)
+      expect(select.getAttribute('aria-hidden'), 'the <select> hidden from assistive tech').to.equal('true')
+      expect($element.find('.ss-main'), 'one widget').to.have.length(1)
     })
   })
 })
