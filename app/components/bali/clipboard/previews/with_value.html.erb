@@ -1,0 +1,22 @@
+<div class="space-y-8">
+  <div class="space-y-2">
+    <p id="join-code" class="font-mono text-4xl font-semibold tracking-widest"><%= code %></p>
+    <%= render Bali::Clipboard::Component.new(value: code, id: 'copy-code') do |c| %>
+      <% c.with_trigger('Copy the code', square: false, class: 'btn-sm') %>
+      <% c.with_success_content('Copied!') %>
+    <% end %>
+  </div>
+
+  <% text = "Item\tQty\nCoffee\t2\nTea\t1" %>
+  <div class="max-w-sm space-y-2">
+    <%= render Bali::Clipboard::Component.new(value: text, id: 'copy-text') do |c| %>
+      <% c.with_trigger(class: 'btn-sm') do %>
+        <%= render Bali::Icon::Component.new('copy', size: :small) %>
+      <% end %>
+      <% c.with_success_content do %>
+        <%= render Bali::Icon::Component.new('check', size: :small) %>
+      <% end %>
+    <% end %>
+    <div class="rounded-box border border-base-300 p-3 text-sm whitespace-pre-wrap"><%= text %></div>
+  </div>
+</div>

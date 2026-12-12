@@ -24,6 +24,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (con una hoja vieja todo Reveal se ve abierto); no poner en la caja ni en el disparador una clase
   que fije `display` (`grid`, `flex`, ni `card`, `menu`, `btn` de daisyUI): gana también cerrado y
   sobre `open_from:`. El rodeo de afal-apps (`lg:contents!`) sigue funcionando.
+- **`Bali::Clipboard` toma `value:`: un botón de copiar sin su caja de fuente** (#1647). Copia ese
+  texto tal cual, con sus saltos de renglón y tabuladores; la fuente lo pasaba por `innerText`,
+  y su `truncate` dejaba todo en un renglón. Sin `with_source`, el botón se dibuja solo, con sus
+  cuatro esquinas. Con fuente, `value:` es lo que se copia y la fuente sólo lo que se ve (un
+  secreto enmascarado). Sin la opción, nada cambia. **Qué hacer:** nada; afal-apps puede cambiar
+  la fuente `sr-only` y el `rounded-l-lg` de `meetings/meetings/_join_code` y
+  `meetings/screen_captures/show` por `value:`. En la segunda, `screen_captures_controller_test.rb:78`
+  cuenta los `<br>` de la fuente y pasa a afirmar `data-clipboard-value-value`.
+- **`Bali::Button` envía un formulario con `href:`, `method:` y `params:`** (#1646). Es el
+  `button_to` de Rails con las variantes, estilos, tamaños e ícono del botón; `aria:` y `data:`
+  llegan al `<button>` (`aria-pressed`, `data-turbo-confirm`, `data-bali-confirm-*`) y el `<form>`
+  es `contents` salvo que se pase `form_class:`. `method:` es obligatorio (`:post`, `:patch`,
+  `:put` o `:delete`): un `href:` sin él lanza `ArgumentError`, porque ir a una URL es
+  `Bali::Link`; también lo lanzan `method:`, `params:`, `in_form:` o `form_class:` sin `href:`.
+  Ninguna app pasa hoy ninguno de ellos a un `Button`. Dentro de otro formulario, `in_form: true`,
+  con el mecanismo de `DeleteLink` (#1473). Sin `href:`, el botón sale igual. **Qué hacer:** nada;
+  quien registre controladores uno a uno y use `in_form:` registra `delete-link` (las seis apps
+  usan `registerAll`). afal-apps puede cambiar sus `button_to` con clases de daisyUI escritas a mano.
+- **`Bali::Button` toma `input_name:`: el atributo HTML `name` de un botón que envía un valor**
+  (#1646). `name:` es la etiqueta, así que un *submit* con `name="person_id" value="7"` no se podía
+  escribir con Bali; `value:` ya pasaba como atributo. Se llama como el `input_name:` con que el
+  FormBuilder nombra el parámetro de un control. Sin la opción, el botón sale igual. **Qué hacer:** nada;
+  afal-apps puede cambiar el `button_tag` de `meetings/meetings/_line_people.html.erb` por
+  `Bali::Button::Component.new(name: person.name, input_name: "person_id", value: person.id,
+  type: :submit, …)`.
 
 ### Changed
 
@@ -199,6 +224,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cerraba como clic afuera. Ahora lo que pasa en esos dos cuenta como dentro del dropdown. Con
   `popover: true` el panel sigue sin recorrerse con Tab: cualquier Tab dentro lo cierra.
   **Qué hacer:** nada.
+- **`Clipboard::Trigger` con texto se anuncia por su texto, no como «Copiar al portapapeles»**
+  (#1660). El `aria-label` por omisión tapaba el texto visible y fallaba WCAG 2.5.3: quien dice
+  «Copiar el código» por control de voz no encontraba el botón. Ahora sólo lo lleva el botón de
+  puro ícono, y un `aria: { label: }` del anfitrión ya no sale junto a un segundo `aria-label`. En
+  identity, el botón de la llave pública (`connected_applications/_form`) pasa a anunciarse
+  «Copiar llave pública». **Qué hacer:** nada. Si afal-apps quita el `"aria-label":` que repite el
+  texto en `meetings/meetings/_join_code` y `meetings/screen_captures/show`, sus pruebas
+  `meetings_controller_test.rb:308` y `screen_captures_controller_test.rb:79`, que afirman ese
+  `aria-label`, pasan a afirmar el texto del botón. Las dos vistas pueden además usar `value:` (#1647).
 
 ### Dependencies
 
