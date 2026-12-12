@@ -292,6 +292,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`BlockEditor`: una subida que falla sin un rechazo del servidor también avisa** (#1764). Un
+  error de red, o una respuesta 2xx sin una URL utilizable (un cuerpo que no es JSON, como una página
+  de inicio de sesión), no pasaban por el aviso: sólo quedaba el bloque de BlockNote. Ahora sale el
+  aviso, una sola vez, con la cadena nueva `bali_view.block_editor.upload_failed_without_status`
+  («Error al subir el archivo»). **Qué hacer:** nada.
 - **`Gantt`: el zoom ya no deja desfasada la dirección que guarda Turbo** (#1764). El
   `gantt_zoom` se escribía con un `history.replaceState` suelto, así que
   `Turbo.session.history.location` seguía en la dirección anterior: es el `Referer` de la visita

@@ -519,8 +519,8 @@ class BaliBlockEditorComponentTest < ComponentTestCase
     render_inline(Bali::BlockEditor::Component.new)
 
     assert_equal(
-      %w[entity_types load_failed plain_text table_of_contents upload_failed upload_not_configured
-         upload_too_large user_fallback],
+      %w[entity_types load_failed plain_text table_of_contents upload_failed
+         upload_failed_without_status upload_not_configured upload_too_large user_fallback],
       react_translations.keys.sort
     )
     assert_equal "Table of contents", react_translations["table_of_contents"]

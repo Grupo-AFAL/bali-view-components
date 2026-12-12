@@ -1351,6 +1351,8 @@ en:
       upload_not_configured: "File uploads are not configured"
       upload_too_large: "File is too large (%{size} MB). Maximum allowed is %{max} MB."
       upload_failed: "Upload failed (%{status})"
+      # No status to show: the request never got an answer, or a 2xx came without a usable URL.
+      upload_failed_without_status: "Upload failed"
       # Shown in a comment thread when a user id resolves to no name.
       user_fallback: "User %{id}"
       # The only translatable entry of the code-block language list; the rest are
