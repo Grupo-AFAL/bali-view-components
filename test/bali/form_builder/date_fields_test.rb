@@ -45,6 +45,15 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     assert_html(result, "button span.icon-component")
   end
 
+  # Outside a `join` the button fell below the field, in a box as wide as the field.
+  def test_the_clear_button_is_an_item_of_the_join_beside_the_field
+    [ builder.date_group(:release_date, clear: true),
+      builder.date_group(:release_date, clear: true, manual: true),
+      builder.time_field(:duration, clear: true) ].each do |result|
+      assert_html(result, 'div.flatpickr.join > button.join-item[data-action="datepicker#clear"]')
+    end
+  end
+
   def test_date_group_with_manual_mode_renders_a_join_wrapper
     result = builder.date_group(:release_date, manual: true)
     assert_html(result, "div.flatpickr.join")
@@ -203,9 +212,25 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     assert_html(result, 'div[data-datepicker-period-value="day"]')
   end
 
-  def test_date_group_with_custom_wrapper_options_merges_custom_wrapper_options
-    result = builder.date_group(:release_date, wrapper_options: { class: "custom-wrapper" })
-    assert_html(result, 'div.custom-wrapper[data-controller="datepicker"]')
+  WRAPPED = {
+    "date_group with manual:" => [ ->(b, o) { b.date_group(:release_date, manual: true, **o) },
+                                   %w[flatpickr join custom-wrapper] ],
+    "datetime_group" => [ ->(b, o) { b.datetime_group(:release_date, **o) }, %w[flatpickr custom-wrapper] ],
+    "time_field" => [ ->(b, o) { b.time_field(:duration, **o) }, %w[flatpickr custom-wrapper] ],
+    # A String key rendered a second `class` attribute, and a parser keeps the first.
+    "date_group with a String key" => [ ->(b, _) { b.date_group(:release_date, wrapper_options: { "class" => "custom-wrapper" }) },
+                                        %w[flatpickr custom-wrapper] ]
+  }.freeze
+
+  def test_a_class_in_wrapper_options_is_added_to_the_wrappers_own
+    lost = WRAPPED.filter_map do |name, (render, expected)|
+      wrapper = Nokogiri::HTML5.fragment(render.call(builder, { wrapper_options: { class: "custom-wrapper" } }).to_s)
+                               .at_css('[data-controller="datepicker"]')
+      classes = wrapper["class"].split
+      "#{name}: #{classes.inspect}" unless (expected - classes).empty?
+    end
+
+    assert_empty lost, "Wrappers that lost a class:\n#{lost.join("\n")}"
   end
 
   def test_date_group_with_wrapper_options_data_keeps_the_datepicker_data

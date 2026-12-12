@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Bali::Link`; también lo lanzan `method:`, `params:`, `in_form:` o `form_class:` sin `href:`.
   Ninguna app pasa hoy ninguno de ellos a un `Button`. Dentro de otro formulario, `in_form: true`,
   con el mecanismo de `DeleteLink` (#1473). Sin `href:`, el botón sale igual. **Qué hacer:** nada;
-  quien registre controladores uno a uno y use `in_form:` registra `delete-link` (las seis apps
+  quien registre controladores uno a uno y use `in_form:` registra `detached-form` (las seis apps
   usan `registerAll`). afal-apps puede cambiar sus `button_to` con clases de daisyUI escritas a mano.
 - **`Bali::Button` toma `input_name:`: el atributo HTML `name` de un botón que envía un valor**
   (#1646). `name:` es la etiqueta, así que un *submit* con `name="person_id" value="7"` no se podía
@@ -164,9 +164,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parámetro de la dirección, también del registro de Turbo. Se lee en cada `turbo:load`, así que
   funciona desde el `open_item` y el `open_notice` de la bandeja, que redirigen. En una carga
   completa el panel se abre en el `load` de la página, no en el primer cuadro, y eso pide el
-  bundle como `type: "module"` (o `defer`), como lo cargan todas las apps. Un formulario en un
-  drawer o modal cuya respuesta es una página entera no lo abre: el parámetro se queda en la
-  dirección y al recargar sí abre. El id sólo admite letras, números, `_` y `-`. Desde
+  bundle como `type: "module"` (o `defer`), como lo cargan todas las apps. También lo abre un
+  drawer o modal cuya respuesta es una página entera con esa dirección. El id sólo admite letras,
+  números, `_` y `-`. Desde
   JavaScript, `bali:feedback:open` en `document` con `detail: { report: 42 }` hace lo mismo; sin
   `report`, abre la lista. Sin la opción nada cambia, y el `src` del `iframe` se sigue asignando
   dentro del clic del `trigger`. **Qué hacer:** nada; afal-apps puede pasar
@@ -245,6 +245,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **El controlador Stimulus `delete-link` pasa a llamarse `detached-form`**, y su clase
+  `DeleteLinkController`, `DetachedFormController`. Lo usan `DeleteLink` y `Button` con
+  `in_form: true` (`Bali::DetachedForm`), así que el nombre ya no decía qué hace. Cambian el
+  `data-controller`, el `data-action` y el `data-detached-form-target` del HTML; el id
+  `delete-link-form-…` y la clase `bali-delete-link-form` se quedan. **Qué hacer:** reconstruir
+  el JS. Ninguna de las seis apps escribe el identificador ni importa la clase (las seis registran
+  con `registerAll`).
+- **`Bali::Link` con `method:` distinto de `:get` avisa que se retira en 4.0** (`Bali.deprecator`).
+  El enlace lleva `data-turbo-method`, y sin JavaScript manda un GET. Sigue dibujándose igual.
+  **Qué hacer:** pasar a `Bali::Button` con `href:` y `method:`, con `in_form: true` donde quede
+  dentro de otro formulario. En afal-apps, `meetings/app_handoffs/show.html.erb:24` (`:delete`) y
+  `scholarships/requests/_notices.html.erb:39` (`:post`, hoy un enlace de texto: con
+  `variant: :link` conserva ese aspecto); en gobierno-corporativo, `conversations/_proposal.html.erb:68`
+  (`:post`), `processes/package_imports/drafts/sheet/_flow_diagram.html.erb:22` (`:delete`) y
+  `processes/package_imports/drafts/_edit_form.html.erb:92` (`:delete`, dentro de un formulario).
+  El de `_proposal` llega por broadcast y funciona igual: Turbo manda el token de la página.
+- **Cinco textos en español dejan las mayúsculas del inglés** (RAE: sólo la primera palabra).
+  «Aplicar filtros» (botón de Filters), «Sin registros» y «Sin resultados» (tabla vacía),
+  «Mostrar/ocultar columnas» (selector de columnas de DataTable) e «Historial de versiones»
+  (DocumentEditor). Ninguna app sobrescribe esas llaves. **Qué hacer:** centinela-web cambia
+  «Sin Resultados» por «Sin resultados» en `test/acceptance/functional/incidents/index_test.rb:189`
+  y `:288`, que se ponen en rojo. costa-norte cambia `/Sin Registros/` por `/Sin registros/` en
+  `test/controllers/integrations/wms_monitor_test.rb:109`: sigue en verde, pero ya no vigila nada. Los casos manuales que citan
+  el texto viejo (centinela `CEN-ADM-009`, GC `PUB-MVP-0001.43`) se actualizan a mano.
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
@@ -293,6 +317,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sin valor. Para excluirlas hace falta «no está vacío», que sólo aparece en atributos con
   `nullable: true`: decláralo donde importe. Ofrecen negaciones en el panel afal-apps,
   costa-norte, garita, gobierno-corporativo e identity.
+- **Fechas: una clase en `wrapper_options:` se suma a la de la envoltura** (#1764). `date_*`,
+  `datetime_*` y `time_*` ponían la clase del llamador en lugar de `flatpickr`, y con
+  `manual: true` también en lugar de `join`, así que las flechas quedaban apiladas en vez de
+  pegadas al campo. Ahora se suma, como ya se sumaba `data:`, también escrita con llave String
+  (`{ "class" => … }`, que salía como un segundo atributo `class` y se perdía). **Qué hacer:**
+  nada. La única llamada en las apps (afal-apps, `meetings/searches/show`) pasa
+  `class: "flatpickr"`, que sale igual y sobra desde #1661. Ya no hay forma de quitarle
+  `flatpickr` ni `join` a la envoltura.
+- **`Tabs` de paneles sin `active:` abren la primera pestaña habilitada** (#1764). Antes todas
+  las pestañas quedaban en `tabindex="-1"` y todos los paneles ocultos, así que con el teclado no
+  se podía entrar a la lista; la primera habilitada sólo se abría cuando el `active: true` estaba
+  en una pestaña deshabilitada. Las Tabs de ligas no cambian. Una pestaña con `src:` que queda abierta así carga
+  su contenido al conectarse. **Qué hacer:** nada; las seis apps pasan `active:` en todos sus
+  conjuntos de paneles.
+- **`Tabs` de ligas: sin `active:`, la pestaña actual se decide también por la query string**
+  (#1764). Antes sólo contaba la ruta, así que todas las pestañas que se distinguen por `?tab=`
+  quedaban marcadas como actuales a la vez. Ahora cuenta cada parámetro que nombran las ligas del
+  conjunto a esa misma ruta: una pestaña sin query es la actual mientras la URL no traiga esos
+  parámetros, y uno que ninguna de ellas nombra (`page`) no cuenta. En la ruta sola, un conjunto
+  en el que todas las ligas llevan `?tab=` ya no tiene pestaña actual. **Qué hacer:** si ese
+  conjunto también se visita en la ruta sola, que la pestaña por omisión apunte a la ruta sola, o
+  pasar `active:`. costa-norte (`_queue_tabs`) sigue marcando la misma pestaña, y quien pasaba
+  `active:` sólo por esto puede quitarlo.
+- **`ViewSwitch`: sin `active:`, la vista actual se decide igual que en `Tabs`** (#1764), con
+  `PathHelper#current_link?`. Antes sólo contaba la ruta, así que un selector de `?months=12` y
+  `?months=24` marcaba las dos opciones. **Qué hacer:** nada; las seis apps pasan `active:` en
+  cada vista.
 
 ### Fixed
 
@@ -616,6 +667,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   en `100vh` aunque la regla dijera `100dvh`. **Qué hacer:** reconstruir el CSS. afal-apps quita su
   `.app-layout--viewport-locked { height: 100dvh }` de `application.css`: sin quitar el
   `min-h-screen` no alcanzaba.
+- **Los topes de alto que quedaban en `100vh` pasan a `100dvh`**, como el `AppLayout` de #1721:
+  la caja del `Modal` (`max-h-[calc(100dvh-5em)]`), el `Kanban` con `height: :viewport` (y bajo
+  `lg` con `:full`), las barras laterales de `DocumentPage`, la lista de `SplitView`
+  (`--bali-split-master-max-h`, ahora `calc(100dvh - 20rem)` por omisión) y el panel de la bandeja
+  del `Topbar`. En Safari de iPhone `100vh` cuenta la ventana con las barras ocultas, así que el
+  final de esas cajas quedaba bajo la barra de abajo. En escritorio miden lo mismo. **Qué hacer:**
+  reconstruir el CSS. Ninguna prueba de las apps afirma esas clases; gobierno-corporativo copió a
+  mano las de `DocumentPage` en `documents/templates/show.html.erb` y puede cambiarlas igual.
 - **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). Desde
   `lg` el `.kanban-board` tiene `min-height: 22rem`: en una pantalla que le deja menos, `<main>` se
   desplaza hasta el tablero. Un tablero `:full` sin caja acotada mide ahora al menos 22rem. **Qué
@@ -625,6 +684,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   el toast propio de un rechazo se ve con cualquiera de los dos. Sólo `:turbo_stream` regresa la
   tarjeta ante un 2xx que llegó por redirección y corre la rama `format.turbo_stream` de un
   `respond_to`. Los ejemplos de `SortableList` y de la guía de migración usan el recurso de posición.
+- **Docs: con `response_kind: :html`, `SortableList` y `Kanban` aceptan una redirección sólo si es
+  303.** La guía decía que la aceptaban sin más. Tras el 302 que `redirect_to` da por omisión,
+  `fetch` manda el mismo PATCH a la nueva dirección: el movimiento se guarda, pero el elemento
+  regresa y avisa que falló. **Qué hacer:** quien conteste con una redirección a una lista `:html` usa
+  `status: :see_other`. Ninguna app usa hoy `:html`.
 - **`BlockEditor`: el *flush* de cada envío ya no dispara `input` si no hay nada nuevo que
   escribir** (#1648). Un formulario que se guarda solo al recibir `input` (`requestSubmit()` tras
   una pausa) se enviaba cada segundo, indefinidamente, con el mismo texto. Ahora el input oculto
@@ -711,6 +775,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`meetings/meetings/show`) y gobierno-corporativo (`processes/package_imports`). En afal-apps,
   tras un guardado fallido, `holdForSaves` no reanuda el envío pausado, y Turbo nunca lo termina:
   los refrescos de la reunión esperan hasta que la persona envíe otra vez o salga de la página.
+- **El texto de un `.label` de daisyUI pasa AA: las opciones de `radio_*`, `boolean_*` y
+  `switch_*`, su `meta:` y cada `f.label`** (#1764). daisyUI lo pinta al 60 % de su color: 4.04:1
+  en `afal` y 4.32 en `costa-norte` sobre `base-100`, 3.89 y 4.19 sobre `base-200` (AA pide 4.5).
+  `bali/utilities.css` lo sube al 70 %, con la misma mezcla sobre `currentcolor`, así que conserva
+  el tono de lo que lo rodea: queda entre 5.27 y 8.26 en los seis temas. Alcanza también la lista
+  de columnas de `DataTable` y los `.label` escritos a mano en las apps. **Qué hacer:**
+  reconstruir el CSS. Una utilidad de color de Tailwind en el elemento (`text-*`) sigue ganando;
+  una clase de color de daisyUI en el mismo `.label` (`link-primary`, `badge-*`) ahora pierde con
+  esta regla. Ninguna app escribe una.
+- **La ayuda, el error y el contador de un `*_field` suelto miden 12 px, como en un grupo**
+  (#1764). Fuera de un `.fieldset` nada les daba tamaño, y heredaban el de la página (16 px, en
+  renglones de 24). Lo mismo el renglón de estado del dictado. Ahora llevan `text-[0.75rem]`, que
+  fija sólo el tamaño: dentro de un grupo se ven igual (12 px en renglones de 18, medido antes y
+  después), pero un `class:` o `field_class:` con tamaño de letra en el grupo ya no llega a sus
+  mensajes. **Qué hacer:** nada. Ninguna app le pasa un tamaño de letra a un `*_group`. En las
+  apps cambia el error de los campos sueltos de un modelo con errores; ninguna llamada suelta
+  pasa `help:` en el mismo renglón.
+- **Fechas: el botón de `clear: true` queda junto al campo** (#1764). Sin `manual:` la envoltura
+  no era un `join`, y el botón caía debajo del campo, en una caja con borde del ancho del campo.
+  Con `manual:` quedaba al lado, pero con un borde en el color del texto y 2 px más alto que el
+  campo, por un `div.join-item` que lo envolvía. Ahora la envoltura es un `join` también con
+  `clear:`, y el botón es un ítem más, como las flechas. Vista previa nueva «With clear button».
+  **Qué hacer:** nada; ninguna app usa `clear:`.
+- **`time_period_group`: los ids de cada fila siguen a `input_id:`** (#1764). El select del
+  periodo, el campo oculto y el campo de rango sacaban su id del atributo, así que una lista de
+  filas repetía los tres y la etiqueta de cada fila nombraba el select de la primera. Con
+  `input_id:` ahora son `<input_id>`, `<input_id>_period` y `<input_id>_date_range`; sin la
+  opción salen igual que antes. **Qué hacer:** nada; ninguna app usa `time_period_group`.
+- **`submit-on-change`: un `method` que no es GET sale como POST con `_method`** (#1764). El
+  botón oculto llevaba `formmethod="delete"` (o `patch`, `put`), que el navegador no conoce y
+  toma como GET: sin Turbo, el cambio salía como GET con todos los campos en la URL, el token
+  CSRF incluido. Ahora lleva `formmethod="post"` y el verbo viaja en `_method`, como en un
+  formulario de Rails; con Turbo, lo que era un DELETE de verdad es ahora un POST que Rails enruta
+  igual; un formulario escrito `method="delete"` a mano, con sólo `action`, manda ese verbo en
+  `_method`. Sin Turbo, el token de un `form_with` vale sólo para su propia acción y método, así
+  que un `method` distinto recibe 422 en lugar de salir en la URL. Con `method: "get"`, el token
+  del formulario ya no va en la URL (afal-apps, `scholarships/my_requests/beneficiaries/_form`, lo
+  mandaba en la del frame). **Qué hacer:** nada; ninguna app pasa un `method` que no sea GET.
+- **`Modal`/`Drawer`: el envío respeta `formaction` y `formmethod` del botón** (#1764). `submit`
+  mandaba siempre un POST a la acción del formulario. Ahora el `formaction` del botón pulsado
+  cambia el destino, y `formmethod="get"` manda un GET con los campos como consulta, sin el token
+  CSRF y pidiendo sólo HTML, como Turbo; una respuesta que no redirige se pinta en el panel sin
+  emitir `bali:modal:success`. Cualquier otro `formmethod` sigue siendo POST, que es lo que escribe `f.button(formmethod: :delete)` (con
+  `_method`). **Qué hacer:** nada. «Leer fotos» de afal-apps conviene que siga con su envío
+  nativo: es un POST que no guarda nada, y `drawer#submit` toma todo POST con 200 como guardado
+  (emite `bali:modal:success` y, si pidiera streams con `data-turbo="true"`, el stream que
+  contesta esa acción cerraría el cajón).
+- **`Modal`/`Drawer`: el `turbo:load` de una respuesta de página entera llega a la página nueva**
+  (#1764). Cuando un disparador o un envío terminaba en una redirección, Bali cambiaba el `<body>`
+  y disparaba `turbo:load` en el mismo turno, antes de que Stimulus conectara los controladores
+  nuevos y desconectara los viejos: lo oían los de la página que se iba. Ahora llega después,
+  como tras una visita de Turbo. **Qué hacer:** nada. Los listeners de `turbo:load` de las apps
+  (gobierno-corporativo, `glossary_tooltips` y `package_uploads`; afal-apps,
+  `feedback-widget-opener`) ahora trabajan sobre la página nueva. La pestaña también toma el
+  `<title>` de la página nueva, y una página sin `<title>` ya no detiene el cambio.
+- **`Stepper`: un lector de pantalla oye el estado de cada paso** (#1764). Sólo el color, la ✓
+  y el número lo decían. Ahora el paso activo lleva `aria-current="step"` y los demás un texto
+  oculto, «Completado» o «Pendiente» (`bali_view.stepper.states.*`), tras el título; si el paso
+  tiene liga, ambos van en la liga, que es donde cae el foco (`aria-current="page"` gana si es
+  además la página abierta). **Qué hacer:** reconstruir el CSS: sin la regla nueva de
+  `stepper/index.css`, ese texto se sale de una tira que se desplaza de lado y ensancha la página.
+  Una prueba que lea el `textContent` del paso, o mida la etiqueta con un `Range` sobre todo el
+  paso, cuenta también ese texto; la de afal-apps (`user_story_progress_test.rb`, vertical a
+  390 px) no marca cortes con este marcado.
+- **`Stepper` vertical: la mitad inferior del círculo de un paso con liga abre la liga** (#1764).
+  Si el paso siguiente no tenía liga, su línea se tomaba ese clic. **Qué hacer:** reconstruir el
+  CSS.
+- **`WorkflowSteps`: la barra N/M tiene nombre accesible** (#1764): «Pasos resueltos»
+  (`bali_view.workflow_steps.progress_label`). Era una `progressbar` sin nombre. **Qué hacer:**
+  nada.
 - **Filtros avanzados: un «entre» a medias filtra por el extremo que tiene** (#1764). Con sólo
   «desde» o sólo «hasta» en un «entre» numérico, el panel no mandaba nada: la lista volvía
   completa y la fila desaparecía con la recarga, aunque el servidor ya aplicaba un `_gteq` o un

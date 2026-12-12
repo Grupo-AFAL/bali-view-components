@@ -1435,6 +1435,10 @@ en:
       save_failed: "Couldn't save the move"
     stepper:
       navigation: "Steps"
+      # Read after each step's title; the active step is `aria-current="step"`.
+      states:
+        done: "Completed"
+        pending: "Pending"
     tabs:
       navigation: "Section navigation"
       load_failed: "Failed to load content"
@@ -1498,6 +1502,9 @@ en:
       # and a tab stop needs a name. One key for both, because the string says
       # what the row is, not which shape drew it.
       rail_label: "Workflow steps"
+      # The N/M bar's accessible name. N counts the steps with a verdict
+      # (TERMINAL_STATES), so a skipped step is resolved too.
+      progress_label: "Resolved steps"
     split_view:
       close: "Close"
       back: "Back"

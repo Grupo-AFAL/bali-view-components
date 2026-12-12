@@ -18,6 +18,15 @@
     <% end %>
   </div>
 
+  <div id="narrow-stepper-scrolls" class="w-64">
+    <p class="text-xs text-base-content/70 mb-2">Eight steps that do not fit scroll sideways inside the strip.</p>
+    <%= render Bali::Stepper::Component.new(current: 2, class: "w-full text-xs") do |stepper| %>
+      <% %w[One Two Three Four Five Six Seven Eight].each do |title| %>
+        <% stepper.with_step(title: title, class: "min-w-16") %>
+      <% end %>
+    <% end %>
+  </div>
+
   <div id="narrow-stepper-turns-vertical">
     <p class="text-xs text-base-content/70 mb-2">From <code>md</code> up this one turns vertical, with daisyUI's own line.</p>
     <%= render Bali::Stepper::Component.new(current: 1, class: "text-xs md:steps-vertical") do |stepper| %>

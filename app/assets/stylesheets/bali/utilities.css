@@ -42,16 +42,23 @@
   }
 }
 
-/* A `.table`'s thead and tfoot and a `.fieldset-label`, which daisyUI paints at `/60`: 4.04:1
- * on `afal` (AA: 4.5). A rule rather than a class on Bali's markup, because host views write
- * both by hand. In @layer utilities itself, which outranks daisyUI's `daisyui.*` sublayers of it
- * whatever the specificity; under `:where()`, because this block is emitted after Tailwind's
- * utilities and a colour class on the element (a host's, or the FormBuilder's error red) has to
- * keep winning on specificity. */
+/* A `.table`'s thead and tfoot, a `.fieldset-label` and a `.label`, which daisyUI paints at `/60`:
+ * 4.04:1 on `afal` and 4.32 on `costa-norte` (AA: 4.5), 3.89 and 4.19 on `base-200`. A rule
+ * rather than a class on Bali's markup, because host views write all three by hand. In @layer
+ * utilities itself, which outranks daisyUI's `daisyui.*` sublayers of it whatever the
+ * specificity; under `:where()`, because this block is emitted after Tailwind's utilities and a
+ * colour class on the element (a host's, or the FormBuilder's error red) has to keep winning on
+ * specificity. */
 @layer utilities {
   :where(.table) :where(thead, tfoot),
   :where(.fieldset-label) {
     @apply text-base-content/70;
+  }
+
+  /* daisyUI mixes a `.label` from `currentcolor`, not from `base-content`: the text of a radio,
+   * checkbox or toggle option, and every `f.label`, keeps the hue of whatever it sits in. */
+  :where(.label) {
+    color: color-mix(in oklab, currentcolor 70%, transparent);
   }
 
   /* daisyUI rings a `.btn` in its own colour, which measured against the page 1.69–2.86:1 for

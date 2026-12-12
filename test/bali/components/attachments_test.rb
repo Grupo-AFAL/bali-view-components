@@ -94,7 +94,7 @@ class BaliAttachmentsComponentTest < ComponentTestCase
                   ))
 
     assert_no_selector("form button", visible: :all)
-    assert_selector("li button[form][data-controller='delete-link']")
+    assert_selector("li button[form][data-controller='detached-form']")
   end
 
   # Who may delete is the host's policy: the lambda answers per attachment, and nil is "not this one".
