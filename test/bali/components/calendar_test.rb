@@ -87,6 +87,29 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_selector("tr > th.text-center", text: "Sunday")
   end
 
+  # The week is the period, so a day of it in another month is not outside it: from Monday
+  # November 30, 2026 the week drew December 1 to 6 faded, and from Wednesday December 2 it drew
+  # November 30 faded.
+  def test_the_week_view_fades_no_day_of_its_week
+    %w[2026-11-30 2026-12-02].each do |start_date|
+      @options.merge!(start_date: start_date, period: :week)
+      render_inline(component)
+
+      assert_selector(".week-view td.day", count: 7)
+      assert_no_selector(".week-view td.prev-month")
+      assert_no_selector(".week-view td.next-month")
+    end
+  end
+
+  # November 2026 starts on a Sunday and ends on a Monday: its grid runs October 26 to December 6.
+  def test_the_month_view_still_fades_the_days_of_other_months
+    @options.merge!(start_date: "2026-11-01", period: :month)
+    render_inline(component)
+
+    assert_selector(".month-view td.prev-month", count: 6)
+    assert_selector(".month-view td.next-month", count: 6)
+  end
+
   # Every keyword was accepted and dropped, so `slot_urls:` for `slot_url:` drew the week without
   # its links and said nothing.
   def test_an_unknown_keyword_raises

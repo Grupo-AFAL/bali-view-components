@@ -718,6 +718,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ahora `es.datetime.distance_in_words`, copiado tal cual de rails-i18n 8.1: sin rails-i18n, un
   vencimiento decía «venció hace 1 day». Las apps con rails-i18n leen el mismo texto, y las que
   definen sus propias claves (gobierno-corporativo, garita) siguen ganando. **Qué hacer:** nada.
+- **`Calendar`: la vista de semana ya no apaga los días de otro mes** (#1764). Comparaba cada día
+  con el mes de `start_date`, así que la semana del 30 de noviembre dibujaba del 1 al 6 de
+  diciembre con `prev-month`/`next-month` (`opacity-60`). Ahora esas dos clases salen sólo en la
+  vista de mes. Cambia la semana que cruza de mes en afal-apps (Sesiones y eventos de guardería):
+  todos sus días se ven igual. **Qué hacer:** nada; ninguna app lee esas clases.
 
 ### Dependencies
 

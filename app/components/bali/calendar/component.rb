@@ -254,11 +254,11 @@ module Bali
       end
 
       def previous_month?(day)
-        start_date.month != day.month && day < start_date
+        month_view? && start_date.month != day.month && day < start_date
       end
 
       def next_month?(day)
-        start_date.month != day.month && day > start_date
+        month_view? && start_date.month != day.month && day > start_date
       end
     end
 
