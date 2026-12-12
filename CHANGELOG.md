@@ -710,6 +710,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`meetings/meetings/show`) y gobierno-corporativo (`processes/package_imports`). En afal-apps,
   tras un guardado fallido, `holdForSaves` no reanuda el envío pausado, y Turbo nunca lo termina:
   los refrescos de la reunión esperan hasta que la persona envíe otra vez o salga de la página.
+- **Filtros avanzados: un «entre» a medias filtra por el extremo que tiene** (#1764). Con sólo
+  «desde» o sólo «hasta» en un «entre» numérico, el panel no mandaba nada: la lista volvía
+  completa y la fila desaparecía con la recarga, aunque el servidor ya aplicaba un `_gteq` o un
+  `_lteq` solo cuando llegaba de una liga o de una vista. Ahora viaja el extremo lleno y la fila
+  vuelve como «≥» o «≤». En un «entre» de fechas, un solo clic en el calendario, que flatpickr
+  descarta al cerrarse, dejaba viajar bajo un campo vacío el par que la fila tenía antes; ahora no
+  viaja nada, como cualquier fila sin valor. **Qué hacer:** nada. Lo ven los paneles con números
+  (gobierno-corporativo) y con fechas (afal-apps, costa-norte, gobierno-corporativo, identity).
 - **`SavedViews`: un atajo sobre un filtro simple se marca activo** (#1764). `default_views:`
   comparaba toda la `q` plana del atajo con los atributos del form, y el valor de un filtro simple
   se guarda aparte, así que un atajo como `q[status_eq]=active` nunca se marcaba ni le daba su

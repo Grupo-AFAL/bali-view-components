@@ -57,15 +57,48 @@ describe('The operators the advanced panel gained', () => {
       cy.get(`${container} input[type="number"]`).should('have.length', 2)
     })
 
-    it('does not send half a range', () => {
+    // The server applies a lone `_gteq` or `_lteq` and draws it with its own operator
+    // (filter_form_operators_test.rb, "half a between…"): the panel sends the end it has.
+    it('sends half a range as the end it has, which comes back as that operator', () => {
       cy.visit(movies())
       openPanel()
       attribute().select('budget')
       operator().select('between')
-      cy.get('[data-condition-target="rangeStart"]').type('160000000')
+      cy.get('[data-condition-target="rangeStart"]').type('165000000')
       apply()
 
-      cy.location('search').should((search) => expect(decodeURIComponent(search)).not.to.include('budget_'))
+      cy.location('search').should((search) => {
+        expect(decodeURIComponent(search)).to.include('q[g][0][budget_gteq]=165000000')
+        expect(decodeURIComponent(search)).not.to.include('budget_lteq')
+      })
+      cy.get('tbody tr').should(($rows) => {
+        const names = rowNames($rows)
+        expect(names).to.include('Interstellar')
+        expect(names).not.to.include('Inception')
+      })
+      openPanel()
+      operator().should('have.value', 'gteq')
+      cy.get(`${container} input[type="number"]`).first().should('have.value', '165000000')
+    })
+
+    it('sends only the upper end when that is the one filled', () => {
+      cy.visit(movies())
+      openPanel()
+      attribute().select('budget')
+      operator().select('between')
+      cy.get('[data-condition-target="rangeEnd"]').type('160000000')
+      apply()
+
+      cy.location('search').should((search) => {
+        expect(decodeURIComponent(search)).to.include('q[g][0][budget_lteq]=160000000')
+        expect(decodeURIComponent(search)).not.to.include('budget_gteq')
+      })
+      cy.get('tbody tr').should(($rows) => {
+        const names = rowNames($rows)
+        expect(names).to.have.length.greaterThan(0)
+        expect(names).not.to.include('Interstellar')
+        expect(names).not.to.include('The Dark Knight')
+      })
     })
   })
 

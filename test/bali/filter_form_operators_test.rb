@@ -86,6 +86,17 @@ class BaliFilterFormOperatorsTest < ComponentTestCase
     assert_equal [ [ "gteq", false, [ "q[g][0][release_date_gteq]" ] ] ], drawn(from_view)
   end
 
+  # What condition_controller.js#hasValue sends for a "between" with one end filled: that end alone.
+  test "half a between filters by the end it has and comes back drawn with that end's operator" do
+    since_march = form("0" => { "release_date_gteq" => "2026-03-01" })
+    until_january = form("0" => { "release_date_lteq" => "2026-01-31" })
+
+    assert_equal [ @anabel ], since_march.result.to_a
+    assert_equal [ [ "gteq", false, [ "q[g][0][release_date_gteq]" ] ] ], drawn(since_march)
+    assert_equal [ @ana ], until_january.result.to_a
+    assert_equal [ [ "lteq", false, [ "q[g][0][release_date_lteq]" ] ] ], drawn(until_january)
+  end
+
   test "a date that does not offer between paints its bounds apart" do
     bounded = Class.new(Bali::FilterForm) { filter_attribute :release_date, type: :date, operators: %i[gteq lteq] }
     applied = bounded.new(Movie.all, ActionController::Parameters.new(
