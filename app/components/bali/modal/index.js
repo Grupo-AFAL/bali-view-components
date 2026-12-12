@@ -512,8 +512,8 @@ export class ModalController extends Controller {
   // is what keeps Escape and Tab inside the overlay while the fetch is in
   // flight. `wrapperTarget` carries tabindex="-1" so it can receive it.
   //
-  // The panel too when the first control opens a popup on focus. A date field opened its
-  // calendar where the field was at that moment, which in a drawer still sliding in is past
+  // The panel too when the first control is a date or time field (`OPENS_ON_FOCUS`). It opened
+  // its calendar where the field was at that moment, which in a drawer still sliding in is past
   // the edge of the window: x ≈ 1460 at 1280 px, and at 390 px the page grew to 698 px and
   // took the footer's buttons with it. After a 422 the calendar covered the field's error
   // (#1610). Tab from the panel reaches the field once it is in place.

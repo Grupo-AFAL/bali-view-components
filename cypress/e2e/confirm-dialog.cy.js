@@ -214,8 +214,8 @@ describe('Confirm dialog and the page changing under it', () => {
     cy.visit('/bali/confirm_dialog/with_details')
   })
 
-  // Not "accepting it submits": the refresh's visit stops the submission that asked, in Turbo
-  // itself (`Navigator#startVisit`), whatever the dialog does.
+  // Not "accepting it submits": the refresh's visit stops a submission to the page, in Turbo
+  // itself (`Navigator#startVisit`), whatever the dialog does (#1750).
   it('keeps an open dialog through a refresh by morph, and the confirmations after it ask and act', () => {
     cy.contains('button', 'Archive the meeting').click()
     cy.get('dialog[data-bali-confirm][open]').should('exist')

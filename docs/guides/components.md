@@ -538,9 +538,9 @@ that is not `class:` is passed through to the tag.
 Dialog overlay for focused interactions. Renders a native `<dialog>` and opens it with
 `showModal()`, so the panel is painted in the top layer, the page behind it is inert, and
 Escape comes from the element. Opening gives the focus to the content's `autofocus`, else to
-its first control, or to the panel itself when that control opens a popup on focus (a date
-field, whose calendar would open by itself). Closing gives the focus back to what opened it;
-when nothing did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
+its first control, or to the panel itself when that control is a date or time field (flatpickr),
+whose calendar would open by itself. Closing gives the focus back to what opened it; when
+nothing did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
 `Bali::AppLayout` needs `tabindex="-1"` to take it. See
 [Overlays and the top layer](overlays-and-the-top-layer.md) for what that means for
 anything you render over it.
@@ -4541,9 +4541,10 @@ yours: the classes on it have to be in your Tailwind build, as anything in your 
       } } %>
 ```
 
-A refresh by morph leaves an open dialog where it is. Turbo itself stops the submission that
-asked when the refresh's visit starts, so accepting that one question sends nothing; the
-confirmations after it ask and act as usual.
+A refresh by morph leaves an open dialog where it is. When the form submits to the page (not
+to a `<turbo-frame>`), Turbo itself stops the submission that asked as the refresh's visit
+starts, so accepting that one question sends nothing (#1750); the confirmations after it ask
+and act as usual.
 
 A button the trigger leaves unlabelled reads **Aceptar**/**Cancelar** under
 `<html lang="es">` (or any `es-*`) and **OK**/**Cancel** under any other
