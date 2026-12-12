@@ -159,6 +159,7 @@ module Bali
       # it is applied as (`PanelConditions#current_condition_key`, #1530).
       def comparable_view_state(payload)
         state = payload.to_h.deep_stringify_keys.except("columns").reject { |_k, v| v.blank? }
+        state["attributes"] = comparable_attributes(state["attributes"]) if state["attributes"].is_a?(Hash)
         groupings = state["groupings"]
         if groupings.is_a?(Hash)
           state["groupings"] = groupings.transform_values do |group|
@@ -170,6 +171,15 @@ module Bali
           state = state.except("combinator") if groupings.size < 2
         end
         state.reject { |_k, v| v.blank? }
+      end
+
+      # A shortcut's query and a jsonb hand back Strings where the live attributes hold what their
+      # type casts — `"1"` is `true`, `"7"` is `7`, `"2026-11-12"` is a `Date` —, so a typed
+      # attribute never matched (#1607). Only Strings are cast: that is the one shape that differs,
+      # and a type handed a jsonb's Hash may raise.
+      def comparable_attributes(attributes)
+        attributes.to_h { |key, value| [ key, value.is_a?(String) ? self.class.attribute_types[key].cast(value) : value ] }
+                  .reject { |_key, value| value.nil? || value == "" || value == [] }
       end
 
       # The payload comes either from a jsonb round-trip (String keys) or from a freshly built

@@ -57,6 +57,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tenga abre el listado completo. Un extremo dado e ilegible ya no se lee como rango abierto.
   **Qué hacer:** nada; afal-apps puede retirar el `initialize` de
   `Communications::ArchiveFilterForm` que quitaba el rango antes de `super`.
+- **`SavedViews`: un atajo o una vista guardada sobre un atributo tipado del `FilterForm` ya se
+  marca activo** (#1607). Con `attribute :x, :boolean` (o `:integer`, `:date`), la URL del atajo
+  traía `"1"` y el form tenía `true`, así que «Vistas» nunca lo nombraba; una vista guardada con una
+  fecha tampoco, porque el jsonb la regresa como texto. Ahora los dos lados se comparan con el tipo
+  de cada atributo. **Qué hacer:** nada; un atributo que se dejó sin tipo sólo para que su atajo
+  se marcara (afal-apps, `with_overdue_interviews` en `TDFlow::InitiativesFilterForm`) ya puede
+  tiparse.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro
