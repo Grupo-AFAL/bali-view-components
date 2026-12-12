@@ -174,18 +174,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `feedback_widget_opener_controller.js`, su registro (`controllers/index.js:78-79`), el `div` que
   lo envuelve y los comentarios que lo nombran (`td_flow/feedback_item/askable.rb:10` y
   `shared/_feedback_widget.html.erb:9`).
-- **`FeedbackWidget` dice quién actúa cuando el anfitrión suplanta: `acting_user_id:`** (#1617).
-  `Component` y `TokenGenerator` lo firman como el claim `act: { sub: }` de RFC 8693, junto al
-  `sub` de la persona suplantada, para que el panel pueda negarse a escribir en su nombre. Es el
-  mismo tipo de id que `user_id` (las apps pasan `idp_id`). No se firma si viene en blanco ni si
-  es el mismo `user_id`, así que se puede pasar el `acting_user` de bali-auth, que es
-  `current_user` cuando nadie suplanta. Sin la opción, el token sale idéntico byte por byte.
-  **Qué hacer:** las siete apps con bali-auth (afal-apps, centinela-web, costa-norte, garita,
-  gobierno-corporativo y pos-bridge en v0.21.0; talento en v0.8.5; todas tienen el helper
-  `acting_user`) agregan `acting_user_id: acting_user&.idp_id` en `shared/_feedback_widget`;
-  identity no suplanta y no cambia. El token sólo informa: queda un seguimiento en afal-apps
-  (TDFlow), sin issue todavía, para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
-  rechazar con él las escrituras del panel y el `POST …/badge/read`.
 - **`Bali::Overflow`: una caja con alto máximo que avisa que tiene más** (#1676). El contenido
   se desplaza dentro de la caja (20rem por omisión; `content_class: "max-h-96"` lo cambia sin `!`);
   mientras esconde algo abajo, el fondo se desvanece y un botón «Ver todo» (`show_all:` cambia el
