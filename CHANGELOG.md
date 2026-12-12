@@ -25,12 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
   sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
   `searchFilter` en una subclase del controlador puede quitar ese rodeo.
-- **Activar un ítem de `Dropdown`/`ActionsDropdown` cierra el menú y devuelve el foco al
-  disparador (#1597)**, también cuando no sale de la página (una descarga con `turbo: false`, un
-  Turbo Stream). No en `hoverable: true`, ni en un ítem `menuitemcheckbox` o `aria-disabled`.
-  **Paso de anfitrión:** el `action: "dropdown#close"` de un ítem ya sobra (afal-apps,
-  `communications/groups/show.html.erb`); un ítem que deba dejar el menú abierto va como
-  `menuitemcheckbox`.
+- **Activar un ítem de `Dropdown`/`ActionsDropdown` cierra el menú (#1597)**, también cuando no
+  sale de la página (una descarga con `turbo: false`, un Turbo Stream), y devuelve el foco al
+  disparador si el ítem no lo llevó a otro lado. No en `hoverable: true`, ni en un ítem
+  `menuitemcheckbox` o `aria-disabled`. **Qué hacer:** el `dropdown#close` de un `with_item` sobra
+  (afal-apps, `communications/groups/show.html.erb:22`, que `groups_controller_test.rb:163` busca);
+  el de un botón en un panel `menu: false` (`meetings/meetings/_when_field.html.erb`) se queda.
 
 ### Fixed
 
@@ -65,26 +65,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `confirm:` (#1715).** Antes se pintaba como un atributo `confirm` que nadie lee y el envío salía
   sin preguntar; ahora va al formulario como `data-turbo-confirm`, igual que en un ítem `:delete`,
   y `data: { bali_confirm_title:, bali_confirm_accept: }` le da título y botón al diálogo. Sin
-  `confirm:` no pregunta nada (no hay pregunta por omisión). Quien puso la pregunta en
-  `form: { data: { turbo_confirm: } }` puede pasarla a `confirm:`; lo de antes sigue funcionando.
-- **`Dropdown` conserva abierto o cerrado a través de un morph (#1663, #1697).** Un
-  `turbo_stream … method: :morph` o un refresco por morph le reponía al envoltorio el `class` del
-  servidor: un menú cerrado con Escape, con el foco aún en el disparador, volvía a verse por
-  `:focus-within` con `aria-expanded="false"`, y uno abierto perdía el empujón que lo mantiene en
-  pantalla. Ahora el controlador repone `dropdown-open`/`dropdown-close`, `aria-expanded` y el
-  empujón después del morph. No aplica a `popover: true`. afal-apps puede quitar la parte de
-  `meetings/keep_choices_controller.js` que cancela esos atributos del dropdown en
-  `turbo:before-morph-attribute`.
+  `confirm:` no pregunta nada, y si `form: { data: { turbo_confirm: } }` ya trae una pregunta, gana
+  esa. **Qué hacer:** nada; ningún ítem POST de la flota pasa `confirm:` hoy. En afal-apps, los
+  comentarios que dicen que no existe (`meetings/app_releases/index.html.erb:57`,
+  `finance/terminals/terminals/show.html.erb:25`) pueden irse y esos ítems pasar a `confirm:`.
+- **`Dropdown` conserva abierto o cerrado a través de un morph (#1663, #1697).** Un `replace` por
+  morph o un refresco por morph le reponía al envoltorio el `class` del servidor: un menú cerrado
+  con Escape volvía a verse por `:focus-within` con `aria-expanded="false"`, y uno abierto perdía
+  el empujón que lo mantiene en pantalla. Ahora se reponen los dos, y si el morph se lleva el ítem
+  con el foco, el menú se cierra. No cubre `popover: true` ni un `update … method: :morph` sobre
+  el propio dropdown, que sólo morfea sus hijos. **Qué hacer:** afal-apps puede quitar de
+  `meetings/keep_choices_controller.js` lo que cancela esos atributos del dropdown.
 - **El empujón de `Dropdown` mide contra el contenedor que se desplaza, no contra la ventana
   (#1697).** Bajo `AppLayout` se desplaza `<main>`, y su barra de desplazamiento lo hace más
   angosto que el documento: el panel empujado al borde de la ventana lo desbordaba 10 px y
   `<main>` se desplazaba de lado. Ahora el panel queda dentro del ancestro más cercano con
-  `overflow` distinto de `visible`, y también dentro de la ventana.
+  `overflow` distinto de `visible`, y también dentro de la ventana. **Qué hacer:** nada.
 - **Un `Dropdown` con `menu: false` ya admite un `slim_select_group` o un `date_group` en su
   panel (#1609).** La lista de SlimSelect y el calendario de flatpickr cuelgan de `<body>`: abrir
   la lista cerraba el panel debajo de ella (el foco pasaba a su buscador) y elegir un día lo
   cerraba como clic afuera. Ahora lo que pasa en esos dos cuenta como dentro del dropdown. Con
   `popover: true` el panel sigue sin recorrerse con Tab: cualquier Tab dentro lo cierra.
+  **Qué hacer:** nada.
 
 ### Dependencies
 
