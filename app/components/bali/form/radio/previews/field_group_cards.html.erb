@@ -1,0 +1,11 @@
+<%= form_with(model: model, url: '/', builder: Bali::FormBuilder) do |form| %>
+  <%= form.radio_group :name,
+        [
+          [ 'Coordinación de Sesiones', 'coordination', { meta: '23 personas' } ],
+          [ 'Dirección General', 'direction', { meta: '4 personas' } ],
+          [ 'Recursos Humanos', 'hr', { meta: '1 persona' } ]
+        ],
+        label: 'Open to a role',
+        help: 'Everyone in the role can organise sessions.',
+        html: { variant: variant, orientation: orientation } %>
+<% end %>

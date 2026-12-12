@@ -35,6 +35,7 @@ module Bali
         @field_data = options[:field_data]
         @type = options[:type]
         @custom_class = options[:class]
+        @input_id = options[:input_id]
         @control_id = resolve_control_id(form, method, options)
       end
 
@@ -50,12 +51,12 @@ module Bali
 
       def required? = @required
 
-      # Derived with Rails' own `field_id`, so it follows the same namespace,
-      # index and nested-attribute rules as the control and the error/help
-      # paragraphs. The old `field-#{method}` ignored all three, so two forms
-      # for the same model on one page emitted the same id twice.
+      # Derived the way the control's id is, so it follows the same namespace,
+      # index, nested-attribute and `input_id:` rules as the control and the
+      # error/help paragraphs. The old `field-#{method}` ignored all of them, so
+      # two forms for the same model on one page emitted the same id twice.
       def field_id
-        @form.field_id(@method, "field")
+        @form.field_part_id(@method, "field", input_id: @input_id)
       end
 
       def wrapper_classes
@@ -97,7 +98,7 @@ module Bali
       # element — still has something to point an `aria-labelledby` at, and it
       # derives that id from `field_id` rather than being handed it.
       def caption_tag(**attributes, &block)
-        attributes[:id] = @form.label_id(@method)
+        attributes[:id] = @form.label_id(@method, input_id: @input_id)
         return tag.legend(**attributes, &block) unless control_id.present?
 
         tag.label(**attributes, for: control_id, &block)

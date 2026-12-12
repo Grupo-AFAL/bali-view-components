@@ -53,7 +53,7 @@ class BaliFormBuilderTimeFieldsTest < FormBuilderTestCase
 
   def test_time_field_renders_the_field_with_the_datepicker_controller
     result = builder.time_field(:duration)
-    assert_html(result, '.fieldset[data-controller="datepicker"]')
+    assert_html(result, '.flatpickr[data-controller="datepicker"]')
   end
 
   def test_time_field_renders_the_input
@@ -63,38 +63,38 @@ class BaliFormBuilderTimeFieldsTest < FormBuilderTestCase
 
   def test_time_field_renders_with_datepicker_time_enabled
     result = builder.time_field(:duration)
-    assert_html(result, '.fieldset[data-datepicker-enable-time-value="true"]')
+    assert_html(result, '.flatpickr[data-datepicker-enable-time-value="true"]')
   end
 
   def test_time_field_renders_with_datepicker_calendar_disabled
     result = builder.time_field(:duration)
-    assert_html(result, '.fieldset[data-datepicker-no-calendar-value="true"]')
+    assert_html(result, '.flatpickr[data-datepicker-no-calendar-value="true"]')
   end
 
   def test_time_field_renders_with_datepicker_seconds_enabled
     result = builder.time_field(:duration, seconds: true)
-    assert_html(result, '.fieldset[data-datepicker-enable-seconds-value="true"]')
+    assert_html(result, '.flatpickr[data-datepicker-enable-seconds-value="true"]')
   end
 
   def test_time_field_renders_with_datepicker_min_time
     result = builder.time_field(:duration, min_time: "08:00")
-    assert_html(result, '.fieldset[data-datepicker-min-time-value="08:00"]')
+    assert_html(result, '.flatpickr[data-datepicker-min-time-value="08:00"]')
   end
 
   def test_time_field_renders_with_datepicker_max_time
     result = builder.time_field(:duration, max_time: "23:00")
-    assert_html(result, '.fieldset[data-datepicker-max-time-value="23:00"]')
+    assert_html(result, '.flatpickr[data-datepicker-max-time-value="23:00"]')
   end
 
   def test_time_field_renders_with_24_hour_time_format
     result = builder.time_field(:duration, time_24hr: true)
-    assert_html(result, '.fieldset[data-datepicker-time24hr-value="true"]')
+    assert_html(result, '.flatpickr[data-datepicker-time24hr-value="true"]')
   end
 
   def test_time_field_with_existing_wrapper_options_merges_with_time_wrapper_options
     result = builder.time_field(:duration, wrapper_options: { 'data-custom': "value" })
-    assert_html(result, '.fieldset[data-custom="value"]')
-    assert_html(result, '.fieldset[data-datepicker-enable-time-value="true"]')
+    assert_html(result, '.flatpickr[data-custom="value"]')
+    assert_html(result, '.flatpickr[data-datepicker-enable-time-value="true"]')
   end
 
   def test_time_field_does_not_mutate_input_options_preserves_original_options_hash
@@ -118,7 +118,7 @@ class BaliFormBuilderTimeFieldsTest < FormBuilderTestCase
 
   def test_time_group_with_allow_input_false_renders_the_opt_out_attribute
     result = builder.time_group(:duration, allow_input: false)
-    assert_html(result, '.fieldset[data-datepicker-allow-input-value="false"]')
+    assert_html(result, '.flatpickr[data-datepicker-allow-input-value="false"]')
   end
 
   def test_time_group_with_allow_input_false_does_not_render_a_placeholder
@@ -128,7 +128,7 @@ class BaliFormBuilderTimeFieldsTest < FormBuilderTestCase
 
   def test_time_group_with_allow_input_true_renders_the_allow_input_attribute
     result = builder.time_group(:duration, allow_input: true)
-    assert_html(result, '.fieldset[data-datepicker-allow-input-value="true"]')
+    assert_html(result, '.flatpickr[data-datepicker-allow-input-value="true"]')
   end
 
   def test_time_group_with_explicit_alt_format_sets_a_token_mapped_placeholder

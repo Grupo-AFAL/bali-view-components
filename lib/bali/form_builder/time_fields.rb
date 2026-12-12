@@ -17,20 +17,22 @@ module Bali
 
       def time_group(method, **options)
         @template.render(Bali::FieldGroupWrapper::Component.new(self, method, options)) do
-          time_field(method, options)
+          grouped_date_control(method, time_options(method, options))
         end
       end
 
       def time_field(method, options = {})
-        merged_options = options.merge(
-          wrapper_options: merged_time_options(TIME_WRAPPER_OPTIONS, options),
-          value: formatted_time_value(method, options[:value])
-        )
-
-        date_field(method, merged_options)
+        date_field(method, time_options(method, options))
       end
 
       private
+
+      def time_options(method, options)
+        options.merge(
+          wrapper_options: merged_time_options(TIME_WRAPPER_OPTIONS, options),
+          value: formatted_time_value(method, options[:value])
+        )
+      end
 
       # DatetimeFields builds its wrapper here too, from its own base. An option replaces its
       # attribute in `wrapper_options:` under either spelling of the key, String or Symbol: both
