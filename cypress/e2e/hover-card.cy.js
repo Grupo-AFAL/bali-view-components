@@ -104,6 +104,7 @@ describe('HoverCard', () => {
       cy.then(() => pressKey('Escape'))
 
       card().should('not.exist')
+      cy.focused().should('not.exist')
     })
 
     // tippy wrote `aria-expanded` on the slot's `<div>`, which has no role, and wrapped the card
@@ -407,10 +408,13 @@ describe('HoverCard', () => {
 
     // utils/focusable.js counted neither a `summary` nor a `contenteditable`: a card that opened
     // with one first left the focus on its trigger, and Tab past one last went on from the end
-    // of <body>.
+    // of <body>. A control the browser skips — disabled, or `tabindex="-1"` — is no first stop.
     it('walks a card whose controls are a summary and an editable region', () => {
       triggerButton('Monday').parents('[data-hovercard-target="trigger"]').then(($t) => {
-        $t[0]._tippy.setContent('<details><summary>Monday notes</summary><p>Agenda</p></details><div contenteditable="true">Draft</div>')
+        $t[0]._tippy.setContent(
+          '<fieldset disabled><button>Off</button></fieldset><a href="#" tabindex="-1">Skipped</a>' +
+          '<details><summary>Monday notes</summary><p>Agenda</p></details><div contenteditable="true">Draft</div>'
+        )
       })
       openFromKeyboard('Monday')
       cy.focused().should('have.prop', 'localName', 'summary')
