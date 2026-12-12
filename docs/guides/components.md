@@ -1401,6 +1401,10 @@ title, or a free content block for arbitrary markup.
 <% end %>
 ```
 
+**In a narrow strip.** A label wider than its share of the strip widens its own column and the
+others give it room, so it is never cut at the strip's edge. Each step keeps `.25rem` either
+side so labels do not touch. `class: "min-w-16"` on a step brings back daisyUI's 4rem floor.
+
 **Steps that link.** A step with `href:` is a link over the whole step, circle included,
 and the list is wrapped in a `<nav>` named by `label:`. `current_page:` marks the step whose
 page is open with `aria-current="page"`; it is independent of `current:`, which says how far

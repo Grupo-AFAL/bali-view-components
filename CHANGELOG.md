@@ -27,7 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `aria-current="page"` en el paso abierto, aparte de `current:`, que sigue diciendo hasta dónde
   llegó el flujo; `link_options:` lleva los atributos del `<a>` (`data-turbo-frame`,
   `data-turbo-action`). Con algún paso ligado la lista va dentro de un `<nav>` que nombra el nuevo
-  `label:` del Stepper («Pasos» por omisión). Sin `href:` nada cambia.
+  `label:` del Stepper («Pasos» por omisión). Sin `href:` nada cambia. **Qué hacer:** en
+  afal-apps, el `link_to` de `meetings/meetings/_tab.html.erb` puede pasar a `href:` y
+  `current_page:`.
 - **`Tabs`: `wrap: false` para un solo renglón** (#1674). Las pestañas que no caben ya no bajan a
   otro renglón (en un teléfono se leían como una lista de ligas): quedan en uno que se desplaza de
   lado, cada una a su ancho, y abre desplazado hasta la pestaña activa. Sirve con `href:` y con
@@ -84,10 +86,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
   pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
   se salía de su columna y el borde la recortaba («Seguimientc» a 326 px). Ahora esa columna crece
-  y las demás le ceden espacio. Con más pasos de los que caben a 4rem la tira ya no se desplaza de
-  lado: los pasos se angostan hasta su contenido (ocho pasos cortos a 320 px: de 64 px y 192 px de
-  desplazamiento a 40 px sin desplazamiento). Qué hacer: en afal-apps,
-  `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de cada paso.
+  y las demás le ceden espacio, y la línea se dibuja por mitades a cada lado del círculo para que
+  siga uniendo círculos con columnas desiguales; cada paso lleva `.25rem` de relleno a cada lado
+  para que las etiquetas no se toquen. Cambia también lo que ya cabía: en un Stepper que no ocupa
+  todo el ancho las columnas pasan de 64 a 55 px con etiquetas cortas y de 120 a 128 px con
+  largas, y con más pasos de los que caben a 4rem los pasos se angostan en vez de desplazarse
+  (ocho a 320 px: de 64 a 40 px). Aplica también al `.steps-horizontal` escrito a mano.
+  **Qué hacer:** `class: "min-w-16"` en el paso conserva el mínimo de daisyUI. En afal-apps,
+  `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de cada paso y pasar
+  sus `link_to` a `href:`/`current_page:` (#1639).
 
 ### Dependencies
 

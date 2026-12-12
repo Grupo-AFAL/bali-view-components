@@ -63,4 +63,75 @@
   :where(.btn) {
     outline-color: var(--color-base-content);
   }
+
+  /* daisyUI gives a horizontal step `min-width: 4rem`, which on a grid item replaces the
+   * min-content minimum: a label wider than its `1fr` column spilled out and the strip's
+   * `overflow: auto hidden` cut it («Seguimientc» at 326px, #1657). With `auto` that column
+   * widens. Hosts write `.steps` by hand too, and a `min-w-*` on a step keeps winning.
+   *
+   * The 4rem was also all that kept short labels apart: a stepper that is not full width
+   * sizes every column to its widest label, and «Step 1»…«Step 4» went from 17px apart to
+   * touching. `.25rem` a side keeps 8px between labels and still fits the issue's five steps
+   * at 300px, with no room to spare; `.5rem` overflowed there by 9px.
+   *
+   * Columns of unequal width break daisyUI's connector, which is as wide as its own column
+   * and ends at its own circle: it meets the previous circle only when both columns match.
+   * A 98px label at 300px left an 8px gap after its circle and an 8px stub before the
+   * previous one. So each step draws the half of the line on either side of its circle,
+   * coloured as daisyUI colours that connector (`.step-primary + .step-primary`), and the
+   * halves meet at the column edge whatever the widths. */
+  :where(.steps-horizontal .step) {
+    min-width: auto;
+    padding-inline: .25rem;
+    --step-next-bg: var(--color-base-300);
+  }
+
+  :where(.steps-horizontal .step:last-child) {
+    --step-next-bg: transparent;
+  }
+
+  :where(.steps-horizontal) {
+    :where(.step-neutral:has(+ .step-neutral)) { --step-next-bg: var(--color-neutral); }
+    :where(.step-primary:has(+ .step-primary)) { --step-next-bg: var(--color-primary); }
+    :where(.step-secondary:has(+ .step-secondary)) { --step-next-bg: var(--color-secondary); }
+    :where(.step-accent:has(+ .step-accent)) { --step-next-bg: var(--color-accent); }
+    :where(.step-info:has(+ .step-info)) { --step-next-bg: var(--color-info); }
+    :where(.step-success:has(+ .step-success)) { --step-next-bg: var(--color-success); }
+    :where(.step-warning:has(+ .step-warning)) { --step-next-bg: var(--color-warning); }
+    :where(.step-error:has(+ .step-error)) { --step-next-bg: var(--color-error); }
+  }
+
+  :where(.steps-horizontal .step)::before {
+    content: "";
+    width: calc(100% + .5rem);
+    margin-inline: -.25rem;
+    border: 0;
+    background: linear-gradient(var(--step-line-direction, to right),
+                                var(--step-line-start, var(--step-bg)) 50%, var(--step-next-bg) 50%);
+  }
+
+  :where(.steps-horizontal .step:first-child)::before {
+    --step-line-start: transparent;
+  }
+
+  :where([dir="rtl"] .steps-horizontal .step)::before {
+    --step-line-direction: to left;
+  }
+
+  /* Forced colours drop the gradient, and the line with it: daisyUI's own line survived as
+   * its border. In system colours, as daisyUI paints the circles there. */
+  @media (forced-colors: active) {
+    :where(.steps-horizontal .step) {
+      --step-next-bg: CanvasText;
+    }
+
+    :where(.steps-horizontal .step:last-child) {
+      --step-next-bg: transparent;
+    }
+
+    :where(.steps-horizontal .step)::before {
+      --step-bg: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
 }

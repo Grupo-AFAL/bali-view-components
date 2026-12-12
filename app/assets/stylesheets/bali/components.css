@@ -96,5 +96,3 @@
 /* daisyUI's `.menu` drops the focus ring of its items, and `.btn` rings in its own colour. */
 @import "../../../components/bali/dropdown/daisyui-overrides.css";
 @import "../../../components/bali/navbar/daisyui-overrides.css";
-/* daisyUI's horizontal step keeps a 4rem minimum that cuts a label wider than its column. */
-@import "../../../components/bali/stepper/daisyui-overrides.css";

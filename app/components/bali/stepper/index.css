@@ -2,9 +2,9 @@
    is the step's own ::after, positioned with z-index 1, so the link's ::after
    reaches it only by letting the click through the circle: raising the link
    above z-index 1 instead would also lift it over whatever sits on the page
-   at z-index 1 or 2. The ::before is the connector, drawn from the previous
-   step's centre; positioned like this step, it sits over the previous
-   step's link and took the click on that step's circle. */
+   at z-index 1 or 2. The ::before is the connector: in a vertical stepper
+   daisyUI moves it up half its height, over the previous step's circle, and
+   positioned like this step it took the click on that circle. */
 .step:has(.step-link) {
   position: relative;
 

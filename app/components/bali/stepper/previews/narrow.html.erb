@@ -1,9 +1,20 @@
-<div class="w-80" id="narrow-stepper">
-  <%= render Bali::Stepper::Component.new(current: 4, class: "w-full text-xs") do |stepper| %>
-    <% stepper.with_step(title: "Prepare") %>
-    <% stepper.with_step(title: "Live") %>
-    <% stepper.with_step(title: "Voices") %>
-    <% stepper.with_step(title: "Minutes") %>
-    <% stepper.with_step(title: tag.span("Implementation", class: "font-semibold")) %>
-  <% end %>
+<div class="w-80 space-y-6">
+  <div id="narrow-stepper">
+    <%= render Bali::Stepper::Component.new(current: 2, class: "w-full text-xs") do |stepper| %>
+      <% stepper.with_step(title: "Prepare") %>
+      <% stepper.with_step(title: "Live") %>
+      <% stepper.with_step(title: tag.span("Implementation", class: "font-semibold")) %>
+      <% stepper.with_step(title: "Minutes") %>
+      <% stepper.with_step(title: "Follow-up") %>
+    <% end %>
+  </div>
+
+  <div id="narrow-stepper-floor">
+    <p class="text-xs text-base-content/70 mb-2">A step's own <code>min-w-16</code> still sets its floor.</p>
+    <%= render Bali::Stepper::Component.new(current: 1, class: "text-xs") do |stepper| %>
+      <% %w[One Two Three Four].each do |title| %>
+        <% stepper.with_step(title: title, class: "min-w-16") %>
+      <% end %>
+    <% end %>
+  </div>
 </div>

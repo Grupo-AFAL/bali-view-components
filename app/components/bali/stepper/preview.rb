@@ -63,9 +63,11 @@ module Bali
 
       # In a narrow strip
       # ----------------
-      # Five steps in 320px, the last label long and bold. A label wider than
+      # Five steps in 320px, the middle label long and bold. A label wider than
       # its share of the strip widens its own column and the others give it
-      # room, instead of spilling out and being cut at the strip's edge.
+      # room, instead of spilling out and being cut at the strip's edge, and
+      # the line still runs from circle to circle. A `min-w-*` on a step still
+      # sets that step's floor.
       def narrow
         render_with_template
       end
@@ -79,10 +81,11 @@ module Bali
       # Voices while Live is the page on screen. Attributes for the `<a>` go in
       # `link_options:` (`data: { turbo_frame: ... }`).
       # @param open select [0, 1, 2, 3, 4]
-      def with_links(open: 1)
-        render Bali::Stepper::Component.new(current: 2, label: 'Meeting stages') do |c|
+      # @param orientation select [horizontal, vertical]
+      def with_links(open: 1, orientation: :horizontal)
+        render Bali::Stepper::Component.new(current: 2, label: 'Meeting stages', orientation: orientation.to_sym) do |c|
           %w[Prepare Live Voices Minutes Follow-up].each_with_index do |stage, index|
-            c.with_step(title: stage, href: "?open=#{index}", current_page: index == open.to_i)
+            c.with_step(title: stage, href: "?open=#{index}&orientation=#{orientation}", current_page: index == open.to_i)
           end
         end
       end
