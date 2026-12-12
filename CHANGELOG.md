@@ -186,6 +186,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   identity no suplanta y no cambia. El token sólo informa: queda un seguimiento en afal-apps
   (TDFlow), sin issue todavía, para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
   rechazar con él las escrituras del panel y el `POST …/badge/read`.
+- **`Bali::Overflow`: una caja con alto máximo que avisa que tiene más** (#1676). El contenido
+  se desplaza dentro de la caja (20rem por omisión; `content_class: "max-h-96"` lo cambia sin `!`);
+  mientras esconde algo abajo, el fondo se desvanece y un botón «Ver todo» (`show_all:` cambia el
+  texto) la abre completa, con `aria-controls` hacia la caja. Con contenido que cabe no hay
+  desvanecido ni botón. La caja es una región con nombre (`aria_label:`) y parada de tabulador;
+  `actions_class: "lg:hidden"` la deja cortada y sin botón desde `lg`. **Qué hacer:** para usarlo,
+  reconstruir el CSS de la app. afal-apps puede cambiar `meetings--overflow` de la transcripción
+  por este componente: sus clases `lg:` de la columna van en `class:`, el `lg:max-h-[…]` en
+  `content_class:` y el `border-t … lg:hidden` de la fila del botón en `actions_class:`, ya sin `!`.
+- **`FeedbackWidget` dice quién actúa cuando el anfitrión suplanta: `acting_user_id:`** (#1617).
+  `Component` y `TokenGenerator` lo firman como el claim `act: { sub: }` de RFC 8693, junto al
+  `sub` de la persona suplantada, para que el panel pueda negarse a escribir en su nombre. Es el
+  mismo tipo de id que `user_id` (las apps pasan `idp_id`). No se firma si viene en blanco ni si
+  es el mismo `user_id`, así que se puede pasar el `acting_user` de bali-auth, que es
+  `current_user` cuando nadie suplanta. Sin la opción, el token sale idéntico byte por byte.
+  **Qué hacer:** las siete apps con bali-auth (afal-apps, centinela-web, costa-norte, garita,
+  gobierno-corporativo y pos-bridge en v0.21.0; talento en v0.8.5; todas tienen el helper
+  `acting_user`) agregan `acting_user_id: acting_user&.idp_id` en `shared/_feedback_widget`;
+  identity no suplanta y no cambia. El token sólo informa: queda un seguimiento en afal-apps
+  (TDFlow, Grupo-AFAL/afal-apps#1519) para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
+  rechazar con él las escrituras del panel y el `POST …/badge/read`.
+- **`AppLayout`: `toast_position:` mueve el stack del flash, y `with_toasts` le agrega los toasts
+  de una vista** (#1654, #1650). `toast_position:` toma las nueve posiciones de `ToastContainer`
+  (por omisión `:bottom_end`, como hoy). Lo que el layout pase a `with_toasts` entra en
+  `#toast-notifications` después de los toasts del flash, en la misma columna; antes una vista
+  tenía que dibujar un segundo `ToastContainer`, que en la misma esquina se pintaba encima del
+  primero. Una vista llega a los dos por el layout, con `content_for` (guía de `AppLayout`, «The
+  flash's toast stack»). `ToastContainer` también acepta toasts como contenido del bloque. Sin las
+  opciones, el HTML sale igual. **Qué hacer:** nada si no se usan. Para usarlas, el layout se cablea
+  como en la guía: `toast_position:` desde `content_for(:toast_position)` y
+  `layout.with_toasts { yield :toasts }`. afal-apps lo hace en `layouts/application.html.erb`, manda
+  la minuta arriba desde su vista y quita la regla `body:has(#minute_footer) #toast-notifications`
+  de `tailwind/application.css`; la oferta de `meetings/meetings/minute/_names.html.erb` pasa a
+  `content_for :toasts`. identity dibuja su propio `#toast-notifications` dentro de `with_body`
+  (`layouts/admin.html.erb:60`): antes de agregar `with_toasts`, pasa `flash: flash` a `AppLayout`
+  y borra ese contenedor, o la página queda con dos elementos con el mismo id.
 
 ### Changed
 
@@ -481,16 +517,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
   `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
   diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
-  `<body>`) la siguiente confirmación pregunta de nuevo.
+  `<body>`) la siguiente confirmación pregunta de nuevo. Si el formulario se envía a la página
+  (no a un `<turbo-frame>`), aceptar la pregunta que estaba abierta durante el refresh no envía
+  nada: Turbo detiene ese envío al empezar la visita (#1750).
   **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
-- **`ConfirmDialog`: un refresco con la pregunta de `turbo_confirm` abierta ya no cancela el envío
-  a la página** (#1750). La visita del refresco detenía el envío que esperaba la respuesta, y
-  «Aceptar» no mandaba nada (un formulario a la página o una liga con `data-turbo-method`). Ahora el
-  refresco espera la respuesta: llega en seguida al cancelar, después del envío si salió bien y no
-  trajo una página propia (una redirección ya la trae), y nunca tras un 422, para no borrar sus
-  errores; varios refrescos llegan como uno. Un formulario en un `<turbo-frame>` no cambia.
-  **Qué hacer:** nada. En afal-apps lo ven los `turbo_confirm` de la página de una sesión
-  (`meetings/meetings/show`), que se refresca cada pocos segundos mientras graban sus dispositivos.
 - **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
   pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
   se salía de su columna y el borde la recortaba («Seguimientc» a 326 px). Ahora esa columna crece
@@ -526,6 +556,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   de cada atributo. **Qué hacer:** nada; un atributo que se dejó sin tipo sólo para que su atajo
   se marcara (afal-apps, `with_overdue_interviews` en `TDFlow::InitiativesFilterForm`) ya puede
   tiparse.
+- **`BpmnEditor`: COM-20 nombra el gateway interior aunque otra rama de la apertura entre a sus
+  caminos** (#1704). Si el «No» de la decisión exterior llegaba a un cierre por el que pasaba uno
+  de los caminos del gateway interior, el aviso decía «un camino se divide sin gateway» y no
+  nombraba al gateway. Ahora el interior se busca dentro de la rama, no desde el inicio del flujo.
+  Cuando el interior es paralelo y el cierre exclusivo, el aviso dice además que todo lo que sigue
+  al cierre se haría una vez por cada camino (llave nueva `rule_COM-20_parallel`). **Qué hacer:**
+  nada. Una app que reescriba COM-20 con `messages:` (ninguna de la flota lo hace) sigue viendo su
+  texto también en el caso paralelo, sin esa frase.
+- **`Progress`: el nombre accesible va en la `<progress>`, no en el `<div>` que la envuelve**
+  (#1728). `aria-label`, `aria-labelledby` y `aria-describedby` (también dentro de `aria: {}`)
+  llegaban al `<div>`, que no tiene rol, y nadie los anunciaba. Sin ninguno, la barra toma por
+  nombre el porcentaje visible; con `show_percentage: false` sigue sin nombre. `aria-hidden`, `id`,
+  `data` y `title` se quedan en el `<div>`. **Qué hacer:** nada; el `aria-label` que
+  gobierno-corporativo ya pasa en la ocupación de salas empieza a anunciarse. Una barra informativa
+  sin porcentaje visible necesita `"aria-label":`.
+- **Un `ToastContainer` arriba que se une a un `Drawer` abierto ya no tapa su encabezado** (#1673).
+  El stack se une al top layer del cajón, y en `top_*` quedaba sobre el título y el botón de cerrar.
+  Ahora, si el cajón tiene título, empieza debajo del encabezado: el `Drawer` publica la altura del
+  suyo en su `<dialog>` como `--bali-drawer-header-height`. Las posiciones `middle_*` y `bottom_*`,
+  un cajón sin título y un `Modal` quedan como estaban. **Qué hacer:** reconstruir el CSS y el JS.
+  afal-apps quita `body:has(#meeting_subjects_drawer[open]) #subject_change_toast { top: 4rem }` de
+  `tailwind/application.css`: con ella el toast baja dos veces y queda a 129 px en vez de 81. El
+  ajuste sigue a la clase `toast-top`, y en `meetings/show` el cajón de asuntos convive con
+  `#minute_footer`, cuya regla sube el stack del flash con `top` sin esa clase: un flash con el
+  cajón abierto seguiría tapando «Cerrar panel». Esa regla se va con `toast_position:` (entrada de
+  #1654 y #1650, arriba).
+- **`AppLayout` con `viewport_locked` mide la altura visible: `100dvh`** (#1721). En Safari de
+  iPhone `100vh` es la ventana con las barras ocultas, y con la barra de abajo a la vista el pie de
+  la página (el compositor de un chat) quedaba debajo de ella, sin scroll para alcanzarlo. El
+  `<body>` bloqueado deja además de llevar `min-h-screen`: su `min-height: 100vh` dejaba la altura
+  en `100vh` aunque la regla dijera `100dvh`. **Qué hacer:** reconstruir el CSS. afal-apps quita su
+  `.app-layout--viewport-locked { height: 100dvh }` de `application.css`: sin quitar el
+  `min-h-screen` no alcanzaba.
+- **`ConfirmDialog`: un refresh por morph ya no quita el diálogo abierto ni deja la página sin
+  confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
+  `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
+  diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
+  `<body>`) la siguiente confirmación pregunta de nuevo.
+  **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
+- **`ConfirmDialog`: un refresco con la pregunta de `turbo_confirm` abierta ya no cancela el envío
+  a la página** (#1750). La visita del refresco detenía el envío que esperaba la respuesta, y
+  «Aceptar» no mandaba nada (un formulario a la página o una liga con `data-turbo-method`). Ahora el
+  refresco espera la respuesta: llega en seguida al cancelar, después del envío si salió bien y no
+  trajo una página propia (una redirección ya la trae), y nunca tras un 422, para no borrar sus
+  errores; varios refrescos llegan como uno. Un formulario en un `<turbo-frame>` no cambia.
+  **Qué hacer:** nada. En afal-apps lo ven los `turbo_confirm` de la página de una sesión
+  (`meetings/meetings/show`), que se refresca cada pocos segundos mientras graban sus dispositivos.
 
 ### Dependencies
 

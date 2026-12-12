@@ -5,4 +5,7 @@
   <% toasts.each do |toast| %>
     <%= toast %>
   <% end %>
+  <% if content.present? %>
+    <%= content %>
+  <% end %>
 <% end %>

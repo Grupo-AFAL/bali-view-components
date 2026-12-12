@@ -432,6 +432,35 @@ class BaliAppLayoutComponentTest < ComponentTestCase
     assert_selector("#toast-notifications .toast-component.alert-info", text: "Heads up")
   end
 
+  def test_toast_position_moves_the_flash_stack
+    render_inline(Bali::AppLayout::Component.new(flash: { notice: "Saved!" }, toast_position: :top_center)) do |layout|
+      layout.with_body { "Content" }
+    end
+    assert_selector("#toast-notifications.toast-top.toast-center")
+    assert_no_selector("#toast-notifications.toast-bottom")
+  end
+
+  # #1650 — a page's toast goes into the flash's stack, after the flash's own,
+  # instead of a second fixed column painted over it.
+  def test_toasts_slot_lands_in_the_flash_stack_after_the_flash
+    render_inline(Bali::AppLayout::Component.new(flash: { notice: "Saved!" })) do |layout|
+      layout.with_body { "Content" }
+      layout.with_toasts { vc_test_controller.view_context.render(Bali::Toast::Component.new(color: :info, duration: nil).with_content("Update the names?")) }
+    end
+
+    assert_selector(".toast-container-component", count: 1)
+    toasts = page.all("#toast-notifications > .toast-component")
+    assert_equal([ "Saved!", "Update the names?" ], toasts.map { |toast| toast.text.strip })
+  end
+
+  def test_toasts_slot_renders_the_stack_without_a_flash
+    render_inline(Bali::AppLayout::Component.new) do |layout|
+      layout.with_body { "Content" }
+      layout.with_toasts { vc_test_controller.view_context.render(Bali::Toast::Component.new(color: :info).with_content("Heads up")) }
+    end
+    assert_selector("#toast-notifications .toast-component.alert-info", text: "Heads up")
+  end
+
   def test_no_container_without_a_flash
     render_inline(Bali::AppLayout::Component.new) do |layout|
       layout.with_body { "Content" }
@@ -702,6 +731,29 @@ class BaliAppLayoutComponentTest < ComponentTestCase
       layout.with_body { "Content" }
     end
     assert_selector(".app-layout--viewport-locked")
+  end
+
+  # #1721 — `min-height: 100vh` floors any height, and iPhone Safari's 100vh is
+  # taller than what shows with its bottom bar up.
+  def test_the_locked_shell_has_no_min_height_floor
+    render_inline(Bali::AppLayout::Component.new(viewport_locked: true)) do |layout|
+      layout.with_body { "Content" }
+    end
+    assert_selector(".app-layout--viewport-locked")
+    assert_no_selector(".min-h-screen")
+  end
+
+  def test_a_page_that_scrolls_keeps_its_min_height
+    render_inline(Bali::AppLayout::Component.new(viewport_locked: false)) do |layout|
+      layout.with_body { "Content" }
+    end
+    assert_selector(".app-layout.min-h-screen")
+  end
+
+  def test_the_locked_shell_is_as_tall_as_the_visible_viewport
+    rule = Bali::Engine.root.join("app/components/bali/app_layout/index.css").read[/\.app-layout--viewport-locked\s*\{[^}]*\}/]
+
+    assert_equal("100dvh", rule.scan(/(?<![\w-])height:\s*([^;]+);/).flatten.last)
   end
 
   private

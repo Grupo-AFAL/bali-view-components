@@ -183,10 +183,11 @@ slots are independent so non-shell layouts work too.
 
 **Options:**
 - `fixed_sidebar` - Sidebar uses `position: fixed`; content gets left padding (default: true). Must match the `fixed:` of the `SideMenu` in the slot — they share the same default, and a mismatch raises in development
-- `viewport_locked` - Body locks to 100vh; only inner `<main>` scrolls (Linear/Notion app-shell pattern). Defaults to whether a fixed sidebar is actually rendered — pass explicitly to decouple
+- `viewport_locked` - Body locks to the visible viewport height (`100dvh`); only inner `<main>` scrolls (Linear/Notion app-shell pattern). Defaults to whether a fixed sidebar is actually rendered — pass explicitly to decouple
 - `skip_link` - Render the "skip to main content" link as the first focusable element (default: true)
 - `body_container` - `:wide` (default), `:contained`, `:narrow`, `:full`
-- `flash` - Pass `flash` for built-in toast notifications
+- `flash` - Pass `flash` for built-in toast notifications, in a stack with the id `toast-notifications`
+- `toast_position` - Where that stack sits: one of `ToastContainer`'s nine positions (default: `:bottom_end`) — see below
 - `modal` / `drawer` - Render the shared `#main-modal` / `#main-drawer` and put their Stimulus controllers on `<body>`, so a `modal: true` / `drawer: true` trigger opens them from anywhere on the page — a chrome slot or a `popover: true` menu included (default: true)
 - `mobile_bottom_padding` - Room under the content on a phone, for the browser's floating bar plus the device safe area (default: false) — see below
 
@@ -276,6 +277,47 @@ sticky position are the ones described above.
   `with_banner`. A banner that may vanish on error can rescue itself; one that
   must not, like an impersonation warning, could not opt out of a rescue in the
   layout.
+
+##### The flash's toast stack
+
+`flash:` renders the stack, `#toast-notifications`, which is also where a
+`turbo_stream.append "toast-notifications"` lands. Two things a page may want of it
+go through the host layout, the same way `with_body` does:
+
+```erb
+<%= render Bali::AppLayout::Component.new(
+  flash: flash,
+  toast_position: content_for?(:toast_position) ? content_for(:toast_position).strip.to_sym : :bottom_end
+) do |layout| %>
+  <% layout.with_toasts { yield :toasts } %>
+  <% layout.with_body do %>
+    <%= yield %>
+  <% end %>
+<% end %>
+```
+
+- **Move it.** A toast is as wide as its text, up to the width of a phone, and a stack in the
+  bottom corner covers the button that ends a page. Such a page sends it to the top:
+  `<% content_for(:toast_position) { "top_center" } %>`.
+- **Add a toast of its own.** What a view puts in `content_for :toasts` goes into the same
+  stack, after the flash's — one column, so the two never cover each other. A second
+  `ToastContainer` in that corner would be a second fixed column, painted over this one.
+
+```erb
+<% content_for :toasts do %>
+  <%= render Bali::Toast::Component.new(color: :info, duration: nil) do %>
+    <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>Update the names in the minute?</span>
+      <%= render Bali::Button::Component.new(name: "Update", size: :xs, variant: :ghost) %>
+    </span>
+  <% end %>
+<% end %>
+```
+
+The stack renders when the layout is given `flash:` or `with_toasts`. A layout that draws
+its own `ToastContainer` with the id `toast-notifications` passes `flash:` and deletes it
+before adding `with_toasts`, or the page carries that id twice. `test/dummy`'s
+`/toast-stack` is this page.
 
 ##### Reaching the bottom of the page on a phone
 
@@ -2689,8 +2731,16 @@ which is why hosts read it through the accessor instead of copying it.
 Progress bar indicator.
 
 ```erb
-<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary) %>
+<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary,
+                                         "aria-label": "Coverage of Supplier One") %>
 ```
+
+`**options` land on the wrapping `<div>`, except the ARIA that names the bar: `aria-label`,
+`aria-labelledby` and `aria-describedby`, in either spelling (`"aria-label":` or
+`aria: { label: }`), go on the `<progress>` itself. With none of them, the bar is labelled by its
+visible percentage; with `show_percentage: false` as well it has no name, so give it one, or hide
+a purely decorative bar with `aria: { hidden: true }`, which stays on the wrapper and hides the
+percentage too.
 
 #### ImageGrid
 
@@ -5397,6 +5447,52 @@ Reveal's to keep: a morph rewrites those like any other on the page. Give it an 
 page — without one the content box gets a random id on every render, and the morph replaces it
 instead of updating it.
 
+#### Overflow
+
+A box with a maximum height whose content scrolls inside it. While it hides content below, its
+bottom fades and a «Show all» button under it shows the box whole; with content that fits there
+is neither.
+
+```erb
+<%= render Bali::Overflow::Component.new(show_all: t('.show_whole_transcript')) do %>
+  <ol>
+    <% @lines.each do |line| %><li><%= line.text %></li><% end %>
+  </ol>
+<% end %>
+```
+
+**Options:**
+- `show_all` - Text of the button (default: translated «Show all» / «Ver todo»)
+- `content_class` - Extra classes for the box (default: `nil`). Its maximum height, 20rem, is
+  `.overflow-content` in `overflow/index.css` (`@layer components`), so a `max-h-*` here sets
+  it without `!` — a breakpoint one such as `lg:max-h-96` too — and «Show all» still takes it
+  away (`overflow/utility-overrides.css`, unlayered). A height written with `!` holds even then
+- `actions_class` - Extra classes for the row under the box that holds the button (default:
+  `nil`). `lg:hidden` beats its display without `!`: from `lg` the box stays cut, scrolling on
+  its own, with no button
+- `aria_label` - Accessible name of the box (default: translated «Scrollable content» /
+  «Contenido desplazable»)
+- `**options` - HTML attributes for the root `<div>`; an `id:` also names the box `"#{id}-content"`
+
+The box scrolls, so it is a named `region` with a tab stop (`tabindex="0"`) and a focus ring.
+The button carries `aria-controls` towards the box and `aria-expanded`; once pressed it hides
+with the cut, and the focus moves to the box. The `overflow` controller measures the box and
+its content with a `ResizeObserver`, so a search that hides rows, a turned phone or new content
+updates the fade and the button, and it follows the new nodes after a Turbo morph: no `id:` is
+needed. The fade paints `base-100`, a card's ground; on another one name it in
+`content_class:` — on AppLayout's page, `after:from-base-200` (the `custom_height` preview).
+
+A column that scrolls beside other content from `lg`, and opens whole only on a phone:
+
+```erb
+<%= render Bali::Overflow::Component.new(class: "lg:sticky lg:top-12",
+      content_class: "max-h-80 lg:max-h-[calc(100vh-8rem)]",
+      actions_class: "border-t border-base-300 lg:hidden",
+      show_all: t('.show_whole_transcript')) do %>
+  …
+<% end %>
+```
+
 #### SortableList
 
 Drag-and-drop sortable list using SortableJS; supports handles, nested lists, and cross-list moves — this component powers the Kanban board. Dropping an item moves it in the browser at once and sends a PATCH to that item's `update_url` with its new `position` (and `list_id` for cross-list moves). The server only confirms: a move it refuses goes back ([The server confirms the move](#the-server-confirms-the-move)).
@@ -6355,13 +6451,19 @@ recognises comes out as a toast; `Bali::AppLayout` renders one for you.
 <%= render Bali::ToastContainer::Component.new(position: :top_end) do |c| %>
   <% c.with_toast(color: :info) { 'One toast.' } %>
 <% end %>
+
+<%# Toasts rendered as content land after the flash's and the slot's %>
+<%= render Bali::ToastContainer::Component.new(flash: flash) do %>
+  <%= render Bali::Toast::Component.new(color: :info) do %>Heads up.<% end %>
+<% end %>
 ```
 
 **Options:**
 - `flash` - The flash hash. `notice`/`success` render as success, `alert`/`error`/`danger`
   as error, and `warning`/`info` as themselves; any other key is ignored (default: `nil`)
 - `position` - One of `top`/`middle`/`bottom` crossed with `start`/`center`/`end`,
-  e.g. `:top_end` (default: `:bottom_end`)
+  e.g. `:top_end` (default: `:bottom_end`). In an open Drawer with a title, a top
+  position starts under the drawer's header
 - `duration` - Passed down to every toast it builds from the flash (default: `3000`)
 
 #### Alert
