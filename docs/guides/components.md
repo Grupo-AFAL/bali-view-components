@@ -681,9 +681,10 @@ carrying `name: "_method"` is not refused for a form token minted for another
 method.
 
 A `type="submit"` button's `formaction` sends the form there instead of the form's
-`action`. Its `formmethod: :get` sends a GET with the fields in the query, the
-CSRF token left out; any other `formmethod` POSTs, as Rails' `button(formmethod:
-:delete)` renders `formmethod="post"` plus `_method`.
+`action`. Its `formmethod: :get` sends a GET with the fields as the query, the
+CSRF token left out, and shows the answer in the panel without
+`bali:modal:success` and without closing it; any other `formmethod` POSTs, as
+`f.button(formmethod: :delete)` renders `formmethod="post"` plus `_method`.
 
 ```erb
 <%# In the drawer content %>

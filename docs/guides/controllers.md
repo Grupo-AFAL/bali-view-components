@@ -658,9 +658,9 @@ filter forms. Two actions, so a select and a search box can share one controller
 - `method` other than GET is also sent as `_method`, after every field, so it wins over
   the hidden `_method=patch` Rails writes in the form of a saved record. With `action`
   alone the form keeps its own method, `_method` included.
-- Anything but GET goes out as a POST, `formmethod="post"`, carrying that `_method`: a
-  browser sends only GET and POST, so without Turbo `method: "delete"` used to leave as
-  a GET with every field in the URL.
+- Anything but GET goes out as `formmethod="post"` carrying that `_method`: a browser
+  reads any other `formmethod` as GET. Without Turbo, a `form_with`'s own token covers
+  only its own method, so a different one is refused with a 422.
 
 ```html
 <form action="/movies" data-controller="submit-on-change"

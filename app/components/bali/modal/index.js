@@ -763,7 +763,7 @@ export class ModalController extends Controller {
       // `window.Turbo`. Accepted as a minor cost on an infrequent path; the spec
       // pins the count so a change that makes it worse fails loudly.
       //
-      // It also fires `turbo:load`, so not in this tick: Stimulus hears the swap in the
+      // It also fires `turbo:load`, so not synchronously: Stimulus hears the swap in the
       // MutationObserver's microtask, queued by `replaceWith` ahead of this one. Called
       // directly, the event reached the outgoing page's controllers and none of the new one's.
       queueMicrotask(() => window.Turbo.session.pageBecameInteractive())
@@ -969,8 +969,8 @@ export class ModalController extends Controller {
 
     // The attribute, not `formAction`, which hands back the page's URL when the button has none.
     const formURL = submitter?.getAttribute('formaction') || form.getAttribute('action')
-    // `get` is the one value Rails writes that changes what goes out: `button(formmethod: :delete)`
-    // is rendered as `formmethod="post"` plus `_method`, and that POST is what this always sent.
+    // `get` is the one value that changes what goes out: `f.button(formmethod: :delete)` renders
+    // `formmethod="post"` plus `_method`, and that POST is what this always sent.
     const sendsWithGet = submitter?.getAttribute('formmethod')?.toLowerCase() === 'get'
     // Turbo's reading of a submitter with Drive off (`elementIsNavigatable`): the nearest
     // `data-turbo` decides, and only the string "true" opts in — `dataset` hands back
@@ -978,7 +978,8 @@ export class ModalController extends Controller {
     // button-only opt-in identity and ga-apps write on a form without the attribute.
     const enableTurbo = button.closest('[data-turbo]')?.dataset.turbo === 'true'
 
-    const url = new URL(this._buildURL(formURL, this.redirectTo))
+    // A GET's fields replace the action's own query, as in the browser and in Turbo.
+    const url = new URL(this._buildURL(sendsWithGet ? formURL?.split('?')[0] : formURL, this.redirectTo))
     const options = {
       method: sendsWithGet ? 'GET' : 'POST',
       mode: 'same-origin',
@@ -987,7 +988,7 @@ export class ModalController extends Controller {
     }
 
     if (sendsWithGet) {
-      // Without the form's CSRF token: in a URL it lands in the history, the logs and the Referer.
+      // Without the form's CSRF token, which in a URL lands in server and proxy logs.
       const csrfParam = document.querySelector('meta[name="csrf-param"]')?.content ?? 'authenticity_token'
       for (const [name, value] of body) {
         if (name !== csrfParam && typeof value === 'string') url.searchParams.append(name, value)
@@ -1036,11 +1037,13 @@ export class ModalController extends Controller {
         // Always `bali:modal:success`, drawers included: the drawer inherits this
         // method, and one name for "the form inside the overlay saved" is what a
         // host wants to listen for.
-        const dispatchSuccess = () => this.dispatch('success', {
-          prefix: MODAL_EVENT_PREFIX,
-          target: document,
-          detail: redirectData
-        })
+        //
+        // A GET saved nothing, so it neither says so nor closes the panel.
+        const dispatchSuccess = () => {
+          if (sendsWithGet) return
+
+          this.dispatch('success', { prefix: MODAL_EVENT_PREFIX, target: document, detail: redirectData })
+        }
 
         if (redirected) {
           // A successful submit is not a discard — clear dirty so the close
@@ -1060,7 +1063,7 @@ export class ModalController extends Controller {
           // <turbo-stream> markup as inert HTML. Close only on success: an
           // error stream may re-render the form inside the modal/drawer.
           window.Turbo.renderStreamMessage(responseText)
-          if (responseOk) {
+          if (responseOk && !sendsWithGet) {
             this._dirty = false
             this._closeModal()
           }

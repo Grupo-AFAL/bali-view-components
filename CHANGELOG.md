@@ -531,12 +531,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `form-outcome#choose`) ya no hace falta.
 - **`Modal`/`Drawer`: el envío respeta `formaction` y `formmethod` del botón** (#1764). `submit`
   mandaba siempre un POST a la acción del formulario. Ahora el `formaction` del botón pulsado
-  cambia el destino, y `formmethod="get"` manda un GET con los campos en la consulta, sin el token
-  CSRF. Cualquier otro `formmethod` sigue siendo POST, que es lo que Rails escribe para
-  `button(formmethod: :delete)` (con `_method`). **Qué hacer:** nada. «Leer fotos» de afal-apps
-  conviene que siga con su envío nativo: no guarda nada, y `drawer#submit` toma todo 200 como
-  guardado (emite `bali:modal:success` y, con `data-turbo="true"`, cierra el cajón). Sólo queda
-  vieja la razón que da el comentario de `reported_terminals/_form`.
+  cambia el destino, y `formmethod="get"` manda un GET con los campos como consulta, sin el token
+  CSRF; su respuesta se pinta en el panel sin emitir `bali:modal:success` ni cerrarlo. Cualquier
+  otro `formmethod` sigue siendo POST, que es lo que escribe `f.button(formmethod: :delete)` (con
+  `_method`). **Qué hacer:** nada. «Leer fotos» de afal-apps conviene que siga con su envío
+  nativo: es un POST que no guarda nada, y `drawer#submit` toma todo POST con 200 como guardado
+  (emite `bali:modal:success` y, si pidiera streams con `data-turbo="true"`, el stream que
+  contesta esa acción cerraría el cajón).
 - **`Modal`/`Drawer`: el `turbo:load` de una respuesta de página entera llega a la página nueva**
   (#1764). Cuando un disparador o un envío terminaba en una redirección, Bali cambiaba el `<body>`
   y disparaba `turbo:load` en el mismo turno, antes de que Stimulus conectara los controladores
