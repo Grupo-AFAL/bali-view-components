@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
+  controlador arma el widget después de un `import()`, así que en el turno en que un select entra
+  a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
+  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión; con `:once`, la acción
+  que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
+  `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
+  widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
+- **`Reveal`: `open_from:` lo deja abierto a partir de un ancho (#1672).** Con `open_from: :lg`
+  (o `:sm`…`:"2xl"`), desde ese ancho se oculta el disparador y el contenido se ve siempre. Mostrar
+  u ocultar el contenido, el `flex` del disparador y el giro de la flecha pasan a
+  `reveal/index.css` (`@layer components`): un `lg:contents` del anfitrión gana sin `!`, y un Reveal
+  anidado en uno abierto ya no se abre ni gira su flecha con él. Qué hacer: reconstruir el CSS
+  (con una hoja vieja todo Reveal se ve abierto); no poner en la caja ni en el disparador una clase
+  que fije `display` (`grid`, `flex`, ni `card`, `menu`, `btn` de daisyUI): gana también cerrado y
+  sobre `open_from:`. El rodeo de afal-apps (`lg:contents!`) sigue funcionando.
 - **`Tag`: `truncate: true` corta la etiqueta con «…» al ancho de lo que la contiene** (#1665).
   Un Tag con texto largo medía todo su texto y desbordaba su caja: en el encabezado de una página,
   con `with_title_tag`, la página se desplazaba de lado a 390 px. Con `truncate: true` la píldora
@@ -25,23 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cambiarla por la opción y escuchar el evento; quien registre los controladores uno por uno
   registra `TagController` como `tag`.
 
-- **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
-  controlador arma el widget después de un `import()`, así que en el turno en que un select entra
-  a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
-  `bali:slim-select:ready` (burbujea) en cuanto lo hay, en cada conexión; con `:once`, la acción
-  que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
-  `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
-  widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
-
 ### Changed
-
-- **`Breadcrumb`: una miga larga termina en «…» en lugar de empujar a las demás fuera de la caja**
-  (#1625). A 390 px, una miga de 64 caracteres entre «Inicio» y la página actual dejaba la ruta
-  cortada por la izquierda a media palabra. Ahora ninguna miga pasa del 40 % del ancho de la
-  pantalla (20rem desde 800 px); el nombre completo sigue en la página y en el `title` de la miga,
-  e `Item` acepta `title:` para poner otro. Afecta a toda ruta con migas largas, la página actual
-  incluida; una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:**
-  nada; quien recorte el nombre a mano (un `<span class="truncate">` en `name:`) puede quitarlo.
 
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
@@ -49,6 +48,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
   sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
   `searchFilter` en una subclase del controlador puede quitar ese rodeo.
+- **`HoverCard`: una colocación lateral cae abajo o arriba cuando no cabe a ningún lado** (#1655).
+  Con `placement: "right-start"` (o cualquier `left*`/`right*`) y sin espacio a los lados, como en
+  un teléfono, la tarjeta abría fuera de la pantalla; ahora prueba lo que ya probaba Popper (la
+  otra alineación y el otro lado) y después `bottom` y `top`, así que sólo deja los lados cuando
+  no cabe en ninguno. Nuevo argumento `fallback_placements:` (valores de
+  `PLACEMENTS`) para dar otra lista. Ninguna app usa hoy una colocación lateral. **Qué hacer:**
+  nada; quien prefiera otra secuencia la pasa en `fallback_placements:`, y afal-apps puede volver a
+  `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.
+- **`Breadcrumb`: una miga larga termina en «…» en lugar de empujar a las demás fuera de la caja**
+  (#1625). A 390 px, una miga de 64 caracteres entre «Inicio» y la página actual dejaba la ruta
+  cortada por la izquierda a media palabra. Ahora ninguna miga pasa del 40 % del ancho de la
+  pantalla (20rem desde 800 px); el nombre completo sigue en la página y en el `title` de la miga,
+  e `Item` acepta `title:` para poner otro. Afecta a toda ruta con migas largas, la página actual
+  incluida; una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:**
+  nada; quien recorte el nombre a mano (un `<span class="truncate">` en `name:`) puede quitarlo.
 
 ### Fixed
 
@@ -79,6 +93,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
   controlador para un select escrito a mano. **Qué hacer:** nada; quien sobrescriba esa clave con
   este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
+- **`Reveal`: el contenido desplegado se puede seleccionar y copiar (#1692).** La raíz llevaba
+  `select-none` y lo heredaba todo lo que despliega. Se quitó sin pasarlo al disparador: es un
+  `<button>`, y en Chromium un doble clic o un arrastre sobre él no selecciona nada, con o sin la
+  clase. Qué hacer: nada; el `select-text` que se puso como rodeo en el contenido (afal-apps,
+  gobierno-corporativo) sobra y se puede quitar.
+- **`Reveal`: un refresco por morph ya no lo cierra (#1685).** Si la persona lo abrió o lo cerró,
+  el morph conserva esa elección (también en los `item`); uno que nadie tocó sigue al servidor. Lo
+  escrito en sus campos no lo conserva. `reveal#hide` sirve para un «Cancelar» dentro del contenido
+  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: en páginas
+  que refrescan por morph, darle `id:` (sin él, el morph reemplaza la caja del contenido); y si el
+  servidor debe decidir con `opened:` después de que la persona lo tocó, reemplazarlo sin morph
+  (los tres `opened:` de afal-apps están en páginas sin morph). afal-apps puede volver a Reveal en
+  `meetings/_origin_advanced` y `minute/_new_line`, que usan `<details>` por este issue.
+- **`HoverCard` con `open_on_click`: el teclado ya llega a la tarjeta y la cierra** (#1662,
+  #1664). Abierta con Enter o Espacio, el foco pasa al primer enlace, botón o campo de la tarjeta
+  (también al que llega con `hover_url`); Tab después del último sigue tras el disparador,
+  Shift+Tab antes del primero vuelve a él, y Escape la cierra y devuelve el foco al disparador
+  (dentro de un Modal cierra sólo la tarjeta; el siguiente Escape, el modal).
+  Que el foco salga del disparador y de la tarjeta la cierra, así que abrir otra tarjeta con el
+  teclado ya no las apila. Con el ratón el foco no se mueve. Las tarjetas con `open_on_click:
+  false` no cambian. Ninguna app tiene que hacer nada; afal-apps puede quitar la nota sobre #1662
+  de `meetings/meetings/calendar/_block.html.erb` y `_overflow.html.erb`.
+- **`Status`: la primera apertura del panel lo colocaba desplazado** (#1595). El controlador
+  medía la píldora con el panel todavía dentro de la celda; en un renglón con otra celda más
+  alta, la píldora se medía unos 20 px arriba de su lugar y el panel se quedaba así hasta el
+  siguiente `scroll` o `resize` (en una prueba de sistema, un clic con coordenadas podía caer
+  entre dos opciones). Ahora abre en su lugar desde la primera vez. Ninguna app tiene que hacer
+  nada.
 
 ### Dependencies
 

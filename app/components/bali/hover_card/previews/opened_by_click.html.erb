@@ -1,0 +1,20 @@
+<div class="flex flex-wrap items-start gap-4">
+  <%= render Bali::HoverCard::Component.new(open_on_click: true, placement: placement, append_to: append_to) do |card| %>
+    <% card.with_trigger do %>
+      <%= render Bali::Button::Component.new(name: 'Monday review', variant: :primary) %>
+    <% end %>
+
+    <p class="mb-2">Monday, 10:00–11:00 · Ana García López</p>
+    <%= render Bali::Link::Component.new(name: 'Open Monday', href: '/lookbook/preview/bali/hover_card/default') %>
+  <% end %>
+
+  <%= render Bali::HoverCard::Component.new(open_on_click: true, placement: placement, append_to: append_to) do |card| %>
+    <% card.with_trigger do %>
+      <%= render Bali::Button::Component.new(name: 'Tuesday review', variant: :primary) %>
+    <% end %>
+
+    <p>Tuesday, 12:00–13:00 · Nothing to do yet</p>
+  <% end %>
+
+  <%= render Bali::Link::Component.new(name: 'Next link on the page', href: '/lookbook/preview/bali/hover_card/with_hover_url') %>
+</div>

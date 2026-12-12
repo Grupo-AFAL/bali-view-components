@@ -77,3 +77,122 @@ describe('RevealController', () => {
     })
   })
 })
+
+// #1685. A morph puts the server's `class`, `hidden` and `aria-expanded` back on the same
+// elements, and the server draws the reveal as it was first asked for.
+describe('RevealController through a morph', () => {
+  const refreshByMorph = () => {
+    cy.document().then((doc) => {
+      doc.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">')
+      doc.querySelectorAll('.reveal-component, [data-controller~="reveal"]').forEach(el => el.setAttribute('data-before-refresh', ''))
+    })
+    cy.window().then(win => new Cypress.Promise((resolve) => {
+      win.document.addEventListener('turbo:morph', resolve, { once: true })
+      win.Turbo.visit(win.location.href, { action: 'replace' })
+    }))
+    // Morph strips the attribute the server did not render: the refresh landed on these elements.
+    cy.get('[data-before-refresh]').should('not.exist')
+  }
+
+  // The server's own markup for `id`, with `edit` applied, streamed in with `method="morph"`.
+  const streamMorph = (id, edit) => {
+    cy.request(cy.config('baseUrl') + '/bali/reveal/external_controls').then(({ body }) => {
+      const served = new DOMParser().parseFromString(body, 'text/html').getElementById(id)
+      edit(served)
+      served.setAttribute('data-streamed', '')
+      cy.window().then(win => win.Turbo.renderStreamMessage(
+        `<turbo-stream action="replace" method="morph" target="${id}"><template>${served.outerHTML}</template></turbo-stream>`
+      ))
+    })
+    cy.get(`#${id}[data-streamed]`).should('exist')
+  }
+
+  const opened = selector => cy.get(selector).should('have.class', 'is-revealed')
+  const closed = selector => cy.get(selector).should('not.have.class', 'is-revealed')
+
+  it('stays open, expanded and showing its content when the reader opened it', () => {
+    cy.visit('/bali/reveal/external_controls')
+    cy.get('#with-trigger .reveal-trigger').click()
+    opened('#with-trigger')
+
+    refreshByMorph()
+
+    opened('#with-trigger')
+    cy.get('#with-trigger .reveal-trigger').should('have.attr', 'aria-expanded', 'true')
+    cy.get('#with-trigger-content').should('be.visible')
+  })
+
+  it('keeps an item the reader revealed', () => {
+    cy.visit('/bali/reveal/external_controls')
+    cy.contains('#external-controls button', 'Show').click()
+    cy.get('#external-item').should('be.visible')
+
+    refreshByMorph()
+
+    cy.get('#external-item').should('be.visible')
+  })
+
+  it('stays closed when the reader closed one the server opens', () => {
+    cy.visit('/bali/reveal/default?opened=true')
+    cy.get('.reveal-trigger').click()
+    closed('.reveal-component')
+
+    refreshByMorph()
+
+    closed('.reveal-component')
+    cy.get('.reveal-trigger').should('have.attr', 'aria-expanded', 'false')
+    cy.get('.reveal-content').should('not.be.visible')
+  })
+
+  it('follows the server when the reader has not touched it', () => {
+    cy.visit('/bali/reveal/external_controls')
+    closed('#with-trigger')
+
+    streamMorph('with-trigger', (el) => {
+      el.classList.add('is-revealed')
+      el.querySelector('.reveal-trigger').setAttribute('aria-expanded', 'true')
+    })
+
+    opened('#with-trigger')
+  })
+
+  it('keeps the reader\'s choice against a stream morph that says otherwise', () => {
+    cy.visit('/bali/reveal/external_controls')
+    cy.get('#with-trigger .reveal-trigger').click()
+    cy.get('#with-trigger .reveal-trigger').click()
+    closed('#with-trigger')
+
+    streamMorph('with-trigger', (el) => {
+      el.classList.add('is-revealed')
+      el.querySelector('.reveal-trigger').setAttribute('aria-expanded', 'true')
+    })
+
+    closed('#with-trigger')
+    cy.get('#with-trigger .reveal-trigger').should('have.attr', 'aria-expanded', 'false')
+  })
+})
+
+describe('RevealController Cancel inside the content', () => {
+  beforeEach(() => {
+    cy.visit('/bali/reveal/inline_form')
+    cy.get('#add-decision .reveal-trigger').click()
+    cy.get('#add-decision-form input[type="text"]').type('Approve the budget')
+  })
+
+  // `hide()` did this before #1685; this guards the wiring the guide copies from the preview,
+  // `reset->reveal#hide` on the form.
+  it('folds the reveal and empties the form', () => {
+    cy.contains('#add-decision-form button', 'Cancel').click()
+
+    cy.get('#add-decision').should('not.have.class', 'is-revealed')
+    cy.get('#add-decision-content').should('not.be.visible')
+    cy.get('#add-decision-form input[type="text"]').should('have.value', '')
+  })
+
+  // The Cancel button hides itself: left alone, focus would drop to <body>.
+  it('hands focus back to the trigger', () => {
+    cy.contains('#add-decision-form button', 'Cancel').focus().click()
+
+    cy.focused().should('match', '#add-decision .reveal-trigger')
+  })
+})
