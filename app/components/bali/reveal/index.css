@@ -1,10 +1,13 @@
 /* Reveal Component
- * Three rules, and every one of them is a default the host has to be able to
- * beat: the space under the trigger, the gap under the revealed content, and
- * the height of the chevron. Everything else about this component is a utility
- * on its templates, which is fine and stays there — including the chevron's
- * `rotate-[270deg]`, whose state variant `group-[.is-revealed]:rotate-0` has to
- * share a layer with it to keep beating it.
+ * Every rule here is a default the host has to be able to beat: the trigger's
+ * display and the space under it, whether the content shows and the gap under
+ * it, and the chevron's height and turn. Everything else about this component
+ * is a utility on its templates, which is fine and stays there.
+ *
+ * Their adversary is any class the host puts on the box or the trigger that
+ * sets the same property — `grid`, `hidden`, and daisyUI's components too
+ * (`card`, `menu`, `btn`), which sit in sublayers of @layer utilities. Each of
+ * those wins over shut, open and `open_from:` alike.
  *
  * ── Which rule these had to beat, and how it was measured ────────────────
  * Until #1148 they were written as `pb-6 mb-6` on the button and `mb-8` on the
@@ -31,16 +34,40 @@
  *
  * Keep them layered. Unlayered — the bottom group of bali/components.css —
  * they would outrank host utilities again and the fix would be undone.
- * test/bali/reveal_spacing_css_test.rb guards the three rules and the single
+ * test/bali/reveal_spacing_css_test.rb guards these rules and the single
  * layered import; cypress/e2e/reveal-spacing.cy.js measures the computed
  * values in a browser. */
 .reveal-trigger {
-  @apply pb-6 mb-6;
+  @apply flex pb-6 mb-6;
 }
 
+/* Shut and open used to be `hidden group-[.is-revealed]:block` on the box. That
+ * variant compiles to (0,2,0) in @layer utilities, so on an open reveal it beat
+ * a host's `lg:contents` (0,1,0): measured at 1280px, `block` open and
+ * `contents` shut (#1672). The child combinator also keeps a reveal nested in an
+ * open one shut until it is opened itself; the group variant opened it with its
+ * parent. */
 .reveal-content {
-  @apply mb-8;
+  @apply hidden mb-8;
 }
+
+.is-revealed > .reveal-content {
+  @apply block;
+}
+
+/* `open_from:` — from that width the trigger goes and the content stays. The
+ * trigger's `flex` is up in `.reveal-trigger` for this: as a utility on the
+ * button it beat the `display: none` below. */
+.reveal-open-from-sm > .reveal-trigger { @apply sm:hidden; }
+.reveal-open-from-sm > .reveal-content { @apply sm:block; }
+.reveal-open-from-md > .reveal-trigger { @apply md:hidden; }
+.reveal-open-from-md > .reveal-content { @apply md:block; }
+.reveal-open-from-lg > .reveal-trigger { @apply lg:hidden; }
+.reveal-open-from-lg > .reveal-content { @apply lg:block; }
+.reveal-open-from-xl > .reveal-trigger { @apply xl:hidden; }
+.reveal-open-from-xl > .reveal-content { @apply xl:block; }
+.reveal-open-from-2xl > .reveal-trigger { @apply 2xl:hidden; }
+.reveal-open-from-2xl > .reveal-content { @apply 2xl:block; }
 
 /* `Reveal::Trigger` already hands the caller an `icon_class:`, and concatenated
  * with `h-3.5` in one attribute that hook was a coin toss: `.h-2` is emitted
@@ -49,5 +76,12 @@
  * and with `icon_class: "h-2"` 8px after this move against 14px before it. The
  * glyph itself is 16px whatever this says — Icon sizes its own children. */
 .trigger-icon {
-  @apply h-3.5;
+  @apply h-3.5 rotate-[270deg];
+}
+
+/* The turn follows the nearest reveal, as the content does: the group variant
+ * it used to be (`group-[.is-revealed]:rotate-0`) turned the chevron of a shut
+ * reveal nested in an open one. */
+.is-revealed > .reveal-trigger > .trigger-icon {
+  @apply rotate-0;
 }
