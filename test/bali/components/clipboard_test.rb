@@ -199,6 +199,26 @@ class BaliClipboardComponentTest < ComponentTestCase
     assert_equal({ testid: "copy-button" }, data)
   end
 
+  def test_source_leaves_the_callers_data_hash_alone
+    data = { testid: "copy-source" }
+    render_inline(Bali::Clipboard::Component.new) do |c|
+      c.with_trigger("Copy")
+      c.with_source("WEEKL2", data: data)
+    end
+    assert_selector('div[data-clipboard-target="source"][data-testid="copy-source"]')
+    assert_equal({ testid: "copy-source" }, data)
+  end
+
+  def test_success_content_leaves_the_callers_data_hash_alone
+    data = { testid: "copied" }
+    render_inline(Bali::Clipboard::Component.new(value: "WEEKL2")) do |c|
+      c.with_trigger("Copy")
+      c.with_success_content("Done!", data: data)
+    end
+    assert_selector('span[data-clipboard-target="successContent"][data-testid="copied"]')
+    assert_equal({ testid: "copied" }, data)
+  end
+
   def test_base_classes_constants_defines_base_classes_on_main_component
     assert_includes(Bali::Clipboard::Component::BASE_CLASSES, "clipboard-component")
     assert_includes(Bali::Clipboard::Component::BASE_CLASSES, "inline-flex")

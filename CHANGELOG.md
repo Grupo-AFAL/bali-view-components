@@ -252,10 +252,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nada; el atributo `disabled` se queda hasta 4.0, porque pruebas de afal-apps (16 aserciones) y
   gobierno-corporativo (3) buscan `a[disabled]`. Las pruebas nuevas, mejor con `[aria-disabled=true]`.
 - **`Clipboard` sin `value:` ni `with_source` lanza `ArgumentError`** (#1764). El botón no copiaba
-  nada y sólo la consola lo decía (Stimulus atrapa la falta del target). Además, `Clipboard` y su
-  `Trigger` ya no escriben en el hash `data:` del anfitrión: se le quedaban pegados el controlador,
-  el target y la acción. **Qué hacer:** nada; los siete Clipboards de las apps (afal-apps, garita,
-  gobierno-corporativo e identity) tienen `with_source`.
+  nada y sólo la consola lo decía (Stimulus atrapa la falta del target). También lanza con un
+  `value:` que llega `nil` sin fuente: `value: record.code` con el código vacío es ahora un error
+  500 y no un botón mudo. Además, `Clipboard` y sus partes (`Trigger`, `Source` y `SuccessContent`)
+  ya no escriben en el hash `data:` del anfitrión: se le quedaban pegados el controlador, el
+  target y la acción, y un hash congelado lanzaba `FrozenError`. **Qué hacer:** nada; los siete
+  Clipboards de las apps (afal-apps, garita, gobierno-corporativo e identity) tienen `with_source`.
 - **`ToastContainer` lanza `ArgumentError` con una `position:` que no conoce** (#1764). Caía en
   silencio a `:bottom_end`: un `:top_rigth`, o un `"top_center "` con espacio, dejaba el stack abajo
   sin decir por qué. `nil` sigue siendo `:bottom_end`, y lo mismo vale para

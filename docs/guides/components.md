@@ -5175,6 +5175,8 @@ switch.
 #### Clipboard
 
 Copy-to-clipboard button with visual success feedback (shown for 2 seconds after copying).
+It needs something to copy: `value:` or a `with_source` slot. With neither, rendering raises
+`ArgumentError`, and so does a `value:` that is `nil` with no source.
 
 ```erb
 <%= render Bali::Clipboard::Component.new do |c| %>
