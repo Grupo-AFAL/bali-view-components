@@ -839,32 +839,55 @@ describe('DropdownController', () => {
   // A refresh morphs `<body>`, and the server's page has no popper in it: unless Turbo is told to
   // keep it, the morph takes the open menu away and leaves `aria-expanded="true"` over nothing.
   context('popover mode, through a refresh by morph', () => {
-    beforeEach(() => {
-      cy.intercept({ method: 'GET', pathname: '/lookbook/preview/bali/dropdown/basic' }, (req) => {
+    const visitRefreshingByMorph = (preview, query = '') => {
+      cy.intercept({ method: 'GET', pathname: `/lookbook/preview/bali/dropdown/${preview}` }, (req) => {
         req.continue((res) => {
           res.body = res.body.replace('<head>', '<head><meta name="turbo-refresh-method" content="morph">')
         })
       })
-      cy.visit('/bali/dropdown/basic')
-      cy.get(popoverDropdown).find(menu).should('not.exist')
-    })
-
-    it('keeps the open menu, and the focus in it', () => {
-      cy.get(popoverDropdown).find(trigger).focus()
-      press('ArrowDown')
-      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
-
+      cy.visit(`/bali/dropdown/${preview}${query}`)
+    }
+    const refresh = () => {
       cy.window().then((win) => {
         win.__morphs = 0
         win.document.addEventListener('turbo:morph', () => { win.__morphs += 1 })
         win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>')
       })
       cy.window().its('__morphs').should('eq', 1)
+    }
+
+    it('keeps the open menu, and the focus in it', () => {
+      visitRefreshingByMorph('basic')
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+      cy.get(popoverDropdown).find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+
+      refresh()
 
       cy.get(`[data-tippy-root] ${menu}`).should('be.visible')
       cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
       cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'true')
       cy.get(popoverDropdown).find(menu).should('not.exist')
+    })
+
+    // The morph matches ids across all of `<body>`, the popper included, and does not ask a
+    // permanent node before it moves one out of it.
+    it('keeps the fields of an open panel that carry an id', () => {
+      visitRefreshingByMorph('with_form', '?popover=true')
+      cy.get('#form-panel').find(menu).should('not.exist')
+      cy.get(`#form-panel ${trigger}`).click()
+      cy.get('[data-tippy-root] #form_record_date').should('exist')
+
+      refresh()
+
+      cy.get('[data-tippy-root] #form_record_date').should('exist')
+      cy.get('[data-tippy-root] #form_record_select').should('exist')
+      cy.get('[data-tippy-root] form').should(($form) => {
+        expect([...new FormData($form[0]).keys()]).to.include.members(['form_record[select][]', 'form_record[date]'])
+      })
+      cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'true')
+      cy.get('#form-panel').find(menu).should('not.exist')
     })
   })
 

@@ -77,6 +77,7 @@ export class DropdownController extends Controller {
     this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
     this.element.removeEventListener('mousedown', this.holdTriggerFocus)
     this.element.removeEventListener('click', this.handleTriggerClick, true)
+    document.removeEventListener('turbo:before-render', this.keepOpenPanelOutOfMorph)
 
     // destroy() leaves the menu inside the popper it is about to throw away, so put it
     // back where the server rendered it. Without this, a Turbo Frame re-render that
@@ -148,8 +149,21 @@ export class DropdownController extends Controller {
     // neither removes nor morphs a permanent node, and the popper carries the `id` Turbo also
     // asks of one. A closed popper is not in the page to remove.
     this.tippy.popper.setAttribute('data-turbo-permanent', '')
+    document.addEventListener('turbo:before-render', this.keepOpenPanelOutOfMorph)
     this.element.addEventListener('mousedown', this.holdTriggerFocus)
     if (this.openOnMount) this.open()
+  }
+
+  // `data-turbo-permanent` is not enough when the open panel has controls with an `id`: a refresh
+  // matches ids across all of `<body>`, pulled them into the server's copy of the panel, and
+  // dropped the popper they left through Idiomorph's pantry, which asks no node whether it is
+  // permanent (Turbo 8.0.23). With that copy out of the page to come, the ids match nothing.
+  keepOpenPanelOutOfMorph = ({ detail }) => {
+    if (detail.renderMethod !== 'morph' || !this.tippy?.state.isVisible) return
+
+    for (const { id } of [this.menu, ...this.menu.querySelectorAll('[id]')]) {
+      if (id) detail.newBody.querySelector(`#${window.CSS.escape(id)}`)?.closest('[data-dropdown-target="menu"]')?.remove()
+    }
   }
 
   // daisyUI's CSS dropdown opens from `:focus-within`, so Tab alone unfolded the menu and the
