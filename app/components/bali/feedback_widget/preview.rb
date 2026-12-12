@@ -39,6 +39,14 @@ module Bali
       def topbar_labeled
         render_with_template(template: "bali/feedback_widget/previews/in_topbar", locals: { trigger: :labeled })
       end
+
+      # @label Open on a report
+      # `report_param: "report"`: this page's address with `?report=42` opens the panel on report
+      # 42 instead of the list, and the parameter leaves the address. The stand-in embed shows
+      # the path it was loaded at.
+      def open_on_a_report
+        render_with_template
+      end
     end
   end
 end

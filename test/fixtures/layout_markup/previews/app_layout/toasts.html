@@ -1,0 +1,85 @@
+<body class="app-layout flex flex-col min-h-screen bg-base-200" data-controller="app-layout">
+    <a href="#main-content" class="bali-skip-link">Skip to main content</a>
+
+
+
+  <div class="app-layout-main flex flex-1 min-h-0">
+    
+
+    <div class="app-layout-content flex-1 min-w-0 flex flex-col">
+
+      <main id="main-content" tabindex="-1" class="flex-1">
+        <div class="app-layout-body-container max-w-xl px-4 py-4 mx-auto">
+              <div class="level flex justify-between max-sm:flex-wrap gap-2 sm:gap-4 items-center page-header-component mb-4 max-sm:gap-3 max-sm:flex-col max-sm:items-stretch">
+  <div class="level-left flex items-center gap-4 shrink flex-1 min-w-0 max-sm:w-full max-sm:flex-col max-sm:items-start max-sm:gap-2"><div class="level-item flex items-center max-w-full max-sm:w-full min-w-0">        <div class="page-header-title-block min-w-0 space-y-1">
+          <h1 class="title text-2xl font-bold">Board meeting</h1>
+          <p class="subtitle text-sm text-base-content/70">Minute</p>
+        </div>
+</div></div>
+  
+</div>
+
+    <div class="card bg-base-100 card-border shadow-sm">
+  
+    <div class="card-body">
+      
+      
+      
+      <p class="text-base-content/70">The agreements of the session go here.</p>
+
+    </div>
+</div>
+    <footer class="flex justify-end pt-4">
+      <button id="finalize-minute" class="btn btn-success" type="button">
+
+    Finalize minute
+
+  
+</button>
+    </footer>
+
+        </div>
+
+
+      </main>
+    </div>
+  </div>
+
+    <div id="toast-notifications" class="toast toast-container-component z-[var(--bali-z-toast)] toast-bottom toast-end" data-controller="toast-container">
+    <div role="alert" class="alert alert-component alert-error toast-component shadow-xl" data-alert-leaving-class="toast-leaving" data-controller="alert" data-alert-duration-value="3000">
+    <span style="--bali-icon-size: 1rem" class="icon-component" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon" width="16" height="16" class="lucide-icon"><!-- lucide: circle-x x-circle --></svg></span>
+    <div>The minute could not be finalized: two agreements still need a person responsible and a due date.</div>
+    <button class="btn btn-ghost btn-sm btn-circle ml-auto alert-dismiss" data-action="alert#dismiss" aria-label="Close alert" type="button">
+    <span class="icon-component" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon" width="16" height="16" class="lucide-icon"><!-- lucide: x --></svg></span>
+
+    
+
+  
+</button>
+</div>
+
+    
+      <div role="status" class="alert alert-component alert-info toast-component shadow-xl" data-alert-leaving-class="toast-leaving" data-controller="alert">
+    <span style="--bali-icon-size: 1rem" class="icon-component" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon" width="16" height="16" class="lucide-icon"><!-- lucide: info --></svg></span>
+    <div>
+        <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>Update the names in the minute?</span>
+          <button class="btn btn-ghost btn-xs" type="button">
+
+    Update
+
+  
+</button>
+        </span>
+</div>
+    <button class="btn btn-ghost btn-sm btn-circle ml-auto alert-dismiss" data-action="alert#dismiss" aria-label="Close alert" type="button">
+    <span class="icon-component" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon" width="16" height="16" class="lucide-icon"><!-- lucide: x --></svg></span>
+
+    
+
+  
+</button>
+</div>
+
+</div>
+</body>

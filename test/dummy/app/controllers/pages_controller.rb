@@ -39,6 +39,12 @@ class PagesController < ApplicationController
     ]
   end
 
+  # The flash's stack with a page's own toast in it, moved to the top: the page
+  # ends in its main button, which a toast at the bottom covers on a phone.
+  def toast_stack
+    flash.now[:alert] = "The minute could not be finalized: two agreements still need a person responsible."
+  end
+
   def sidemenu_example
     # Full-page SideMenu reference; the shell comes from `choose_layout` above.
   end

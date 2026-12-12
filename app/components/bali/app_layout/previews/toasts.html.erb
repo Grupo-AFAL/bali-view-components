@@ -1,0 +1,30 @@
+<%= render Bali::AppLayout::Component.new(
+  flash: { alert: "The minute could not be finalized: two agreements still need a person responsible and a due date." },
+  toast_position: toast_position,
+  modal: false,
+  drawer: false,
+  body_container: :narrow
+) do |layout|
+  if page_toast
+    layout.with_toasts do %>
+      <%= render Bali::Toast::Component.new(color: :info, duration: nil) do %>
+        <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>Update the names in the minute?</span>
+          <%= render Bali::Button::Component.new(name: "Update", size: :xs, variant: :ghost) %>
+        </span>
+      <% end %>
+    <% end
+  end
+
+  layout.with_body do %>
+    <%= render Bali::PageHeader::Component.new(title: "Board meeting", subtitle: "Minute") %>
+
+    <%= render Bali::Card::Component.new(style: :bordered) do %>
+      <p class="text-base-content/70">The agreements of the session go here.</p>
+    <% end %>
+
+    <footer class="flex justify-end pt-4">
+      <%= render Bali::Button::Component.new(name: "Finalize minute", variant: :success, id: "finalize-minute") %>
+    </footer>
+  <% end
+end %>

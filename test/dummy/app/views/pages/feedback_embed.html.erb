@@ -4,6 +4,7 @@
     <title>Fake Opina embed</title>
   </head>
   <body style="font-family: system-ui; padding: 1rem">
+    <p>Path: <code id="embed-path"><%= request.path %></code></p>
     <p>Query string: <code id="query-string"><%= request.query_string.presence || '(empty)' %></code></p>
     <%# A navigation inside the embed: that is what it really does —list, report, form—
         and each one is a new document that has to be told all over again where it

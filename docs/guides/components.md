@@ -183,10 +183,11 @@ slots are independent so non-shell layouts work too.
 
 **Options:**
 - `fixed_sidebar` - Sidebar uses `position: fixed`; content gets left padding (default: true). Must match the `fixed:` of the `SideMenu` in the slot — they share the same default, and a mismatch raises in development
-- `viewport_locked` - Body locks to 100vh; only inner `<main>` scrolls (Linear/Notion app-shell pattern). Defaults to whether a fixed sidebar is actually rendered — pass explicitly to decouple
+- `viewport_locked` - Body locks to the visible viewport height (`100dvh`); only inner `<main>` scrolls (Linear/Notion app-shell pattern). Defaults to whether a fixed sidebar is actually rendered — pass explicitly to decouple
 - `skip_link` - Render the "skip to main content" link as the first focusable element (default: true)
 - `body_container` - `:wide` (default), `:contained`, `:narrow`, `:full`
-- `flash` - Pass `flash` for built-in toast notifications
+- `flash` - Pass `flash` for built-in toast notifications, in a stack with the id `toast-notifications`
+- `toast_position` - Where that stack sits: one of `ToastContainer`'s nine positions (default: `:bottom_end`) — see below
 - `modal` / `drawer` - Render the shared `#main-modal` / `#main-drawer` and put their Stimulus controllers on `<body>`, so a `modal: true` / `drawer: true` trigger opens them from anywhere on the page — a chrome slot or a `popover: true` menu included (default: true)
 - `mobile_bottom_padding` - Room under the content on a phone, for the browser's floating bar plus the device safe area (default: false) — see below
 
@@ -276,6 +277,47 @@ sticky position are the ones described above.
   `with_banner`. A banner that may vanish on error can rescue itself; one that
   must not, like an impersonation warning, could not opt out of a rescue in the
   layout.
+
+##### The flash's toast stack
+
+`flash:` renders the stack, `#toast-notifications`, which is also where a
+`turbo_stream.append "toast-notifications"` lands. Two things a page may want of it
+go through the host layout, the same way `with_body` does:
+
+```erb
+<%= render Bali::AppLayout::Component.new(
+  flash: flash,
+  toast_position: content_for?(:toast_position) ? content_for(:toast_position).strip.to_sym : :bottom_end
+) do |layout| %>
+  <% layout.with_toasts { yield :toasts } %>
+  <% layout.with_body do %>
+    <%= yield %>
+  <% end %>
+<% end %>
+```
+
+- **Move it.** A toast is as wide as its text, up to the width of a phone, and a stack in the
+  bottom corner covers the button that ends a page. Such a page sends it to the top:
+  `<% content_for(:toast_position) { "top_center" } %>`.
+- **Add a toast of its own.** What a view puts in `content_for :toasts` goes into the same
+  stack, after the flash's — one column, so the two never cover each other. A second
+  `ToastContainer` in that corner would be a second fixed column, painted over this one.
+
+```erb
+<% content_for :toasts do %>
+  <%= render Bali::Toast::Component.new(color: :info, duration: nil) do %>
+    <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>Update the names in the minute?</span>
+      <%= render Bali::Button::Component.new(name: "Update", size: :xs, variant: :ghost) %>
+    </span>
+  <% end %>
+<% end %>
+```
+
+The stack renders when the layout is given `flash:` or `with_toasts`. A layout that draws
+its own `ToastContainer` with the id `toast-notifications` passes `flash:` and deletes it
+before adding `with_toasts`, or the page carries that id twice. `test/dummy`'s
+`/toast-stack` is this page.
 
 ##### Reaching the bottom of the page on a phone
 
@@ -2689,8 +2731,16 @@ which is why hosts read it through the accessor instead of copying it.
 Progress bar indicator.
 
 ```erb
-<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary) %>
+<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary,
+                                         "aria-label": "Coverage of Supplier One") %>
 ```
+
+`**options` land on the wrapping `<div>`, except the ARIA that names the bar: `aria-label`,
+`aria-labelledby` and `aria-describedby`, in either spelling (`"aria-label":` or
+`aria: { label: }`), go on the `<progress>` itself. With none of them, the bar is labelled by its
+visible percentage; with `show_percentage: false` as well it has no name, so give it one, or hide
+a purely decorative bar with `aria: { hidden: true }`, which stays on the wrapper and hides the
+percentage too.
 
 #### ImageGrid
 
@@ -5188,6 +5238,109 @@ the last one up. A pointer opening the card leaves the focus where it was.
 following a link, submitting a form — until the second tap. A tap outside closes the card, and
 links inside it work on the first tap.
 
+#### Popover
+
+One panel, rendered once, that any number of triggers open next to themselves — the menu every
+row of a list shares, or a picker every chip of a sentence opens. A trigger is any element whose
+`aria-controls` names the popover's `id:`; Bali::Button passes the attribute through. Positioned
+with Tippy.js (an optional peer, as for Tooltip and HoverCard).
+
+```erb
+<% @lines.each do |line| %>
+  <%= render Bali::Button::Component.new(name: "Choose person", size: :sm,
+                                         aria: { controls: "line-people", expanded: false },
+                                         data: { line_id: line.id }) %>
+<% end %>
+
+<%= render Bali::Popover::Component.new(id: "line-people", class: "w-96",
+                                        data: { controller: "lines", action: "bali:popover:opened->lines#point" }) do %>
+  <p data-lines-target="line"></p>
+  <%# the panel's content, once for the whole list %>
+<% end %>
+```
+
+```js
+// lines_controller.js: the host's own, told which row the panel acts for
+static targets = ['line']
+
+point ({ detail: { anchor } }) {
+  this.lineTarget.textContent = `Line ${anchor.dataset.lineId}`
+}
+```
+
+**Options:**
+- `id` - what the triggers name in `aria-controls` (required)
+- `class:`, `role:`, `aria:` and any other attribute land on the panel. Its width defaults to
+  `w-80` in the component's stylesheet, so a host's `class: "w-96"` or `"w-[32rem]"` wins
+  without `!`; a `display` class (`flex flex-col`) is fine too, the closed panel is `hidden`.
+- `data:` lands on the element that holds the controller. That element stays where it was
+  rendered; the panel moves into the positioner while open and back while closed, so a host
+  controller goes on this element or above it, and finds its targets in the panel either way.
+
+**Where the panel lives.** Inside the popover's own element, in the host's tree, open or closed:
+a `data-action` in the panel reaches the host's controllers above it. Open, it is positioned
+`fixed` against its anchor, so an ancestor's `overflow` does not clip it, and it follows the
+anchor when a box around it scrolls. Inside a `Modal` it is positioned against the modal's box
+instead, whose scroll applies, as for Dropdown's popper. Outside a dialog, an ancestor with
+`transform`, `translate`, `scale`, `filter`, `will-change` or `contain` becomes the box `fixed`
+is placed in: the panel stays inside that ancestor's `overflow`, and under `translate`, `scale`,
+`filter` or `contain: layout` it lands away from its anchor too (Chromium, measured).
+
+A Turbo morph (`turbo_refreshes_with method: :morph`, `turbo_stream.refresh`) leaves an open
+popover, and its trigger's `aria-expanded`, as they are; the next refresh after it closes brings
+them in line with the server.
+
+**Events**, on the popover's element:
+- `bali:popover:opened` — `detail.anchor` is the trigger (or what was handed to `open()`).
+  Pressing another trigger while it is open moves it there and says `opened` again, with no
+  `closed` in between: point the panel's form at the row in this handler.
+- `bali:popover:closed` — `detail.anchor`, and `detail.reason`: `escape`; `focusout`, the focus
+  leaving the panel, by Tab or by a press on a control outside it, which takes the focus before
+  the click; `outside`, a press outside the panel and its trigger on something that does not
+  take the focus (text, the page); `trigger`, its trigger pressed again; or `close`
+  (`popover#close`, `close()`, or Turbo caching the page). With the focus in the panel — an
+  `autofocus` field — a press on an outside button or field says `focusout`, not `outside`.
+
+**Keyboard.** As HoverCard's: Enter or Space on a trigger opens it and moves the focus to the
+first control in the panel; a control with `autofocus` takes the focus whichever way it opens.
+Tab past the last control carries on after the trigger, Shift+Tab before the first goes back to
+it, Escape closes it and hands the focus back to the trigger — inside a Modal, only the panel.
+A button in the panel with `data-action="popover#close"` closes it and puts the focus back on the
+trigger.
+
+**Anchored to a text selection.** From a host controller with a `popover` outlet, `open(range)`
+takes a `Range` (anything with `getBoundingClientRect()`): the panel floats under the selected
+words and follows them, and `close()` takes it away. Which selections get it is the host's to
+decide, usually on `selectionchange@document`. A press on the panel keeps the selection, and Tab
+from the selected words goes into the panel, wherever the popover is rendered. Over a selection a
+press outside does not close it — the selection changes, and the host decides.
+
+The browser hands out a new `Range` on every `selectionchange`, so dragging out a selection says
+`opened` several times, one per `Range`: a host that fetches on `opened` debounces it, or
+compares the selected text with the last one.
+
+```erb
+<div data-controller="transcript" data-transcript-popover-outlet="#spelling-action"
+     data-action="selectionchange@document->transcript#check">
+  <p>La licenciada Xóchitl Huerta presentará el avance de la obra.</p>
+
+  <%= render Bali::Popover::Component.new(id: "spelling-action", class: "w-auto p-1") do %>
+    <%= render Bali::Button::Component.new(name: "Spelled as…", size: :sm, variant: :primary) %>
+  <% end %>
+</div>
+```
+
+```js
+// transcript_controller.js
+static outlets = ['popover']
+
+check () {
+  const selection = document.getSelection()
+  if (selection.isCollapsed || !this.element.contains(selection.anchorNode)) return this.popoverOutlet.close()
+  this.popoverOutlet.open(selection.getRangeAt(0))
+}
+```
+
 #### Reveal
 
 Collapsible content section toggled by a trigger with a rotating chevron indicator.
@@ -5290,6 +5443,52 @@ decide, replace the Reveal without `method: :morph`. What is typed in its fields
 Reveal's to keep: a morph rewrites those like any other on the page. Give it an `id:` on such a
 page — without one the content box gets a random id on every render, and the morph replaces it
 instead of updating it.
+
+#### Overflow
+
+A box with a maximum height whose content scrolls inside it. While it hides content below, its
+bottom fades and a «Show all» button under it shows the box whole; with content that fits there
+is neither.
+
+```erb
+<%= render Bali::Overflow::Component.new(show_all: t('.show_whole_transcript')) do %>
+  <ol>
+    <% @lines.each do |line| %><li><%= line.text %></li><% end %>
+  </ol>
+<% end %>
+```
+
+**Options:**
+- `show_all` - Text of the button (default: translated «Show all» / «Ver todo»)
+- `content_class` - Extra classes for the box (default: `nil`). Its maximum height, 20rem, is
+  `.overflow-content` in `overflow/index.css` (`@layer components`), so a `max-h-*` here sets
+  it without `!` — a breakpoint one such as `lg:max-h-96` too — and «Show all» still takes it
+  away (`overflow/utility-overrides.css`, unlayered). A height written with `!` holds even then
+- `actions_class` - Extra classes for the row under the box that holds the button (default:
+  `nil`). `lg:hidden` beats its display without `!`: from `lg` the box stays cut, scrolling on
+  its own, with no button
+- `aria_label` - Accessible name of the box (default: translated «Scrollable content» /
+  «Contenido desplazable»)
+- `**options` - HTML attributes for the root `<div>`; an `id:` also names the box `"#{id}-content"`
+
+The box scrolls, so it is a named `region` with a tab stop (`tabindex="0"`) and a focus ring.
+The button carries `aria-controls` towards the box and `aria-expanded`; once pressed it hides
+with the cut, and the focus moves to the box. The `overflow` controller measures the box and
+its content with a `ResizeObserver`, so a search that hides rows, a turned phone or new content
+updates the fade and the button, and it follows the new nodes after a Turbo morph: no `id:` is
+needed. The fade paints `base-100`, a card's ground; on another one name it in
+`content_class:` — on AppLayout's page, `after:from-base-200` (the `custom_height` preview).
+
+A column that scrolls beside other content from `lg`, and opens whole only on a phone:
+
+```erb
+<%= render Bali::Overflow::Component.new(class: "lg:sticky lg:top-12",
+      content_class: "max-h-80 lg:max-h-[calc(100vh-8rem)]",
+      actions_class: "border-t border-base-300 lg:hidden",
+      show_all: t('.show_whole_transcript')) do %>
+  …
+<% end %>
+```
 
 #### SortableList
 
@@ -6249,13 +6448,19 @@ recognises comes out as a toast; `Bali::AppLayout` renders one for you.
 <%= render Bali::ToastContainer::Component.new(position: :top_end) do |c| %>
   <% c.with_toast(color: :info) { 'One toast.' } %>
 <% end %>
+
+<%# Toasts rendered as content land after the flash's and the slot's %>
+<%= render Bali::ToastContainer::Component.new(flash: flash) do %>
+  <%= render Bali::Toast::Component.new(color: :info) do %>Heads up.<% end %>
+<% end %>
 ```
 
 **Options:**
 - `flash` - The flash hash. `notice`/`success` render as success, `alert`/`error`/`danger`
   as error, and `warning`/`info` as themselves; any other key is ignored (default: `nil`)
 - `position` - One of `top`/`middle`/`bottom` crossed with `start`/`center`/`end`,
-  e.g. `:top_end` (default: `:bottom_end`)
+  e.g. `:top_end` (default: `:bottom_end`). In an open Drawer with a title, a top
+  position starts under the drawer's header
 - `duration` - Passed down to every toast it builds from the flash (default: `3000`)
 
 #### Alert
@@ -6337,10 +6542,13 @@ navigations; an Opina that does not read it ignores it, and the panel stays ligh
   project_slug: 'my-project',
   opina_url: 'https://opina.example.com',
   secret: Rails.application.credentials.opina_secret,
-  user_id: current_user.id,
+  user_id: current_user.idp_id,
   email: current_user.email
 ) %>
 ```
+
+`user_id` is the person's account in the identity provider (`idp_id` in the bali-auth apps):
+the embed looks the person up by the token's `sub`.
 
 In the Topbar, as one of its actions:
 
@@ -6350,11 +6558,47 @@ In the Topbar, as one of its actions:
     project_slug: 'my-project',
     opina_url: 'https://opina.example.com',
     secret: Rails.application.credentials.opina_secret,
-    user_id: current_user.id,
+    user_id: current_user.idp_id,
     email: current_user.email,
     trigger: :labeled
   ) %>
 <% end %>
+```
+
+To open the panel on one report instead of the list (the link in a notice, an email or an
+inbox row), give the widget `report_param:`. A page whose address carries
+`?<report_param>=<id>` opens the panel on `{opina_url}/embed/feedback_posts/<id>` and takes the
+parameter out of the address, so neither a reload nor a back opens it again. An id is letters,
+digits, `_` and `-`; any other value is dropped without opening anything.
+
+The address is read on every `turbo:load`, which is when a Turbo visit that follows a redirect,
+like the inbox's `open_item`, shows its final address. On a full page load that is the page's
+`load`, not its first frame, and it requires the bundle to load as `type: "module"` (or
+`defer`), as every fleet app does: with a blocking script Turbo fires it before Stimulus has
+connected the widget. A form in a drawer or modal whose response is a whole page at such an
+address does not open the panel: Bali swaps the body and fires `turbo:load` before the new
+widget has connected, so the parameter stays in the address and a reload opens the report.
+
+From script, the same is
+`document.dispatchEvent(new CustomEvent('bali:feedback:open', { detail: { report: 42 } }))`;
+without `report` it opens the list, as the button does.
+
+While the host impersonates someone, pass whoever is really acting as `acting_user_id:`, the
+same kind of id as `user_id`. The generated token then carries `act: { sub: <acting_user_id> }`
+(RFC 8693) beside the impersonated person's `sub`, so the embed can refuse to write in that
+person's name. It is not signed when it names `user_id` itself, so bali-auth's `acting_user`
+view helper, which is `current_user` while nobody is impersonated, can be passed as it is. It
+only reaches a token the widget generates from `secret:`; without it, the token is unchanged.
+
+```erb
+<%= render Bali::FeedbackWidget::Component.new(
+  project_slug: 'my-project',
+  opina_url: 'https://opina.example.com',
+  secret: Rails.application.credentials.opina_secret,
+  user_id: current_user.idp_id,
+  email: current_user.email,
+  acting_user_id: acting_user&.idp_id
+) %>
 ```
 
 The badge asks `GET {opina_url}/api/v1/projects/{slug}/badge` with the token as
@@ -6375,10 +6619,12 @@ screen readers is the real one.
 - `user_id` - User ID for token generation, required when using `secret` (default: `nil`)
 - `email` - User email for token generation, required when using `secret` (default: `nil`)
 - `user_name` - User display name for token generation (default: `nil`)
+- `acting_user_id` - Who is really acting while the host impersonates `user_id`, signed into the generated token as `act: { sub: }`; ignored with `token:` (default: `nil`)
 - `title` - Drawer header title (default: `nil`, falls back to `bali_view.feedback_widget.title`)
 - `token_expires_in` - Token expiry in seconds (default: `3600`)
 - `badge_interval` - Polling interval in ms for the badge count (default: `300000`)
 - `trigger` - The button that opens the panel: `:floating` (fixed to the bottom-right corner), `:icon` (a round button the height of `Bali::Topbar::IconAction`) or `:labeled` (the icon and `bali_view.feedback_widget.trigger_label`, icon alone below `sm`); any other value raises (default: `:floating`)
+- `report_param` - The query parameter of the page's address that opens the panel on a report, `?<report_param>=<id>` (default: `nil`, off)
 - `**options` - HTML attributes for the wrapper `div` (e.g. `id:`); `class:` and `data:` are added to the component's own, and a `data: { controller: }` joins `feedback-widget`
 
 ---

@@ -1,0 +1,14 @@
+/* The wrapper holds the controller and never moves; while closed, the panel is parked in it,
+ * hidden (index.js), and while open, it sits in tippy's positioner, also appended here. */
+.popover-component {
+  display: contents;
+}
+
+.popover-panel {
+  @apply w-80 p-2 bg-base-100 text-base-content rounded-box shadow-lg;
+  /* base-100 like the page: a dark theme swallows the shadow, as on Dropdown's panel. */
+  @apply border border-base-content/15;
+  max-width: calc(100vw - 1rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+}

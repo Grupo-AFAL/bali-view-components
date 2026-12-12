@@ -1,0 +1,10 @@
+<div class="max-w-md bg-base-200 p-4">
+  <%= render Bali::Overflow::Component.new(content_class: "max-h-40 lg:max-h-96 after:from-base-200",
+                                           actions_class: "lg:hidden") do %>
+    <ol class="list-decimal space-y-2 ps-6">
+      <% 30.times do |i| %>
+        <li>Point <%= i + 1 %>, a sentence long enough to take a couple of lines on a phone.</li>
+      <% end %>
+    </ol>
+  <% end %>
+</div>

@@ -34,12 +34,14 @@ import { ChatController } from '../../../components/bali/chat/index'
 import { ClipboardController } from '../../../components/bali/clipboard/index'
 import { DeleteLinkController } from '../../../components/bali/delete_link/index'
 import { HovercardController } from '../../../components/bali/hover_card/index'
+import { PopoverController } from '../../../components/bali/popover/index'
 import { ThemeToggleController } from '../../../components/bali/topbar/user_menu/index'
 import { TopbarInboxController } from '../../../components/bali/topbar/inbox/index'
 import { KanbanController } from '../../../components/bali/kanban/index'
 import { WidgetGridController, WidgetGridEditModeController } from '../../../components/bali/widget_grid/index'
 import { WidgetRefreshController } from '../../../components/bali/widget/refresh/index'
 import { RevealController } from '../../../components/bali/reveal/index'
+import { OverflowController } from '../../../components/bali/overflow/index'
 import { SortableListController } from '../../../components/bali/sortable_list/index'
 import { TooltipController } from '../../../components/bali/tooltip/index'
 import { ImageFieldController } from '../../../components/bali/image_field/index'
@@ -107,6 +109,8 @@ export {
   ModalController,
   MultiSelectController,
   NavbarController,
+  PopoverController,
+  OverflowController,
   QrScannerController,
   RateController,
   RecurrentEventRuleController,
@@ -179,8 +183,10 @@ export const CONTROLLERS = /* @__PURE__ */ Object.freeze({
   clipboard: ClipboardController,
   'delete-link': DeleteLinkController,
   hovercard: HovercardController,
+  popover: PopoverController,
   kanban: KanbanController,
   reveal: RevealController,
+  overflow: OverflowController,
   'bali-widget-refresh': WidgetRefreshController,
   'bali-widget-grid': WidgetGridController,
   'bali-widget-grid-edit-mode': WidgetGridEditModeController,

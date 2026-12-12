@@ -420,7 +420,7 @@ missing.
 | SlimSelect | Slim Select | `npm install slim-select` |
 | SortableList, Kanban | SortableJS | `npm install sortablejs` |
 | Carousel | Glide | `npm install @glidejs/glide` |
-| Tooltip, Dropdown, HoverCard | Tippy | `npm install tippy.js` |
+| Tooltip, Dropdown, HoverCard, Popover | Tippy | `npm install tippy.js` |
 | QrScanner | qr-scanner | `npm install qr-scanner` |
 | Chart (`/charts` entry) | Chart.js | `npm install chart.js` |
 | LocationsMap | Google Maps marker clusterer | `npm install @googlemaps/markerclusterer` + the Maps key below |
