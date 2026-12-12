@@ -3,7 +3,7 @@ import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
-import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { FOCUSABLE, focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -67,6 +67,11 @@ export class HovercardController extends Controller {
       popperOptions: this.popperOptions,
       trigger: this.triggerValue,
       interactive: true,
+      // tippy's box defaults to `role="tooltip"` around content that holds links, and writes
+      // `aria-expanded` on the reference, which is the slot's `<div>`: no role, so nothing reads
+      // it. The box is chrome, as in Dropdown; the state goes on the control that opens it.
+      role: 'presentation',
+      aria: { expanded: false },
       zIndex: this.hasZIndexValue ? this.zIndexValue : zIndexFor('tooltip'),
       onTrigger: this.onTrigger,
       onCreate: this.onCreate,
@@ -77,7 +82,12 @@ export class HovercardController extends Controller {
 
     this.triggerTarget.addEventListener('pointerdown', this.onPointerDown)
     this.triggerTarget.addEventListener('click', this.onClick)
-    if (this.opensOnClick) this.listenForKeyboard(this.triggerTarget, this.tippy.popper)
+    if (this.opensOnClick) {
+      this.listenForKeyboard(this.triggerTarget, this.tippy.popper)
+      this.opener?.setAttribute('aria-expanded', 'false')
+    } else {
+      this.triggerTarget.addEventListener('keydown', this.onKeydown)
+    }
 
     // `show()` skips the `onTrigger` that fetches `hover_url`.
     if (triggeredBeforeMount(this.triggerTarget, this.triggerValue)) {
@@ -128,6 +138,8 @@ export class HovercardController extends Controller {
     this.tippy?.reference.removeEventListener('pointerdown', this.onPointerDown)
     this.tippy?.reference.removeEventListener('click', this.onClick)
     if (this.tippy) this.stopListeningForKeyboard(this.tippy.reference, this.tippy.popper)
+    document.removeEventListener('keydown', this.onKeydown)
+    if (this.opensOnClick) this.opener?.removeAttribute('aria-expanded')
     this.tippy?.destroy()
     this.tippy = null
   }
@@ -138,6 +150,13 @@ export class HovercardController extends Controller {
   // neither, so a second card opened from the keyboard stacked on the first (#1664).
   get opensOnClick () {
     return this.triggerValue.split(/\s+/).includes('click')
+  }
+
+  // The button or link in the trigger slot, which a card opened by click is a disclosure of.
+  // A hover card is no disclosure: focusing its trigger already opens it, and Tab never reaches
+  // it, so it says nothing about being expanded.
+  get opener () {
+    return this.triggerTarget.querySelector(FOCUSABLE)
   }
 
   listenForKeyboard (...nodes) {
@@ -158,6 +177,9 @@ export class HovercardController extends Controller {
   // from the trigger skipped it (#1662), and Tab past its last control went on from the end
   // of <body>. Opened from the keyboard, the card takes the focus; Tab past its last control
   // carries on after the trigger, and Shift+Tab before its first goes back to the trigger.
+  //
+  // A hover card closes on Escape wherever the focus is, since the pointer resting on its trigger
+  // keeps it up with the focus anywhere (WCAG 1.4.13), and the focus stays where it is.
   onKeydown = event => {
     if (!this.tippy?.state.isVisible) return
 
@@ -166,10 +188,10 @@ export class HovercardController extends Controller {
       // In a modal dialog the key is the card's, not also the dialog's:
       // `keydown.esc->modal#close` sits on an ancestor of the card. Same as Dropdown.
       if (topLayerHost(this.element)) event.stopPropagation()
-      this.close()
+      this.opensOnClick ? this.close() : this.tippy.hide()
       return
     }
-    if (event.key !== 'Tab' || !this.tippy.popper.contains(event.target)) return
+    if (!this.opensOnClick || event.key !== 'Tab' || !this.tippy.popper.contains(event.target)) return
 
     const focusable = focusableIn(this.tippy.popper)
     // A press on the card's text leaves the focus on tippy's box (`tabindex="-1"`), and from
@@ -243,7 +265,14 @@ export class HovercardController extends Controller {
     }
   }
 
+  // On the document only while the card is up: from the trigger or the card the key reaches
+  // `onKeydown` first, which is what lets it stop at the card inside a modal dialog.
   onShow = () => {
+    if (this.opensOnClick) {
+      this.opener?.setAttribute('aria-expanded', 'true')
+    } else {
+      document.addEventListener('keydown', this.onKeydown)
+    }
     this.element.classList.add('is-active')
     this.dispatch('show', { prefix: EVENT_PREFIX, detail: { tippy: this.tippy } })
   }
@@ -255,6 +284,8 @@ export class HovercardController extends Controller {
   }
 
   onHide = () => {
+    if (this.opensOnClick) this.opener?.setAttribute('aria-expanded', 'false')
+    document.removeEventListener('keydown', this.onKeydown)
     this.element.classList.remove('is-active')
     this.dispatch('hide', { prefix: EVENT_PREFIX, detail: { tippy: this.tippy } })
   }

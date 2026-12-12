@@ -60,10 +60,12 @@ module Bali
 
       # In A Modal
       # ----------
-      # A card opened by click inside a Modal hangs inside the dialog. Escape closes the card
-      # first, and the modal on the second press.
-      def in_modal
-        render_with_template
+      # A card inside a Modal hangs inside the dialog. With the focus on its trigger, Escape
+      # closes the card first, and the modal on the second press.
+      #
+      # @param open_on_click toggle
+      def in_modal(open_on_click: true)
+        render_with_template(locals: { open_on_click: open_on_click })
       end
 
       # With Hover URL

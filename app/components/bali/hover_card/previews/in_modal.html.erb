@@ -4,7 +4,7 @@
 <%= render Bali::Modal::Component.new(id: 'hover-card-modal', active: false, shared: false) do |m| %>
   <% m.with_header(title: 'Modal') %>
   <% m.with_body do %>
-    <%= render Bali::HoverCard::Component.new(open_on_click: true) do |card| %>
+    <%= render Bali::HoverCard::Component.new(open_on_click: open_on_click) do |card| %>
       <% card.with_trigger do %>
         <%= render Bali::Button::Component.new(name: 'Monday review', variant: :primary) %>
       <% end %>
