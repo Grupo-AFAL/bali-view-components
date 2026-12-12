@@ -811,6 +811,38 @@ describe('DropdownController', () => {
     })
   })
 
+  // A refresh morphs `<body>`, and the server's page has no popper in it: on main the morph took
+  // the open menu away and left `aria-expanded="true"` over nothing.
+  context('popover mode, through a refresh by morph', () => {
+    beforeEach(() => {
+      cy.intercept({ method: 'GET', pathname: '/lookbook/preview/bali/dropdown/basic' }, (req) => {
+        req.continue((res) => {
+          res.body = res.body.replace('<head>', '<head><meta name="turbo-refresh-method" content="morph">')
+        })
+      })
+      cy.visit('/bali/dropdown/basic')
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+    })
+
+    it('keeps the open menu, and the focus in it', () => {
+      cy.get(popoverDropdown).find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+
+      cy.window().then((win) => {
+        win.__morphs = 0
+        win.document.addEventListener('turbo:morph', () => { win.__morphs += 1 })
+        win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>')
+      })
+      cy.window().its('__morphs').should('eq', 1)
+
+      cy.get(`[data-tippy-root] ${menu}`).should('be.visible')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+      cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'true')
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+    })
+  })
+
   // #1609: SlimSelect hangs its list off `<body>` and takes the focus into its search box, and
   // flatpickr hangs its calendar there: the panel read the one as the focus leaving it and the
   // other as an outside click.

@@ -69,6 +69,7 @@ export class DropdownController extends Controller {
     // disconnects and reconnects the controller comes back with no panel at all.
     if (this.tippy) {
       const menu = this.menu
+      this.tippy.popper.removeEventListener('turbo:before-morph-element', this.keepPopper)
       this.tippy.destroy()
       if (menu && !this.element.contains(menu)) {
         menu.classList.add('dropdown-content')
@@ -128,8 +129,16 @@ export class DropdownController extends Controller {
       onHide: this.onPopoverHide
     })
 
+    this.tippy.popper.addEventListener('turbo:before-morph-element', this.keepPopper)
     this.element.addEventListener('mousedown', this.holdTriggerFocus)
     if (this.openOnMount) this.open()
+  }
+
+  // A refresh morphs `<body>`, and the server's page has no popper in it: the open menu went with
+  // it, leaving `dropdown-open` and `aria-expanded="true"` over nothing. The Modal's way: the
+  // morph's removal of the popper is cancelled. A closed popper is not in the page to remove.
+  keepPopper = (event) => {
+    if (event.target === this.tippy?.popper) event.preventDefault()
   }
 
   // daisyUI's CSS dropdown opens from `:focus-within`, so Tab alone unfolded the menu and the
