@@ -214,7 +214,7 @@ module Bali
       end
 
       def flat_filter_params
-        ActiveFilterParams.flatten("q" => flat_filters_of(@filter_form))
+        @flat_filter_params ||= ActiveFilterParams.flatten("q" => flat_filters_of(@filter_form))
       end
 
       # The listing's state, and the flat filters the panel does not draw (`q[without_manager]=1`
