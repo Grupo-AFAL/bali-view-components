@@ -3,6 +3,9 @@
 // `chrome: :minimal`.
 
 const PAGE = '/bali/bpmn_editor/full_page'
+// The dummy app lives above the Lookbook preview path `baseUrl` points at: a literal
+// `http://localhost:3001` ignores CYPRESS_BASE_URL and tests another server, or none.
+const appOrigin = new URL(Cypress.config('baseUrl')).origin
 const CLOSE = '/lookbook/preview/bali/bpmn_editor/default'
 const SAVE = { method: 'PUT', url: /\/diagram(\?.*)?$/ }
 
@@ -42,7 +45,7 @@ describe('BPMN editor full page', () => {
     // under the baseUrl would land in /lookbook/preview. Tall enough for the
     // page's 36rem minimum below the topbar.
     cy.viewport(1280, 900)
-    cy.visit('http://localhost:3001/admin/process_flows/1/edit')
+    cy.visit(`${appOrigin}/admin/process_flows/1/edit`)
     cy.get('[data-testid="bpmn-node"]').should('have.length.at.least', 3)
     cy.get('main').should(($main) => {
       const main = $main[0]

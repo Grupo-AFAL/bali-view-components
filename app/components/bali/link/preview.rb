@@ -123,16 +123,6 @@ module Bali
         )
       end
 
-      # With Turbo Method
-      # ---------------
-      # Link with `data-turbo-method` for non-GET requests (POST, DELETE, etc.).
-      # @param variant [Symbol] select [primary, secondary, accent, info, success, warning, error]
-      def with_turbo_method(variant: :primary)
-        render Bali::Link::Component.new(
-          name: 'POST Request', href: '#', method: :post, variant: variant
-        )
-      end
-
       # Custom Content
       # ---------------
       # Link with custom HTML content using a block.

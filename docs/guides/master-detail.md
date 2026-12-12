@@ -112,7 +112,7 @@ neither takes the page with it.
 ```
 
 **That pairing is the recipe, not a suggestion.** `:full` is `height: 100%` and a
-flex chain — there is no measured offset, no `calc(100vh - 17rem)` and no
+flex chain — there is no measured offset, no `calc(100dvh - 17rem)` and no
 JavaScript anywhere in it. A percentage height needs an ancestor with a definite
 one, and `AppLayout viewport_locked: true` is what provides it: the body stops
 scrolling and `<main>` becomes the bounded box. **Without a bounded ancestor
@@ -132,7 +132,7 @@ scroll, which is what a phone wants anyway.
 
 **`max_height:` is for `:content`.** In `:full` the flex chain decides the list's
 height, so `--bali-split-master-max-h` is dropped — a cap of
-`calc(100vh - 20rem)` inside a pane that is already exactly as tall as it should
+`calc(100dvh - 20rem)` inside a pane that is already exactly as tall as it should
 be would only make it shorter.
 
 **Infinite scroll gets bigger, not different.** A full-height pane is taller than
@@ -613,7 +613,7 @@ so tabs above it and pagination below it stay put:
 <% end %>
 ```
 
-Its height is `var(--bali-split-master-max-h, calc(100vh - 20rem))`. The default
+Its height is `var(--bali-split-master-max-h, calc(100dvh - 20rem))`. The default
 is a guess about your chrome; when it is wrong, say so on the element rather
 than writing a new `max-height`:
 

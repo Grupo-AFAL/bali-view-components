@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Bali::Link`; también lo lanzan `method:`, `params:`, `in_form:` o `form_class:` sin `href:`.
   Ninguna app pasa hoy ninguno de ellos a un `Button`. Dentro de otro formulario, `in_form: true`,
   con el mecanismo de `DeleteLink` (#1473). Sin `href:`, el botón sale igual. **Qué hacer:** nada;
-  quien registre controladores uno a uno y use `in_form:` registra `delete-link` (las seis apps
+  quien registre controladores uno a uno y use `in_form:` registra `detached-form` (las seis apps
   usan `registerAll`). afal-apps puede cambiar sus `button_to` con clases de daisyUI escritas a mano.
 - **`Bali::Button` toma `input_name:`: el atributo HTML `name` de un botón que envía un valor**
   (#1646). `name:` es la etiqueta, así que un *submit* con `name="person_id" value="7"` no se podía
@@ -240,6 +240,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ransack_params` que quita la llave por `ransack: false`.
 
 ### Changed
+
+- **El controlador Stimulus `delete-link` pasa a llamarse `detached-form`**, y su clase
+  `DeleteLinkController`, `DetachedFormController`. Lo usan `DeleteLink` y `Button` con
+  `in_form: true` (`Bali::DetachedForm`), así que el nombre ya no decía qué hace. Cambian el
+  `data-controller`, el `data-action` y el `data-detached-form-target` del HTML; el id
+  `delete-link-form-…` y la clase `bali-delete-link-form` se quedan. **Qué hacer:** reconstruir
+  el JS. Ninguna de las seis apps escribe el identificador ni importa la clase (las seis registran
+  con `registerAll`).
+- **`Bali::Link` con `method:` distinto de `:get` avisa que se retira en 4.0** (`Bali.deprecator`).
+  El enlace lleva `data-turbo-method`, y sin JavaScript manda un GET. Sigue dibujándose igual.
+  **Qué hacer:** pasar a `Bali::Button` con `href:` y `method:`, con `in_form: true` donde quede
+  dentro de otro formulario. En afal-apps, `meetings/app_handoffs/show.html.erb:24` (`:delete`) y
+  `scholarships/requests/_notices.html.erb:39` (`:post`, hoy un enlace de texto: con
+  `variant: :link` conserva ese aspecto); en gobierno-corporativo, `conversations/_proposal.html.erb:68`
+  (`:post`), `processes/package_imports/drafts/sheet/_flow_diagram.html.erb:22` (`:delete`) y
+  `processes/package_imports/drafts/_edit_form.html.erb:92` (`:delete`, dentro de un formulario).
+  El de `_proposal` llega por broadcast y funciona igual: Turbo manda el token de la página.
+
+- **Cinco textos en español dejan las mayúsculas del inglés** (RAE: sólo la primera palabra).
+  «Aplicar filtros» (botón de Filters), «Sin registros» y «Sin resultados» (tabla vacía),
+  «Mostrar/ocultar columnas» (selector de columnas de DataTable) e «Historial de versiones»
+  (DocumentEditor). Ninguna app sobrescribe esas llaves. **Qué hacer:** centinela-web cambia
+  «Sin Resultados» por «Sin resultados» en `test/acceptance/functional/incidents/index_test.rb:189`
+  y `:288`, que se ponen en rojo. costa-norte cambia `/Sin Registros/` por `/Sin registros/` en
+  `test/controllers/integrations/wms_monitor_test.rb:109`: sigue en verde, pero ya no vigila nada. Los casos manuales que citan
+  el texto viejo (centinela `CEN-ADM-009`, GC `PUB-MVP-0001.43`) se actualizan a mano.
 
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
@@ -612,6 +638,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   en `100vh` aunque la regla dijera `100dvh`. **Qué hacer:** reconstruir el CSS. afal-apps quita su
   `.app-layout--viewport-locked { height: 100dvh }` de `application.css`: sin quitar el
   `min-h-screen` no alcanzaba.
+- **Los topes de alto que quedaban en `100vh` pasan a `100dvh`**, como el `AppLayout` de #1721:
+  la caja del `Modal` (`max-h-[calc(100dvh-5em)]`), el `Kanban` con `height: :viewport` (y bajo
+  `lg` con `:full`), las barras laterales de `DocumentPage`, la lista de `SplitView`
+  (`--bali-split-master-max-h`, ahora `calc(100dvh - 20rem)` por omisión) y el panel de la bandeja
+  del `Topbar`. En Safari de iPhone `100vh` cuenta la ventana con las barras ocultas, así que el
+  final de esas cajas quedaba bajo la barra de abajo. En escritorio miden lo mismo. **Qué hacer:**
+  reconstruir el CSS. Ninguna prueba de las apps afirma esas clases; gobierno-corporativo copió a
+  mano las de `DocumentPage` en `documents/templates/show.html.erb` y puede cambiarlas igual.
 - **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). Desde
   `lg` el `.kanban-board` tiene `min-height: 22rem`: en una pantalla que le deja menos, `<main>` se
   desplaza hasta el tablero. Un tablero `:full` sin caja acotada mide ahora al menos 22rem. **Qué
@@ -621,6 +655,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   el toast propio de un rechazo se ve con cualquiera de los dos. Sólo `:turbo_stream` regresa la
   tarjeta ante un 2xx que llegó por redirección y corre la rama `format.turbo_stream` de un
   `respond_to`. Los ejemplos de `SortableList` y de la guía de migración usan el recurso de posición.
+- **Docs: con `response_kind: :html`, `SortableList` y `Kanban` aceptan una redirección sólo si es
+  303.** La guía decía que la aceptaban sin más. Tras el 302 que `redirect_to` da por omisión,
+  `fetch` manda el mismo PATCH a la nueva dirección: el movimiento se guarda, pero el elemento
+  regresa y avisa que falló. **Qué hacer:** quien conteste con una redirección a una lista `:html` usa
+  `status: :see_other`. Ninguna app usa hoy `:html`.
 - **`BlockEditor`: el *flush* de cada envío ya no dispara `input` si no hay nada nuevo que
   escribir** (#1648). Un formulario que se guarda solo al recibir `input` (`requestSubmit()` tras
   una pausa) se enviaba cada segundo, indefinidamente, con el mismo texto. Ahora el input oculto

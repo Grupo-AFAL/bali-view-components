@@ -36,7 +36,7 @@ module Bali
       #   said whether and the other said which.
       # @param in_form [Boolean] `true` when the button sits inside another `<form>`. HTML has
       #   no nested forms, so the button renders on its own and its form travels in a
-      #   `<template>` the `delete-link` controller places before the outer form when the button
+      #   `<template>` the `detached-form` controller places before the outer form when the button
       #   is pressed. There is no form around the button for `form_class:` to style.
       # rubocop:disable Metrics/ParameterLists
       def initialize(
