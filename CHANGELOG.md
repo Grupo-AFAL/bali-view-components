@@ -304,11 +304,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `bali/utilities.css` lo sube al 70 %, con la misma mezcla sobre `currentcolor`, así que conserva
   el tono de lo que lo rodea: queda entre 5.27 y 8.26 en los seis temas. Alcanza también la lista
   de columnas de `DataTable` y los `.label` escritos a mano en las apps. **Qué hacer:**
-  reconstruir el CSS. Una clase de color en el elemento sigue ganando.
+  reconstruir el CSS. Una utilidad de color de Tailwind en el elemento (`text-*`) sigue ganando;
+  una clase de color de daisyUI en el mismo `.label` (`link-primary`, `badge-*`) ahora pierde con
+  esta regla. Ninguna app escribe una.
 - **La ayuda, el error y el contador de un `*_field` suelto miden 12 px, como en un grupo**
   (#1764). Fuera de un `.fieldset` nada les daba tamaño, y heredaban el de la página (16 px, en
-  renglones de 24). Ahora llevan `text-[0.75rem]`, que fija sólo el tamaño: dentro de un grupo no
-  cambia nada (12 px en renglones de 18, medido antes y después). **Qué hacer:** nada. En las
+  renglones de 24). Lo mismo el renglón de estado del dictado. Ahora llevan `text-[0.75rem]`, que
+  fija sólo el tamaño: dentro de un grupo se ven igual (12 px en renglones de 18, medido antes y
+  después), pero un `class:` o `field_class:` con tamaño de letra en el grupo ya no llega a sus
+  mensajes. **Qué hacer:** nada. Ninguna app le pasa un tamaño de letra a un `*_group`. En las
   apps cambia el error de los campos sueltos de un modelo con errores; ninguna llamada suelta
   pasa `help:` en el mismo renglón.
 - **Fechas: el botón de `clear: true` queda junto al campo** (#1764). Sin `manual:` la envoltura
