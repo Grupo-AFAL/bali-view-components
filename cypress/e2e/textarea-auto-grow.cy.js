@@ -214,3 +214,60 @@ describe('Textarea auto-grow while hidden', () => {
     field().should($field => expect($field[0].clientHeight).to.equal(asOpened))
   })
 })
+
+// #1652. A morph puts the server's attributes back on the same field without reconnecting its
+// controller, and the server never renders the inline height: the field went back to its `rows`
+// with the rest of the text cut off, and the counter beside it went blank.
+describe('Textarea auto-grow through a Turbo morph', () => {
+  const prefilled = () => cy.get('#auto_grow_prefilled')
+  const counter = () =>
+    cy.get('#counter_no_auto_grow').closest('[data-controller~="textarea"]').find('[data-textarea-target="counter"]')
+  const fitsItsText = () => prefilled().should($field => {
+    expect($field[0].scrollHeight).to.be.at.most($field[0].clientHeight)
+  })
+  let asRendered
+
+  beforeEach(() => {
+    cy.visit('/bali/form/text_area/auto_grow_bounds')
+    fitsItsText().then($field => { asRendered = $field[0].clientHeight })
+  })
+
+  it('keeps the height and the count through a morph refresh', () => {
+    let count
+    counter().then($c => { count = $c.text() })
+
+    // Stripped by the morph, which is how the assertions below know it has happened.
+    prefilled().invoke('attr', 'data-before-refresh', '')
+    cy.document().then(doc => doc.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">'))
+    cy.window().then(win => win.Turbo.session.refresh(win.document.baseURI))
+    prefilled().should('not.have.attr', 'data-before-refresh')
+
+    fitsItsText()
+    prefilled().should($field => expect($field[0].clientHeight).to.equal(asRendered))
+    counter().should($c => expect($c.text()).to.equal(count))
+
+    // The morph also strips the floor the controller measured; emptied, the field still goes back
+    // to its two rows, the height of the empty two-row field beside it.
+    prefilled().clear()
+    cy.get('#auto_grow_capped').then($empty => {
+      prefilled().should($field => expect($field[0].clientHeight).to.equal($empty[0].clientHeight))
+    })
+  })
+
+  it('keeps the height when a Turbo Stream morphs the field alone', () => {
+    cy.window().then(win => {
+      const server = win.document.querySelector('#auto_grow_prefilled').cloneNode(true)
+      server.removeAttribute('style')
+      server.setAttribute('data-streamed', '')
+
+      win.Turbo.renderStreamMessage(`
+        <turbo-stream action="replace" method="morph" target="auto_grow_prefilled">
+          <template>${server.outerHTML}</template>
+        </turbo-stream>`)
+    })
+    prefilled().should('have.attr', 'data-streamed')
+
+    fitsItsText()
+    prefilled().should($field => expect($field[0].clientHeight).to.equal(asRendered))
+  })
+})
