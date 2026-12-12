@@ -212,13 +212,25 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     assert_html(result, 'div[data-datepicker-period-value="day"]')
   end
 
-  def test_a_class_in_wrapper_options_is_added_to_the_wrappers_own
-    custom = { wrapper_options: { class: "custom-wrapper" } }
+  WRAPPED = {
+    "date_group with manual:" => [ ->(b, o) { b.date_group(:release_date, manual: true, **o) },
+                                   %w[flatpickr join custom-wrapper] ],
+    "datetime_group" => [ ->(b, o) { b.datetime_group(:release_date, **o) }, %w[flatpickr custom-wrapper] ],
+    "time_field" => [ ->(b, o) { b.time_field(:duration, **o) }, %w[flatpickr custom-wrapper] ],
+    # A String key rendered a second `class` attribute, and a parser keeps the first.
+    "date_group with a String key" => [ ->(b, _) { b.date_group(:release_date, wrapper_options: { "class" => "custom-wrapper" }) },
+                                        %w[flatpickr custom-wrapper] ]
+  }.freeze
 
-    assert_html(builder.date_group(:release_date, manual: true, **custom),
-                'div.flatpickr.join.custom-wrapper[data-controller="datepicker"]')
-    assert_html(builder.datetime_group(:release_date, **custom), "div.flatpickr.custom-wrapper")
-    assert_html(builder.time_field(:duration, **custom), "div.flatpickr.custom-wrapper")
+  def test_a_class_in_wrapper_options_is_added_to_the_wrappers_own
+    lost = WRAPPED.filter_map do |name, (render, expected)|
+      wrapper = Nokogiri::HTML5.fragment(render.call(builder, { wrapper_options: { class: "custom-wrapper" } }).to_s)
+                               .at_css('[data-controller="datepicker"]')
+      classes = wrapper["class"].split
+      "#{name}: #{classes.inspect}" unless (expected - classes).empty?
+    end
+
+    assert_empty lost, "Wrappers that lost a class:\n#{lost.join("\n")}"
   end
 
   def test_date_group_with_wrapper_options_data_keeps_the_datepicker_data

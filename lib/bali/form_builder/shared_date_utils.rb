@@ -147,9 +147,6 @@ module Bali
         no_calendar ? time_portion : "d/m/Y #{time_portion}".strip
       end
 
-      # The button is the join's item itself, like the arrows: wrapped in a
-      # `div.join-item`, daisyUI drew that div a border in the full text colour
-      # and stood the button 1px lower, in a box 42px tall beside a 40px field.
       def build_clear_button
         aria_label = I18n.t("bali_view.form_builder.date_fields.clear")
 
@@ -161,7 +158,7 @@ module Bali
       end
 
       def build_wrapper_options(method, options)
-        caller_options = dup_options(options[:wrapper_options] || {})
+        caller_options = dup_options((options[:wrapper_options] || {}).symbolize_keys)
         # `class:` and `data:` are added to, not put in place of, these: a caller's
         # class dropped `join` and the buttons of `manual:` and `clear:` fell
         # below the field, and a caller's `data:` took the controller with it.
