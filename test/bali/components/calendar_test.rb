@@ -591,6 +591,368 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_no_selector(".hover-card-component")
   end
 
+  # #1638: what the page computed once for every day reaches each render of the template.
+
+  def test_template_locals_reach_every_day_of_the_week_grid
+    @options.merge!(start_date: "2020-03-05", period: :week, template: "calendar_fixtures/day_with_grid",
+                    template_locals: { grid: "8-18" })
+    render_inline(component)
+
+    assert_selector(".calendar-fixture-grid", text: "8-18", count: 7)
+  end
+
+  def test_template_locals_reach_the_phone_day_view
+    @options.merge!(start_date: "2020-03-05", period: :week, template: "calendar_fixtures/day_with_grid",
+                    template_locals: { grid: "8-18" })
+    with_variant(:mobile) { render_inline(component) }
+
+    assert_selector(".day-view .calendar-fixture-grid", text: "8-18", count: 1)
+  end
+
+  def test_template_locals_reach_the_year_view_hover_card
+    @options.merge!(start_date: "2020-01-01", period: :year, events: [ year_event("2020-03-05") ],
+                    template: "calendar_fixtures/day_with_grid", template_locals: { grid: "8-18" })
+    # A <template>'s content is not in Capybara's tree; the fragment render_inline returns keeps it.
+    fragment = render_inline(component)
+    grids = fragment.css(".hover-card-component template .calendar-fixture-grid")
+
+    assert_equal(%w[8-18], grids.map(&:text))
+  end
+
+  def test_template_locals_may_not_name_the_three_the_calendar_passes
+    error = assert_raises(ArgumentError) do
+      Bali::Calendar::Component.new(template_locals: { grid: 1, "period" => :page_week })
+    end
+
+    assert_match(/template_locals cannot name period;/, error.message)
+  end
+
+  # #1636: the header's own bar, «Today» and the week's days in its title.
+
+  def test_a_block_given_to_the_header_replaces_its_bar_inside_the_card_before_the_grid
+    @options.merge!(start_date: "2026-11-23", period: :week, weekdays_only: true)
+    render_inline(component) do |c|
+      c.with_header(route_path: "/c") { "Own bar" }
+    end
+
+    assert_selector(".card .card-body > .header:first-child", exact_text: "Own bar")
+    assert_selector(".card-body > .header + .overflow-x-auto > table")
+    assert_no_selector(".header h3")
+    assert_no_selector(".header a")
+  end
+
+  def test_the_phone_day_view_keeps_the_header_arrows_when_the_header_is_a_block
+    @options.merge!(start_date: "2020-03-05", period: :week)
+    with_variant(:mobile) do
+      render_inline(component) do |c|
+        c.with_header(route_path: "/events", min_date: "2020-03-05") { "Own bar" }
+      end
+    end
+
+    assert_selector(".day-view a[aria-label='Next'][href='/events?period=week&start_time=2020-03-06']")
+    assert_selector(".day-view a[aria-label='Previous'][aria-disabled='true']:not([href])")
+    assert_no_text("Own bar")
+  end
+
+  def test_today_is_not_drawn_unless_asked_for
+    render_inline(component) { |c| c.with_header(route_path: "/c") }
+
+    assert_no_selector(".header a", text: "Today")
+  end
+
+  def test_today_links_to_the_current_date_in_the_same_period_keeping_the_route_query
+    @options.merge!(start_date: "2026-11-16", period: :week)
+    travel_to(Date.new(2026, 12, 11)) do
+      render_inline(component) { |c| c.with_header(route_path: "/c?view=x", today: true) }
+    end
+
+    assert_selector(".header a.btn.btn-outline[href='/c?period=week&start_time=2026-12-11&view=x']",
+                    exact_text: "Today", normalize_ws: true)
+  end
+
+  def test_today_is_disabled_when_the_bounds_leave_its_period_out
+    travel_to(Date.new(2026, 12, 11)) do
+      render_inline(component) do |c|
+        c.with_header(route_path: "/c", today: true, min_date: "2020-01-01", max_date: "2020-12-01")
+      end
+    end
+
+    assert_selector(".header a.btn-disabled[aria-disabled='true']:not([href])", text: "Today")
+  end
+
+  def test_today_is_live_when_its_period_is_the_last_one_the_bounds_allow
+    travel_to(Date.new(2026, 12, 11)) do
+      render_inline(component) do |c|
+        c.with_header(route_path: "/c", today: true, min_date: "2026-01-01", max_date: "2026-12-01")
+      end
+    end
+
+    assert_selector(".header a[href='/c?period=month&start_time=2026-12-11']", text: "Today")
+  end
+
+  def test_today_is_hoy_in_spanish
+    I18n.with_locale(:es) do
+      render_inline(component) { |c| c.with_header(route_path: "/c", today: true) }
+    end
+
+    assert_selector(".header a.btn", exact_text: "Hoy", normalize_ws: true)
+  end
+
+  def test_week_title_stays_the_month_unless_week_range_is_asked_for
+    @options.merge!(start_date: "2026-11-30", period: :week, weekdays_only: true)
+    render_inline(component) { |c| c.with_header(route_path: "/c") }
+
+    assert_selector(".header h3", exact_text: "November 2026", normalize_ws: true)
+  end
+
+  def test_week_range_names_the_days_the_grid_shows_across_two_months
+    @options.merge!(start_date: "2026-11-30", period: :week, weekdays_only: true)
+    with_rails_i18n_dates do
+      render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+    end
+
+    assert_selector(".header h3", exact_text: "30 de noviembre – 4 de diciembre de 2026", normalize_ws: true)
+    assert_equal(%w[30 1 2 3 4], page.all("td.day > div:first-child").map { it.text.strip })
+  end
+
+  def test_week_range_names_the_month_once_within_one_month
+    @options.merge!(start_date: "2026-11-18", period: :week, weekdays_only: true)
+    with_rails_i18n_dates do
+      render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+    end
+
+    assert_selector(".header h3", exact_text: "16 – 20 de noviembre de 2026", normalize_ws: true)
+  end
+
+  def test_week_range_counts_the_weekend_when_the_grid_draws_it
+    @options.merge!(start_date: "2026-11-18", period: :week)
+    with_rails_i18n_dates do
+      render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+    end
+
+    assert_selector(".header h3", exact_text: "16 – 22 de noviembre de 2026", normalize_ws: true)
+    assert_equal(%w[16 22], page.all("td.day > div:first-child").map { it.text.strip }.values_at(0, -1))
+  end
+
+  def test_week_range_names_both_years_across_new_year
+    @options.merge!(start_date: "2026-12-30", period: :week)
+    with_rails_i18n_dates do
+      render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+    end
+
+    assert_selector(".header h3", exact_text: "28 de diciembre de 2026 – 3 de enero de 2027", normalize_ws: true)
+  end
+
+  def test_week_range_in_english
+    @options.merge!(start_date: "2026-11-30", period: :week)
+    render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+
+    assert_selector(".header h3", exact_text: "November 30 – December 6, 2026", normalize_ws: true)
+  end
+
+  def test_week_range_leaves_the_month_view_title_alone
+    @options.merge!(start_date: "2026-11-30", period: :month)
+    render_inline(component) { |c| c.with_header(route_path: "/c", week_range: true) }
+
+    assert_selector(".header h3", exact_text: "November 2026", normalize_ws: true)
+  end
+
+  # #1636: `hours:` on a week.
+
+  def test_hours_draws_an_hour_column_from_the_first_to_the_last_hour
+    render_hours
+
+    assert_selector("th.calendar-hour-column", count: 1)
+    assert_equal(%w[08:00 09:00 10:00 11:00 12:00 13:00 14:00 15:00 16:00 17:00],
+                 page.all(".calendar-hour-label").map(&:text))
+    assert_selector("td.day .calendar-hours[style='--hours:10']", count: 7)
+  end
+
+  def test_hours_place_an_event_at_its_time_and_of_its_length
+    render_hours(events: [ timed_event(0, 10, 0, 11, 30, "Planning") ])
+
+    block = page.find("td[data-day='2026-11-16'] .calendar-event")
+
+    assert_equal("--start:2.0;--length:1.5;--lane:0;--lanes:1", block[:style])
+    assert_selector("td[data-day='2026-11-16'] .calendar-event time[datetime='2026-11-16T10:00:00-08:00']",
+                    text: "10:00 – 11:30")
+    assert_no_selector(".is-compact")
+  end
+
+  def test_hours_draw_an_event_that_ends_at_midnight_once_in_its_own_column
+    render_hours(events: [ timed_event(1, 22, 0, nil, nil, "Late", ends: Time.zone.local(2026, 11, 18)) ])
+
+    assert_selector(".calendar-event", count: 1)
+    assert_selector("td[data-day='2026-11-17'] .calendar-event[style^='--start:14.0;--length:2.0;']")
+    assert_equal("23:00", page.all(".calendar-hour-label").last.text)
+  end
+
+  def test_hours_put_a_midnight_to_midnight_event_in_the_all_day_row_of_its_one_day
+    render_hours(events: [ timed_event(0, 0, 0, nil, nil, "Outlook all day", ends: Time.zone.local(2026, 11, 17)) ],
+                 template: "calendar_fixtures/day")
+
+    assert_no_selector(".calendar-event")
+    assert_equal(%w[1 0 0 0 0 0 0], page.all("tr.calendar-all-day td.day").map { it.text.strip.presence || "0" })
+    assert_equal("08:00", page.all(".calendar-hour-label").first.text)
+  end
+
+  def test_hours_put_overlapping_events_side_by_side_and_reuse_a_free_lane
+    render_hours(events: [ timed_event(0, 9, 0, 10, 30, "A"), timed_event(0, 10, 0, 11, 0, "B"),
+                           timed_event(0, 10, 30, 12, 0, "C"), timed_event(0, 14, 0, 15, 0, "D") ])
+
+    styles = page.all("td[data-day='2026-11-16'] .calendar-event").to_h { [ it.find("time").text[0, 5], it[:style] ] }
+
+    assert_match(/--lane:0;--lanes:2\z/, styles["09:00"])
+    assert_match(/--lane:1;--lanes:2\z/, styles["10:00"])
+    assert_match(/--lane:0;--lanes:2\z/, styles["10:30"])
+    assert_match(/--lane:0;--lanes:1\z/, styles["14:00"])
+  end
+
+  def test_hours_widen_to_an_event_before_or_after_them
+    render_hours(events: [ timed_event(1, 7, 30, 8, 15, "Early"), timed_event(3, 17, 30, 19, 0, "Late") ])
+
+    assert_equal("07:00", page.all(".calendar-hour-label").first.text)
+    assert_equal("18:00", page.all(".calendar-hour-label").last.text)
+    assert_selector("td.day .calendar-hours[style='--hours:12']", count: 7)
+  end
+
+  def test_hours_draw_a_short_or_endless_event_half_an_hour_long_and_on_one_line
+    render_hours(events: [ timed_event(2, 12, 0, 12, 15, "Sync"), timed_event(2, 15, 0, nil, nil, "Reminder") ])
+
+    blocks = page.all("td[data-day='2026-11-18'] .calendar-event.is-compact")
+
+    assert_equal([ "--start:4.0;--length:0.5;--lane:0;--lanes:1", "--start:7.0;--length:0.5;--lane:0;--lanes:1" ],
+                 blocks.map { it[:style] })
+    assert_equal("15:00", blocks.last.find("time").text)
+  end
+
+  def test_hours_put_dates_and_multi_day_events_in_the_all_day_row
+    holiday = Struct.new(:start_time, :end_time, :name).new(Date.new(2026, 11, 20), nil, "Holiday")
+    render_hours(events: [ holiday, timed_event(1, 9, 0, nil, nil, "Off-site", ends: Time.zone.local(2026, 11, 19, 12)) ],
+                 template: "calendar_fixtures/day")
+
+    assert_equal([ 0, 1, 1, 1, 1, 0, 0 ], page.all("tr.calendar-all-day td.day").map { it.all(".calendar-all-day-event").size })
+    assert_no_selector(".calendar-event")
+  end
+
+  def test_hours_render_the_all_day_row_once_per_event_with_the_span_of_a_timed_one
+    holiday = Struct.new(:start_time, :end_time, :name).new(Date.new(2026, 11, 18), nil, "Holiday")
+    render_hours(events: [ holiday, timed_event(1, 22, 0, nil, nil, "Night", ends: Time.zone.local(2026, 11, 18, 1)),
+                           timed_event(0, 9, 0, nil, nil, "Off-site", ends: Time.zone.local(2026, 11, 18, 12)),
+                           timed_event(1, 9, 0, nil, nil, "Two days", ends: Time.zone.local(2026, 11, 18, 17)) ],
+                 template: "calendar_fixtures/day")
+
+    wednesday = page.all("tr.calendar-all-day td[class~='day']")[2].all(".calendar-all-day-event")
+
+    assert_equal(%w[1 1 1 1], wednesday.map { it.find(".calendar-fixture-day").text.strip })
+    assert_equal([ "22:00 → 01:00", "Mon 09:00 → Wed 12:00", "Tue 09:00 → Wed 17:00", "no time" ],
+                 wednesday.map { it.first("time", minimum: 0)&.text || "no time" }.sort)
+  end
+
+  def test_hours_without_a_template_put_only_spans_in_the_all_day_row
+    holiday = Struct.new(:start_time, :end_time, :name).new(Date.new(2026, 11, 20), nil, "Holiday")
+    render_hours(events: [ holiday ])
+
+    assert_no_selector("tr.calendar-all-day")
+
+    render_hours(events: [ holiday, timed_event(1, 22, 0, nil, nil, "Night", ends: Time.zone.local(2026, 11, 18, 1)) ])
+
+    assert_equal([ 0, 1, 1, 0, 0, 0, 0 ], page.all("tr.calendar-all-day td.day").map { it.all(".calendar-all-day-event").size })
+    assert_selector(".calendar-all-day-event time", text: "22:00 → 01:00", count: 2)
+  end
+
+  def test_hours_render_the_template_once_per_event_with_the_template_locals
+    render_hours(events: [ timed_event(0, 9, 0, 10, 0, "A"), timed_event(0, 9, 30, 10, 0, "B") ],
+                 template: "calendar_fixtures/day_with_grid", template_locals: { grid: "8-18" })
+
+    assert_selector(".calendar-event .calendar-fixture-grid[data-period='week'][data-day='2026-11-16']",
+                    text: "8-18", count: 2)
+    assert_no_selector("tr.calendar-all-day")
+  end
+
+  def test_hours_link_each_half_hour_slot_with_a_name_that_says_when
+    render_hours(slot_url: ->(time) { "/events/new?at=#{time.strftime('%FT%R')}" unless time.hour == 12 })
+
+    slots = page.all("td[data-day='2026-11-16'] .calendar-slot a")
+
+    assert_equal(18, slots.size)
+    assert_equal("/events/new?at=2026-11-16T09:30", slots[3][:href])
+    assert_equal("Create at 09:30, Monday 16", slots[3]["aria-label"])
+    assert_equal("--at:1.5", slots[3].find(:xpath, "..")[:style])
+  end
+
+  def test_hours_keep_the_slots_out_of_the_tab_order_and_after_the_events
+    render_hours(events: [ timed_event(0, 10, 0, 11, 0, "Planning") ], slot_url: ->(_time) { "/e" })
+
+    assert_selector("td[data-day='2026-11-16'] .calendar-slot a[tabindex='-1']", count: 18)
+    assert_no_selector("td[data-day='2026-11-16'] .calendar-slot ~ .calendar-event")
+  end
+
+  # Tijuana goes back from 02:00 to 01:00 on Sunday 1 November 2026.
+  def test_hours_follow_the_wall_clock_on_the_day_it_goes_back
+    @options.merge!(start_date: "2026-10-28", period: :week, hours: 0..24, slot_url: ->(time) { "/e?at=#{time.iso8601}" },
+                    events: [ Struct.new(:start_time, :end_time).new(Time.zone.local(2026, 11, 1, 0, 30),
+                                                                     Time.zone.local(2026, 11, 1, 3)) ])
+    render_inline(component)
+
+    sunday = "td[data-day='2026-11-01']"
+
+    assert_selector("#{sunday} .calendar-event[style^='--start:0.5;--length:2.5;']")
+    assert_selector("#{sunday} .calendar-slot[style='--at:10.0'] a[aria-label='Create at 10:00, Sunday 1']")
+    assert_selector("#{sunday} .calendar-slot[style='--at:10.0'] a[href='/e?at=2026-11-01T10:00:00-08:00']")
+  end
+
+  def test_hours_leave_no_slot_under_an_event
+    render_hours(events: [ timed_event(0, 10, 0, 11, 30, "Planning") ], slot_url: ->(_time) { "/e" })
+
+    labels = page.all("td[data-day='2026-11-16'] .calendar-slot a").map { it["aria-label"][/\d\d:\d\d/] }
+
+    assert_equal(17, labels.size)
+    assert_includes(labels, "09:30")
+    assert_includes(labels, "11:30")
+    assert_empty(labels & %w[10:00 10:30 11:00])
+  end
+
+  def test_hours_without_slot_url_draw_no_slots
+    render_hours
+
+    assert_no_selector(".calendar-slot")
+  end
+
+  def test_hours_name_the_slot_in_spanish
+    with_rails_i18n_dates { render_hours(slot_url: ->(_time) { "/e" }) }
+
+    assert_selector("td[data-day='2026-11-16'] .calendar-slot a[aria-label='Crear a las 09:30, lunes 16']")
+  end
+
+  def test_hours_follow_weekdays_only
+    render_hours(weekdays_only: true)
+
+    assert_equal(5, page.all("tr.calendar-hours-row td.day").size)
+  end
+
+  def test_hours_draw_the_line_of_now_on_todays_column_only
+    travel_to(Time.zone.local(2026, 11, 17, 10, 15)) { render_hours }
+
+    assert_selector(".calendar-now", count: 1)
+    assert_selector("td[data-day='2026-11-17'] .calendar-now[style='--at:2.25']")
+  end
+
+  def test_hours_are_ignored_by_the_month_view
+    @options.merge!(start_date: "2026-11-16", period: :month, hours: 8..18)
+    render_inline(component)
+
+    assert_no_selector(".calendar-hours")
+  end
+
+  def test_hours_reject_a_range_that_is_not_whole_hours_of_a_day
+    [ 8..25, 18..8, "8..18", 8.5..18 ].each do |hours|
+      error = assert_raises(ArgumentError) { Bali::Calendar::Component.new(hours: hours) }
+
+      assert_match(/hours must be a range of whole hours within 0..24/, error.message)
+    end
+  end
+
   def test_year_view_renders_with_all_three_lambdas_nil
     @options.merge!(start_date: "2020-01-01", period: :year)
     render_inline(component)
@@ -961,6 +1323,19 @@ class BaliCalendarComponentTest < ComponentTestCase
 
   def year_event(date)
     Struct.new(:start_time).new(Date.parse(date))
+  end
+
+  def render_hours(events: [], weekdays_only: false, **options)
+    @options.merge!(start_date: "2026-11-18", period: :week, hours: 8..18, events: events,
+                    weekdays_only: weekdays_only, **options)
+    render_inline(component)
+  end
+
+  # Days counted from Monday 16 November 2026, in Time.zone as a host's records arrive.
+  def timed_event(day, hour, minute, end_hour, end_minute, name, ends: nil)
+    starts = Time.zone.local(2026, 11, 16 + day, hour, minute)
+    ends ||= Time.zone.local(2026, 11, 16 + day, end_hour, end_minute) if end_hour
+    Struct.new(:start_time, :end_time, :name).new(starts, ends, name)
   end
 
   def render_mobile_day_view(template: "calendar_fixtures/day")

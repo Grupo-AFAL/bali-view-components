@@ -72,6 +72,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hacer:** quien dibuje la ✕ a mano (afal-apps, `meetings/organizers/previews/_chips`) puede
   cambiarla por la opción y escuchar el evento; quien registre los controladores uno por uno
   registra `TagController` como `tag`.
+- **`Calendar`: `template_locals:` lleva a la plantilla del día lo que la página calculó para
+  todos los días** (#1638). La plantilla sólo recibía `events:`, `period:` y `day:`, así que una
+  con strict locals tenía que leer lo demás de un `helper_method` del controlador. El hash llega a
+  las tres vistas que dibujan la plantilla: mes y semana, el día del teléfono y las tarjetas de la
+  vista de año. Nombrar `events`, `period` o `day` en él levanta `ArgumentError`. **Qué hacer:**
+  nada; quien leía la semana de un `helper_method` puede pasarla por aquí.
+- **`Calendar`: el encabezado puede ser la barra del anfitrión, llevar «Hoy» y titular la
+  semana con sus días** (#1636). Un bloque en `with_header` se perdía; ahora reemplaza la barra de
+  Bali (flechas, título y selector) dentro de la tarjeta del calendario, arriba de la tabla: ahí
+  cabe una barra propia con «Agenda» u otras rutas, sin otra tarjeta encima. `today: true` dibuja
+  «Hoy» junto al título, deshabilitado si `min_date`/`max_date` dejan fuera su periodo.
+  `week_range: true` titula la semana con los días que se ven («30 de noviembre – 4 de diciembre
+  de 2026») en lugar del mes. Ambas opciones vienen apagadas. **Qué hacer:** nada; quien dibujaba
+  la barra en una tarjeta aparte puede pasarla como bloque de `with_header`.
+- **`Calendar`: la semana puede tener horas: `hours: 8..18`** (#1636). Dibuja una columna de horas y
+  pone cada evento a su hora y de su duración según `start_attribute`/`end_attribute`, en carriles
+  cuando se enciman; un evento antes o después del rango lo ensancha. Una fecha, un evento de
+  medianoche a medianoche (el «todo el día» de Outlook), uno de varios días o uno que cruza la
+  medianoche va en la fila «Todo el día», con su lapso cuando tiene hora («22:00 → 01:00»). En las
+  dos filas la plantilla se dibuja una vez por evento (`events: [evento]`), dentro de un bloque de
+  Bali que ya dice su hora. `slot_url: ->(time) { … }` vuelve cada media hora vacía un enlace para
+  crear («Crear a las 09:30, lunes 16»), fuera del orden del tabulador: la página necesita otro
+  camino de teclado para crear. Sin `hours:` la semana sale igual. **Qué hacer:** nada. Sesiones
+  (afal-apps) todavía no puede adoptarla: su `Meetings::WeekGrid` junta en «+N» lo que pasa de dos
+  carriles, pinta el bloque mismo con el color del estado, corta en la medianoche la sesión que la
+  cruza y abre el cajón desde cada media hora, y Bali no hace ninguna de las cuatro.
+  `week_grid.rb`, `_week_day`, `_overflow` y `week_grid_test.rb` se quedan.
 
 ### Changed
 
