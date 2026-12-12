@@ -184,7 +184,7 @@
                   "aria-label": preset_picker_accessible_name(filter),
                   alt_input_class: "input input-sm w-full",
                   wrapper_options: {
-                    class: class_names("flatpickr", RANGE_PICKER_MIN_WIDTH, "hidden" => preset_select_value(filter) != Bali::DateRangePresets::CUSTOM)
+                    class: class_names(RANGE_PICKER_MIN_WIDTH, "hidden" => preset_select_value(filter) != Bali::DateRangePresets::CUSTOM)
                   },
                   data: {
                     "time-period-field-target": "dateInput",
@@ -209,7 +209,7 @@
                   # nothing to point at and that field came out unnamed (#1155).
                   "aria-label": aria_label_for(filter),
                   alt_input_class: "input input-sm w-full #{'join-item rounded-l-none border-l-0 max-sm:w-24 max-sm:px-1' if filter[:icon]}",
-                  wrapper_options: { class: "flatpickr #{'grow' if filter[:icon]}" },
+                  wrapper_options: { class: ("grow" if filter[:icon]) },
                   **({ mode: "range" } if date_range?(filter))
                 ) %>
           </div>

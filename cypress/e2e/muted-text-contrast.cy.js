@@ -108,6 +108,15 @@ describe('muted text contrast', () => {
     'form/file/default': [
       ['file name', '[data-file-input-target="value"]', 1]
     ],
+    // daisyUI paints a `.label` at `/60` of its colour: an option measured 4.04:1 on `afal` and
+    // 4.32 on `costa-norte`, and so did the `meta:` that inherits it.
+    'form/radio/radio_group_cards?variant=default': [
+      ['option', 'label.label > span:not(.radio-meta)', 3],
+      ['meta', 'label.label > .radio-meta', 3]
+    ],
+    'form/boolean/default': [
+      ['option', 'label.label > span', 1]
+    ],
     'form/range/with_ticks': [
       ['tick', `input.range ~ ${GREY} > span`, 11]
     ],
@@ -613,9 +622,11 @@ describe('form placeholder cascade', () => {
   })
 })
 
-// The rule that lifts a `.table`'s thead and tfoot and a `.fieldset-label` (bali/utilities.css)
-// sits in @layer utilities after Tailwind's own utilities, so only its zero specificity lets a
-// colour class on the element win, and nothing in the contrast guard above would notice it stopped.
+// The rules that lift a `.table`'s thead and tfoot, a `.fieldset-label` and a `.label`
+// (bali/utilities.css) sit in @layer utilities after Tailwind's own utilities, so only their zero
+// specificity lets a colour class on the element win, and nothing in the contrast guard above
+// would notice it stopped. The `.label` is mixed from `currentcolor`, as daisyUI mixes it: inside
+// coloured text it keeps that colour's hue.
 describe('muted rule cascade', () => {
   const sameColour = (el, className, what) => {
     const doc = el.ownerDocument
@@ -640,6 +651,32 @@ describe('muted rule cascade', () => {
     cy.visit('/bali/form/text/with_external_error')
     cy.get('p.fieldset-label[id$="_error"]').first().should(($error) => {
       sameColour($error[0], 'text-soft-error', `error message "${$error.text().trim()}"`)
+    })
+  })
+
+  it('yields an option label to a host colour utility', () => {
+    const HOST = 'text-base-content/80'
+    cy.visit('/bali/form/boolean/default')
+    cy.get('label.label').first().invoke('addClass', HOST).should(($label) => {
+      sameColour($label[0], HOST, `option label with ${HOST}`)
+    })
+  })
+
+  it('mixes an option label from the colour it sits in', () => {
+    cy.visit('/bali/form/boolean/default')
+    cy.get('label.label').first().parent().invoke('addClass', 'text-error')
+    cy.get('label.label').first().should(($label) => {
+      const doc = $label[0].ownerDocument
+      const red = doc.createElement('span')
+      red.className = 'text-error'
+      const mixed = doc.createElement('span')
+      mixed.style.color = 'color-mix(in oklab, currentcolor 70%, transparent)'
+      red.appendChild(mixed)
+      doc.body.appendChild(red)
+      const colour = doc.defaultView.getComputedStyle($label[0]).color
+      const expected = doc.defaultView.getComputedStyle(mixed).color
+      red.remove()
+      expect(colour, 'option label inside text-error').to.eq(expected)
     })
   })
 })

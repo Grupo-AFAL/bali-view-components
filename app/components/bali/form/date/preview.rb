@@ -38,6 +38,15 @@ module Bali
           )
         end
 
+        # `clear: true` adds a button that empties the field, on its own or after the arrows of
+        # `manual: true`.
+        def with_clear_button
+          render_with_template(
+            template: 'bali/form/date/previews/with_clear_button',
+            locals: { model: form_record }
+          )
+        end
+
         def with_tooltip
           render_with_template(
             template: 'bali/form/date/previews/with_tooltip',

@@ -257,7 +257,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`:post`), `processes/package_imports/drafts/sheet/_flow_diagram.html.erb:22` (`:delete`) y
   `processes/package_imports/drafts/_edit_form.html.erb:92` (`:delete`, dentro de un formulario).
   El de `_proposal` llega por broadcast y funciona igual: Turbo manda el token de la página.
-
 - **Cinco textos en español dejan las mayúsculas del inglés** (RAE: sólo la primera palabra).
   «Aplicar filtros» (botón de Filters), «Sin registros» y «Sin resultados» (tabla vacía),
   «Mostrar/ocultar columnas» (selector de columnas de DataTable) e «Historial de versiones»
@@ -266,7 +265,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   y `:288`, que se ponen en rojo. costa-norte cambia `/Sin Registros/` por `/Sin registros/` en
   `test/controllers/integrations/wms_monitor_test.rb:109`: sigue en verde, pero ya no vigila nada. Los casos manuales que citan
   el texto viejo (centinela `CEN-ADM-009`, GC `PUB-MVP-0001.43`) se actualizan a mano.
-
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
@@ -315,6 +313,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sin valor. Para excluirlas hace falta «no está vacío», que sólo aparece en atributos con
   `nullable: true`: decláralo donde importe. Ofrecen negaciones en el panel afal-apps,
   costa-norte, garita, gobierno-corporativo e identity.
+- **Fechas: una clase en `wrapper_options:` se suma a la de la envoltura** (#1764). `date_*`,
+  `datetime_*` y `time_*` ponían la clase del llamador en lugar de `flatpickr`, y con
+  `manual: true` también en lugar de `join`, así que las flechas quedaban apiladas en vez de
+  pegadas al campo. Ahora se suma, como ya se sumaba `data:`, también escrita con llave String
+  (`{ "class" => … }`, que salía como un segundo atributo `class` y se perdía). **Qué hacer:**
+  nada. La única llamada en las apps (afal-apps, `meetings/searches/show`) pasa
+  `class: "flatpickr"`, que sale igual y sobra desde #1661. Ya no hay forma de quitarle
+  `flatpickr` ni `join` a la envoltura.
 
 ### Fixed
 
@@ -746,6 +752,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`meetings/meetings/show`) y gobierno-corporativo (`processes/package_imports`). En afal-apps,
   tras un guardado fallido, `holdForSaves` no reanuda el envío pausado, y Turbo nunca lo termina:
   los refrescos de la reunión esperan hasta que la persona envíe otra vez o salga de la página.
+- **El texto de un `.label` de daisyUI pasa AA: las opciones de `radio_*`, `boolean_*` y
+  `switch_*`, su `meta:` y cada `f.label`** (#1764). daisyUI lo pinta al 60 % de su color: 4.04:1
+  en `afal` y 4.32 en `costa-norte` sobre `base-100`, 3.89 y 4.19 sobre `base-200` (AA pide 4.5).
+  `bali/utilities.css` lo sube al 70 %, con la misma mezcla sobre `currentcolor`, así que conserva
+  el tono de lo que lo rodea: queda entre 5.27 y 8.26 en los seis temas. Alcanza también la lista
+  de columnas de `DataTable` y los `.label` escritos a mano en las apps. **Qué hacer:**
+  reconstruir el CSS. Una utilidad de color de Tailwind en el elemento (`text-*`) sigue ganando;
+  una clase de color de daisyUI en el mismo `.label` (`link-primary`, `badge-*`) ahora pierde con
+  esta regla. Ninguna app escribe una.
+- **La ayuda, el error y el contador de un `*_field` suelto miden 12 px, como en un grupo**
+  (#1764). Fuera de un `.fieldset` nada les daba tamaño, y heredaban el de la página (16 px, en
+  renglones de 24). Lo mismo el renglón de estado del dictado. Ahora llevan `text-[0.75rem]`, que
+  fija sólo el tamaño: dentro de un grupo se ven igual (12 px en renglones de 18, medido antes y
+  después), pero un `class:` o `field_class:` con tamaño de letra en el grupo ya no llega a sus
+  mensajes. **Qué hacer:** nada. Ninguna app le pasa un tamaño de letra a un `*_group`. En las
+  apps cambia el error de los campos sueltos de un modelo con errores; ninguna llamada suelta
+  pasa `help:` en el mismo renglón.
+- **Fechas: el botón de `clear: true` queda junto al campo** (#1764). Sin `manual:` la envoltura
+  no era un `join`, y el botón caía debajo del campo, en una caja con borde del ancho del campo.
+  Con `manual:` quedaba al lado, pero con un borde en el color del texto y 2 px más alto que el
+  campo, por un `div.join-item` que lo envolvía. Ahora la envoltura es un `join` también con
+  `clear:`, y el botón es un ítem más, como las flechas. Vista previa nueva «With clear button».
+  **Qué hacer:** nada; ninguna app usa `clear:`.
+- **`time_period_group`: los ids de cada fila siguen a `input_id:`** (#1764). El select del
+  periodo, el campo oculto y el campo de rango sacaban su id del atributo, así que una lista de
+  filas repetía los tres y la etiqueta de cada fila nombraba el select de la primera. Con
+  `input_id:` ahora son `<input_id>`, `<input_id>_period` y `<input_id>_date_range`; sin la
+  opción salen igual que antes. **Qué hacer:** nada; ninguna app usa `time_period_group`.
 
 ### Dependencies
 

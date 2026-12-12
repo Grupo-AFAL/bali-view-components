@@ -12,8 +12,8 @@
   }
 }
 
-/* No colour of its own in the plain list: daisyUI's `.label` paints the option at
-   /60, and a /70 meta read darker than the option it qualifies. */
+/* Inherits the option's `.label` colour (bali/utilities.css): a grey of its own
+   would read apart from it. */
 .radio-meta {
   @apply text-xs;
 }
