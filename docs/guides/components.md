@@ -5508,9 +5508,7 @@ Reveal, a morph (`turbo_refreshes_with method: :morph`, a `refresh` stream, a `r
 `method: :morph`) keeps that choice; one nobody has touched follows what the server draws. So
 once the reader has acted, a morph no longer applies the server's `opened:` — for the server to
 decide, replace the Reveal without `method: :morph`. What is typed in its fields is not the
-Reveal's to keep: a morph rewrites those like any other on the page. Give it an `id:` on such a
-page — without one the content box gets a random id on every render, and the morph replaces it
-instead of updating it.
+Reveal's to keep: a morph rewrites those like any other on the page.
 
 #### Overflow
 

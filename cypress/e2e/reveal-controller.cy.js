@@ -132,6 +132,23 @@ describe('RevealController through a morph', () => {
     cy.get('#external-item').should('be.visible')
   })
 
+  // Without `id:` the server names the content box at random on every render, and idiomorph
+  // replaces a node whose id changed instead of updating it.
+  it('updates the content box of one drawn without an id instead of replacing it', () => {
+    cy.visit('/bali/reveal/default?opened=true')
+    cy.get('.reveal-content').invoke('attr', 'id').then((id) => {
+      cy.get('.reveal-content p').first().then(($p) => { $p[0].keptBefore = true })
+
+      refreshByMorph()
+
+      cy.get('.reveal-content').should('not.have.attr', 'id', id)
+    })
+    cy.get('.reveal-content p').first().should($p => expect($p[0].keptBefore, 'the same node').to.equal(true))
+    cy.get('.reveal-content').invoke('attr', 'id').then((id) => {
+      cy.get('.reveal-trigger').should('have.attr', 'aria-controls', id)
+    })
+  })
+
   it('stays closed when the reader closed one the server opens', () => {
     cy.visit('/bali/reveal/default?opened=true')
     cy.get('.reveal-trigger').click()

@@ -8,10 +8,12 @@ export class RevealController extends Controller {
 
   connect () {
     this.class = this.hasHiddenClass ? this.hiddenClass : 'hidden'
+    this.element.addEventListener('turbo:before-morph-element', this.matchContent)
     this.element.addEventListener('turbo:morph-element', this.keepChoice)
   }
 
   disconnect () {
+    this.element.removeEventListener('turbo:before-morph-element', this.matchContent)
     this.element.removeEventListener('turbo:morph-element', this.keepChoice)
   }
 
@@ -33,6 +35,17 @@ export class RevealController extends Controller {
     if (this.hasTriggerTarget && this.element.contains(focused) && focused.checkVisibility?.() === false) {
       this.triggerTarget.focus()
     }
+  }
+
+  // Without `id:` the server names the content box at random on every render, and idiomorph
+  // replaces a node whose id changed instead of updating it, children and all. One without an id
+  // matches the new box, and the morph then writes the new id with the trigger's `aria-controls`.
+  matchContent = ({ target, detail: { newElement } }) => {
+    if (target !== this.element || !newElement) return
+
+    const box = this.element.querySelector(':scope > .reveal-content')
+    const drawn = newElement.querySelector(':scope > .reveal-content')
+    if (box && drawn && box.id !== drawn.id) box.removeAttribute('id')
   }
 
   // A morph writes the server's `class`, `hidden` and `aria-expanded` back onto these same

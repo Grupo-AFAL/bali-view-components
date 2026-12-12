@@ -292,6 +292,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`Reveal` sin `id:`: un refresco por *morph* actualiza la caja del contenido en vez de
+  reemplazarla** (#1764). Sin `id:`, la caja lleva un `id` al azar en cada dibujo e idiomorph
+  reemplazaba el nodo y, con él, todo lo que tenía dentro sin `id`. Ahora el controlador le quita su `id` justo antes del *morph*,
+  que la empareja con la nueva y le escribe el `id` nuevo junto con el `aria-controls` del
+  disparador. **Qué hacer:** nada; ya no hace falta darle `id:` para esto.
 - **`DocumentEditor` conserva su editor en un refresco por *morph*** (#1764). Los contenedores del
   índice y de los hilos llevaban un `id` al azar en cada dibujo, y el editor, que los compara para
   saber si es otro documento, se volvía a montar en cada refresco (y mientras se conservaba, sus
@@ -345,8 +350,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Reveal`: un refresco por morph ya no lo cierra (#1685).** Si la persona lo abrió o lo cerró,
   el morph conserva esa elección (también en los `item`); uno que nadie tocó sigue al servidor. Lo
   escrito en sus campos no lo conserva. `reveal#hide` sirve para un «Cancelar» dentro del contenido
-  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: en páginas
-  que refrescan por morph, darle `id:` (sin él, el morph reemplaza la caja del contenido); y si el
+  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: si el
   servidor debe decidir con `opened:` después de que la persona lo tocó, reemplazarlo sin morph
   (los tres `opened:` de afal-apps están en páginas sin morph). afal-apps puede volver a Reveal en
   `meetings/_origin_advanced` y `minute/_new_line`, que usan `<details>` por este issue.
