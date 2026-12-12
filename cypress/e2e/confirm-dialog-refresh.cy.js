@@ -165,6 +165,27 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
       expectPageRequests(1)
     })
 
+    // The other submission aborts the request, and Turbo still ends it, with no answer.
+    it('drops a refresh once another submission stopped it', () => {
+      let first = true
+      cy.intercept('POST', '**/lookbook/noop', req => {
+        if (first) req.on('response', res => { res.setDelay(2500) })
+        first = false
+      })
+      ask('Archive the meeting')
+      cy.get('#bali-confirm-accept-btn').click()
+      refreshThePage()
+      cy.document().then(doc => {
+        doc.body.insertAdjacentHTML('beforeend', '<form id="autosave" method="post" action="/lookbook/noop"></form>')
+        doc.getElementById('autosave').requestSubmit()
+      })
+      expectPageRequests(0)
+
+      refreshThePage()
+      cy.wait('@page')
+      expectPageRequests(1)
+    })
+
     it('drops a refresh when it answers 422', () => {
       slow('**/confirm_refresh/close', 'delayed')
       ask('Close the capture')
@@ -200,6 +221,36 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
 
   // A visit that replaces the body takes the open dialog with it, and its question stays pending
   // until the next confirm: the page's refreshes are not held meanwhile.
+  // Turbo keeps the page's last submission after it ends. A frame's question about the same form
+  // is not that submission's, and its refreshes are not held.
+  describe('when the form, after a submission to the page, submits to a frame', () => {
+    const toTheFrame = () => cy.get('form[action="/lookbook/noop"]').invoke('attr', 'data-turbo-frame', 'token-frame')
+
+    const acceptAndRefresh = () => {
+      ask('Archive the meeting')
+      cy.get('#bali-confirm-accept-btn').click()
+      cy.wait('@noop')
+      refreshThePage()
+      cy.wait('@page')
+    }
+
+    it('does not hold for the one the page declined', () => {
+      ask('Archive the meeting')
+      cy.get('#bali-confirm-cancel-btn').click()
+      toTheFrame()
+      acceptAndRefresh()
+    })
+
+    it('does not hold for the one the page sent', () => {
+      cy.contains('button', 'Archive the meeting').as('trigger').invoke('removeAttr', 'data-turbo-confirm')
+      cy.get('@trigger').click()
+      cy.wait('@noop')
+      cy.get('@trigger').invoke('attr', 'data-turbo-confirm', 'Archive this meeting?')
+      toTheFrame()
+      acceptAndRefresh()
+    })
+  })
+
   it('lets refreshes through once the open dialog left the page', () => {
     ask('Archive the meeting')
     cy.get('dialog[data-bali-confirm][open]').then($dialog => $dialog[0].remove())

@@ -190,8 +190,10 @@ export function confirmDialog (message, formElement, submitter) {
 // A frame's submission is not the navigator's, and no visit stops it.
 async function confirmSubmission (message, formElement, submitter) {
   const submission = window.Turbo.navigator?.formSubmission
-  const asking = formElement && submission?.formElement === formElement && submission.submitter === submitter
-  if (!asking) return confirmDialog(message, formElement, submitter)
+  if (!formElement || submission?.formElement !== formElement || !isAsking(submission)) {
+    return confirmDialog(message, formElement, submitter)
+  }
+  asked.add(submission)
 
   let heldRefresh = null
   const hold = event => {
@@ -222,6 +224,17 @@ async function confirmSubmission (message, formElement, submitter) {
   else document.addEventListener('turbo:submit-end', settle)
 
   return accepted
+}
+
+// The navigator keeps its last submission after it ends, so the one it holds may be an old one of
+// the same form while a frame's submission asks. The one asking now has not started and has not
+// asked before: a submission asks once (`FormSubmission#start`), and one it declined stays
+// `initialized`. Taken for the page's, a frame's question would hold every refresh of the page,
+// waiting on an end that came long ago.
+const asked = new WeakSet()
+
+function isAsking (submission) {
+  return submission.state === 'initialized' && !asked.has(submission)
 }
 
 // Turbo renders such an answer (a redirect) as a visit to it, which brings the page from the server.
