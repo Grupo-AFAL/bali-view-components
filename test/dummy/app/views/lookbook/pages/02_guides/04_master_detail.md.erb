@@ -87,7 +87,7 @@ inbox shape.
 ```
 
 **That pairing is the recipe.** `:full` is `height: 100%` plus a flex chain — no
-measured offsets, no `calc(100vh - …)`, no JavaScript — and a percentage height
+measured offsets, no `calc(100dvh - …)`, no JavaScript — and a percentage height
 needs an ancestor with a definite one. `viewport_locked: true` is what makes
 `<main>` that box. Without a bounded ancestor `:full` fills nothing, visibly; a
 component that guessed at your chrome's height would be wrong on every screen it
