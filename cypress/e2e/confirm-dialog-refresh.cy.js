@@ -186,6 +186,47 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
       expectPageRequests(1)
     })
 
+    // The question that stopped it holds the refresh in turn: its own cancel brings it.
+    it('hands a refresh to the question that stopped it', () => {
+      cy.intercept('POST', '**/confirm_refresh/review').as('review')
+      slow('**/lookbook/noop', 'delayed')
+      ask('Archive the meeting')
+      cy.get('#bali-confirm-accept-btn').click()
+      refreshThePage()
+
+      ask('Mark as reviewed')
+      cy.window().its('__proposals').should('equal', 2)
+      expectNoPageRequest()
+      cy.get('#bali-confirm-cancel-btn').click()
+      cy.wait('@page')
+      expectPageRequests(1)
+      cy.get('@review.all').should('have.length', 0)
+    })
+
+    it('refreshes the page after it when it got no answer', () => {
+      // Turbo rethrows the failed fetch, unhandled.
+      cy.on('uncaught:exception', () => false)
+      cy.intercept('POST', '**/lookbook/noop', { forceNetworkError: true }).as('lost')
+      ask('Archive the meeting')
+      refreshThePage()
+      cy.get('#bali-confirm-accept-btn').click()
+      cy.wait('@lost')
+      cy.wait('@page')
+      expectPageRequests(1)
+    })
+
+    it('hears its end even when the page stops that event on its way up', () => {
+      cy.get('form[action="/lookbook/noop"]').then($form => {
+        $form[0].addEventListener('turbo:submit-end', event => event.stopPropagation())
+      })
+      ask('Archive the meeting')
+      refreshThePage()
+      cy.get('#bali-confirm-accept-btn').click()
+      cy.wait('@noop')
+      cy.wait('@page')
+      expectPageRequests(1)
+    })
+
     it('drops a refresh when it answers 422', () => {
       slow('**/confirm_refresh/close', 'delayed')
       ask('Close the capture')
@@ -201,26 +242,106 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   })
 
   // Another submission to the page (an autosave) stops the one that asked, which then sends nothing
-  // and never ends: its held refresh is dropped rather than stop the autosave, and the page's
-  // refreshes after it are not held.
-  it('stops holding once another submission stopped the one that asked', () => {
-    ask('Archive the meeting')
-    refreshThePage()
-    cy.document().then(doc => {
+  // and never ends.
+  describe('once another submission stopped the one that asked', () => {
+    const autosave = () => cy.document().then(doc => {
       doc.body.insertAdjacentHTML('beforeend', '<form id="autosave" method="post" action="/lookbook/noop"></form>')
       doc.getElementById('autosave').requestSubmit()
     })
-    cy.wait('@noop')
 
-    cy.get('#bali-confirm-accept-btn').click()
-    expectPageRequests(0)
-    refreshThePage()
-    cy.wait('@page')
-    cy.get('@noop.all').should('have.length', 1)
+    it('refreshes the page on the answer if that one is done', () => {
+      ask('Archive the meeting')
+      refreshThePage()
+      autosave()
+      cy.wait('@noop')
+
+      cy.get('#bali-confirm-accept-btn').click()
+      cy.wait('@page')
+      expectPageRequests(1)
+      cy.get('@noop.all').should('have.length', 1)
+    })
+
+    it('drops the refresh if that one is still on its way, which the refresh would stop', () => {
+      cy.intercept('POST', '**/lookbook/noop', req => {
+        req.on('response', res => { res.setDelay(2500) })
+      }).as('delayed')
+      ask('Archive the meeting')
+      refreshThePage()
+      autosave()
+
+      cy.get('#bali-confirm-accept-btn').click()
+      expectNoPageRequest()
+      cy.wait('@delayed').its('response.statusCode').should('equal', 200)
+      expectPageRequests(0)
+    })
   })
 
-  // A visit that replaces the body takes the open dialog with it, and its question stays pending
-  // until the next confirm: the page's refreshes are not held meanwhile.
+  const leave = () => {
+    cy.window().then(win => win.Turbo.visit('/confirm_refresh?away=1'))
+    cy.location('search').should('equal', '?away=1')
+  }
+
+  const expectPagesRequested = (...searches) => {
+    cy.wait(1000)
+    cy.get('@page.all').then(calls => {
+      expect(calls.map(call => new URL(call.request.url).search)).to.deep.equal(searches)
+    })
+  }
+
+  // Off this page, nothing of the question is left: no refresh of it, and no hold on the next one.
+  it('holds nothing on the next page after a visit stopped the submission on its way', () => {
+    cy.intercept('POST', '**/lookbook/noop', req => {
+      req.on('response', res => { res.setDelay(2500) })
+    })
+    ask('Archive the meeting')
+    cy.get('#bali-confirm-accept-btn').click()
+    refreshThePage()
+    expectNoPageRequest()
+
+    leave()
+    refreshThePage()
+    expectPagesRequested('?away=1', '?away=1')
+  })
+
+  // A host that pauses the request in `turbo:before-fetch-request` and never resumes it, as
+  // afal-apps' autosave does after a failed save: Turbo never ends that submission, and a refresh
+  // is held for it until it stops being the page's.
+  describe('a submission a host paused for good', () => {
+    beforeEach(() => {
+      cy.document().then(doc => {
+        let paused = false
+        doc.addEventListener('turbo:before-fetch-request', event => {
+          if (paused || event.detail.fetchOptions.method.toUpperCase() !== 'POST') return
+          paused = true
+          event.preventDefault()
+        })
+      })
+      ask('Archive the meeting')
+      cy.get('#bali-confirm-accept-btn').click()
+      refreshThePage()
+      expectNoPageRequest()
+    })
+
+    it('holds no refresh once the page sends something else', () => {
+      cy.document().then(doc => {
+        doc.body.insertAdjacentHTML('beforeend', '<form id="autosave" method="post" action="/lookbook/noop"></form>')
+        doc.getElementById('autosave').requestSubmit()
+      })
+      cy.wait('@noop')
+      refreshThePage()
+      cy.wait('@page')
+      expectPageRequests(1)
+    })
+
+    it('holds none on the next page, once a question there puts a dialog back', () => {
+      leave()
+      cy.window().then(win => { win.Turbo.config.forms.confirm('Leave the meeting?') })
+      cy.get('#bali-confirm-cancel-btn').click()
+      refreshThePage()
+      expectPagesRequested('?away=1', '?away=1')
+    })
+  })
+
   // Turbo keeps the page's last submission after it ends. A frame's question about the same form
   // is not that submission's, and its refreshes are not held.
   describe('when the form, after a submission to the page, submits to a frame', () => {
@@ -251,6 +372,8 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
     })
   })
 
+  // A visit that replaces the body takes the open dialog with it, and its question stays pending
+  // until the next confirm: the page's refreshes are not held meanwhile.
   it('lets refreshes through once the open dialog left the page', () => {
     ask('Archive the meeting')
     cy.get('dialog[data-bali-confirm][open]').then($dialog => $dialog[0].remove())

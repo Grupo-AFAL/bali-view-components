@@ -81,7 +81,8 @@ export default function useSaver ({ doc, revision, current, layoutOptions, urls,
       event.preventDefault(); event.returnValue = ''
     }
     // A visit already cancelled is not leaving: the confirm dialog holds a refresh of the page
-    // while it asks, and the refresh comes back as a visit of its own (#1750).
+    // from its question until the submission it asked about ends, and the refresh comes back as a
+    // visit of its own (#1750).
     const beforeVisit = (event) => {
       if (leaving.current || event.defaultPrevented) return
       if (autosave || notesOnly) { save(); return }

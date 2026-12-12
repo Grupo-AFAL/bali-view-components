@@ -185,9 +185,10 @@ export function confirmDialog (message, formElement, submitter) {
 
 // A visit to the page stops the page submission that is asking or in flight (`Navigator#stop`,
 // @hotwired/turbo 8.0.23), and a refresh is such a visit (#1750). So from the question until that
-// submission ends, a refresh of the page waits: it comes back at once on a cancel, after a
-// submission that succeeded, and never after one that failed, whose errors the morph would erase.
-// A frame's submission is not the navigator's, and no visit stops it.
+// submission ends, a refresh of the page waits. It comes back once nothing is left to protect: not
+// after an answer that failed, whose errors the morph would erase, nor while another submission to
+// the page is on its way, which it would stop. A frame's submission is not the navigator's, and no
+// visit stops it.
 async function confirmSubmission (message, formElement, submitter) {
   const submission = window.Turbo.navigator?.formSubmission
   if (!formElement || submission?.formElement !== formElement || !isAsking(submission)) {
@@ -196,32 +197,40 @@ async function confirmSubmission (message, formElement, submitter) {
   asked.add(submission)
 
   let heldRefresh = null
+  const release = replay => {
+    document.removeEventListener('turbo:before-visit', hold, true)
+    document.removeEventListener('turbo:submit-end', settle, true)
+    if (replay && heldRefresh && !onItsWay(window.Turbo.navigator.formSubmission)) {
+      window.Turbo.session.refresh(heldRefresh)
+    }
+    heldRefresh = null
+  }
   const hold = event => {
+    // A request a host pauses in `turbo:before-fetch-request` and never resumes is awaited outside
+    // Turbo's try/finally (`FetchRequest#perform`), so no `turbo:submit-end` comes for it.
+    if (window.Turbo.navigator.formSubmission !== submission || submission.state === 'stopped') return release(false)
     // A dialog that left with the body leaves its question pending until the next confirm.
     if (event.detail.url !== document.baseURI || !dialog?.isConnected) return
     event.preventDefault()
     heldRefresh = event.detail.url
   }
-  const release = replay => {
-    document.removeEventListener('turbo:before-visit', hold, true)
-    document.removeEventListener('turbo:submit-end', settle)
-    if (replay && heldRefresh) window.Turbo.session.refresh(heldRefresh)
-  }
-  // On the document: once the form has left the page, Turbo dispatches it on <html>. A redirect's
-  // visit comes after it, once Turbo has read the answer, so that one is never held.
-  const settle = ({ detail }) => {
-    if (detail.formSubmission === submission) release(detail.success && !answeredWithPage(detail.fetchResponse))
+  // On the document, and in capture: once the form has left the page Turbo dispatches it on <html>,
+  // and a host's listener can stop it on the way up. A redirect's visit comes after it, once Turbo
+  // has read the answer, so that one is never held.
+  const settle = ({ detail: { formSubmission, success, fetchResponse } }) => {
+    if (formSubmission === submission) release(!fetchResponse || (success && !answeredWithPage(fetchResponse)))
   }
 
   // In the capture phase, so the page's own listeners see the visit already cancelled.
   document.addEventListener('turbo:before-visit', hold, true)
   const accepted = await confirmDialog(message, formElement, submitter)
 
-  // Stopped while it asked, by another submission or a visit: it sends nothing, and a refresh now
-  // would stop whatever stopped it.
-  if (window.Turbo.navigator.formSubmission !== submission) release(false)
-  else if (!accepted) release(true)
-  else document.addEventListener('turbo:submit-end', settle)
+  // Another submission or a visit can stop it while it asks, and then it sends nothing.
+  if (accepted && window.Turbo.navigator.formSubmission === submission) {
+    document.addEventListener('turbo:submit-end', settle, true)
+  } else {
+    release(true)
+  }
 
   return accepted
 }
@@ -235,6 +244,10 @@ const asked = new WeakSet()
 
 function isAsking (submission) {
   return submission.state === 'initialized' && !asked.has(submission)
+}
+
+function onItsWay (submission) {
+  return ['requesting', 'waiting', 'receiving'].includes(submission?.state)
 }
 
 // Turbo renders such an answer (a redirect) as a visit to it, which brings the page from the server.

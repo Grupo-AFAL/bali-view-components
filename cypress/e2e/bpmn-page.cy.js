@@ -97,8 +97,8 @@ describe('BPMN editor full page', () => {
     cy.get('@confirm').should('have.been.calledOnce')
   })
 
-  // A refresh of the page while a turbo_confirm asks comes in cancelled, and comes back on the
-  // answer (#1750): the guard asks about the second, not about both.
+  // A refresh of the page from a turbo_confirm's question until its submission ends comes in
+  // cancelled, and comes back after (#1750): the guard asks about the second, not about both.
   it('asks once about a refresh the confirm dialog held', () => {
     visitPage('?autosave=false')
     edit('Unsaved procedure')
