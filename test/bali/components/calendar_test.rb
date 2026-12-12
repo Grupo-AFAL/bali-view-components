@@ -776,6 +776,24 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_equal("--start:2.0;--length:1.5;--lane:0;--lanes:1", block[:style])
     assert_selector("td[data-day='2026-11-16'] .calendar-event time[datetime='2026-11-16T10:00:00-08:00']",
                     text: "10:00 – 11:30")
+    assert_no_selector(".is-compact")
+  end
+
+  def test_hours_draw_an_event_that_ends_at_midnight_once_in_its_own_column
+    render_hours(events: [ timed_event(1, 22, 0, nil, nil, "Late", ends: Time.zone.local(2026, 11, 18)) ])
+
+    assert_selector(".calendar-event", count: 1)
+    assert_selector("td[data-day='2026-11-17'] .calendar-event[style^='--start:14.0;--length:2.0;']")
+    assert_equal("23:00", page.all(".calendar-hour-label").last.text)
+  end
+
+  def test_hours_put_a_midnight_to_midnight_event_in_the_all_day_row_of_its_one_day
+    render_hours(events: [ timed_event(0, 0, 0, nil, nil, "Outlook all day", ends: Time.zone.local(2026, 11, 17)) ],
+                 template: "calendar_fixtures/day")
+
+    assert_no_selector(".calendar-event")
+    assert_equal(%w[1 0 0 0 0 0 0], page.all("tr.calendar-all-day td.day").map { it.text.strip.presence || "0" })
+    assert_equal("08:00", page.all(".calendar-hour-label").first.text)
   end
 
   def test_hours_put_overlapping_events_side_by_side_and_reuse_a_free_lane
@@ -835,6 +853,17 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_equal("/events/new?at=2026-11-16T09:30", slots[3][:href])
     assert_equal("Create at 09:30, Monday 16", slots[3]["aria-label"])
     assert_equal("--at:1.5", slots[3].find(:xpath, "..")[:style])
+  end
+
+  def test_hours_leave_no_slot_under_an_event
+    render_hours(events: [ timed_event(0, 10, 0, 11, 30, "Planning") ], slot_url: ->(_time) { "/e" })
+
+    labels = page.all("td[data-day='2026-11-16'] .calendar-slot a").map { it["aria-label"][/\d\d:\d\d/] }
+
+    assert_equal(17, labels.size)
+    assert_includes(labels, "09:30")
+    assert_includes(labels, "11:30")
+    assert_empty(labels & %w[10:00 10:30 11:00])
   end
 
   def test_hours_without_slot_url_draw_no_slots

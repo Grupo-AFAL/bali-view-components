@@ -57,7 +57,7 @@ module Bali
         # Events with no time of day (a Date) and events that run past their own day: a
         # column of hours has nowhere honest to put either, so they go in the row above it.
         def all_day_events_on(day)
-          events_on(day).reject { timed?(it) }
+          events_on(day).reject { timed?(it) }.select { last_day(it) >= day }
         end
 
         def all_day?
@@ -94,11 +94,16 @@ module Bali
           event_start(event).iso8601
         end
 
-        # @return [Array<Slot>] Every half hour of the grid `slot_url` returns a URL for.
+        # @return [Array<Slot>] Every half hour of the grid that no event of the day touches and
+        #   `slot_url` returns a URL for. A slot under a block would take focus out of sight.
         def slots_on(day)
           return [] unless @slot_url
 
+          blocks = blocks_on(day)
           (0...(hour_count * 60 / SLOT_MINUTES)).filter_map do |index|
+            from = hours.begin + (index * SLOT_MINUTES / 60.0)
+            next if blocks.any? { it.from < from + (SLOT_MINUTES / 60.0) && it.to > from }
+
             time = day.in_time_zone.change(hour: hours.begin) + (index * SLOT_MINUTES).minutes
             href = @slot_url.call(time)
             next if href.blank?
@@ -136,16 +141,29 @@ module Bali
           @events_by_date.fetch(day, [])
         end
 
+        # Only on the day it starts: the calendar also files an event that ends at midnight
+        # under the next date.
         def timed_events_on(day)
-          events_on(day).select { timed?(it) }
+          events_on(day).select { timed?(it) && event_start(it).to_date == day }
         end
 
+        # Within its own day, ending at the latest at the next midnight — but not from midnight
+        # to midnight, which is how Outlook stores an all-day event.
         def timed?(event)
           start = event_start(event)
           return false unless start.acts_like?(:time)
 
           finish = event_end(event)
-          finish.nil? || finish <= start.beginning_of_day + 1.day
+          midnight = start.beginning_of_day + 1.day
+          finish.nil? || finish < midnight || (finish == midnight && start > start.beginning_of_day)
+        end
+
+        # An end at midnight closes the day before it.
+        def last_day(event)
+          finish = event_end(event) || event_start(event)
+          return finish.to_date unless finish.acts_like?(:time) && finish == finish.beginning_of_day
+
+          [ finish.to_date - 1, event_start(event).to_date ].max
         end
 
         def event_start(event)

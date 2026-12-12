@@ -35,8 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`Calendar`: la semana puede tener horas: `hours: 8..18`** (#1636). Dibuja una columna de horas y
   pone cada evento a su hora y de su duración según `start_attribute`/`end_attribute`, en carriles
-  cuando se enciman; un evento antes o después del rango lo ensancha. Una fecha o un evento de
-  varios días va en la fila «Todo el día». La plantilla se dibuja una vez por evento
+  cuando se enciman; un evento antes o después del rango lo ensancha. Una fecha, un evento de
+  medianoche a medianoche (el «todo el día» de Outlook) o uno de varios días va en la fila «Todo
+  el día». La plantilla se dibuja una vez por evento
   (`events: [evento]`), dentro de un bloque que ya dice su hora. `slot_url: ->(time) { … }` vuelve
   cada media hora vacía un enlace para crear («Crear a las 09:30, lunes 16»). Sin `hours:` la
   semana sale igual. **Qué hacer:** nada. afal-apps puede retirar la rejilla que dibuja dentro de

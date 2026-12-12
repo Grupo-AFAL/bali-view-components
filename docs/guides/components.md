@@ -5665,9 +5665,10 @@ column on the left, a line every hour, and each event placed by `start_attribute
 - **Short events** are drawn half an hour long, so their time fits; under an hour the time and
   the content share one line. An event with no end is a half-hour block at its start.
 - **Dates and events that run past their day** — a holiday stored as a `Date`, an off-site from
-  Tuesday to Thursday — go in an «All day» row above the hours, rendered through the same
-  template with all of that day's such events, as the week view does today.
-- **`slot_url:`** makes each empty half hour a link, under the events, named for a screen reader
+  Tuesday to Thursday, an event from midnight to midnight as Outlook stores an all-day one — go in
+  an «All day» row above the hours, rendered through the same template with all of that day's such
+  events, as the week view does today. An event ending at midnight belongs to the day before.
+- **`slot_url:`** makes each half hour no event touches a link, named for a screen reader
   «Create at 09:30, Monday 16» («Crear a las 09:30, lunes 16»). Slots come after a day's events in
   the tab order. The callable receives the slot's start in `Time.zone`.
 - Today's column carries a line at the current time while it falls within the grid.
