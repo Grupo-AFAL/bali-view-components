@@ -16,6 +16,11 @@ const BOOTING_ATTRIBUTE = 'data-side-menu-booting'
 // an exclusive `<details name>` would need Safari 17.2+ and would tie together the
 // selectors of two side menus on one page.
 const SWITCHER = '.menu-switcher > details'
+// Read by ./index.css as the open panel's height cap. 8px is the gap left under it.
+const SWITCHER_ROOM_PROPERTY = '--bali-switcher-room'
+const SWITCHER_ROOM_GUTTER = 8
+// About three options: under it an inline sidebar's panel is not capped (see fitSwitcherPanel).
+const SWITCHER_ROOM_FLOOR_REM = 8
 
 // The scrolling half of the sidebar, and the one link inside it that points at the page
 // you are on. Both are emitted by this component (`component.html.erb` and
@@ -68,7 +73,7 @@ export class SideMenuController extends Controller {
     this.onGlobalClose = event => this.forThisMenu(event) && this.close()
     this.onDocumentKeydown = event => this.handleKeydown(event)
     this.onDocumentPointerdown = event => this.closeSwitcherOnOutsideClick(event)
-    this.onSwitcherToggle = event => this.closeOtherSwitchers(event)
+    this.onSwitcherToggle = event => this.switcherToggled(event.target)
     // Crossing the breakpoint turns a drawer into permanent chrome and back,
     // which flips whether the panel should be reachable at all.
     this.onOverlayChange = () => this.syncInert()
@@ -116,14 +121,38 @@ export class SideMenuController extends Controller {
     return [...this.element.querySelectorAll(SWITCHER)].filter((details) => details.open)
   }
 
-  // Opening one level closes the others, so their panels never overlap.
-  closeOtherSwitchers (event) {
-    const opened = event.target
-    if (!opened.matches?.(SWITCHER) || !opened.open) return
+  switcherToggled (details) {
+    if (!details.matches?.(SWITCHER) || !details.open) return
 
+    this.closeOtherSwitchers(details)
+    this.fitSwitcherPanel(details)
+  }
+
+  // Opening one level closes the others, so their panels never overlap.
+  closeOtherSwitchers (opened) {
     this.openSwitchers.forEach((details) => {
       if (details !== opened) details.open = false
     })
+  }
+
+  // The panel may only be as tall as what is left of the viewport under its top edge: a fixed
+  // sidebar leaves the page nothing to scroll (#1606). Measured on every open: the level, the
+  // collapsed rail, the page's scroll and the window move that edge.
+  //
+  // An inline sidebar opened with less than the floor under it is left uncapped, and the page
+  // scrolls to the options: capped, a 210px window gave it 0px, which the page's scroll never
+  // grows back. A fixed one keeps the cap however small, because uncapped its options are out
+  // of reach again.
+  fitSwitcherPanel (details) {
+    const panel = details.querySelector('.dropdown-content')
+    const room = window.innerHeight - panel.getBoundingClientRect().top - SWITCHER_ROOM_GUTTER
+    const floor = SWITCHER_ROOM_FLOOR_REM * parseFloat(getComputedStyle(document.documentElement).fontSize)
+
+    if (!this.fixedValue && room < floor) {
+      panel.style.removeProperty(SWITCHER_ROOM_PROPERTY)
+    } else {
+      panel.style.setProperty(SWITCHER_ROOM_PROPERTY, `${Math.max(room, 0)}px`)
+    }
   }
 
   // `pointerdown` and not `click`: a press that starts inside the open panel and drifts

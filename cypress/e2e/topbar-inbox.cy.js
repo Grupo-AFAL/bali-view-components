@@ -259,6 +259,66 @@ describe('Topbar inbox', () => {
     cy.then(() => expect(errors.join('\n'), 'uncaught errors').to.be.empty)
   })
 
+  // #1605 — a morph that cannot keep the icon's element in place (here the response puts the icon
+  // after the user menu) builds a new one and moves the panel into it by its id. The old element's
+  // controller disconnects after that, and the panel has to stay where the morph put it.
+  ;[false, true].forEach((open) => {
+    it(`opens after a morphing refresh builds the icon anew${open ? ', the panel open when it lands' : ''}`, () => {
+      let morphed = false
+      cy.document().then((doc) => {
+        doc.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">')
+        doc.addEventListener('turbo:morph', () => { morphed = true }, { once: true })
+      })
+      cy.location('pathname').then((pathname) => cy.intercept({ method: 'GET', pathname, times: 1 }, (req) => {
+        req.continue((res) => {
+          const page = new DOMParser().parseFromString(res.body, 'text/html')
+          const inbox = page.querySelector('.bali-topbar-inbox')
+          page.querySelector('.bali-topbar-user-menu').after(inbox)
+          res.body = `<!DOCTYPE html>${page.documentElement.outerHTML}`
+        })
+      }).as('samePage'))
+      if (open) {
+        cy.get(trigger).click()
+        cy.wait('@popover')
+        cy.get(panel).should('be.visible')
+      }
+
+      cy.window().then((win) => win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>'))
+
+      cy.wait('@samePage')
+      cy.wrap(null).should(() => expect(morphed, 'the refresh morphs').to.equal(true))
+      cy.get('.bali-topbar-user-menu + .bali-topbar-inbox').should('exist')
+      cy.document().should((doc) => {
+        const panels = doc.querySelectorAll(panel)
+        expect(panels, 'panels in the document').to.have.length(1)
+        expect(panels[0].closest('.bali-topbar-inbox'), "the panel's icon").to.equal(doc.querySelector('.bali-topbar-inbox'))
+      })
+      cy.get(trigger).click()
+      cy.wait('@popover')
+      cy.get(panel).should('be.visible')
+    })
+  })
+
+  // The reclaim #1605 narrowed: the same element moved within the page reconnects its controller
+  // while the panel still hangs in the popper tippy left it in, and has to get it back.
+  it('opens again after its own element moves, the panel last left in its popper', () => {
+    cy.get(trigger).click()
+    cy.wait('@popover')
+    cy.get(panel).should('be.visible')
+    cy.get(trigger).click()
+    cy.get(trigger).should('have.attr', 'aria-expanded', 'false')
+
+    cy.get('.bali-topbar-inbox').then(($inbox) => $inbox[0].parentElement.append($inbox[0]))
+
+    cy.get('.bali-topbar-user-menu + .bali-topbar-inbox').should('exist')
+    cy.document().should((doc) => {
+      expect(doc.querySelector('.bali-topbar-inbox').querySelector(panel), 'the panel back in its icon').to.not.equal(null)
+    })
+    cy.get(trigger).click()
+    cy.wait('@popover')
+    cy.get(panel).should('be.visible')
+  })
+
   // An error page is no gate: it is shown as it came, and the page is not visited again (which
   // would drop what the person typed on it, with nothing said).
   it('shows the error page an opened panel gets instead of its frame', () => {

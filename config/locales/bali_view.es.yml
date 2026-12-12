@@ -1550,6 +1550,9 @@ es:
       due:
         none: "sin fecha"
         overdue: "venció hace %{time}"
+        overdue_days:
+          one: "venció ayer"
+          other: "venció hace %{count} días"
         today: "vence hoy"
         "on": "vence el %{day}"
       empty:
@@ -1567,7 +1570,7 @@ es:
         open: "Abrir y resolver"
         copy: "Copiar liga"
         copied: "Liga copiada"
-        due: "Vence"
+        due: "Plazo"
         requested_by: "Lo pidió"
         about: "Sobre"
       gone:
