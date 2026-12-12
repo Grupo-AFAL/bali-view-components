@@ -2,17 +2,13 @@ import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
+import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
 const VIEWPORT_PADDING = 5
 
 // The open state of the CSS mode lives in these two classes on the wrapper — see `close()`.
 const MARKS = ['dropdown-open', 'dropdown-close']
-
-// Widgets a panel holds whose popup hangs off `<body>`: SlimSelect's list, which takes the focus
-// into its search box, and flatpickr's calendar. The same pair `filters_controller.js` excuses
-// for its own panel (#1013).
-const PORTALED_POPUPS = '.ss-content, .flatpickr-calendar'
 
 export class DropdownController extends Controller {
   static targets = ['trigger', 'menu']
@@ -228,11 +224,18 @@ export class DropdownController extends Controller {
 
   // Not in popover mode: the morph puts a second panel in the wrapper, where tippy took the
   // first from, and `dropdown-open` would keep that one on screen too.
+  //
+  // A morph that replaces the focused item leaves the focus on `<body>`, where Escape no longer
+  // reaches this menu: that is the focus leaving, and it closes like it.
   restoreAfterMorph = (event) => {
     if (this.tippy || event.target !== this.element || !this.marks) return
 
     MARKS.forEach((mark) => this.element.classList.toggle(mark, this.marks.includes(mark)))
     this.marks = null
+    if (this.element.classList.contains('dropdown-open') && !this.owns(document.activeElement)) {
+      this.letGo()
+      return
+    }
     this.syncExpanded()
     if (this.isOpen) this.keepInViewport()
   }
@@ -241,6 +244,10 @@ export class DropdownController extends Controller {
     // Focus can jump BETWEEN children (from the trigger to an item): that is not closing.
     if (event.relatedTarget && this.owns(event.relatedTarget)) return
 
+    this.letGo()
+  }
+
+  letGo () {
     if (this.tippy || this.opensOnClick) {
       this.close()
       return
@@ -308,13 +315,14 @@ export class DropdownController extends Controller {
   // `data-turbo="false"`, a Turbo Stream, a Stimulus action — left the menu open over the page
   // (#1597). `menuitem` exactly: a `menuitemcheckbox` (ColumnSelector, the theme switch) is
   // ticked with the menu open. The focus goes back to the trigger, as after Escape, unless the
-  // item already sent it somewhere (a modal, an editor).
+  // item already sent it somewhere (a field, an editor). An item of a nested dropdown closes
+  // this one too, as a submenu's item closes the whole menu.
   //
   // Not the hover dropdown: `close()` leaves it `dropdown-close`, which outranks `:hover`, and
   // only the focus leaving or coming back takes that mark off — after a click that never moved
   // the focus in, the pointer could not open the menu again.
   closeOnItem = (event) => {
-    if (!(this.tippy || this.opensOnClick) || this.fromNestedDropdown(event.target)) return
+    if (!(this.tippy || this.opensOnClick)) return
 
     const item = event.target.closest?.('[role="menuitem"]')
     if (!item || item.getAttribute('aria-disabled') === 'true') return
@@ -463,7 +471,9 @@ export class DropdownController extends Controller {
     const right = document.documentElement.clientWidth
 
     for (let node = this.element.parentElement; node && node !== document.body; node = node.parentElement) {
-      if (window.getComputedStyle(node).overflowX !== 'visible') {
+      // An inline element clips nothing whatever its `overflow` (`truncate` on a `<span>`), and
+      // its `clientWidth` is 0.
+      if (node.clientWidth && window.getComputedStyle(node).overflowX !== 'visible') {
         const left = node.getBoundingClientRect().left + node.clientLeft
         return { left: Math.max(0, left), right: Math.min(right, left + node.clientWidth) }
       }

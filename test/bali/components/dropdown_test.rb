@@ -452,6 +452,16 @@ class BaliDropdownComponentTest < ComponentTestCase
     assert_selector("form[action='/refresh']:not([data-turbo-confirm])", visible: :all)
   end
 
+  def test_a_post_item_keeps_the_question_its_form_data_already_asks
+    render_inline(Bali::Dropdown::Component.new) do |c|
+      c.with_trigger { "Trigger" }
+      c.with_item(name: "Pause", href: "/pause", method: :post, confirm: "Pause it?",
+                  form: { data: { turbo_confirm: "Pause all of it?" } })
+    end
+
+    assert_selector("form[action='/pause'][data-turbo-confirm='Pause all of it?']", visible: :all)
+  end
+
   # An item that only opens a local overlay navigates nowhere: without an href the `<a>`
   # is not even focusable, so the item is a real `<button>` (the ActionItem).
   def test_a_local_modal_item_without_href_is_a_real_button
