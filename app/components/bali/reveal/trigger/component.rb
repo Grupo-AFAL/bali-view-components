@@ -9,13 +9,15 @@ module Bali
         # The bottom spacing is NOT here: it lives in reveal/index.css, inside
         # @layer components, so a host utility on the trigger can beat it. Written
         # in this attribute it could not be beaten without `!` — see that sheet.
-        BASE_CLASSES = "reveal-trigger flex w-full text-left justify-between items-center"
+        # `flex` is in the sheet too: written here it beat the `display: none` that
+        # `open_from:` sets there.
+        BASE_CLASSES = "reveal-trigger w-full text-left justify-between items-center"
         BORDER_CLASSES = "border-b border-base-content/20"
         # Same story for the chevron's height: `h-3.5` used to sit here, next to
         # whatever `icon_class` the caller passed, so `icon_class: "h-2"` lost the
-        # tie and `h-6` won by luck. It is `.trigger-icon` in reveal/index.css now.
-        # The rotation stays: its state variant has to share a layer with it.
-        ICON_BASE_CLASSES = "trigger-icon rotate-[270deg] group-[.is-revealed]:rotate-0"
+        # tie and `h-6` won by luck. It is `.trigger-icon` in reveal/index.css now,
+        # and so is the turn, which has to follow the nearest reveal only.
+        ICON_BASE_CLASSES = "trigger-icon"
 
         renders_one :title
 
