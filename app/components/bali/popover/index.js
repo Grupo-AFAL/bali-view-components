@@ -3,7 +3,7 @@ import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
-import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
+import { inPortaledPopup } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // Hardcoded, as in HoverCard: the event names stay put under another identifier.
 const EVENT_PREFIX = 'bali:popover'
@@ -255,7 +255,7 @@ export class PopoverController extends Controller {
   // SlimSelect's list and flatpickr's calendar hang off <body>: a press there, or the focus going
   // into SlimSelect's search box, is still the panel's.
   owns (node) {
-    return this.element.contains(node) || Boolean(node?.closest?.(PORTALED_POPUPS))
+    return this.element.contains(node) || inPortaledPopup(node)
   }
 
   triggerOf (node) {

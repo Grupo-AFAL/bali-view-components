@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
-import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
+import { inPortaledPopup } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
@@ -332,7 +332,7 @@ export class DropdownController extends Controller {
   // A touch that scrolls ends in `pointercancel` and no click (PRESS_ENDS); a mouse drag still
   // clicks.
   handlePopupFocusOut = (event) => {
-    if (!event.target.closest?.(PORTALED_POPUPS)) return
+    if (!inPortaledPopup(event.target)) return
     const landed = event.relatedTarget ?? this.pressed
     if (landed && !this.owns(landed) && this.isOpen) this.letGo()
   }
@@ -395,8 +395,7 @@ export class DropdownController extends Controller {
   owns (node) {
     if (!node) return false
 
-    return this.element.contains(node) || Boolean(this.menu && this.menu.contains(node)) ||
-      Boolean(node.closest?.(PORTALED_POPUPS))
+    return this.element.contains(node) || Boolean(this.menu?.contains(node)) || inPortaledPopup(node)
   }
 
   // Only a dropdown that is actually open gets closed: in a hover dropdown `close()` leaves
