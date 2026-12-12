@@ -361,6 +361,24 @@ describe('HoverCard', () => {
       visibleCards().should('not.exist')
     })
 
+    // utils/focusable.js counted neither a `summary` nor a `contenteditable`: a card that opened
+    // with one first left the focus on its trigger, and Tab past one last went on from the end
+    // of <body>.
+    it('walks a card whose controls are a summary and an editable region', () => {
+      triggerButton('Monday').parents('[data-hovercard-target="trigger"]').then(($t) => {
+        $t[0]._tippy.setContent('<details><summary>Monday notes</summary><p>Agenda</p></details><div contenteditable="true">Draft</div>')
+      })
+      openFromKeyboard('Monday')
+      cy.focused().should('have.prop', 'localName', 'summary')
+
+      cy.then(() => pressKey('Tab'))
+      cy.focused().should('have.attr', 'contenteditable', 'true')
+
+      cy.then(() => pressKey('Tab'))
+      cy.focused().should('contain.text', 'Tuesday review')
+      visibleCards().should('not.exist')
+    })
+
     // What a switch to another window does to the focused element: `focusout` with no
     // `relatedTarget`.
     it('stays up when the focus goes nowhere', () => {
