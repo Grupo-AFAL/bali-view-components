@@ -75,11 +75,16 @@ export class StatusController extends Controller {
   // under the viewport, anything else under a transformed ancestor — then express
   // the position we want in that coordinate space. The horizontal clamp keeps the
   // panel on screen in both cases.
+  //
+  // `fixed` goes on before the trigger is measured: on the first open the panel is still in
+  // the cell's flow, and in a row whose other cells are taller it re-centres the pill —
+  // measured 20px higher in afal-apps' payments table than where it sits once the panel is out
+  // of the flow (#1595).
   reposition () {
     const panel = this.panelTarget
+    panel.style.position = 'fixed'
     const trigger = this.triggerTarget.getBoundingClientRect()
 
-    panel.style.position = 'fixed'
     panel.style.minWidth = `${trigger.width}px`
 
     panel.style.left = '0px'

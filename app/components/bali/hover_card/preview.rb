@@ -8,13 +8,19 @@ module Bali
       # A hoverable popup that displays content when triggered by mouse hover or click.
       # Uses Tippy.js for positioning and display.
       #
+      # A side placement with no room on either side, as on a phone, falls back below and
+      # then above; `fallback_placements` replaces that list.
+      #
       # @param placement select [auto, auto-start, auto-end, top, top-start, top-end, bottom, bottom-start, bottom-end, right, right-start, right-end, left, left-start, left-end]
+      # @param fallback_placements text "Comma-separated, e.g. bottom-start, top"
       # @param open_on_click toggle
       # @param content_padding toggle
       # @param arrow toggle
-      def default(placement: 'auto', open_on_click: false, content_padding: true, arrow: true)
+      def default(placement: 'auto', fallback_placements: '', open_on_click: false, content_padding: true,
+                  arrow: true)
         render HoverCard::Component.new(
           placement: placement,
+          fallback_placements: fallback_placements.split(/[\s,]+/),
           open_on_click: open_on_click,
           content_padding: content_padding,
           arrow: arrow
@@ -36,6 +42,28 @@ module Bali
       # @param placement select [auto, auto-start, auto-end, top, top-start, top-end, bottom, bottom-start, bottom-end, right, right-start, right-end, left, left-start, left-end]
       def link_trigger(placement: 'auto')
         render_with_template(locals: { placement: placement })
+      end
+
+      # Opened By Click
+      # ---------------
+      # Two cards opened by click, one with a link inside and one with text only. From the
+      # keyboard, Enter on a trigger opens its card and moves the focus to the card's first
+      # control, if it has one; Tab past it carries on after the trigger, Shift+Tab goes back
+      # to the trigger, and Escape closes the card. A card closes when the focus leaves it, so
+      # opening the other one never stacks the two.
+      #
+      # @param placement select [auto, auto-start, auto-end, top, top-start, top-end, bottom, bottom-start, bottom-end, right, right-start, right-end, left, left-start, left-end]
+      # @param append_to select [body, parent]
+      def opened_by_click(placement: 'bottom', append_to: 'body')
+        render_with_template(locals: { placement: placement, append_to: append_to })
+      end
+
+      # In A Modal
+      # ----------
+      # A card opened by click inside a Modal hangs inside the dialog. Escape closes the card
+      # first, and the modal on the second press.
+      def in_modal
+        render_with_template
       end
 
       # With Hover URL
