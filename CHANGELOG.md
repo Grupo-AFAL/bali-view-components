@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
   `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
   widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
+- **`Reveal`: `open_from:` lo deja abierto a partir de un ancho (#1672).** Con `open_from: :lg`
+  (o `:sm`…`:"2xl"`), desde ese ancho se oculta el disparador y el contenido se ve siempre. Mostrar
+  u ocultar el contenido, el `flex` del disparador y el giro de la flecha pasan a
+  `reveal/index.css` (`@layer components`): un `lg:contents` del anfitrión gana sin `!`, y un Reveal
+  anidado en uno abierto ya no se abre ni gira su flecha con él. Qué hacer: reconstruir el CSS
+  (con una hoja vieja todo Reveal se ve abierto); no poner en la caja ni en el disparador una clase
+  que fije `display` (`grid`, `flex`, ni `card`, `menu`, `btn` de daisyUI): gana también cerrado y
+  sobre `open_from:`. El rodeo de afal-apps (`lg:contents!`) sigue funcionando.
 
 ### Changed
 
@@ -66,6 +74,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
   controlador para un select escrito a mano. **Qué hacer:** nada; quien sobrescriba esa clave con
   este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
+- **`Reveal`: el contenido desplegado se puede seleccionar y copiar (#1692).** La raíz llevaba
+  `select-none` y lo heredaba todo lo que despliega. Se quitó sin pasarlo al disparador: es un
+  `<button>`, y en Chromium un doble clic o un arrastre sobre él no selecciona nada, con o sin la
+  clase. Qué hacer: nada; el `select-text` que se puso como rodeo en el contenido (afal-apps,
+  gobierno-corporativo) sobra y se puede quitar.
+- **`Reveal`: un refresco por morph ya no lo cierra (#1685).** Si la persona lo abrió o lo cerró,
+  el morph conserva esa elección (también en los `item`); uno que nadie tocó sigue al servidor. Lo
+  escrito en sus campos no lo conserva. `reveal#hide` sirve para un «Cancelar» dentro del contenido
+  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: en páginas
+  que refrescan por morph, darle `id:` (sin él, el morph reemplaza la caja del contenido); y si el
+  servidor debe decidir con `opened:` después de que la persona lo tocó, reemplazarlo sin morph
+  (los tres `opened:` de afal-apps están en páginas sin morph). afal-apps puede volver a Reveal en
+  `meetings/_origin_advanced` y `minute/_new_line`, que usan `<details>` por este issue.
 - **`Pagination` se dibuja en una página fuera de rango de una lista de una sola página
   (#1615).** Con `?page=5` de una lista de 3 registros, Pagy sirve una página vacía cuyo
   `previous` apunta a la última, pero Bali sólo dibujaba el paginador con más de una página y la
