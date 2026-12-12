@@ -4482,7 +4482,7 @@ to 4 columns side by side and stacks on mobile; `layout: :flow` puts every
 column on a single horizontally scrolling row (`w-72` each) — the shape for
 boards with 5+ status columns. `height:` is opt-in: `nil` (default) lets the
 board grow with its content; `:viewport` caps it to
-`calc(100vh - var(--bali-kanban-offset, 17rem))` — override
+`calc(100dvh - var(--bali-kanban-offset, 17rem))` — override
 `--bali-kanban-offset` on any ancestor to match your app's header chrome —
 `:full` fills what its page leaves instead of guessing an offset (see
 [Filling the screen height](#filling-the-screen-height-height-full)), and
@@ -4717,7 +4717,7 @@ the element `class:` reaches, so a utility of yours replaces it without `!`:
 `lg:min-h-0` takes it away. `box: short` in the `bali/kanban/full_height` scenario is that short
 screen.
 
-Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
+Below `lg` the board is capped like `:viewport` (`calc(100dvh - var(--bali-kanban-offset,
 17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with
 its cards, from the floor up. The `bali/kanban/full_height` scenario in Lookbook is the whole
 pairing.

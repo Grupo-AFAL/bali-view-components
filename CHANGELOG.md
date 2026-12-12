@@ -621,6 +621,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   en `100vh` aunque la regla dijera `100dvh`. **Qué hacer:** reconstruir el CSS. afal-apps quita su
   `.app-layout--viewport-locked { height: 100dvh }` de `application.css`: sin quitar el
   `min-h-screen` no alcanzaba.
+- **Los topes de alto que quedaban en `100vh` pasan a `100dvh`**, como el `AppLayout` de #1721:
+  la caja del `Modal` (`max-h-[calc(100dvh-5em)]`), el `Kanban` con `height: :viewport` (y bajo
+  `lg` con `:full`), las barras laterales de `DocumentPage`, la lista de `SplitView`
+  (`--bali-split-master-max-h`, ahora `calc(100dvh - 20rem)` por omisión) y el panel de la bandeja
+  del `Topbar`. En Safari de iPhone `100vh` cuenta la ventana con las barras ocultas, así que el
+  final de esas cajas quedaba bajo la barra de abajo. En escritorio miden lo mismo. **Qué hacer:**
+  reconstruir el CSS. Ninguna prueba de las apps afirma esas clases; gobierno-corporativo copió a
+  mano las de `DocumentPage` en `documents/templates/show.html.erb` y puede cambiarlas igual.
 - **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). Desde
   `lg` el `.kanban-board` tiene `min-height: 22rem`: en una pantalla que le deja menos, `<main>` se
   desplaza hasta el tablero. Un tablero `:full` sin caja acotada mide ahora al menos 22rem. **Qué

@@ -26,7 +26,7 @@ const wrapFormInModalDialog = () =>
     dialog.className = 'modal'
     dialog.innerHTML =
       '<div class="modal-box relative bg-base-100 rounded-box p-4 sm:p-6 shadow-xl ' +
-      'w-11/12 max-h-[calc(100vh-5em)] overflow-y-auto" id="host-dialog-box"></div>'
+      'w-11/12 max-h-[calc(100dvh-5em)] overflow-y-auto" id="host-dialog-box"></div>'
 
     doc.body.appendChild(dialog)
     // Open first, then move the form in: that is the order the package uses, and
