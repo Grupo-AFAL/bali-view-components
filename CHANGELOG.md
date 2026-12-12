@@ -41,6 +41,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PLACEMENTS`) para dar otra lista. Ninguna app usa hoy una colocación lateral. **Qué hacer:**
   nada; quien prefiera otra secuencia la pasa en `fallback_placements:`, y afal-apps puede volver a
   `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.
+- **`DataTable`: el pie (resumen y paginación) va dentro de la tarjeta de `with_table` (#1656).**
+  Con la superficie que trae el contenido (`with_table`, `with_content(surface: true)`), el pie
+  se dibuja ahora dentro de esa tarjeta, bajo la tabla; antes quedaba fuera, sobre el gris de
+  `AppLayout`, con una raya `border-base-200` que no se veía. Con `with_grid` o
+  `surface: false` sigue fuera, como hoy. **Qué hacer:** el `id:` y el `body_class:` que se
+  pasen a `with_table` o `with_content` ahora alcanzan también al pie: con
+  `with_table(body_class: "p-0")` el pie queda pegado al borde de la tarjeta, así que denle su
+  propio relleno o quiten el `p-0`. Una prueba que busque el pie como último hijo del DataTable
+  debe buscarlo dentro de la tarjeta. Quien envolvió el DataTable en su propia
+  tarjeta con `with_content(surface: false)` para meter el pie (afal-apps, agenda de sesiones)
+  no tiene que cambiar nada, y ya puede volver a `with_table`.
 - **Activar un ítem de `Dropdown`/`ActionsDropdown` cierra el menú (#1597)**, también cuando no
   sale de la página (una descarga con `turbo: false`, un Turbo Stream), y devuelve el foco al
   disparador si el ítem no lo llevó a otro lado. No en `hoverable: true`, ni en un ítem
@@ -105,6 +116,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   siguiente `scroll` o `resize` (en una prueba de sistema, un clic con coordenadas podía caer
   entre dos opciones). Ahora abre en su lugar desde la primera vez. Ninguna app tiene que hacer
   nada.
+- **`submit-on-change`: `method` no ganaba sobre el `_method` del formulario de un registro
+  guardado** (#1686). Rails lee el verbo de `_method`, y el `form_with` de un registro guardado
+  trae `_method=patch`: con `method: "post"` hacia otra URL la petición llegaba como PATCH. Ahora
+  el envío del controlador manda también `_method` con el valor de `method` (salvo GET), después
+  de los campos, y es el que Rails lee. Con sólo `action`, el formulario conserva su método,
+  `_method` incluido. **Qué hacer:** nada.
+- **`submit-on-change`: con Atrás, el filtro mostraba la opción recién elegida sobre la página
+  anterior** (#1602). Turbo guarda en su caché el valor actual de cada control. Antes de que
+  guarde una página que se reemplaza, un formulario que envía por GET y se dibuja con la página
+  vuelve a lo que dibujó el servidor (`form.reset()`), SlimSelect y campos de texto incluidos.
+  Se quedan como estaban los que guardan al cambiar (POST/PATCH), los que llenan un `turbo-frame`
+  o viven dentro de uno, y los que tienen un control `data-turbo-permanent`: en ellos lo que el
+  servidor dibujó no es lo de la URL. Tampoco vuelve la fecha de un `Datepicker` (flatpickr hace
+  su campo `type="hidden"`, que `reset()` no toca). **Qué hacer:** nada; un
+  `turbo_exempts_page_from_cache` puesto sólo por esto en un filtro de página completa (como el
+  calendario de Comunicación en afal-apps) puede quitarse.
+- **`submit-on-change` con `action`/`method` dejaba de enviar tras un refresco por morph.** El
+  botón oculto que lleva `formaction` se agregaba una vez al conectar; el morph lo quitaba y el
+  siguiente cambio no mandaba nada, y la copia de la caché lo conservaba, así que cada Atrás
+  sumaba otro. Ahora el controlador lo vuelve a poner tras un morph o cuando un Turbo Stream
+  reemplaza los campos, y reutiliza el que trae la copia. Sigue siendo el botón por omisión de un
+  formulario sin botón propio, así que Enter va a `action`/`method` como antes.
+- **`TextareaController`: un morph de Turbo le quitaba la altura a `auto_grow` y vaciaba el
+  contador** (#1652). El morph pone los atributos del servidor sobre el mismo campo sin
+  reconectar el controlador: la altura volvía a `rows` con el texto cortado, y el
+  contador de `char_counter` quedaba en blanco. Ahora el controlador los vuelve a calcular en
+  `turbo:morph-element`, en un refresco de página o en un Turbo Stream con `method="morph"`.
+  **Qué hacer:** nada; un rodeo que disparaba `input` tras `turbo:morph` puede quitarse.
+- **`Pagination` se dibuja en una página fuera de rango de una lista de una sola página
+  (#1615).** Con `?page=5` de una lista de 3 registros, Pagy sirve una página vacía cuyo
+  `previous` apunta a la última, pero Bali sólo dibujaba el paginador con más de una página y la
+  persona se quedaba sin forma de volver. Ahora basta con que haya página anterior o siguiente;
+  lo mismo vale para `PaginationFooter`, el pie de `DataTable`, la lista de `SplitView` con
+  `pagy:` y el paginador de la pestaña «Avisos» de la bandeja, que además regresa a la última
+  página y no a la anterior inmediata (`?page=9` de 2 páginas llevaba a la 8, también vacía).
+  En esa página el resumen ya no dice «Mostrando 0-0 de 3» ni los avisos «81–80 de 3»: no
+  muestran rango, como con cero resultados. Las apps no tienen que hacer nada; el enlace propio
+  «Ir a la primera página» de afal-apps (#1154) ya puede retirarse.
+- **`Table`: el estado vacío se ve en un teléfono aunque la tabla sea más ancha que la pantalla
+  (#1696).** El mensaje se centraba sobre el ancho de toda la tabla y a 390 px quedaba fuera de
+  la caja que se desplaza; ahora mide lo que se ve de esa caja y se queda ahí al desplazarla. La
+  celda `td.empty-table` y la fila `#<id>-empty-table-row` no cambian. **Qué hacer:** mientras
+  está vacía, la caja de la tabla es un contenedor (`@container`) y su ancho ya no sale de su
+  contenido: dentro de un padre que se ajusta a lo que contiene (fila `flex` sin `flex-1`,
+  `w-fit`), la tabla vacía desaparece entera, encabezados incluidos. Denle ancho a la caja
+  (`w-full`, `flex-1`). En gobierno-corporativo, el arreglo propio de este mismo problema (su
+  #1219: `empty_table_container` y `empty_table_notice_classes` en `data_governance_helper.rb`)
+  ya puede retirarse; mientras siga, su aviso cae donde caía.
+- **`Table`: la banda de los vacíos (NULL) se puede nombrar, y se dibuja aunque toda la página
+  caiga en ella (#1614).** `group_label:` ahora también recibe `nil`; si devuelve `nil` o `""`,
+  la banda sigue diciendo «Sin agrupar». Y con un `form:` que está agrupando, una página cuyas
+  filas son todas `nil` ya no sale como tabla plana. **Qué hacer:** un `group_label:` que llame
+  métodos sobre el valor debe tolerar `nil` (`value&.…`). Y una `Table` cuyo `form:` está
+  agrupando pero cuyas filas no pasan `group:`, que antes salía plana, ahora dibuja una sola
+  banda «Sin agrupar (N)»: pasen `group:` a las filas o no pasen `form:`. En
+  gobierno-corporativo, `group_band_labeler` ya nombra esas bandas «Sin valor», y las dos
+  columnas de `GROUP_BAND_BLANK` pueden dejar de viajar ya rotuladas.
 - **Un ítem `method: :post`, `:patch` o `:put` de `Dropdown`/`ActionsDropdown` pregunta su
   `confirm:` (#1715).** Antes se pintaba como un atributo `confirm` que nadie lee y el envío salía
   sin preguntar; ahora va al formulario como `data-turbo-confirm`, igual que en un ítem `:delete`,
