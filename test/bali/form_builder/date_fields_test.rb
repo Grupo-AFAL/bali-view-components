@@ -45,6 +45,15 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     assert_html(result, "button span.icon-component")
   end
 
+  # Outside a `join` the button fell below the field, in a box as wide as the field.
+  def test_the_clear_button_is_an_item_of_the_join_beside_the_field
+    [ builder.date_group(:release_date, clear: true),
+      builder.date_group(:release_date, clear: true, manual: true),
+      builder.time_field(:duration, clear: true) ].each do |result|
+      assert_html(result, 'div.flatpickr.join > button.join-item[data-action="datepicker#clear"]')
+    end
+  end
+
   def test_date_group_with_manual_mode_renders_a_join_wrapper
     result = builder.date_group(:release_date, manual: true)
     assert_html(result, "div.flatpickr.join")

@@ -298,6 +298,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Fechas: el botón de `clear: true` queda junto al campo** (#1764). Sin `manual:` la envoltura
+  no era un `join`, y el botón caía debajo del campo, en una caja con borde del ancho del campo.
+  Con `manual:` quedaba al lado, pero con un borde en el color del texto y 2 px más alto que el
+  campo, por un `div.join-item` que lo envolvía. Ahora la envoltura es un `join` también con
+  `clear:`, y el botón es un ítem más, como las flechas. Vista previa nueva «With clear button».
+  **Qué hacer:** nada; ninguna app usa `clear:`.
 - **`time_period_group`: los ids de cada fila siguen a `input_id:`** (#1764). El select del
   periodo, el campo oculto y el campo de rango sacaban su id del atributo, así que una lista de
   filas repetía los tres y la etiqueta de cada fila nombraba el select de la primera. Con

@@ -147,24 +147,26 @@ module Bali
         no_calendar ? time_portion : "d/m/Y #{time_portion}".strip
       end
 
+      # The button is the join's item itself, like the arrows: wrapped in a
+      # `div.join-item`, daisyUI drew that div a border in the full text colour
+      # and stood the button 1px lower, in a box 42px tall beside a 40px field.
       def build_clear_button
         aria_label = I18n.t("bali_view.form_builder.date_fields.clear")
 
-        content_tag(:div, class: JOIN_ITEM_CLASS) do
-          content_tag(:button, class: CLEAR_BUTTON_CLASS, type: "button",
-                               data: { action: "datepicker#clear" },
-                               'aria-label': aria_label) do
-            @template.render(Bali::Icon::Component.new("times-circle"))
-          end
+        content_tag(:button, class: CLEAR_BUTTON_CLASS, type: "button",
+                             data: { action: "datepicker#clear" },
+                             'aria-label': aria_label) do
+          @template.render(Bali::Icon::Component.new("times-circle"))
         end
       end
 
       def build_wrapper_options(method, options)
         caller_options = dup_options(options[:wrapper_options] || {})
         # `class:` and `data:` are added to, not put in place of, these: a caller's
-        # class dropped `join` and the arrows of `manual:` fell apart, and a
-        # caller's `data:` took the controller with it.
-        wrapper_class = @template.token_list(WRAPPER_CLASS, { "join" => options[:manual] }, caller_options[:class])
+        # class dropped `join` and the buttons of `manual:` and `clear:` fell
+        # below the field, and a caller's `data:` took the controller with it.
+        wrapper_class = @template.token_list(WRAPPER_CLASS, { "join" => options[:manual] || options[:clear] },
+                                             caller_options[:class])
 
         wrapper_options = {
           class: wrapper_class,
