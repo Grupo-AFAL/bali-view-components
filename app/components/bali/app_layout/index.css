@@ -98,9 +98,9 @@
  * `100dvh` and not `100vh`: iPhone Safari measures `vh` as if its bars were
  * hidden, so with the bottom bar showing the shell ran under it, and the lock
  * leaves no scroll to bring the end of the page back (#1721). No `100vh`
- * fallback: every browser Tailwind 4 builds for has `dvh`, and the build drops
- * one as dead. The template leaves `min-h-screen` off under the lock for the
- * same reason — `min-height: 100vh` would floor this height. */
+ * fallback: every browser Tailwind 4 builds for has `dvh`, and a minified
+ * build drops one as dead. The template leaves `min-h-screen` off under the
+ * lock for the same reason — `min-height: 100vh` would floor this height. */
 .app-layout--viewport-locked {
   height: 100dvh;
   overflow: hidden;

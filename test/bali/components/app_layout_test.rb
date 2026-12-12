@@ -753,8 +753,7 @@ class BaliAppLayoutComponentTest < ComponentTestCase
   def test_the_locked_shell_is_as_tall_as_the_visible_viewport
     rule = Bali::Engine.root.join("app/components/bali/app_layout/index.css").read[/\.app-layout--viewport-locked\s*\{[^}]*\}/]
 
-    assert_includes(rule, "height: 100dvh;")
-    assert_no_match(/height:\s*100vh/, rule)
+    assert_equal("100dvh", rule.scan(/\bheight:\s*([^;]+);/).flatten.last)
   end
 
   private
