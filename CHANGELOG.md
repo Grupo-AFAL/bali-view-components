@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Bali::Link`; también lo lanzan `method:`, `params:`, `in_form:` o `form_class:` sin `href:`.
   Ninguna app pasa hoy ninguno de ellos a un `Button`. Dentro de otro formulario, `in_form: true`,
   con el mecanismo de `DeleteLink` (#1473). Sin `href:`, el botón sale igual. **Qué hacer:** nada;
-  quien registre controladores uno a uno y use `in_form:` registra `delete-link` (las seis apps
+  quien registre controladores uno a uno y use `in_form:` registra `detached-form` (las seis apps
   usan `registerAll`). afal-apps puede cambiar sus `button_to` con clases de daisyUI escritas a mano.
 - **`Bali::Button` toma `input_name:`: el atributo HTML `name` de un botón que envía un valor**
   (#1646). `name:` es la etiqueta, así que un *submit* con `name="person_id" value="7"` no se podía
@@ -240,6 +240,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ransack_params` que quita la llave por `ransack: false`.
 
 ### Changed
+
+- **El controlador Stimulus `delete-link` pasa a llamarse `detached-form`**, y su clase
+  `DeleteLinkController`, `DetachedFormController`. Lo usan `DeleteLink` y `Button` con
+  `in_form: true` (`Bali::DetachedForm`), así que el nombre ya no decía qué hace. Cambian el
+  `data-controller`, el `data-action` y el `data-detached-form-target` del HTML; el id
+  `delete-link-form-…` y la clase `bali-delete-link-form` se quedan. **Qué hacer:** reconstruir
+  el JS. Ninguna de las seis apps escribe el identificador ni importa la clase (todas usan
+  `registerAll`).
+- **`Bali::Link` con `method:` distinto de `:get` avisa que se retira en 4.0** (`Bali.deprecator`).
+  El enlace lleva `data-turbo-method`, y sin JavaScript manda un GET. Sigue dibujándose igual.
+  **Qué hacer:** pasar a `Bali::Button` con `href:` y `method:`. En afal-apps,
+  `meetings/app_handoffs/show.html.erb:24` (`:delete`) y `scholarships/requests/_notices.html.erb:39`
+  (`:post`); en gobierno-corporativo, `conversations/_proposal.html.erb:68` (`:post`),
+  `processes/package_imports/drafts/sheet/_flow_diagram.html.erb:22` (`:delete`) y
+  `processes/package_imports/drafts/_edit_form.html.erb:92` (`:delete`, dentro de un formulario:
+  con `in_form: true`). El de `_proposal` se dibuja por broadcast; Turbo manda el token CSRF de la
+  página en `X-CSRF-Token` también al enviar el formulario del botón, y Rails acepta ese o el del
+  formulario.
 
 - **Cinco textos en español dejan las mayúsculas del inglés** (RAE: sólo la primera palabra).
   «Aplicar filtros» (botón de Filters), «Sin registros» y «Sin resultados» (tabla vacía),

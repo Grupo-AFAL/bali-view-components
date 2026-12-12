@@ -32,6 +32,8 @@ module Bali
       #   opens a modal already rendered on the page as it is — no fetch, and `id:` is
       #   mandatory (Bali::LocalOverlay). `{ size: }` composes with all three.
       # @param drawer [Boolean, Hash] Same contract as `modal:`, for the drawer.
+      # @param method [Symbol, nil] @deprecated other than `:get`; removed in Bali 4.0. Use
+      #   {Bali::Button::Component} with `href:` and `method:`.
       # rubocop:disable Metrics/ParameterLists
       def initialize(
         href:,
@@ -68,7 +70,7 @@ module Bali
         @active = active
         @active_path = active_path
         @match = match
-        @method = method
+        @method = deprecated_method(method)
         @disabled = disabled
         @plain = plain
         @modal = modal
@@ -115,6 +117,18 @@ module Bali
       private
 
       attr_reader :options
+
+      def deprecated_method(method)
+        if method.present? && method.to_s != "get"
+          Bali.deprecator.warn(
+            "Bali::Link::Component `method: :#{method}` is deprecated: without JavaScript the " \
+            "link sends a GET. Use Bali::Button::Component with `href:` and `method:` (and " \
+            "`in_form: true` inside another form). Removed in Bali 4.0."
+          )
+        end
+
+        method
+      end
 
       def reject_type!(options)
         return unless options.key?(:type)

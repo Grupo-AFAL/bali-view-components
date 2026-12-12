@@ -4339,7 +4339,7 @@ Primary interactive element for actions.
 - `params` - Hash sent along as hidden fields, nested hashes included
 - `form_class` - Class of the `<form>`, `contents` by default so the button lays out as a plain `Button` would in a flex row. A class of yours replaces it
 - `form` - The `<form>`'s other attributes, as in `button_to` (a confirm written on the form, say)
-- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that DeleteLink's `delete-link` controller places before the outer form when it is pressed (`Bali::DetachedForm`). `form_class` does not apply: there is no form around the button
+- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that the `detached-form` controller places before the outer form when it is pressed (`Bali::DetachedForm`, shared with DeleteLink). `form_class` does not apply: there is no form around the button
 
 **A button that submits a form.** `aria:` and `data:` reach the `<button>`: `aria-pressed` for a
 toggle, `data-turbo-confirm` and `data-bali-confirm-*` for a confirm.
@@ -4382,6 +4382,10 @@ Navigation links, optionally styled as buttons.
 **When to use Button vs Link:**
 - Use `Button` for **actions** (submit, click handlers, and a change of state sent to a URL with `href:` + `method:`)
 - Use `Link` for **navigation** (goes to a URL)
+
+`method:` other than `:get` is deprecated and goes in 4.0: the link carries
+`data-turbo-method`, and without JavaScript it sends a GET. `Bali::Button` with `href:` and
+`method:` sends a real form, with `in_form: true` inside another form.
 
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;
 `modal: { id: }` addresses the modal with that id; `modal: { id:, local: true }` opens a
@@ -5245,7 +5249,7 @@ the form, so `bali_confirm_title`, `bali_confirm_accept`, `bali_confirm_variant`
 inner `<form>` start tag, so the button submits the outer form, and the inner `</form>` closes
 the outer one early, leaving every field and the submit button after it outside. With
 `in_form:` the button renders on its own and names its form with the `form` attribute; the
-form waits in a `<template>`, and the `delete-link` controller (registered by `registerAll`)
+form waits in a `<template>`, and the `detached-form` controller (registered by `registerAll`)
 places it before the outer form when the button is pressed. The confirm dialog is the same. The
 button carries `data-turbo="true"` unless you pass `turbo:` in its `data:`, so an outer
 `data-turbo="false"`, usual on an upload form, does not send the DELETE without the confirm.
