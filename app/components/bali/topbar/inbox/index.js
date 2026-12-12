@@ -2,8 +2,7 @@ import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../../assets/javascripts/bali/utils/optional-peer.js'
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+import { focusableIn } from '../../../../assets/javascripts/bali/utils/focusable.js'
 
 // The inbox elements of a <body> Turbo is about to render in place of one whose panel was opened
 // while that visit loaded. A set and not a data attribute: a morph render copies attributes onto
@@ -260,7 +259,7 @@ export class TopbarInboxController extends Controller {
     }
     if (event.key !== 'Tab' || !this.panel.contains(document.activeElement)) return
 
-    const focusable = [...this.panel.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null)
+    const focusable = focusableIn(this.panel)
     const leavingForward = !event.shiftKey && document.activeElement === focusable.at(-1)
     const leavingBack = event.shiftKey && [this.panel, focusable[0]].includes(document.activeElement)
     if (leavingForward || leavingBack) {
