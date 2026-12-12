@@ -1,0 +1,38 @@
+<%= render Bali::BulkActions::Component.new do |bulk| %>
+  <% bulk.with_action(label: 'Archive', href: '/movies/bulk_archive', variant: :info) %>
+
+  <%= render Bali::Card::Component.new do %>
+    <%= render Bali::Table::Component.new(form: filter_form, selectable: selectable, stack_below: :sm) do |table| %>
+      <% table.with_header(name: 'Name', sort: :name) %>
+      <% table.with_header(name: 'Genre', sort: :genre) %>
+      <% table.with_header(name: 'Studio') %>
+      <% table.with_header(name: 'Screening') %>
+      <% table.with_header(name: tag.span('Actions', class: 'sr-only')) %>
+
+      <% movies.each do |movie| %>
+        <% table.with_row(record_id: movie.id, group: (movie.genre if grouped)) do %>
+          <td class="font-medium"><%= movie.name %></td>
+          <td><%= movie.genre %></td>
+          <td><%= movie.studio&.name %></td>
+          <td>
+            <div class="join">
+              <% %w[Theatre Online Undecided].each_with_index do |option, index| %>
+                <%= render Bali::Button::Component.new(name: option, size: :sm, class: 'join-item',
+                                                       variant: (:primary if index.zero?)) %>
+              <% end %>
+            </div>
+          </td>
+          <td><%= render Bali::Button::Component.new(name: 'Remove', variant: :ghost, size: :xs) %></td>
+        <% end %>
+      <% end %>
+
+      <% if movies.any? %>
+        <% table.with_footer do %>
+          <td colspan="<%= selectable ? 4 : 3 %>"><%= pluralize(movies.size, 'movie') %></td>
+          <td><%= movies.size %> in the theatre</td>
+          <td></td>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

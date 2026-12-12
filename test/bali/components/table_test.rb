@@ -1223,4 +1223,77 @@ class BaliTableComponentTest < ComponentTestCase
     assert_no_selector("[data-group-token]")
     assert_no_selector("tbody tr[id]")
   end
+
+  # --- Stacked on a phone (`stack_below:`) ---
+
+  def table_tag
+    page.find("table", visible: :all)
+  end
+
+  def test_without_stack_below_the_table_carries_neither_class_nor_style
+    render_inline(component) { |c| c.with_header(name: "Name") }
+
+    assert_equal(Bali::Table::Component::TABLE_CLASSES, table_tag[:class])
+    assert_nil(table_tag[:style])
+  end
+
+  # The cells are the host's `<td>`s: the label of position n travels on the `<table>`, and the
+  # selection column is position 1.
+  def test_stack_below_puts_each_header_on_the_table_by_cell_position
+    @options = { stack_below: :sm, selectable: true }
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_header(name: "Hidden", hidden: true)
+      c.with_header(name: "Amount")
+      c.with_row(record_id: 1) { "<td>A</td><td>1</td>".html_safe }
+    end
+
+    assert_includes(table_tag[:class].split, "bali-table-stack-sm")
+    assert_includes(table_tag[:class].split, "max-sm:block")
+    assert_equal('--bali-table-label-2:"Name";--bali-table-label-3:"Amount"', table_tag[:style])
+  end
+
+  def test_stack_below_numbers_from_one_without_a_selection_column
+    @options = { stack_below: :md }
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_header(name: "Amount")
+    end
+
+    assert_includes(table_tag[:class].split, "bali-table-stack-md")
+    assert_equal('--bali-table-label-1:"Name";--bali-table-label-2:"Amount"', table_tag[:style])
+  end
+
+  # A header that shows no text gives no property, so its cells grow no empty `::before`.
+  def test_stack_below_labels_with_the_text_the_header_shows
+    tip = render_inline(Bali::HelpTip::Component.new("What the index weighs")).to_html
+    @options = { stack_below: :sm }
+    render_inline(component) do |c|
+      c.with_header(name: ActionController::Base.helpers.safe_join([ "Index", tip.html_safe ], " "))
+      c.with_header(name: nil)
+      c.with_header(name: ActionController::Base.helpers.tag.span("Actions", class: "sr-only"))
+    end
+
+    assert_equal('--bali-table-label-1:"Index"', table_tag[:style])
+  end
+
+  def test_stack_below_escapes_the_label_as_a_css_string
+    @options = { stack_below: :sm }
+    render_inline(component) { |c| c.with_header(name: 'Say "hi" \\ & bye') }
+
+    assert_equal('--bali-table-label-1:"Say \\"hi\\" \\\\ & bye"', table_tag[:style])
+  end
+
+  def test_stack_below_keeps_the_hosts_style
+    @options = { stack_below: :sm, style: "max-width: 40rem" }
+    render_inline(component) { |c| c.with_header(name: "Name") }
+
+    assert_equal('--bali-table-label-1:"Name"; max-width: 40rem', table_tag[:style])
+  end
+
+  def test_stack_below_rejects_an_unknown_breakpoint
+    error = assert_raises(ArgumentError) { Bali::Table::Component.new(stack_below: :phone) }
+
+    assert_includes(error.message, ":sm, :md, :lg")
+  end
 end

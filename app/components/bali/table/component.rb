@@ -13,6 +13,15 @@ module Bali
       STICKY_CLASSES = "overflow-visible [&_table]:overflow-x-auto " \
                        "[&_thead_tr]:sticky [&_thead_tr]:bg-base-100 [&_thead_tr]:top-[3.75rem]"
 
+      # One class per breakpoint, which table/index.css answers. `max-*:block` is the one rule
+      # that cannot live there: Tailwind's `.table` utility (`display: table`) is in @layer
+      # utilities, and beats any `display` the layered sheet gives the `<table>`.
+      STACK_BELOW_CLASSES = {
+        sm: "bali-table-stack-sm max-sm:block",
+        md: "bali-table-stack-md max-md:block",
+        lg: "bali-table-stack-lg max-lg:block"
+      }.freeze
+
       class MissingFilterForm < StandardError; end
 
       # `bulk_actions:` was the array of the legacy selection, removed in v3. Without this
@@ -121,9 +130,12 @@ module Bali
       # @param collapsed_groups [Array, Proc, true, nil] Which groups are born folded: a list
       #   of raw values (with the same string/symbol tolerance as `group_counts`), a callable
       #   over the raw value, or `true` for all of them. Requires `collapsible_groups:`.
+      # @param stack_below [Symbol, nil] Breakpoint (`:sm`, `:md`, `:lg`) below which each row
+      #   is a block and each cell carries its column's header above it. The header row keeps
+      #   only the cells holding a control (a sort link, the select-all).
       def initialize(form: nil, selectable: false, select_group: nil, sticky_headers: false,
                      group_counts: {}, group_i18n_scope: nil, group_label: nil,
-                     collapsible_groups: false, collapsed_groups: nil, **options)
+                     collapsible_groups: false, collapsed_groups: nil, stack_below: nil, **options)
         raise ArgumentError, REMOVED_BULK_ACTIONS if options.key?(:bulk_actions)
         raise ArgumentError, GROUP_HEADER_IS_A_BLOCK if options.key?(:group_header)
         raise ArgumentError, GROUP_LABEL_NOT_CALLABLE if group_label && !group_label.respond_to?(:call)
@@ -142,7 +154,8 @@ module Bali
         @container_id = options.delete(:id)
         @tbody_options = hyphenize_keys(options.delete(:tbody) || {})
         @table_container_options = build_container_options(options.delete(:table_container) || {})
-        @options = prepend_class_name(hyphenize_keys(options), TABLE_CLASSES)
+        @stack_below_class = stack_below_class_for(stack_below)
+        @options = prepend_class_name(hyphenize_keys(options), class_names(TABLE_CLASSES, @stack_below_class))
       end
 
       # Rich group header: the block receives each `RowGroup` as the band is painted
@@ -184,6 +197,16 @@ module Bali
         return @table_container_options unless collapsible_groups? && grouped?
 
         prepend_controller(detach_data(@table_container_options), "table-groups")
+      end
+
+      # The `<table>`'s attributes. Stacked, each header's text goes on it as
+      # `--bali-table-label-<n>`, `n` the cell's position in its row — the selection column is
+      # the first —, and the sheet hands it to that cell: the cells are the host's markup.
+      def table_options
+        labels = stack_labels
+        return options if labels.empty?
+
+        prepend_style(options.dup, labels.join(";"))
       end
 
       def selectable?
@@ -347,6 +370,29 @@ module Bali
       end
 
       private
+
+      def stack_below_class_for(breakpoint)
+        return if breakpoint.blank?
+
+        STACK_BELOW_CLASSES.fetch(breakpoint.to_sym) do
+          raise ArgumentError, "Bali::Table: unknown stack_below #{breakpoint.inspect}. " \
+                               "Use one of #{STACK_BELOW_CLASSES.keys.map(&:inspect).join(', ')}."
+        end
+      end
+
+      def stack_labels
+        return [] unless @stack_below_class
+
+        first = selectable? ? 2 : 1
+        visible_headers.each.with_index(first).filter_map do |header, position|
+          label = header.label
+          "--bali-table-label-#{position}:#{css_string(label)}" if label.present?
+        end
+      end
+
+      def css_string(text)
+        %("#{text.gsub(/["\\]/) { |char| "\\#{char}" }}")
+      end
 
       # A row can only OPT OUT of the selection. Not in: the column and the select-all are
       # painted by the table, so a selectable row in a table that is not selectable would be a
