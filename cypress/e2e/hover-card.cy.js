@@ -530,6 +530,42 @@ describe('HoverCard', () => {
       .and('have.attr', 'aria-expanded', 'false')
   })
 
+  // A refresh morphs `<body>`, whose server copy has no popper and no `aria-expanded` on the button.
+  describe('opened by click, through a refresh by morph', () => {
+    const opener = '[data-hovercard-target="trigger"] button'
+    const refresh = () => cy.window().then((win) => {
+      win.__morphs = 0
+      win.document.addEventListener('turbo:morph', () => { win.__morphs += 1 })
+      win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>')
+    }).its('__morphs').should('eq', 1)
+
+    beforeEach(() => {
+      cy.intercept({ method: 'GET', pathname: '/lookbook/preview/bali/hover_card/opened_by_click' }, (req) => {
+        req.continue((res) => {
+          res.body = res.body.replace('<head>', '<head><meta name="turbo-refresh-method" content="morph">')
+        })
+      })
+      cy.visit('/bali/hover_card/opened_by_click')
+      mounted()
+    })
+
+    it('keeps the open card, and says so on its button', () => {
+      cy.get(opener).first().click()
+      card().should('be.visible')
+
+      refresh()
+
+      card().should('be.visible')
+      cy.get(opener).first().should('have.attr', 'aria-expanded', 'true')
+    })
+
+    it('keeps saying the closed card is collapsed', () => {
+      refresh()
+
+      cy.get(opener).first().should('have.attr', 'aria-expanded', 'false')
+    })
+  })
+
   describe('opened by click, with remote content', () => {
     beforeEach(() => {
       cy.intercept('GET', '/show-content-in-hovercard', {

@@ -80,6 +80,10 @@ export class HovercardController extends Controller {
       onHide: this.onHide
     })
 
+    // A refresh morphs `<body>`, whose server copy has no popper: the open card went, and tippy
+    // still had it up. Turbo's morph neither removes nor morphs a permanent node (it has an `id`).
+    this.tippy.popper.setAttribute('data-turbo-permanent', '')
+    this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
     this.triggerTarget.addEventListener('pointerdown', this.onPointerDown)
     this.triggerTarget.addEventListener('click', this.onClick)
     if (this.opensOnClick) {
@@ -135,6 +139,7 @@ export class HovercardController extends Controller {
   }
 
   disconnect () {
+    this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
     this.tippy?.reference.removeEventListener('pointerdown', this.onPointerDown)
     this.tippy?.reference.removeEventListener('click', this.onClick)
     if (this.tippy) this.stopListeningForKeyboard(this.tippy.reference, this.tippy.popper)
@@ -158,6 +163,13 @@ export class HovercardController extends Controller {
   // connects before its button is laid out.
   get opener () {
     return focusableIn(this.triggerTarget, { includeHidden: true })[0]
+  }
+
+  // The morph writes the server's attributes back, and the server renders no `aria-expanded`.
+  restoreAfterMorph = (event) => {
+    if (event.target !== this.element || !this.opensOnClick) return
+
+    this.opener?.setAttribute('aria-expanded', String(this.tippy.state.isVisible))
   }
 
   listenForKeyboard (...nodes) {

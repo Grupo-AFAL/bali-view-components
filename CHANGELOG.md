@@ -325,6 +325,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Un refresco por morph se llevaba además el popper abierto. Ahora uno abierto conserva su panel y
   el foco, también a través de un refresco, y toma el último panel del servidor la próxima vez que
   se abre; uno cerrado lo toma al abrirse. **Qué hacer:** nada.
+- **`HoverCard`: un refresco por morph ya no se lleva la tarjeta abierta** (#1764). tippy la seguía
+  dando por abierta y hacían falta dos clics para volver a verla; el botón de una con
+  `open_on_click` además perdía su `aria-expanded`. **Qué hacer:** nada.
 - **`Dropdown` con `close_on_click: false`: el foco que sale de un `slim_select_group` del panel
   lo cierra** (#1764). Con el foco en la lista de SlimSelect, un clic afuera dejaba el panel
   abierto y fuera del alcance de Escape. Cambiar de ventana (Alt+Tab) no lo cierra. **Qué hacer:**
