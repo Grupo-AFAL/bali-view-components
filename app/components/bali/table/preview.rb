@@ -375,6 +375,26 @@ module Bali
           }
         )
       end
+
+      # @label Stacked on a phone
+      # `stack_below: :sm`: under 640px each row is a block and each cell carries its column's
+      # header above it. The header row keeps only the cells holding a control — the sort
+      # links and the select-all —, a group band stays one block, and a row with a cell that
+      # spans columns (the footer here) goes unlabelled. Narrow the viewport to see it.
+      # @param selectable toggle
+      # @param grouped toggle
+      # @param empty toggle
+      def stacked(selectable: true, grouped: false, empty: false, q: {})
+        filter_form = Bali::FilterForm.new(Movie.all, ActionController::Parameters.new(q: q))
+        movies = filter_form.result.includes(:studio).limit(6)
+        movies = movies.reorder(:genre, :name) if grouped
+
+        render_with_template(
+          template: 'bali/table/previews/stacked',
+          locals: { filter_form: filter_form, movies: empty ? [] : movies.to_a,
+                    selectable: selectable, grouped: grouped }
+        )
+      end
     end
   end
 end
