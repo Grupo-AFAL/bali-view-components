@@ -82,9 +82,10 @@ module Bali
           @defined_search_width = width
           @defined_search_fields = fields.flatten.map(&:to_sym)
           @defined_search_ransack = ransack != false
-          return if ransack || !%w[s g m].include?(@defined_search_fields.join("_or_"))
+          box = SearchConfig.new(fields: @defined_search_fields, ransack: false).predicate
+          return if ransack || !EnumCasting::RESERVED_KEYS.include?(box)
 
-          raise ArgumentError, "#{name}.search_fields: q[#{@defined_search_fields.join('_or_')}] is Ransack's own; name the box otherwise"
+          raise ArgumentError, "#{name}.search_fields: q[#{box}] is Ransack's own; name the box otherwise"
         end
 
         # Inherit search_fields from parent class
@@ -255,7 +256,7 @@ module Bali
         return if search_ransack? || !search_enabled?
 
         name = search_field_name
-        key = name if %w[g m].include?(name) || self.class.attribute_names.include?(name)
+        key = name if EnumCasting::RESERVED_KEYS.include?(name) || self.class.attribute_names.include?(name)
         key ||= (search_param_names & simple_filter_param_names).first
         return unless key
 

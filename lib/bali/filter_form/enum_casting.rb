@@ -28,8 +28,8 @@ module Bali
       # raw codes, a meaning Rails does not promise and Bali cannot invent.
       EQUALITY_PREDICATES = %w[eq not_eq in not_in].freeze
 
-      # Ransack keys that are NOT conditions: the combinator and the sorts.
-      RESERVED_KEYS = %w[m s].freeze
+      # Ransack's own keys in `q`, which are NOT conditions: the sorts, the groupings, the combinator.
+      RESERVED_KEYS = %w[s g m].freeze
 
       # Suffix of the compound predicates (`status_eq_any`), which ask the same thing as their
       # base predicate over several values.
