@@ -38,7 +38,9 @@ export class TopbarInboxController extends Controller {
   }
 
   // destroy() leaves the panel inside the popper it is about to throw away; a Turbo render that
-  // reconnects this controller would come back without one.
+  // reconnects this controller would come back without one. Only from there: a morph that builds a
+  // new icon in place of this one moves the panel into it by its id, and taking it back left the
+  // new icon's controller without a panel (#1605).
   disconnect () {
     document.removeEventListener('turbo:before-render', this.carryOpenPanel)
     document.removeEventListener('turbo:load', this.reopen)
@@ -47,12 +49,12 @@ export class TopbarInboxController extends Controller {
     this.frame.removeEventListener('turbo:frame-missing', this.revisitPage)
     this.stopListening()
     if (this.tippy) {
+      if (this.tippy.popper.contains(this.panel)) {
+        this.panel.hidden = true
+        this.element.appendChild(this.panel)
+      }
       this.tippy.destroy()
       this.tippy = null
-    }
-    if (!this.element.contains(this.panel)) {
-      this.panel.hidden = true
-      this.element.appendChild(this.panel)
     }
     this.ready = false
   }

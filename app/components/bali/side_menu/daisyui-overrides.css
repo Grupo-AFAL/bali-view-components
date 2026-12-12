@@ -142,6 +142,14 @@
   display: block;
 }
 
+/* ── The switcher's panel ────────────────────────────────────────────────
+   daisyUI's `.menu` is `flex-flow: column wrap`. Once ./index.css caps the
+   panel's height, the options that do not fit went to a second column beside
+   the first instead of scrolling. */
+.menu-switcher .dropdown-content {
+  flex-wrap: nowrap;
+}
+
 /* ── .dropdown inside the scrolling menu ─────────────────────────────────
    Dropdown panels must escape the scroll container, and the flyout controller
    positions them from JS. daisyUI's `.dropdown .dropdown-content` pins

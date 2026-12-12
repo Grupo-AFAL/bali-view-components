@@ -1577,6 +1577,9 @@ en:
       due:
         none: "no due date"
         overdue: "due %{time} ago"
+        overdue_days:
+          one: "due yesterday"
+          other: "due %{count} days ago"
         today: "due today"
         "on": "due %{day}"
       empty:
@@ -1594,7 +1597,7 @@ en:
         open: "Open and resolve"
         copy: "Copy link"
         copied: "Link copied"
-        due: "Due"
+        due: "Deadline"
         requested_by: "Requested by"
         about: "About"
       gone:

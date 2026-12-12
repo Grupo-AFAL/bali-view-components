@@ -26,6 +26,9 @@ module Bali
       def due_time
         due_at.is_a?(Date) && !due_at.is_a?(DateTime) ? due_at.in_time_zone.end_of_day : due_at&.in_time_zone
       end
+
+      # A due date with no hour: a `Date`, or a time at the end of its day (`due_on.end_of_day`).
+      def all_day? = due_at.present? && due_time.seconds_until_end_of_day.zero?
     end
   end
 end
