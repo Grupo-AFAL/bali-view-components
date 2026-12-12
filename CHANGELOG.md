@@ -527,6 +527,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   menos, `<main>` se desplaza hasta el tablero; si deja más (1440×900), nada cambia. **Qué
   hacer:** quitar el `lg:min-h-[22rem]` que se haya puesto en la `class:` del tablero; una
   utilidad `lg:min-h-*` ahí sigue reemplazando el piso sin `!`, y `lg:min-h-0` lo quita.
+- **Docs: el toast propio de un rechazo en `Kanban` no depende de `response_kind`** (#1756). Se ve
+  también con `:html`, porque `@rails/request.js` dibuja el stream según el tipo de la respuesta;
+  lo que sólo da `:turbo_stream` es regresar la tarjeta ante un 2xx que llegó por redirección y
+  correr la rama `format.turbo_stream` de un `respond_to`. El ejemplo de `SortableList` de la guía
+  manda el movimiento a un recurso propio (`task_position_path`), no al `update` del registro.
 
 ### Dependencies
 

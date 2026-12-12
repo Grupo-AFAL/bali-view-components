@@ -4484,8 +4484,12 @@ end
 
 **The card moves first and the server confirms.** `response_kind:` is
 `:turbo_stream` here (SortableList's own default is `:html`), on the board and on
-a standalone `Column`: the request asks for a turbo-stream, so a `respond_to`
+a standalone `Column`, for two reasons: a 2xx that reached the page through a
+redirect — a session that expired mid-drag answering with the sign-in page —
+puts the card back, and the request asks for a turbo-stream, so a `respond_to`
 that declares `format.html` first still runs its `format.turbo_stream` branch.
+A refusal's own toast shows under either: `@rails/request.js` renders a stream by
+the content type of the answer, not by what the request asked for.
 What counts as a confirmation, what happens to a refused move, the toast and
 the `bali:sortable-list:revert` event are written once, under
 [SortableList → The server confirms the move](#the-server-confirms-the-move).
@@ -5424,14 +5428,21 @@ The keyboard is a first-class alternative to the drag: every item is focusable, 
 - Arrows only act when the item element itself has the focus, so a select or an input inside it keeps its own.
 
 ```erb
-<%= render Bali::SortableList::Component.new(group_name: 'tasks', list_id: list.id) do |s| %>
+<%= render Bali::SortableList::Component.new(group_name: 'tasks', list_id: list.id, resource_name: 'task') do |s| %>
   <% @tasks.each do |task| %>
-    <% s.with_item(update_url: task_path(task), record_id: task.id) do %>
+    <% s.with_item(update_url: task_position_path(task), record_id: task.id) do %>
       <%= task.name %>
     <% end %>
   <% end %>
 <% end %>
 ```
+
+`update_url:` is a resource of its own for the move, `resource :position, only: :update,
+module: :tasks` nested in your task routes, and it answers `head :no_content`, or a 422 with its
+own toast. The controller is the Kanban's ([Wiring the drop PATCH](#wiring-the-drop-patch)),
+reading `task[list_id]` where the board sends `task[status]`. Not the record's own `update`,
+which answers its form with a redirect: the list follows it and fetches a whole page only to
+throw it away, and under `response_kind: :turbo_stream` a redirect puts every move back.
 
 **Options:**
 - `resource_name` - Resource name to namespace params, e.g. `'task'` sends `task[position]` (default: `nil`)
