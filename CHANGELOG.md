@@ -321,6 +321,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nada. La única llamada en las apps (afal-apps, `meetings/searches/show`) pasa
   `class: "flatpickr"`, que sale igual y sobra desde #1661. Ya no hay forma de quitarle
   `flatpickr` ni `join` a la envoltura.
+- **`Tabs` de paneles sin `active:` abren la primera pestaña habilitada** (#1764). Antes todas
+  las pestañas quedaban en `tabindex="-1"` y todos los paneles ocultos, así que con el teclado no
+  se podía entrar a la lista; la primera habilitada sólo se abría cuando el `active: true` estaba
+  en una pestaña deshabilitada. Las Tabs de ligas no cambian. Una pestaña con `src:` que queda abierta así carga
+  su contenido al conectarse. **Qué hacer:** nada; las seis apps pasan `active:` en todos sus
+  conjuntos de paneles.
+- **`Tabs` de ligas: sin `active:`, la pestaña actual se decide también por la query string**
+  (#1764). Antes sólo contaba la ruta, así que todas las pestañas que se distinguen por `?tab=`
+  quedaban marcadas como actuales a la vez. Ahora cuenta cada parámetro que nombran las ligas del
+  conjunto a esa misma ruta: una pestaña sin query es la actual mientras la URL no traiga esos
+  parámetros, y uno que ninguna de ellas nombra (`page`) no cuenta. En la ruta sola, un conjunto
+  en el que todas las ligas llevan `?tab=` ya no tiene pestaña actual. **Qué hacer:** si ese
+  conjunto también se visita en la ruta sola, que la pestaña por omisión apunte a la ruta sola, o
+  pasar `active:`. costa-norte (`_queue_tabs`) sigue marcando la misma pestaña, y quien pasaba
+  `active:` sólo por esto puede quitarlo.
+- **`ViewSwitch`: sin `active:`, la vista actual se decide igual que en `Tabs`** (#1764), con
+  `PathHelper#current_link?`. Antes sólo contaba la ruta, así que un selector de `?months=12` y
+  `?months=24` marcaba las dos opciones. **Qué hacer:** nada; las seis apps pasan `active:` en
+  cada vista.
 
 ### Fixed
 
@@ -807,6 +826,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (gobierno-corporativo, `glossary_tooltips` y `package_uploads`; afal-apps,
   `feedback-widget-opener`) ahora trabajan sobre la página nueva. La pestaña también toma el
   `<title>` de la página nueva, y una página sin `<title>` ya no detiene el cambio.
+- **`Stepper`: un lector de pantalla oye el estado de cada paso** (#1764). Sólo el color, la ✓
+  y el número lo decían. Ahora el paso activo lleva `aria-current="step"` y los demás un texto
+  oculto, «Completado» o «Pendiente» (`bali_view.stepper.states.*`), tras el título; si el paso
+  tiene liga, ambos van en la liga, que es donde cae el foco (`aria-current="page"` gana si es
+  además la página abierta). **Qué hacer:** reconstruir el CSS: sin la regla nueva de
+  `stepper/index.css`, ese texto se sale de una tira que se desplaza de lado y ensancha la página.
+  Una prueba que lea el `textContent` del paso, o mida la etiqueta con un `Range` sobre todo el
+  paso, cuenta también ese texto; la de afal-apps (`user_story_progress_test.rb`, vertical a
+  390 px) no marca cortes con este marcado.
+- **`Stepper` vertical: la mitad inferior del círculo de un paso con liga abre la liga** (#1764).
+  Si el paso siguiente no tenía liga, su línea se tomaba ese clic. **Qué hacer:** reconstruir el
+  CSS.
+- **`WorkflowSteps`: la barra N/M tiene nombre accesible** (#1764): «Pasos resueltos»
+  (`bali_view.workflow_steps.progress_label`). Era una `progressbar` sin nombre. **Qué hacer:**
+  nada.
 
 ### Dependencies
 

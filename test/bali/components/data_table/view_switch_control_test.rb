@@ -104,6 +104,20 @@ class BaliDataTableViewSwitchControlComponentTest < ComponentTestCase
     assert_selector("a.btn-active[href='/admin/studios']")
   end
 
+  # The listing's links carry its filters, on another path: they are not parameters the
+  # page of the explicit view has to match.
+  def test_explicit_href_stays_current_under_the_listings_filters
+    switch = component(current_params: { "q" => { "name_cont" => "matrix" } })
+    switch.with_view(name: "Tabla", icon: "list", value: :table)
+    switch.with_view(name: "Estudios", icon: "calendar", href: "/admin/studios")
+
+    with_request_url "/admin/studios?q%5Bname_cont%5D=matrix" do
+      render_inline(switch)
+    end
+
+    assert_selector("a.btn-active[href='/admin/studios'][aria-current='page']")
+  end
+
   def test_explicit_active_overrides_the_current_value
     switch = component(current: :table)
     switch.with_view(name: "Tabla", icon: "list", value: :table, active: false)

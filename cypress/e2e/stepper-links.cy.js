@@ -23,4 +23,25 @@ describe('Stepper steps that link', () => {
       })
     })
   })
+
+  // A next step that does not link is not under `.step:has(.step-link)`, and its line still
+  // reaches over the lower half of this circle.
+  it('hands a click on the lower half of a circle to its link when the next step does not link', () => {
+    cy.viewport(1000, 800)
+    cy.visit('/bali/stepper/with_links?orientation=vertical')
+
+    cy.get('ul.steps-vertical li.step').should('have.length', 5).then(($steps) => {
+      const next = $steps[3].querySelector('a.step-link')
+      next.replaceWith(...next.childNodes)
+
+      const link = $steps[2].querySelector('a.step-link')
+      const [x, y] = circles.vertical($steps[2].getBoundingClientRect())
+      const hits = [4, 8, 12].map((below) => {
+        const hit = link.ownerDocument.elementFromPoint(x, y + below)
+        return hit === link ? 'link' : `${hit.tagName}.${hit.className}`
+      })
+
+      expect(hits.join(', ')).to.eq('link, link, link')
+    })
+  })
 })

@@ -15,9 +15,14 @@ module Bali
         #   because every tab has an `href:`. The link then carries
         #   `aria-current` instead of the tab roles, which would describe a
         #   widget that is not on the page.
-        def initialize(tab, index = 0, navigation: false, id: "tab-#{index}", controls: "tabpanel-#{index}")
+        # @param among [Array<String>] The `href:` of every tab in the set, which
+        #   PathHelper#current_link? reads for the query parameters to compare
+        # rubocop:disable Metrics/ParameterLists
+        def initialize(tab, index = 0, navigation: false, id: "tab-#{index}", controls: "tabpanel-#{index}",
+                       among: [])
           @index = index
           @navigation = navigation
+          @among = among
           @id = id
           @controls = controls
           @icon = tab.icon
@@ -34,6 +39,7 @@ module Bali
           @disabled = tab.disabled
           @disabled_reason = tab.disabled_reason
         end
+        # rubocop:enable Metrics/ParameterLists
 
         private
 
@@ -50,7 +56,7 @@ module Bali
 
         def active?
           if href.present?
-            explicit_active ? active : active_path?(request.fullpath, href)
+            explicit_active ? active : current_link?(href, request.fullpath, among: @among)
           else
             active
           end

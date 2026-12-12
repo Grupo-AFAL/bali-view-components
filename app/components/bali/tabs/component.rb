@@ -82,6 +82,10 @@ module Bali
 
       attr_reader :options
 
+      def hrefs
+        @hrefs ||= mode_tabs.map(&:href)
+      end
+
       # The two modes cannot be interleaved: half the triggers would be links
       # leaving the page and half would be tabs controlling panels, inside one
       # `role="tablist"` where every child claims to be a tab. Nothing in ARIA
@@ -97,13 +101,13 @@ module Bali
               "panel load its content on demand without leaving the page."
       end
 
-      # A disabled tab never opens. When it was the one given `active: true`, the
-      # first enabled tab opens instead: with none selected every tab is
-      # `tabindex="-1"` and the keyboard cannot enter the list. A set of links
-      # is left alone, where that would mark another page as the current one.
+      # With no tab selected every tab is `tabindex="-1"`, so the keyboard cannot
+      # enter the list, and every panel is hidden. That is the case with no
+      # `active:` at all, and with `active: true` only on a disabled tab, which
+      # never opens. A set of links is left alone, where that would mark another
+      # page as the current one.
       def open_first_enabled_tab
         return if navigation? || tabs.any?(&:active)
-        return unless tabs.any?(&:active_while_disabled)
 
         tabs.find { |tab| !tab.disabled }&.activate
       end

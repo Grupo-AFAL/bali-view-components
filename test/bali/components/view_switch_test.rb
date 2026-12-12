@@ -71,15 +71,6 @@ class BaliViewSwitchComponentTest < ComponentTestCase
     assert_selector("a.btn-outline[href='/admin/movies']:not([aria-current])")
   end
 
-  def test_autodetection_ignores_the_query_string
-    with_request_url "/admin/studios?page=2" do
-      render_inline(Bali::ViewSwitch::Component.new(aria_label: "Views")) do |switch|
-        switch.with_view(name: "Board", icon: "grid-2x2", href: "/admin/studios")
-      end
-    end
-    assert_selector("a.btn-active.btn-primary[aria-current='page']")
-  end
-
   def test_explicit_active_false_overrides_autodetection
     with_request_url "/admin/studios" do
       render_inline(Bali::ViewSwitch::Component.new(aria_label: "Views")) do |switch|
@@ -88,6 +79,35 @@ class BaliViewSwitchComponentTest < ComponentTestCase
     end
     assert_selector("a.btn-outline:not([aria-current])")
     assert_no_selector("a.btn-active")
+  end
+
+  # The selector of the guide: on the path alone both windows were the current one.
+  def test_views_that_differ_in_their_query_mark_only_the_matching_one
+    render_months_window("/admin/studios?months=24")
+
+    assert_equal [ "24 months" ], current_views
+  end
+
+  def test_the_view_without_a_query_is_the_current_one_at_the_bare_path
+    render_months_window("/admin/studios")
+
+    assert_equal [ "12 months" ], current_views
+  end
+
+  def test_a_parameter_no_view_names_does_not_count
+    render_months_window("/admin/studios?months=24&page=2")
+
+    assert_equal [ "24 months" ], current_views
+  end
+
+  def test_autodetection_reads_a_request_for_the_html_format
+    with_request_url "/admin/studios.html" do
+      render_inline(Bali::ViewSwitch::Component.new(aria_label: "Views")) do |switch|
+        switch.with_view(name: "Board", href: "/admin/studios")
+      end
+    end
+
+    assert_selector("a.btn-active[aria-current='page']", text: "Board")
   end
 
   def test_icon_only_renders_square_buttons_without_text
@@ -206,7 +226,8 @@ class BaliViewSwitchComponentTest < ComponentTestCase
   def test_the_saved_option_is_pressed_and_the_others_are_not
     render_place_switch
 
-    assert_selector("button.btn-active.btn-primary[aria-pressed='true']", count: 1, text: "Automatic")
+    assert_selector("button[aria-pressed='true']", count: 1)
+    assert_selector("button.btn-active.btn-primary[aria-pressed='true']", text: "Automatic")
     assert_selector("button.btn-outline[aria-pressed='false']", count: 2)
     assert_no_selector("[aria-current]")
   end
@@ -249,5 +270,20 @@ class BaliViewSwitchComponentTest < ComponentTestCase
 
     assert_includes(error.message, "with_view")
     assert_includes(error.message, "with_option")
+  end
+
+  private
+
+  def render_months_window(url)
+    with_request_url(url) do
+      render_inline(Bali::ViewSwitch::Component.new(aria_label: "Months window", mode: :selector)) do |switch|
+        switch.with_view(name: "12 months", href: "/admin/studios")
+        switch.with_view(name: "24 months", href: "/admin/studios?months=24")
+      end
+    end
+  end
+
+  def current_views
+    page.all("a[aria-current]").map { |view| view.text.squish }
   end
 end
