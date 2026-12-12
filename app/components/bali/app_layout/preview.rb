@@ -153,6 +153,28 @@ module Bali
         )
       end
 
+      # @label Toasts
+      # The flash's stack, `#toast-notifications`. `toast_position:` moves it —
+      # to the top, say, on a page whose main button sits at the bottom of the
+      # window, where a phone-wide toast covers it. `with_toasts` adds a page's
+      # own toasts to the same stack, after the flash's; a second
+      # `ToastContainer` in that corner would paint over this one instead.
+      #
+      # A view reaches the slot through the host layout:
+      #
+      # ```erb
+      # <% layout.with_toasts { yield :toasts } %>
+      # ```
+      #
+      # @param toast_position [Symbol] select [top_start, top_center, top_end, middle_start, middle_center, middle_end, bottom_start, bottom_center, bottom_end]
+      # @param page_toast toggle
+      def toasts(toast_position: :bottom_end, page_toast: true)
+        render_with_template(
+          template: "bali/app_layout/previews/toasts",
+          locals: { toast_position: toast_position.to_sym, page_toast: page_toast }
+        )
+      end
+
       # @label Login Page
       # Config D reference: a realistic login page using content-only layout with Bali components.
       # @param flash_notice text

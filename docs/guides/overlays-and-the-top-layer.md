@@ -183,7 +183,9 @@ layer:
   on close, driven by the `toast-container` controller. The node travels but its id does
   not, so a host's `turbo_stream.append "toast-notifications"` keeps landing in the same
   place. This is what makes the usual failed-submit flow work: a 422 leaves the panel open
-  by design, and the flash that comes with it would otherwise be painted underneath.
+  by design, and the flash that comes with it would otherwise be painted underneath. In a
+  Drawer with a title, a stack in a top position starts under the drawer's header, so it
+  does not cover the close button; the middle and bottom positions do not move.
 
 A toast that is already showing when an overlay opens is *not* pulled up after it — only
 toasts that arrive while an overlay is open, plus whatever the stack is holding at that

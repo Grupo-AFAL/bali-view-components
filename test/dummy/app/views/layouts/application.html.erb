@@ -9,16 +9,20 @@
       one of them from the outside and without the view asking for it. It is also what makes
       /studios and /admin/studios measure the same, sitting as they do in different layouts.
       A page that does want a cap asks for it with
-      `content_for(:body_container) { "contained" }`. %>
+      `content_for(:body_container) { "contained" }`. `:toast_position` and `:toasts` work
+      the same way for the flash's stack (/toast-stack). %>
   <%= render Bali::AppLayout::Component.new(
     flash: flash,
     body_container: content_for?(:body_container) ? content_for(:body_container).strip.to_sym : :wide,
+    toast_position: content_for?(:toast_position) ? content_for(:toast_position).strip.to_sym : :bottom_end,
     class: "bg-base-200",
     data: { controller: "theme-switcher" }
   ) do |layout| %>
     <% layout.with_navbar do %>
       <%= render 'layouts/navbar' %>
     <% end %>
+
+    <% layout.with_toasts { yield :toasts } %>
 
     <% layout.with_body do %>
       <%= yield %>
