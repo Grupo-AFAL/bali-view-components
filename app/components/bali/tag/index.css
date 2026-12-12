@@ -28,3 +28,38 @@
   white-space: nowrap;
   line-height: 1.2;
 }
+
+/* `truncate: true`. `width: fit-content` with a nowrap label leaves the pill as wide as its
+ * text, wider than the box it sits in; capped at the box, the label inside ends in «…».
+ * A `Bali::Tags` holding one has to give way too, or as a flex item it stays as wide as its
+ * longest label: in a PageHeader's title row, at a 390px viewport, it ran 119px past its box. */
+.tag-component.is-truncated {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tags-component:has(> .is-truncated) {
+  min-width: 0;
+}
+
+/* `removable: true`. The ✕ takes the pill's own colour, so it holds on every `color:`, `style:` and
+ * `custom_color:`. The glyph is drawn at the label's font-size (Tag::ICON_SIZES) and its box adds
+ * 2px a side: 14px in the 16px `xs` pill. */
+.tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  margin-inline-end: -2px;
+  border-radius: 9999px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: color-mix(in oklab, currentColor 15%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 0;
+  }
+}

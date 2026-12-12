@@ -677,6 +677,9 @@ placeholder follows it:
 <%= f.time_group :start_at, alt_format: 'H:i' %>       <%# 24-hour time %>
 ```
 
+The hint for each format letter comes from
+`bali_view.form_builder.date_fields.placeholder_tokens`, so it speaks the app's
+language: `dd/mm/aaaa` under `es`. A letter with no key there is copied as is.
 For a verbose format like `'F j, Y'` (a localized month name, which has no
 compact literal hint), the placeholder falls back to an i18n sample string
 (e.g. "e.g., December 31, 2026"). A caller-supplied `placeholder:` always takes
@@ -762,6 +765,19 @@ with it.
 `html:` carries what each `<input type="radio">` gets, which for this family
 includes the daisyUI variants `size:` and `color:` and the list's
 `orientation:` (`:vertical`, the default, or `:horizontal`).
+
+`variant: :card` in `html:` draws each option as a bordered row, the whole row the
+click target, marked while its radio is checked; `:default` is the plain list. An
+option's own hash, its third element, takes `meta:` — a figure or a short text after the
+option's own, at the far end of a card's row, and read out as part of the option's name:
+
+```erb
+<%= f.radio_group :role_id, roles.map { |role| [ role.name, role.id, { meta: "#{role.people_count} people" } ] },
+                  html: { variant: :card, size: :sm, color: :primary } %>
+```
+
+The card's look is in `@layer components`, so `radio_label_class:` beats any of it
+without `!`.
 
 ### radio_buttons_group / radio_buttons_field
 
@@ -1265,6 +1281,20 @@ three families whose control is a widget over a hidden field — the hidden fiel
 the form submits, so that is what gets renamed. An explicit `name:` / `id:` still wins
 over either.
 
+`input_id:` also roots the ids of the group around the control: its fieldset, caption,
+error and help become `<input_id>_field`, `_label`, `_error` and `_help`. That is what a
+list of rows repeating one attribute without `fields_for` needs — one `input_id:` per row
+and no id repeats, nor does a row's `aria-describedby` name another row's error. `id:`
+renames the control alone.
+
+```erb
+<% items.each_with_index do |item, n| %>
+  <%= f.text_area_group :text, input_name: "items[#{n}][text]", input_id: "item_#{n}_text",
+        value: item.text %>
+<% end %>
+<%# => <fieldset id="item_0_text_field"> <label id="item_0_text_label" for="item_0_text"> … %>
+```
+
 **Without `scope:` there is nothing to escape.** `form_with url:` alone names each control
 after its method, and a string method is the name as written — so a filter form needs no
 hand-written SlimSelect. The builder's texts follow `I18n.locale` and any override of
@@ -1317,7 +1347,8 @@ the selects, `checked:` on the boolean and switch pair.
        </fieldset> %>
 ```
 
-The method name is still what derives every id, so pick one and keep it stable.
+Without `input_id:`, the method name is what derives every id, so pick one and keep it
+stable.
 And pass the value: without it Rails asks the model for the attribute and raises
 `NoMethodError: undefined method 'thresholds_investment_0'`, which is the right
 outcome — otherwise `f.text_group :titel` would render an empty field instead of
@@ -1440,6 +1471,24 @@ Bali FormBuilder automatically displays validation errors:
 ```
 
 The input gets `input-error` class and error messages appear below.
+
+### The error summary (`error_summary`)
+
+`f.error_summary` lists every error of the model at the top of the form, and renders
+nothing when there are none. It takes the focus whenever it is drawn with errors — after a
+422, or on any render that carries them — so a keyboard or screen-reader user lands on the
+list instead of at the top of the page. It carries `tabindex="-1"` and `autofocus`, which
+Turbo honours after a page or frame render (after a stream, only when nothing else holds the
+focus) and Bali's drawer and modal honour when they paint the response. On a page that
+declares `turbo-refresh-method: morph`, Turbo draws a 422 by morphing and ignores
+`autofocus`; the summary's `focus-on-connect` controller (`focus: true`) gives it the focus
+there, again on every morph that keeps it in place. `autofocus: false` turns both off and
+keeps the focus where it was:
+
+```erb
+<%= f.error_summary title: "Fix the following:" %>
+<%= f.error_summary autofocus: false %>
+```
 
 ### External Errors (`error:`)
 

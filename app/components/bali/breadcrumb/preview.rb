@@ -32,6 +32,19 @@ module Bali
           c.with_item(name: 'Ana García López')
         end
       end
+
+      # A record's name in the middle of the trail. A crumb wider than 40% of the screen (20rem from
+      # 800px up) ends in «…» instead of pushing the crumbs before it out of the box; the whole name
+      # stays in the page and in the crumb's `title`. The current page is not capped.
+      #
+      # @param name text
+      def long_crumb(name: 'Budget 2027 for Finance and the Office of the Chief Operations Officer')
+        render Bali::Breadcrumb::Component.new do |c|
+          c.with_item(name: 'Budgets', href: '/budgets')
+          c.with_item(name: name, href: '/budgets/2027')
+          c.with_item(name: 'Review')
+        end
+      end
     end
   end
 end
