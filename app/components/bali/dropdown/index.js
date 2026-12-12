@@ -11,6 +11,13 @@ const VIEWPORT_PADDING = 5
 // The open state of the CSS mode lives in these two classes on the wrapper — see `close()`.
 const MARKS = ['dropdown-open', 'dropdown-close']
 
+// A group of radios is one tab stop: the browser enters it at its checked radio and leaves it
+// from any of them, so a control at either end of the panel stands for its whole group.
+const sameStop = (node, control) => node === control || (
+  node.type === 'radio' && control?.type === 'radio' && node.name !== '' &&
+  node.name === control.name && node.form === control.form
+)
+
 export class DropdownController extends Controller {
   static targets = ['trigger', 'menu']
   static values = {
@@ -477,15 +484,16 @@ export class DropdownController extends Controller {
   // the panel could not be filled from the keyboard, and Tab from the trigger went past it.
   tabThroughPanel (event) {
     const controls = focusableIn(this.menu)
+    const [first, last] = [controls[0], controls.at(-1)]
 
     if (event.target === this.triggerTarget) {
       if (event.shiftKey || !this.isOpen || controls.length === 0) return
       event.preventDefault()
-      controls[0].focus()
-    } else if (event.shiftKey && [this.menu, controls[0]].includes(event.target)) {
+      ;(controls.find((control) => control.checked && sameStop(control, first)) ?? first).focus()
+    } else if (event.shiftKey && (event.target === this.menu || sameStop(event.target, first))) {
       event.preventDefault()
       this.triggerTarget.focus()
-    } else if (!event.shiftKey && event.target === controls.at(-1)) {
+    } else if (!event.shiftKey && sameStop(event.target, last)) {
       this.tabOut()
     }
   }

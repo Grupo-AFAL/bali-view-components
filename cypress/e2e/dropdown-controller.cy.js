@@ -998,6 +998,46 @@ describe('DropdownController', () => {
         })
         cy.get('[data-tippy-root]').should('not.exist')
       })
+
+      // A press on a gap of the panel focuses the panel itself (`tabindex="-1"`), not tippy's box,
+      // which has the same size.
+      it('goes back to its trigger from the panel itself', () => {
+        cy.get(`[data-tippy-root] ${menu}`).then(($menu) => $menu[0].focus())
+
+        sendKey('Tab', { shift: true })
+
+        cy.get(`#form-panel ${trigger}`).should('have.focus')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+      })
+
+      const addRadios = (where) => cy.get(`[data-tippy-root] ${menu}`).then(($menu) => {
+        const group = $menu[0].ownerDocument.createElement('div')
+        group.innerHTML = ['Low', 'Mid', 'High']
+          .map((tone) => `<label><input type="radio" name="tone" value="${tone}"${tone === 'Mid' ? ' checked' : ''}> ${tone}</label>`)
+          .join('')
+        $menu[0][where](group)
+      })
+
+      it('leaves from the checked radio of a group at its end', () => {
+        addRadios('append')
+        cy.get('[data-tippy-root] input[value="Mid"]').focus()
+
+        sendKey('Tab')
+
+        cy.focused().should('contain.text', 'Next link on the page')
+        cy.get('[data-tippy-root]').should('not.exist')
+      })
+
+      it('enters a group at its start by its checked radio, and goes back to its trigger from it', () => {
+        addRadios('prepend')
+
+        sendKey('Tab')
+        cy.focused().should('have.value', 'Mid')
+
+        sendKey('Tab', { shift: true })
+        cy.get(`#form-panel ${trigger}`).should('have.focus')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+      })
     })
   })
 
