@@ -45,6 +45,40 @@ module Bali
 
       private
 
+      # "Genre is not Drama" reads as everything but Drama, the movies with no genre included,
+      # and SQL's `!=`, `NOT IN` and `NOT LIKE` leave NULL out on SQLite and Postgres alike. So
+      # each negation of the panel goes in an OR with its own `_null` (#1671), here and not in
+      # `ransack_params`: hosts rewrite `ransack_params[:g]` after `super`, and an export link
+      # carries it as its query. A timestamp's "is not" arrives already split into its own OR
+      # by WholeDayCasting, under the condition's name.
+      def with_empty_in_negations(params)
+        nest = params.dig(:g, "0")
+        return params unless nest.is_a?(Hash) && nest[:g].is_a?(Hash)
+
+        groups = nest[:g].transform_values { |group| group_with_empty_in_negations(group) }
+        params.merge(g: params[:g].merge("0" => nest.merge(g: groups)))
+      end
+
+      def group_with_empty_in_negations(group)
+        nested = (group["g"] || {}).to_h { |name, inner| [ name, with_empty_in_negation(name, inner) ] }
+        conditions = group.except("g").reject do |key, value|
+          next false unless negated_condition?(key)
+
+          nested[key] = with_empty_in_negation(key, { "m" => "or", key => value })
+        end
+        nested.empty? ? conditions : conditions.merge("g" => nested)
+      end
+
+      def with_empty_in_negation(key, group)
+        return group unless negated_condition?(key) && group.is_a?(Hash)
+
+        group.merge("#{parse_condition_key(key.to_s).first}_null" => "1")
+      end
+
+      def negated_condition?(key)
+        Bali::Filters::Operators.negation?(parse_condition_key(key.to_s)&.last)
+      end
+
       def flat_filter_state(except)
         active_filters.except(*search_param_names, *except.map(&:to_s))
       end

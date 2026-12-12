@@ -5671,6 +5671,16 @@ for the select and for what reaches Ransack alike. A hash passed to
 still what the form offers, and a condition that arrives with an operator the hash leaves out
 is painted with it, which its select then offers too.
 
+#### A negation counts the empty rows
+
+"Genre is not Drama" lists the movies with no genre too. Every negation the panel offers — "is
+not", "is not any of", "does not contain", "does not start with", "does not end with", and a
+number's "≠" — goes to Ransack in an OR with the attribute's `_null`, because SQL's `!=`,
+`NOT IN` and `NOT LIKE` leave NULL out on SQLite and Postgres alike. The URL, the pill, a saved
+view and the filter memory keep the condition as it was written; only the query changes. To ask
+for the rows that do have a value and are not Drama, add "is not empty" (`nullable: true`) as a
+second condition. A simple filter declared with `predicate: :not_eq` keeps SQL's reading.
+
 #### Asking whether a field is empty (`nullable:`)
 
 "Tasks with no owner", "projects with a closing date": the question is about the value being

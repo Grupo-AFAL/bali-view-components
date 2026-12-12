@@ -28,9 +28,10 @@
     </select>
   </div>
 
-  <%# Operator selector - kept narrow; long labels ("es exactamente") truncate with ellipsis, except
-      when the row has no value widget ("is not empty"): the room it left is the select's. %>
-  <div class="w-full sm:w-28 sm:shrink-0 sm:group-has-[[data-condition-target=valueContainer]_[data-valueless=true]]/condition:w-44">
+  <%# Operator selector. 9.5rem holds the longest label, "does not start with" (148px; "no es
+      ninguno de", 141). A range row ("between") keeps 7rem: its value needs the room, 191px for a
+      date range (#1303). A row with no value widget ("is not empty") takes what it left (#1671). %>
+  <div class="w-full sm:w-38 sm:shrink-0 sm:group-has-[[data-condition-target=rangeStart]]/condition:w-28 sm:group-has-[[data-condition-target=valueContainer]_[data-valueless=true]]/condition:w-44">
     <select class="select select-bordered select-sm w-full truncate"
             aria-label="<%= t('bali_view.filters.aria_labels.operator') %>"
             data-action="condition#operatorChanged"
@@ -226,7 +227,7 @@
         <% if range_operator? %>
           <%# "between": two numbers that travel as `_gteq` and `_lteq`, like the date range's hidden
               fields. condition_controller.js#buildNumberRangeInput builds the same inputs: change both. %>
-          <div class="flex w-full items-center gap-2" data-condition-target="value">
+          <div class="filters-number-range flex w-full items-center gap-2" data-condition-target="value">
             <input type="number"
                    class="input input-sm w-full min-w-0"
                    name="<%= range_field_names[:start] %>"

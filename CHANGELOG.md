@@ -149,6 +149,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Filtros avanzados: una negación ya cuenta las filas sin valor** (#1671). «Género no es Drama»
+  dejaba fuera las películas sin género (`!=`, `NOT IN` y `NOT LIKE` dan NULL, en SQLite y en
+  Postgres). Ahora cada negación del panel va a Ransack con su `_null` en un «o»; URL, píldora,
+  vistas y memoria no cambian, ni un filtro simple con `predicate: :not_eq`. **Qué hacer:** nada;
+  para sólo las filas con valor, agregar «no está vacío» (`nullable: true`) como segunda
+  condición.
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
@@ -201,6 +207,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   las demás (un scope pelón, un `advanced: false`, un rango de fechas) viajan ocultas. Con «o»
   entre grupos no se dibuja ninguna. **Qué hacer:** nada; un `preserved_params:` con esas llaves
   (GC, Políticas de Acceso IA) las deja como estaban.
+- **Filtros avanzados: el operador y el «entre» numérico recortaban su texto** (#1671). La columna
+  del operador medía 112 px y cortaba «no comienza con», «no es ninguno de» o «does not start
+  with»; ahora mide 152, salvo en un «entre», que la sigue usando para su valor (un rango de
+  fechas pide 191 px), y en «está vacío», que ya tomaba 176. Las dos cifras del «entre» numérico
+  perdían su último dígito con 9 cifras: Chromium reserva el lugar de las flechitas del
+  `type=number` aunque no las pinte, y ahí ya no se dibujan. **Qué hacer:** reconstruir el CSS.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

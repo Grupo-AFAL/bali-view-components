@@ -754,7 +754,8 @@ module Bali
 
     def ransack_search
       @ransack_search ||= scope.ransack(
-        cast_root_whole_days(nest_panel_groupings(ransack_params)), auth_object: ransack_auth_object
+        cast_root_whole_days(with_empty_in_negations(nest_panel_groupings(ransack_params))),
+        auth_object: ransack_auth_object
       )
     end
 

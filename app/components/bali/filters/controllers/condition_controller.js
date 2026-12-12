@@ -637,7 +637,7 @@ export class ConditionController extends Controller {
     const placeholder = this.escapeHtml(this.t.placeholders.number)
     const { from, to } = this.t.range_aria_labels
     return `
-      <div class="flex w-full items-center gap-2" data-condition-target="value">
+      <div class="filters-number-range flex w-full items-center gap-2" data-condition-target="value">
         <input type="number"
                class="input input-sm w-full min-w-0"
                name="${rangeFieldNames.start}"
