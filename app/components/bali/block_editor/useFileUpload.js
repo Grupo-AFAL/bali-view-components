@@ -58,10 +58,10 @@ export function useFileUpload (uploadUrl, container = null, translations = {}) {
     const formData = new FormData()
     formData.append('file', file)
 
-    // `csrf_meta_tags` renders nothing where forgery protection is off, as in every Rails
-    // test environment. Throwing there sent no request and showed no error: the block sat
-    // on "Loading..." for good (#1599). A server that does want the token answers 422,
-    // which reaches the toast below.
+    // `csrf_meta_tags` renders nothing where forgery protection is off, as in Rails' default
+    // test.rb. Throwing there sent no request and showed no error: the block sat on
+    // "Loading..." for good (#1599). A server that does want the token answers 422, which
+    // reaches the toast below.
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
 
     const response = await fetch(uploadUrl, {

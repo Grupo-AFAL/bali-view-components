@@ -85,40 +85,66 @@ export class BlockEditorController extends ReactIslandController {
   }
 
   connect () {
-    this.element.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
+    this._drawn = drawnAs(this.element)
+    // On `document`: the portaled table of contents and threads panel are outside the element.
+    document.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
     this.element.addEventListener('turbo:morph-element', this._remountAfterMorph)
     return super.connect()
   }
 
   disconnect () {
-    this.element.removeEventListener('turbo:before-morph-element', this._keepThroughMorph)
+    document.removeEventListener('turbo:before-morph-element', this._keepThroughMorph)
     this.element.removeEventListener('turbo:morph-element', this._remountAfterMorph)
     super.disconnect()
   }
 
-  // The server draws the editor target empty, so a morph emptied React's DOM out of it and
-  // left the controller connected, with nothing to mount the editor again (#1649). The target
-  // is never morphed. The rest of the editor is kept too — and with it the unsent words in the
-  // hidden input — unless the server drew a different editor and nobody is typing in this one:
-  // then the morph goes through and `_remountAfterMorph` mounts what the server drew.
+  // The server draws the editor target and the portal containers empty, and idiomorph would
+  // empty React's DOM out of them with the controller still connected (#1649): they are never
+  // morphed. The editor itself is kept, with the unsent words in its hidden input, unless the
+  // server drew it differently from last time and the focus is not in it; then the morph goes
+  // through and `_remountAfterMorph` mounts what the server drew.
   //
-  // Focus wins over the server because a host that saves as the person types is refreshed by
-  // its own save, which drew the words sent, not the ones typed since.
+  // The last draw is remembered even when the morph is cancelled, because a cancelled morph
+  // leaves the attributes at the draw before it. Focus wins because a host that saves as the
+  // person types is refreshed by its own save, which drew the words sent, not those typed since.
   _keepThroughMorph = (event) => {
     const { target, detail: { newElement } } = event
-    if (this.hasEditorTarget && target === this.editorTarget) return event.preventDefault()
-    if (target !== this.element || !newElement) return
+    if (!newElement) return
 
-    if (drawnAs(newElement) === drawnAs(this.element) || this.element.contains(document.activeElement)) {
+    if (target === this.element) {
+      const drawn = drawnAs(newElement)
+      const redrawn = drawn !== this._drawn
+      this._drawn = drawn
+      if (!redrawn || this._holdsFocus()) event.preventDefault()
+    } else if (this._reactOwns(target)) {
       event.preventDefault()
     }
   }
 
+  // Still loading, there is nothing to remount: the connect in flight reads the values after
+  // its imports, so it mounts what the morph drew.
   _remountAfterMorph = ({ target }) => {
-    if (target !== this.element) return
+    if (target !== this.element || !this.root) return
 
     this.disconnect()
     this.connect()
+  }
+
+  _portalIds () {
+    return [this.tableOfContentsContainerIdValue, this.commentsContainerIdValue].filter(Boolean)
+  }
+
+  _reactOwns (element) {
+    if (this.hasEditorTarget && element === this.editorTarget) return true
+
+    const id = element.getAttribute?.('id')
+    return !!id && this._portalIds().includes(id)
+  }
+
+  _holdsFocus () {
+    const focused = document.activeElement
+    return this.element.contains(focused) ||
+      this._portalIds().some(id => document.getElementById(id)?.contains(focused))
   }
 
   // The island mounts inside the editor target, not on the controller element:

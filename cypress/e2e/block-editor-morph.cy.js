@@ -69,8 +69,34 @@ describe('BlockEditor: a page refresh by morph', () => {
 
     refreshByMorph()
 
-    cy.wait('@refresh')
+    cy.wait('@refresh').its('response.body').should('include', 'Redrawn Showcase')
     editor().should('have.length', 1)
     heading().should('have.text', 'Block Editor Showcase unsent')
+  })
+
+  // A host that saves as the person types: the refresh of its own save is kept while they type,
+  // and the next refresh draws that same save again once they have left the editor.
+  it('does not take a draw it already kept for the person typing as a new one', () => {
+    typeAtTheEndOfTheHeading(' unsent')
+    drawOtherContentOnRefresh()
+    refreshByMorph()
+    cy.wait('@refresh').its('response.body').should('include', 'Redrawn Showcase')
+    blur()
+
+    refreshByMorph()
+
+    cy.wait('@refresh').its('response.body').should('include', 'Redrawn Showcase')
+    heading().should('have.text', 'Block Editor Showcase unsent')
+  })
+
+  // The threads panel is portaled into a container of the host's, outside the editor, which the
+  // server also draws empty.
+  it('keeps the threads panel portaled outside the editor', () => {
+    cy.visit('/bali/block_editor/with_portaled_read_only_comments_sidebar')
+    cy.get('#panel-de-hilos .bn-thread').should('have.length.at.least', 1)
+
+    refreshByMorph()
+
+    cy.get('#panel-de-hilos .bn-thread').should('have.length.at.least', 1)
   })
 })

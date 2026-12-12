@@ -1351,7 +1351,9 @@ const body = new FormData(this.element)
 
 ### Turbo refreshes by morph
 
-A page refresh by morph (`turbo_refreshes_with method: :morph`, a `broadcast_refresh_to`) or a stream with `method: :morph` leaves the editor as it is, and whatever has not been sent yet with it. The editor mounts again from what the server drew only when the server drew a different editor (another `initial_content:`, `markdown_content:`, `editable:` or any other option) and the person is not in it: someone typing keeps their words, which the next save sends. A host that wants the server's version even then renders the editor under a new `id`, which the morph replaces instead of updating.
+A page refresh by morph (`turbo_refreshes_with method: :morph`, a `broadcast_refresh_to`) or a stream with `method: :morph` leaves the editor as it is -- with its table of contents and threads panel, wherever they are portaled -- and with whatever has not been sent yet. The editor mounts again from what the server drew only when the server draws it differently from the last time and the focus is not in it. "Differently" means any of its `data-block-editor-*-value` attributes: `initial_content:`, `markdown_content:`, `editable:`, the comment threads; `size:`, `input_name:` and plain HTML attributes are not compared, and stay as they were while the editor is kept.
+
+While the focus is in the editor the person keeps their words, which the host's next save sends. Out of it, a new draw from the server replaces whatever had not been sent. A host that wants the server's version even under the focus renders the editor with an `id` that changes with that version, from the first render on: the morph then replaces the editor instead of updating it. An editor drawn without an `id` is matched to the new one whatever its `id`.
 
 Do not mark the editor `data-turbo-permanent`: Turbo never removes a permanent element, so an editor drawn again under a new `id` stays on the page next to the new one.
 
