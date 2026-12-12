@@ -1475,12 +1475,15 @@ The input gets `input-error` class and error messages appear below.
 ### The error summary (`error_summary`)
 
 `f.error_summary` lists every error of the model at the top of the form, and renders
-nothing when there are none. It takes the focus when it appears: it carries
-`tabindex="-1"` and `autofocus`, which Turbo honours after a page or frame render (after a
-stream, only when nothing else holds the focus) and Bali's drawer and modal honour when
-they paint a 422, so a keyboard or screen-reader user lands on the list instead of at the
-top of the page. Turbo does not autofocus on a morph refresh. `autofocus: false` keeps the
-focus where it was:
+nothing when there are none. It takes the focus whenever it is drawn with errors — after a
+422, or on any render that carries them — so a keyboard or screen-reader user lands on the
+list instead of at the top of the page. It carries `tabindex="-1"` and `autofocus`, which
+Turbo honours after a page or frame render (after a stream, only when nothing else holds the
+focus) and Bali's drawer and modal honour when they paint the response. On a page that
+declares `turbo-refresh-method: morph`, Turbo draws a 422 by morphing and ignores
+`autofocus`; the summary's `focus-on-connect` controller (`focus: true`) gives it the focus
+there, again on every morph that keeps it in place. `autofocus: false` turns both off and
+keeps the focus where it was:
 
 ```erb
 <%= f.error_summary title: "Fix the following:" %>

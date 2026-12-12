@@ -37,18 +37,30 @@ class BaliFormBuilderErrorSummaryTest < FormBuilderTestCase
     assert_html html, "*", text: "Corrige lo siguiente:"
   end
 
-  # After a 422 the focus stayed on `<body>` (#1626). Turbo and Bali's drawer and
-  # modal focus the first `[autofocus]` when they paint the response.
+  # The other half of the contract is focus-on-connect-controller.js, which
+  # cypress/e2e/error-summary-focus.cy.js drives through a morph render.
   def test_the_summary_takes_the_focus
     resource.errors.add(:name, "is invalid")
 
-    assert_html builder.error_summary, '[role=alert][tabindex="-1"][autofocus]'
+    assert_html builder.error_summary,
+                '[role=alert][tabindex="-1"][autofocus][data-controller~="focus-on-connect"]' \
+                '[data-focus-on-connect-focus-value="true"]'
   end
 
   def test_autofocus_false_leaves_the_focus_where_it_is
     resource.errors.add(:name, "is invalid")
 
-    refute_html builder.error_summary(autofocus: false), "[autofocus]"
+    html = builder.error_summary(autofocus: false)
+    refute_html html, "[autofocus]"
+    refute_html html, "[data-controller]"
+  end
+
+  def test_the_summary_keeps_a_controller_the_caller_puts_on_it
+    resource.errors.add(:name, "is invalid")
+    data = { controller: "stale-errors" }
+
+    assert_html builder.error_summary(data: data), '[data-controller="focus-on-connect stale-errors"]'
+    assert_equal({ controller: "stale-errors" }, data)
   end
 
   # Only the form's own summary: the component rendered on its own, in a preview

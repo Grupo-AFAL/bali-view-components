@@ -29,7 +29,7 @@ controller by hand.
 | [`elements-overlap`](#elements-overlap) | Keeps a fixed element from overlapping a dynamic one | hand markup |
 | [`file-input`](#file-input) | Shows the chosen filename(s) next to a file input | `f.file_group`, `f.file_field` |
 | [`filter-persistence`](#filter-persistence) | "Remember my filters" preference: localStorage + cookie | Filters persistence toggle |
-| [`focus-on-connect`](#focus-on-connect) | Smooth-scrolls itself into view on connect | hand markup |
+| [`focus-on-connect`](#focus-on-connect) | Smooth-scrolls itself into view on connect, or takes the focus | `f.error_summary`, hand markup |
 | [`geocoder-maps`](#geocoder-maps) | Geocodes an address to a map marker and lat/lng fields | hand markup |
 | [`input-on-change`](#input-on-change) | Notifies the server (Turbo Stream) when an input changes | hand markup |
 | [`interact`](#interact) | Drag/resize an absolutely-positioned element with snapping | hand markup |
@@ -303,11 +303,16 @@ button are not read. You rarely wire this by hand: `Bali::Filters` and
 ## `focus-on-connect`
 
 Smooth-scrolls its element into view (`scrollIntoView`, centered) when it connects.
-Despite the name it does not call `focus()`. Useful for content appended by a Turbo
-Stream that would otherwise land off-screen.
+Useful for content appended by a Turbo Stream that would otherwise land off-screen.
+
+With `focus: true` it gives the element the focus instead, on connect and again on every
+morph that keeps the element in place — the render Turbo uses for a 422 on a page with
+`turbo-refresh-method: morph`, which ignores `autofocus`. `f.error_summary` renders it
+that way; the element needs a `tabindex` unless it is focusable already.
 
 ```html
 <div data-controller="focus-on-connect">…</div>
+<div role="alert" tabindex="-1" data-controller="focus-on-connect" data-focus-on-connect-focus-value="true">…</div>
 ```
 
 ## `geocoder-maps`
