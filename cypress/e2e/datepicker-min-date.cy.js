@@ -32,6 +32,21 @@ describe('Datepicker with min_date', () => {
     })
   })
 
+  // With the option on, flatpickr keeps a value it cannot parse as well, and throws while it mounts.
+  it('still mounts over a value it cannot read, and keeps it', () => {
+    cy.on('uncaught:exception', () => false)
+    cy.intercept('GET', '**/bali/form/date/min_date', (req) => {
+      req.continue((res) => {
+        res.body = res.body.replace(/value="[\d-]+"(?=[^>]*id="form_record_end_date")/, 'value="not a date"')
+      })
+    })
+    cy.visit('/bali/form/date/min_date')
+    mounted()
+
+    cy.get(saved).should('have.value', 'not a date')
+    cy.get(`${saved} + input`).should('have.value', '')
+  })
+
   // A phone user agent gets flatpickr's native date input instead of its calendar.
   it("leaves a phone's native field valid over the saved date", () => {
     cy.visit('/bali/form/date/min_date', {

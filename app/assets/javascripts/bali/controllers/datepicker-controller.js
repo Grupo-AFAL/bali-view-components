@@ -77,7 +77,7 @@ export class DatepickerController extends Controller {
       mode: this.modeValue,
       disable: this.disableWeekendsValue ? [this.isWeekend, ...this.disabledDatesValue] : this.disabledDatesValue,
       allowInput: this.allowInputValue,
-      allowInvalidPreload: true,
+      allowInvalidPreload: this.preloadsOneDate(flatpickr.parseDate, this.defaultDates() || input.value),
       static: this.staticValue,
       onOpen: [this.joinTopLayer],
       onClose: [this.quitTopLayer]
@@ -90,18 +90,18 @@ export class DatepickerController extends Controller {
     const focusedBeforeMount = input === document.activeElement
 
     this.flatpickr = flatpickr(input, options)
-    // flatpickr drops a preloaded date outside `minDate`/`maxDate` or on a `disable` day, so a
-    // saved date before today's `min_date` showed an empty field over a hidden one that still
-    // submitted it. The option also covers every later `setDate`, typed dates included: on only
-    // while mounting.
-    this.flatpickr.set('allowInvalidPreload', false)
+    // On only while mounting: the option also covers every later `setDate`, typed dates
+    // included. Not through `set()`, which rewrites the field from the selection.
+    this.flatpickr.config.allowInvalidPreload = false
     // On a phone the field is flatpickr's native `mobileInput`, whose own `min`/`max` made the
     // saved date invalid and blocked the form; flatpickr still refuses a new pick outside them.
     const native = this.flatpickr.mobileInput
     if (native?.validity.rangeUnderflow) native.removeAttribute('min')
     if (native?.validity.rangeOverflow) native.removeAttribute('max')
     this.renderedValue = input.value
-    input.form?.addEventListener('reset', this.restoreRenderedDate)
+    // Kept: by `disconnect` the field may have left its form.
+    this.form = input.form
+    this.form?.addEventListener('reset', this.restoreRenderedDate)
     this.forwardAccessibleName(input)
     // flatpickr's own keydown handler skips Escape while allowInput is on and
     // focus is in the input (allowKeydown gate), leaving the calendar stuck open.
@@ -206,7 +206,7 @@ export class DatepickerController extends Controller {
 
   disconnect () {
     clearTimeout(this.restoreTimer)
-    this.flatpickr?.input.form?.removeEventListener('reset', this.restoreRenderedDate)
+    this.form?.removeEventListener('reset', this.restoreRenderedDate)
     this.flatpickr?._input?.removeEventListener('keydown', this.closeOnEscape)
     this.flatpickr?.destroy()
   }
@@ -219,10 +219,22 @@ export class DatepickerController extends Controller {
   restoreRenderedDate = () => {
     this.flatpickr.input.value = this.renderedValue
     this.restoreTimer = setTimeout(() => {
-      this.flatpickr.set('allowInvalidPreload', true)
+      this.flatpickr.config.allowInvalidPreload = this.preloadsOneDate(this.flatpickr.parseDate, this.renderedValue)
       this.flatpickr.setDate(this.renderedValue, false)
-      this.flatpickr.set('allowInvalidPreload', false)
+      this.flatpickr.config.allowInvalidPreload = false
+      // A value flatpickr cannot read stays in the field as rendered, as it does when mounting.
+      this.flatpickr.input.value = this.renderedValue
     })
+  }
+
+  // flatpickr drops a preloaded date outside `minDate`/`maxDate` or on a `disable` day, so a
+  // saved date before today's `min_date` showed an empty field over a hidden one that still
+  // submitted it. `allowInvalidPreload` keeps it, but also keeps a value it cannot parse, and
+  // then throws while mounting: only a single date that parses gets it.
+  preloadsOneDate (parse, value) {
+    if (this.modeValue !== 'single' || typeof value !== 'string' || !value) return false
+
+    return parse(value, this.dateFormat()) instanceof Date
   }
 
   defaultDates () {

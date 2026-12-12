@@ -2538,10 +2538,11 @@ from "given as false".
 <%= render Bali::Calendar::Component.new(weekdays_only: false) %>  <%# the default %>
 ```
 
-**Up to v3.32 this one does not raise.** The component took `**options` and ignored them, so
-a leftover `all_week: false` was swallowed and the calendar quietly rendered seven columns
-instead of five. After v3.32 it no longer takes them, and `all_week:` — like any keyword it does
-not declare — raises `ArgumentError (unknown keyword: :all_week)`. Either way, grep for it:
+**Through v3.32.0 this one does not raise.** The component took `**options` and ignored them,
+so a leftover `all_week: false` was swallowed and the calendar quietly rendered seven columns
+instead of five. The release after v3.32.0 no longer takes them, and `all_week:` — like any
+keyword it does not declare — raises `ArgumentError (unknown keyword: :all_week)`. Either way,
+grep for it:
 
 ```
 grep -rn "all_week:" app/          # the keyword argument
