@@ -13,7 +13,7 @@ export class TagController extends Controller {
     const event = this.dispatch('remove', { prefix: EVENT_PREFIX, detail: { value: this.valueValue } })
     if (event.defaultPrevented) return
 
-    const next = this.element.contains(document.activeElement) && this.neighbourButton()
+    const next = this.element.contains(document.activeElement) ? this.neighbourButton() : null
     this.element.remove()
     next?.focus()
   }

@@ -30,6 +30,20 @@ describe('tag remove', () => {
     tags().should('have.length', 3)
   })
 
+  // Safari, Firefox on macOS and every tap on iOS leave a clicked button unfocused; Cypress's own
+  // `click()` focuses it first, so only a native click without focus reaches this path.
+  it('removes the tag when its ✕ is clicked without taking the focus', () => {
+    cy.window().then((win) => cy.spy(win.console, 'error').as('consoleError'))
+
+    cy.get(button('Bruno Paz')).then(($button) => {
+      $button[0].blur()
+      $button[0].click()
+    })
+
+    tags().should('have.length', 2)
+    cy.get('@consoleError').should('not.have.been.called')
+  })
+
   it('hands the focus to the next ✕, and to the one before after the last', () => {
     cy.get(button('Bruno Paz')).focus().type('{enter}')
     cy.focused().should('have.attr', 'aria-label', 'Remove Carla Vega')

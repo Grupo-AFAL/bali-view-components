@@ -2473,9 +2473,11 @@ replacement, and the full table is in the [migration guide](migration-v2-to-v3.m
 **A removable tag.** `removable: true` draws a ✕ button after the label, named
 «Remove <label>» («Quitar <label>» in Spanish) for screen readers. Pressing it sends
 `bali:tag:remove`, which bubbles from the tag with `{ value }` in its `detail`, and then takes the
-tag off the page, handing the focus to the next tag's ✕ (or the previous one's). A listener that
-calls `event.preventDefault()` keeps the tag where it is — to confirm first, or to let the server
-draw the list again. The app only listens:
+tag off the page. If the ✕ had the focus, it moves to the next tag's ✕ (or the previous one's); a
+listener that moves the focus somewhere else keeps it there, which is how to place it once the
+last tag is gone (otherwise it falls to `<body>`). A listener that calls `event.preventDefault()`
+keeps the tag where it is — to confirm first, or to let the server draw the list again. The app
+only listens:
 
 ```erb
 <div data-controller="invitees" data-action="bali:tag:remove->invitees#remove">
