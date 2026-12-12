@@ -680,6 +680,11 @@ token (`meta[name="csrf-token"]`) in `X-CSRF-Token`, as Turbo does, so a button
 carrying `name: "_method"` is not refused for a form token minted for another
 method.
 
+A `type="submit"` button's `formaction` sends the form there instead of the form's
+`action`. Its `formmethod: :get` sends a GET with the fields in the query, the
+CSRF token left out; any other `formmethod` POSTs, as Rails' `button(formmethod:
+:delete)` renders `formmethod="post"` plus `_method`.
+
 ```erb
 <%# In the drawer content %>
 <%= form_with model: @tag, data: { turbo: true } do |f| %>

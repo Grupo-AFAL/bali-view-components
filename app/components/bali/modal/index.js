@@ -959,23 +959,37 @@ export class ModalController extends Controller {
     // the entry list, the submitter included (measured in Chromium 148 and Firefox 150). A
     // `type="button"`, which is what `Bali::Button` renders by default, is no submitter,
     // and FormData throws if handed one.
-    const body = new FormData(form, button.type === 'submit' ? button : null)
+    const submitter = button.type === 'submit' ? button : null
+    const body = new FormData(form, submitter)
     this._startSubmitting(button)
 
-    const formURL = form.getAttribute('action')
+    // The attribute, not `formAction`, which hands back the page's URL when the button has none.
+    const formURL = submitter?.getAttribute('formaction') || form.getAttribute('action')
+    // `get` is the one value Rails writes that changes what goes out: `button(formmethod: :delete)`
+    // is rendered as `formmethod="post"` plus `_method`, and that POST is what this always sent.
+    const sendsWithGet = submitter?.getAttribute('formmethod')?.toLowerCase() === 'get'
     // Turbo's reading of a submitter with Drive off (`elementIsNavigatable`): the nearest
     // `data-turbo` decides, and only the string "true" opts in — `dataset` hands back
     // strings, and `"false"` is truthy. Turbo also asks the form, which would turn off the
     // button-only opt-in identity and ga-apps write on a form without the attribute.
     const enableTurbo = button.closest('[data-turbo]')?.dataset.turbo === 'true'
 
-    const url = this._buildURL(formURL, this.redirectTo)
+    const url = new URL(this._buildURL(formURL, this.redirectTo))
     const options = {
-      method: 'POST',
+      method: sendsWithGet ? 'GET' : 'POST',
       mode: 'same-origin',
       redirect: 'follow',
-      credentials: 'include',
-      body
+      credentials: 'include'
+    }
+
+    if (sendsWithGet) {
+      // Without the form's CSRF token: in a URL it lands in the history, the logs and the Referer.
+      const csrfParam = document.querySelector('meta[name="csrf-param"]')?.content ?? 'authenticity_token'
+      for (const [name, value] of body) {
+        if (name !== csrfParam && typeof value === 'string') url.searchParams.append(name, value)
+      }
+    } else {
+      options.body = body
     }
 
     if (enableTurbo) {

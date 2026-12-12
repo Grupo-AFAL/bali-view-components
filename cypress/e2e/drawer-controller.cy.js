@@ -312,6 +312,36 @@ describe('DrawerController', () => {
         cy.wait('@submit').its('request.headers.accept').should('equal', accept)
       })
     })
+
+    // A button that sends the form somewhere else (afal-apps' «Leer fotos» drawer) went to the
+    // form's own action, since `submit` read only the form.
+    it("sends to the pressed button's formaction", () => {
+      cy.intercept('POST', '/fake/elsewhere*', { statusCode: 422, body: '<p>Not saved</p>' }).as('elsewhere')
+      cy.get(APPROVE).invoke('attr', 'formaction', '/fake/elsewhere')
+      cy.get(APPROVE).click()
+
+      cy.wait('@elsewhere').its('request').then(request => {
+        expect(fields(request)).to.include.members(['comment=Looks right', 'decision=approve'])
+      })
+      cy.get('@submit.all').should('have.length', 0)
+    })
+
+    it('sends a button with formmethod="get" as a GET, its fields in the query and the token left out', () => {
+      cy.intercept('GET', '/fake/elsewhere*', { statusCode: 422, body: '<p>Not saved</p>' }).as('elsewhere')
+      cy.get(APPROVE).invoke('attr', 'formaction', '/fake/elsewhere')
+      cy.get(APPROVE).invoke('attr', 'formmethod', 'get')
+      cy.get('.drawer-open form input[name="authenticity_token"]').should('exist')
+      cy.get(APPROVE).click()
+
+      cy.wait('@elsewhere').its('request').then(request => {
+        const query = new URL(request.url).searchParams
+        expect(query.get('comment')).to.equal('Looks right')
+        expect(query.get('decision')).to.equal('approve')
+        expect(query.get('layout')).to.equal('false')
+        expect(query.has('authenticity_token'), 'the token in the URL').to.equal(false)
+      })
+      cy.get('@submit.all').should('have.length', 0)
+    })
   })
 
   context('turbo_stream form submit', () => {
