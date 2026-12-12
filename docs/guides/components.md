@@ -3133,7 +3133,12 @@ switch, alone). Host buttons get their own group precisely so the view switch st
 to the edge: inside `right` the JS orders by priority and they landed to its right. A
 listing without a view switch pins the `host` group to the edge instead.
 Export is NOT a toolbar control — it lives in the page's `⋯` menu, see
-[Secondary page actions](#secondary-page-actions-and-export).
+[Secondary page actions](#secondary-page-actions-and-export). Nor is the page's primary action
+("New census"): `with_toolbar_button` is the first thing the row folds into the `⋯`, on every
+phone, while the page's `with_action` stays in view at any width.
+
+**SimpleFilters on a phone.** The row of simple filters wraps at every width, so on a phone each
+control sits on a line of its own when it has to: none is cut at the edge.
 
 **Keyboard.** Group by, columns and saved views are each a [`Bali::Dropdown`](#dropdown), so
 the row has one keyboard: Tab reaches a trigger without opening it, a click, Enter, Space or

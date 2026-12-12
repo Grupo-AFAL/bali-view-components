@@ -4,19 +4,11 @@
       `status=historico`) and the explicit ones (`preserved_params`, e.g. an active
       `group_by`) are re-emitted as hidden fields — same semantics as Filters. %>
   <%= preserved_params_hidden_fields %>
-  <%# The horizontal scroll belongs to the phone: above `sm` the row wraps (`sm:flex-wrap`)
-      and never scrolls. But `overflow-x-auto` was still set at every width, and that makes
-      the row a scroll container, which CLIPS at its padding box — that is where the `pb-1`
-      came from: the 4px were the room for the Filter button's focus ring, drawn at
-      `outline-offset: 2px` with `outline-width: 2px`.
-      Those same 4px misaligned the row. The DataTable toolbar aligns to the bottom, so its
-      one-line neighbours rest on the bottom edge of THIS block: the Filter button sat 4px
-      above the ⋯, measured on /admin/studios at 1900px.
-      Returning the overflow to `visible` above the breakpoint means the ring can no longer
-      be clipped, and with nothing to reserve, the bottom padding goes: 0px of difference.
-      Below `sm` nothing changes — the scroll stays and so does the `pb-2`. The `pt-1` is not
-      touched either; it is the breathing room for the captions. %>
-  <div class="flex flex-nowrap overflow-x-auto sm:overflow-visible sm:flex-wrap gap-2 items-end pt-1 pb-2 sm:pb-0 scrollbar-hide">
+  <%# Wraps at every width. A sideways scroll on the phone, its scrollbar hidden, left six of
+      /admin/studios' eight controls past the edge at 390px with nothing to say so (#1700).
+      With no scroll container nothing clips the focus ring, so no bottom padding; `pt-1` is
+      the captions' room. %>
+  <div class="flex flex-wrap gap-2 items-end pt-1">
     <% if search_enabled? %>
       <div class="<%= search_width %> shrink-0">
         <div class="w-full <%= 'join' if search_icon %>">

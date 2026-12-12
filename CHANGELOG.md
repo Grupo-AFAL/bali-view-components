@@ -213,6 +213,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fechas pide 191 px), y en «está vacío», que ya tomaba 176. Las dos cifras del «entre» numérico
   perdían su último dígito con 9 cifras: Chromium reserva el lugar de las flechitas del
   `type=number` aunque no las pinte, y ahí ya no se dibujan. **Qué hacer:** reconstruir el CSS.
+- **`DataTable`: a 390 px la fila de filtros simples cortaba sus controles** (#1700). Se deslizaba
+  de lado con la barra escondida: en /admin/studios se veían la búsqueda y medio «Country», y
+  los otros seis quedaban detrás del borde. Ahora envuelve en todo ancho, como ya hacía desde
+  `sm`. **Qué hacer:** reconstruir el CSS. La acción principal de la página va en
+  `page.with_action`, que se ve en cualquier ancho; `with_toolbar_button` es lo primero que la
+  fila pliega en el `⋯` (25 llamadas con `variant: :primary` en afal-apps).
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

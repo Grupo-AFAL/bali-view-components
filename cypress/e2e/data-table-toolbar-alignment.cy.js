@@ -75,19 +75,19 @@ describe('DataTable: the toolbar row aligns on its line of controls', () => {
     })
   })
 
-  // Below the breakpoint nothing changes: there the row DOES scroll horizontally and the gap
-  // underneath is its scrollbar's.
-  it('keeps the horizontal scroll of the filters on a phone', () => {
-    cy.viewport(375, 800)
+  // #1700 — on a phone the row scrolled sideways with its scrollbar hidden, and every control
+  // past the edge was cut with nothing to say so. It wraps now: each control is inside it.
+  it('keeps every filter of the row in view on a phone', () => {
+    cy.viewport(390, 844)
     studios()
 
     filtersRow().should($row => {
-      const cs = window.getComputedStyle($row[0])
-      expect(cs.overflowX).to.equal('auto')
-      expect(parseFloat(cs.paddingBottom), 'the scrollbar gap is still there').to.be.greaterThan(0)
-      expect($row[0].scrollWidth, 'and there is somewhere to scroll').to.be.greaterThan(
-        $row[0].clientWidth
-      )
+      const row = $row[0].getBoundingClientRect()
+      const cut = [...$row[0].children]
+        .filter(control => control.getBoundingClientRect().right > row.right + 0.5)
+        .map(control => control.textContent.trim().split(/\s+/)[0])
+      expect(cut, 'controls past the edge').to.deep.equal([])
+      expect(window.getComputedStyle($row[0]).overflowX).to.equal('visible')
     })
   })
 })
