@@ -35,4 +35,18 @@ class BaliOverflowComponentTest < ComponentTestCase
 
     assert_selector(".overflow-component.mt-4[data-controller='overflow search']")
   end
+
+  def test_the_box_is_a_named_region_with_a_tab_stop
+    render_inline(Bali::Overflow::Component.new(id: "minutes")) { "Content" }
+    assert_selector("#minutes-content[role='region'][tabindex='0'][aria-label='Scrollable content']")
+
+    render_inline(Bali::Overflow::Component.new(id: "minutes", aria_label: "Transcript")) { "Content" }
+    assert_selector("#minutes-content[role='region'][aria-label='Transcript']")
+  end
+
+  def test_actions_class_lands_on_the_button_row
+    render_inline(Bali::Overflow::Component.new(actions_class: "lg:hidden")) { "Content" }
+
+    assert_selector(".overflow-actions.lg\\:hidden button")
+  end
 end

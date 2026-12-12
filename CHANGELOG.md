@@ -137,7 +137,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   se desplaza dentro de la caja (20rem por omisión; `content_class: "max-h-96"` lo cambia sin `!`);
   mientras esconde algo abajo, el fondo se desvanece y un botón «Ver todo» (`show_all:` cambia el
   texto) la abre completa, con `aria-controls` hacia la caja. Con contenido que cabe no hay
-  desvanecido ni botón. **Qué hacer:** nada; para usarlo, reconstruir el CSS de la app.
+  desvanecido ni botón. La caja es una región con nombre (`aria_label:`) y parada de tabulador;
+  `actions_class: "lg:hidden"` la deja cortada y sin botón desde `lg`. **Qué hacer:** para usarlo,
+  reconstruir el CSS de la app. afal-apps puede cambiar `meetings--overflow` de la transcripción
+  por este componente: sus clases `lg:` de la columna van en `class:`, el `lg:max-h-[…]` en
+  `content_class:` y el `border-t … lg:hidden` de la fila del botón en `actions_class:`, ya sin `!`.
 
 ### Changed
 

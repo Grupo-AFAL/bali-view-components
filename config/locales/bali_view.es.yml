@@ -429,6 +429,7 @@ es:
       copied: ¡Copiado!
       copy_label: Copiar al portapapeles
     overflow:
+      label: Contenido desplazable
       show_all: Ver todo
     drawer:
       close_drawer: Cerrar panel
