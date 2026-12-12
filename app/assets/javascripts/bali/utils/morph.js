@@ -9,3 +9,7 @@ export function onMorph ({ element }, { before, after }) {
   listeners.forEach(([type, listener]) => element.addEventListener(type, listener))
   return () => listeners.forEach(([type, listener]) => element.removeEventListener(type, listener))
 }
+
+// A refresh morphs `<body>`, and the server's copy has no tippy popper: an open one went with it,
+// its trigger still marked open. Turbo's morph skips a permanent node, and the popper has the `id` it needs.
+export const keepThroughRefresh = (popper) => popper.setAttribute('data-turbo-permanent', '')

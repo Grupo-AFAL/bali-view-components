@@ -4,8 +4,7 @@ import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.j
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
 import { focusableIn, tabExit, claimEscape } from '../../../assets/javascripts/bali/utils/focusable.js'
-import { keepThroughRefresh } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
-import { onMorph } from '../../../assets/javascripts/bali/utils/morph.js'
+import { onMorph, keepThroughRefresh } from '../../../assets/javascripts/bali/utils/morph.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
