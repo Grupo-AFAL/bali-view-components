@@ -241,11 +241,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`Table(sticky_headers:)` queda deprecado y no hace nada** (#1764). Nunca pegó el encabezado:
-  sus clases llegaban al DOM escapadas dos veces (`[&amp;_thead_tr]:sticky`), y hacerlo funcionar
-  obliga a elegir entre una tabla ancha que desborda la página y un encabezado que deja filas a la
-  vista encima de él. Avisa por `Bali.deprecator` y sale en 4.0; la constante `STICKY_CLASSES` sale
-  ya. **Qué hacer:** quitar `sticky_headers:`; nadie lo usa.
 - **Un `Bali::Link` con `disabled: true` se anuncia como enlace no disponible** (#1764). Sale con
   `role="link"` y `aria-disabled="true"`: sin `href` un `<a>` no tiene rol y `disabled` no es
   atributo suyo, así que el lector de pantalla leía sólo el texto. Se ve igual. El atributo
@@ -315,11 +310,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `nullable: true`: decláralo donde importe. Ofrecen negaciones en el panel afal-apps,
   costa-norte, garita, gobierno-corporativo e identity.
 
+### Deprecated
+
+- **`Table(sticky_headers:)` queda deprecado y no hace nada** (#1764). Nunca pegó el encabezado:
+  sus clases llegaban al DOM escapadas dos veces (`[&amp;_thead_tr]:sticky`), y hacerlo funcionar
+  obliga a elegir entre una tabla ancha que desborda la página y un encabezado que deja filas a la
+  vista encima de él. Avisa por `Bali.deprecator` y sale en 4.0; la constante `STICKY_CLASSES` sale
+  ya. **Qué hacer:** quitar `sticky_headers:`; nadie lo usa.
+- **`List(relaxed_spacing:)` queda deprecado y no hace nada** (#1764). Nunca cambió el espaciado:
+  su clase llegaba al DOM escapada dos veces (`[&amp;_.list-row]:py-4`), y entera tampoco se vería,
+  porque `py-4` es el mismo 1rem que daisyUI ya da a `.list-row`. Avisa por `Bali.deprecator` y
+  sale en 4.0. **Qué hacer:** quitar `relaxed_spacing:`; nadie lo usa.
+
 ### Fixed
 
-- **`List(relaxed_spacing: true)`: su clase llega entera al DOM** (#1764). Salía escapada dos veces
-  (`[&amp;_.list-row]:py-4`) y ninguna regla la encontraba. Aun así no se ve: `py-4` es el mismo
-  1rem que daisyUI ya da a `.list-row`. **Qué hacer:** nada; ninguna app usa la opción.
 - **`Breadcrumb`: las opciones de `with_item` llegan al `<li>` de la miga** (#1764). Salvo
   `class:` y `title:`, se perdían en silencio (`id:`, `data:`, `aria:`). Sin opciones, la miga sale
   igual. **Qué hacer:** nada. gobierno-corporativo pasa `url:` en una miga de

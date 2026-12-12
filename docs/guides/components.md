@@ -3664,7 +3664,6 @@ Vertical list of rows (DaisyUI `list`) where each item has a title, subtitle, op
 
 **Options:**
 - `borderless` - Remove the outer border and rounded box (default: false)
-- `relaxed_spacing` - Add extra vertical padding to rows (default: false)
 - `**options` - Additional HTML attributes
 
 Slots: `with_item` (each item takes `with_title`, `with_subtitle`, and repeatable `with_action`; extra block content renders in the middle column).

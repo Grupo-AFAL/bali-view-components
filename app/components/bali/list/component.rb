@@ -6,11 +6,18 @@ module Bali
       BASE_CLASSES = "list"
       BORDERED_CLASSES = "border border-base-300 rounded-box"
 
+      RELAXED_SPACING_DEPRECATED = "Bali::List(relaxed_spacing:) never changed the spacing and " \
+                                   "is removed in Bali 4.0. Drop the keyword."
+
       renders_many :items, Item::Component
 
-      def initialize(borderless: false, relaxed_spacing: false, **options)
+      # @param borderless [Boolean] Drops the outer border and rounded box.
+      # @param relaxed_spacing [Boolean, nil] @deprecated Removed in Bali 4.0, and ignored: daisyUI
+      #   already pads `.list-row` by the same 1rem.
+      def initialize(borderless: false, relaxed_spacing: nil, **options)
+        Bali.deprecator.warn(RELAXED_SPACING_DEPRECATED) unless relaxed_spacing.nil?
+
         @borderless = borderless
-        @relaxed_spacing = relaxed_spacing
         @options = options
       end
 
@@ -19,17 +26,11 @@ module Bali
       attr_reader :options
 
       def list_classes
-        class_names(
-          BASE_CLASSES,
-          BORDERED_CLASSES => !@borderless,
-          "[&_.list-row]:py-4" => @relaxed_spacing
-        )
+        class_names(BASE_CLASSES, BORDERED_CLASSES => !@borderless)
       end
 
-      # Not `prepend_class_name`: it interpolates the `&` `class_names` already escaped into a
-      # String `tag` escapes again, and `[&amp;_.list-row]:py-4` matches no rule.
       def component_options
-        options.merge(class: class_names(list_classes, options[:class]))
+        prepend_class_name(options, list_classes)
       end
     end
   end

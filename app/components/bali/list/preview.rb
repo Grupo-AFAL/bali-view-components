@@ -4,9 +4,8 @@ module Bali
   module List
     class Preview < ApplicationViewComponentPreview
       # @param borderless toggle
-      # @param relaxed_spacing toggle
-      def default(borderless: false, relaxed_spacing: false)
-        render List::Component.new(borderless: borderless, relaxed_spacing: relaxed_spacing) do |c|
+      def default(borderless: false)
+        render List::Component.new(borderless: borderless) do |c|
           c.with_item do |i|
             i.with_title('First item')
             i.with_subtitle('Description of the first item')
@@ -112,19 +111,6 @@ module Bali
           c.with_item do |i|
             i.with_title('Third item')
             i.with_subtitle('Minimal styling')
-          end
-        end
-      end
-
-      def relaxed_spacing
-        render List::Component.new(relaxed_spacing: true) do |c|
-          c.with_item do |i|
-            i.with_title('Item with more padding')
-            i.with_subtitle('Relaxed spacing for better readability')
-          end
-          c.with_item do |i|
-            i.with_title('Another spaced item')
-            i.with_subtitle('More vertical breathing room')
           end
         end
       end

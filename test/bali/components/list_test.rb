@@ -61,12 +61,20 @@ class BaliListComponentTest < ComponentTestCase
     assert_no_selector("ul.border")
   end
 
-  def test_relaxed_spacing_option_applies_relaxed_spacing_class
-    render_inline(Bali::List::Component.new(relaxed_spacing: true, class: "custom-list")) do |c|
-      c.with_item { |i| i.with_title("Item") }
+  def test_relaxed_spacing_warns_and_renders_nothing_of_its_own
+    assert_deprecated(/relaxed_spacing:\) never changed the spacing/, Bali.deprecator) do
+      render_inline(Bali::List::Component.new(relaxed_spacing: true, class: "custom-list")) do |c|
+        c.with_item { |i| i.with_title("Item") }
+      end
     end
-    assert_selector("ul.list.custom-list[class~='[&_.list-row]:py-4']")
-    refute_includes rendered_content, "amp;amp;"
+    assert_selector("ul.list.custom-list")
+    assert_no_selector("ul[class*='list-row']")
+  end
+
+  def test_a_list_without_relaxed_spacing_warns_nothing
+    assert_not_deprecated(Bali.deprecator) do
+      render_inline(Bali::List::Component.new) { |c| c.with_item { |i| i.with_title("Item") } }
+    end
   end
 
   def test_options_passthrough_accepts_custom_classes
