@@ -1,0 +1,16 @@
+<% model.assign_attributes(params.fetch(:form_record, {}).permit(:select)) %>
+<%= form_with(model: model, url: request.path, method: :get, builder: Bali::FormBuilder,
+              data: { controller: 'submit-on-change', turbo_frame: 'submit_on_change_results',
+                      turbo_action: 'advance' }) do |form| %>
+  <div class="w-64">
+    <%= form.select_group :select, [['Drama', 1], ['Comedy', 2]], label: 'Genre',
+          html: { data: { action: 'submit-on-change#submit' } } %>
+  </div>
+<% end %>
+
+<%= turbo_frame_tag 'submit_on_change_results' do %>
+  <p class="mt-6 text-sm" data-testid="query">
+    Query string:
+    <code><%= request.query_string.presence || '(empty)' %></code>
+  </p>
+<% end %>

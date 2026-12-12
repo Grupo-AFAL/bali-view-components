@@ -2,9 +2,13 @@ import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
+import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
 const VIEWPORT_PADDING = 5
+
+// The open state of the CSS mode lives in these two classes on the wrapper — see `close()`.
+const MARKS = ['dropdown-open', 'dropdown-close']
 
 export class DropdownController extends Controller {
   static targets = ['trigger', 'menu']
@@ -22,11 +26,14 @@ export class DropdownController extends Controller {
 
   connect () {
     this.menu = this.hasMenuTarget ? this.menuTarget : null
+    this.menu?.addEventListener('click', this.closeOnItem)
 
     if (this.closeOnClickValue) {
       document.addEventListener('click', this.handleOutsideClick)
     }
     this.listenOn(this.element)
+    this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
+    this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
     if (this.popoverValue) {
       this.openOnMount = false
       // Ahead of setupPopover's `await`: tippy.js can be a chunk away, and a click in the
@@ -46,6 +53,9 @@ export class DropdownController extends Controller {
     }
     this.stopListeningOn(this.element)
     if (this.menu) this.stopListeningOn(this.menu)
+    this.menu?.removeEventListener('click', this.closeOnItem)
+    this.element.removeEventListener('turbo:before-morph-element', this.rememberMarks)
+    this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
     this.element.removeEventListener('mousedown', this.holdTriggerFocus)
     this.element.removeEventListener('click', this.handleTriggerClick, true)
 
@@ -190,21 +200,54 @@ export class DropdownController extends Controller {
   handleFocusIn = (event) => {
     if (this.popoverValue) return
 
-    // Focus arriving from outside is the reader coming back. A hover menu loses its
+    // Focus arriving from outside is the reader coming back, and a hover menu loses its
     // explicit-close mark, or an outside click would leave it shut for the rest of the page's
-    // life; a closed click menu gets it back, in case a Turbo morph rewrote `class` and
-    // `:focus-within` is about to open it again. Focus arriving from INSIDE is Escape handing
-    // the trigger its focus back, and that changes nothing.
-    if (!this.owns(event.relatedTarget)) {
-      this.element.classList.toggle('dropdown-close', this.opensOnClick && !this.isOpen)
+    // life. Focus arriving from INSIDE is Escape handing the trigger its focus back, and that
+    // changes nothing.
+    if (!this.opensOnClick && !this.owns(event.relatedTarget)) {
+      this.element.classList.remove('dropdown-close')
     }
     this.syncExpanded()
+  }
+
+  // A morph writes the server's attributes back without reconnecting the controller: the
+  // wrapper's `class` without either mark, the trigger's `aria-expanded="false"`, the panel's
+  // `style` without its nudge. A menu closed with Escape, whose trigger keeps the focus,
+  // showed again through `:focus-within` with `aria-expanded="false"` (#1663); an open one
+  // went back to where daisyUI hangs it, past the edge (#1697). The marks are read before the
+  // wrapper is morphed, because after it they are gone.
+  rememberMarks = (event) => {
+    if (event.target !== this.element) return
+
+    this.marks = MARKS.filter((mark) => this.element.classList.contains(mark))
+  }
+
+  // Not in popover mode: the morph puts a second panel in the wrapper, where tippy took the
+  // first from, and `dropdown-open` would keep that one on screen too.
+  //
+  // A morph that replaces the focused item leaves the focus on `<body>`, where Escape no longer
+  // reaches this menu: that is the focus leaving, and it closes like it.
+  restoreAfterMorph = (event) => {
+    if (this.tippy || event.target !== this.element || !this.marks) return
+
+    MARKS.forEach((mark) => this.element.classList.toggle(mark, this.marks.includes(mark)))
+    this.marks = null
+    if (this.element.classList.contains('dropdown-open') && !this.owns(document.activeElement)) {
+      this.letGo()
+      return
+    }
+    this.syncExpanded()
+    if (this.isOpen) this.keepInViewport()
   }
 
   handleFocusOut = (event) => {
     // Focus can jump BETWEEN children (from the trigger to an item): that is not closing.
     if (event.relatedTarget && this.owns(event.relatedTarget)) return
 
+    this.letGo()
+  }
+
+  letGo () {
     if (this.tippy || this.opensOnClick) {
       this.close()
       return
@@ -249,10 +292,13 @@ export class DropdownController extends Controller {
   // Everything this dropdown is made of, whichever mode it is in. In popover mode the menu
   // hangs off `<body>`, or off the dialog around the dropdown, rather than off the wrapper,
   // so `this.element.contains` on its own answers "not mine" about this dropdown's own panel.
+  // A portaled popup counts too: opening a SlimSelect in a `menu: false` panel closed the
+  // panel under its own list, and picking a date closed it as an outside click (#1609).
   owns (node) {
     if (!node) return false
 
-    return this.element.contains(node) || Boolean(this.menu && this.menu.contains(node))
+    return this.element.contains(node) || Boolean(this.menu && this.menu.contains(node)) ||
+      Boolean(node.closest?.(PORTALED_POPUPS))
   }
 
   // Only a dropdown that is actually open gets closed: in a hover dropdown `close()` leaves
@@ -263,6 +309,27 @@ export class DropdownController extends Controller {
     if (!this.isOpen) return
 
     this.close()
+  }
+
+  // An item that neither leaves the page nor takes the focus — a download with
+  // `data-turbo="false"`, a Turbo Stream, a Stimulus action — left the menu open over the page
+  // (#1597). `menuitem` exactly: a `menuitemcheckbox` (ColumnSelector, the theme switch) is
+  // ticked with the menu open. The focus goes back to the trigger, as after Escape, unless the
+  // item already sent it somewhere (a field, an editor). An item of a nested dropdown closes
+  // this one too, as a submenu's item closes the whole menu.
+  //
+  // Not the hover dropdown: `close()` leaves it `dropdown-close`, which outranks `:hover`, and
+  // only the focus leaving or coming back takes that mark off — after a click that never moved
+  // the focus in, the pointer could not open the menu again.
+  closeOnItem = (event) => {
+    if (!(this.tippy || this.opensOnClick)) return
+
+    const item = event.target.closest?.('[role="menuitem"]')
+    if (!item || item.getAttribute('aria-disabled') === 'true') return
+
+    const focusInMenu = this.menu.contains(document.activeElement)
+    this.close()
+    if (focusInMenu && this.hasTriggerTarget) this.triggerTarget.focus()
   }
 
   handleKeydown = (event) => {
@@ -388,11 +455,31 @@ export class DropdownController extends Controller {
     const { left, right } = this.menu.getBoundingClientRect()
     const centre = (left + right) / 2
     const half = this.menu.offsetWidth / 2
-    const spillLeft = VIEWPORT_PADDING - (centre - half)
-    const spillRight = centre + half - (document.documentElement.clientWidth - VIEWPORT_PADDING)
+    const visible = this.visibleBounds()
+    const spillLeft = visible.left + VIEWPORT_PADDING - (centre - half)
+    const spillRight = centre + half - (visible.right - VIEWPORT_PADDING)
     const shift = spillLeft > 0 ? spillLeft : -Math.max(spillRight, 0)
 
     if (shift) this.menu.style.transform = `translateX(${shift}px)`
+  }
+
+  // The viewport, narrowed to the nearest ancestor that clips or scrolls. Under AppLayout that
+  // is `<main>`, and its classic scrollbar is width the document still counts: measured in
+  // Chrome at 390px, `main.clientWidth` 375 against a document of 390, so a panel stopped at
+  // the document's edge made `<main>` scroll 10px sideways (#1697).
+  visibleBounds () {
+    const right = document.documentElement.clientWidth
+
+    for (let node = this.element.parentElement; node && node !== document.body; node = node.parentElement) {
+      // An inline element clips nothing whatever its `overflow` (`truncate` on a `<span>`), and
+      // its `clientWidth` is 0.
+      if (node.clientWidth && window.getComputedStyle(node).overflowX !== 'visible') {
+        const left = node.getBoundingClientRect().left + node.clientLeft
+        return { left: Math.max(0, left), right: Math.min(right, left + node.clientWidth) }
+      }
+    }
+
+    return { left: 0, right }
   }
 
   // `dropdown-close` is daisyUI's own escape hatch and the only thing that makes Escape

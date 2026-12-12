@@ -228,26 +228,21 @@ module Bali
         "with nothing on screen explaining it. Pass the mode to the form: " \
         "`Bali::FilterForm.new(..., display_mode: params[:view] || :%s)`."
 
-      # Content band. The SURFACE is decided by the slot, not by the host: `with_table`
-      # brings one (a table needs a background of its own), `with_grid` does not (the cards
-      # ALREADY are the surface). The slot cannot be named `content` —ViewComponent reserves
-      # it— hence the internal name and the public `with_content` alias.
+      # Content band: the body alone. The slot cannot be named `content` —ViewComponent
+      # reserves it— hence the internal name and the public `with_content` alias. The
+      # surface around it is painted by the template (see #content_card_options).
       #
-      # @param surface [Boolean] Wrap the content in Bali::Card (default: true)
       # @param scroll [Boolean] Wrap it in the horizontal scroll wrapper (default: false)
-      # @param card_options [Hash] Bali::Card options (style:, class:, shadow:, body_class:)
-      renders_one :content_band, ->(surface: true, scroll: false, **card_options, &block) do
-        body = if block.nil?
-                 "".html_safe
+      #
+      # ALWAYS returns a String: on nil ViewComponent silently drops the content.
+      renders_one :content_band, ->(scroll: false, &block) do
+        if block.nil?
+          "".html_safe
         elsif scroll
-                 tag.div(class: content_scroll_classes, &block)
+          tag.div(class: content_scroll_classes, &block)
         else
-                 block.call
+          block.call
         end
-
-        # ALWAYS return a String: on nil ViewComponent silently drops the content, and
-        # returning the Card would hand it the original block, without the scroll wrapper.
-        surface ? render(Bali::Card::Component.new(**card_options)) { body } : body
       end
 
       renders_many :toolbar_buttons
@@ -355,6 +350,7 @@ module Bali
         # written into the URL of a listing that does not even have a view switch.
         @display_mode_declared = options[:display_mode].present?
         @content_declared = false
+        @content_card_options = nil
         @listing_id, @stable_id = resolve_listing_id(options[:id])
         validate_view_param!
       end
@@ -372,12 +368,27 @@ module Bali
 
       # A single content band: `with_table`/`with_grid` are sugar over it. `display_mode`
       # NO LONGER picks between slots — the host decides what it renders.
+      #
+      # The SURFACE is decided by the slot, not by the host: `with_table` brings one (a table
+      # needs a background of its own), `with_grid` does not (the cards ALREADY are the
+      # surface).
+      #
+      # @param surface [Boolean] Wrap the content —and the footer— in Bali::Card (default: true)
+      # @param scroll [Boolean] Wrap it in the horizontal scroll wrapper (default: false)
+      # @param options [Hash] Bali::Card options (style:, class:, shadow:, body_class:)
       def with_content(surface: true, scroll: false, **options, &block)
         raise DuplicateContent, DUPLICATE_CONTENT_MESSAGE if @content_declared
 
         @content_declared = true
-        with_content_band(surface: surface, scroll: scroll, **options, &block)
+        @content_card_options = options if surface
+        with_content_band(scroll: scroll, &block)
       end
+
+      # The Bali::Card options of the content's surface, or nil when it brings none. The card
+      # is painted by the template and not by the slot because the footer goes inside it
+      # (#1656), and the slot's lambda runs when the host declares it — before a
+      # `with_custom_pagy_nav` declared further down exists.
+      attr_reader :content_card_options
 
       def with_table(**options, &block)
         with_content(surface: true, scroll: true, **options, &block)

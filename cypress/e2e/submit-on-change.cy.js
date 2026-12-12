@@ -18,6 +18,18 @@ const spyOnSubmits = () => cy.intercept('GET', '**/bali/submit_on_change/default
 
 const form = () => cy.get('form[data-controller="submit-on-change"]')
 
+// Leaves for another preview with a full visit and comes back with Back. The probe on <body> is
+// what tells Turbo's snapshot from a fresh render. Waits for the visit in progress first: one
+// started under it is dropped.
+const leaveAndComeBack = () => {
+  cy.window().should(win => expect(win.Turbo.navigator.currentVisit).to.equal(undefined))
+  cy.document().then(doc => doc.body.setAttribute('data-cache-probe', ''))
+  cy.window().then(win => win.Turbo.visit(new URL('../submit_on_change/default', win.location.href).href))
+  cy.get('body').should('not.have.attr', 'data-cache-probe')
+  cy.go('back')
+  cy.get('body').should('have.attr', 'data-cache-probe')
+}
+
 // Moving the form connects its controller again, and the `change` goes out before the frame the
 // guard waits for: Stimulus connects from a MutationObserver, whose callback runs ahead of the
 // `await`.
@@ -96,5 +108,183 @@ describe('SubmitOnChangeController with a required field empty', () => {
     cy.get('@requestSubmit').should('have.been.calledOnce')
     cy.get('@submit.all').should('have.length', 0)
     cy.location('search').should('eq', '')
+  })
+})
+
+// #1686. A saved record's form carries a hidden `_method=patch`, which Rails reads over the
+// method the request arrives with. The request is a POST either way, so what tells them apart is
+// how Rails routed it: `/lookbook/noop` routes POST only, and a PATCH there answers 404.
+describe('SubmitOnChangeController on the form of a saved record', () => {
+  beforeEach(() => {
+    cy.intercept('POST', '**/lookbook/noop').as('noop')
+    cy.visit('/bali/submit_on_change/saved_record')
+  })
+
+  it('sends `method` over the form\'s own `_method`', () => {
+    cy.get('#form_record_select').select('Comedy')
+
+    cy.wait('@noop').its('response.statusCode').should('eq', 200)
+  })
+
+  // The choice was saved and the page never left, so its rendered `Drama` is the stale one:
+  // only a GET form is put back before Turbo caches the page.
+  it('keeps a saved choice in the page Back restores', () => {
+    cy.get('#form_record_select').select('Comedy')
+    cy.wait('@noop')
+
+    leaveAndComeBack()
+
+    cy.get('#form_record_select').should('have.value', '2')
+  })
+
+  // The submitter is the default button of a form with no button of its own, and implicit
+  // submission clicks it, hidden as it is.
+  it('sends Enter in a field through action/method as well', () => {
+    cy.get('#form_record_text').type('note{enter}')
+
+    cy.wait('@noop').its('response.statusCode').should('eq', 200)
+  })
+
+  it('still sends Enter through action/method after a morph refresh', () => {
+    form().invoke('attr', 'data-before-refresh', '')
+    cy.document().then(doc => doc.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">'))
+    cy.window().then(win => win.Turbo.session.refresh(win.document.baseURI))
+    form().should('not.have.attr', 'data-before-refresh')
+
+    cy.get('#form_record_text').type('note{enter}')
+
+    cy.wait('@noop').its('response.statusCode').should('eq', 200)
+  })
+})
+
+// #1602. Turbo copies each control's current value into the snapshot of the page it leaves, and
+// on a filter that value is the one that just took the reader away. Back has to show what the
+// server rendered for the URL it returns to. The snapshot is what is under test, so Back must
+// not fetch the page: a fresh render would pass with or without the fix.
+describe('SubmitOnChangeController on Back', () => {
+  const spyOnLoads = path => cy.intercept({ method: 'GET', url: new RegExp(`/bali/submit_on_change/${path}(\\?|$)`) }).as('load')
+  const noRequestOnBack = () => {
+    cy.wait(300)
+    cy.get('@load.all').should('have.length', 0)
+  }
+
+  it('shows the option the server rendered, not the one that left the page', () => {
+    cy.visit('/bali/submit_on_change/refresh')
+    cy.get('#form_record_select').select('Comedy')
+    cy.location('search').should('include', 'form_record%5Bselect%5D=2')
+    spyOnLoads('refresh')
+
+    cy.go('back')
+
+    cy.location('search').should('eq', '')
+    cy.get('#form_record_select').should('have.value', '1')
+    // The snapshot's submitter is adopted, not joined by a second one.
+    form().find('input[type="submit"]').should('have.length', 1)
+    noRequestOnBack()
+  })
+
+  it('puts SlimSelect and a debounced text field back as well', () => {
+    cy.visit(PREVIEW)
+    cy.get('.ss-main').should('exist')
+    cy.get('#form_record_text').type('noir')
+    cy.location('search').should('include', 'form_record%5Btext%5D=noir')
+    cy.get('.ss-main').click()
+    cy.get('.ss-content .ss-list .ss-option').contains('Comedy').click()
+    cy.location('search').should('include', 'form_record%5Bselect%5D=2')
+    spyOnLoads('default')
+
+    cy.go('back')
+    cy.location('search').should('not.include', 'form_record%5Bselect%5D=2')
+    cy.get('#form_record_select').should('have.value', '1')
+    cy.get('.ss-main').should('contain.text', 'Drama')
+    cy.get('#form_record_text').should('have.value', 'noir')
+
+    cy.go('back')
+    cy.location('search').should('eq', '')
+    cy.get('#form_record_text').should('have.value', '')
+    noRequestOnBack()
+  })
+
+  // The form is not rendered with the frame it fills, so its defaults are those of the first
+  // render: reset when the page is left, Back to `?select=2` showed Drama over Comedy's results.
+  it('leaves alone a form that fills a frame', () => {
+    cy.visit('/bali/submit_on_change/frame')
+    // The frame promotes its visit only once it has loaded, and that visit cancels one started
+    // before it: its `turbo:load` is the signal to leave.
+    cy.window().then(win => {
+      win.__loads = 0
+      win.document.addEventListener('turbo:load', () => { win.__loads += 1 })
+    })
+    cy.get('#form_record_select').select('Comedy')
+    cy.get('[data-testid="query"]').should('contain.text', 'form_record%5Bselect%5D=2')
+    cy.window().its('__loads').should('be.greaterThan', 0)
+
+    leaveAndComeBack()
+
+    cy.get('[data-testid="query"]').should('contain.text', 'form_record%5Bselect%5D=2')
+    cy.get('#form_record_select').should('have.value', '2')
+  })
+
+  // A permanent field is moved into the next page, never rendered again: its default is the
+  // first load's, and a reset as the page left emptied the search being typed.
+  it('leaves alone a form with a permanent field', () => {
+    cy.visit('/bali/submit_on_change/permanent')
+    cy.get('#form_record_text').type('ana')
+
+    cy.get('[data-testid="query"]').should('contain.text', 'form_record%5Btext%5D=ana')
+    cy.get('#form_record_text').should('have.value', 'ana')
+  })
+
+  // What Turbo does on a history entry with no visit behind it (an anchor): it caches the page
+  // and leaves it on screen.
+  it('leaves the form alone when no visit replaces the page', () => {
+    cy.visit('/bali/submit_on_change/refresh')
+    cy.get('#form_record_text').type('draft')
+
+    cy.document().then(doc => doc.dispatchEvent(new CustomEvent('turbo:before-cache', { bubbles: true })))
+
+    cy.get('#form_record_text').should('have.value', 'draft')
+  })
+})
+
+// The submitter that carries `action`/`method` used to be appended once, on connect. A morph
+// refresh takes out what the server did not render, and the next change threw NotFoundError
+// from `requestSubmit` and sent nothing.
+describe('SubmitOnChangeController after a morph refresh', () => {
+  it('still submits through action/method', () => {
+    cy.intercept('GET', '**/bali/submit_on_change/refresh?*').as('refresh')
+    cy.visit('/bali/submit_on_change/refresh')
+
+    cy.get('form[data-controller="submit-on-change"]').invoke('attr', 'data-before-refresh', '')
+    cy.document().then(doc => doc.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">'))
+    cy.window().then(win => win.Turbo.session.refresh(win.document.baseURI))
+    cy.get('form[data-controller="submit-on-change"]').should('not.have.attr', 'data-before-refresh')
+
+    cy.get('#form_record_select').select('Comedy')
+
+    cy.wait('@refresh').its('request.url').should('include', 'form_record%5Bselect%5D=2')
+  })
+
+  // A stream that replaces what is inside the form takes the submitter too, and fires no morph
+  // event to put it back before the next change.
+  it('still submits after a Turbo Stream replaces the form\'s fields', () => {
+    cy.intercept('GET', '**/bali/submit_on_change/refresh?*').as('refresh')
+    cy.visit('/bali/submit_on_change/refresh')
+
+    form().then(([element]) => {
+      const server = element.cloneNode(true)
+      server.querySelector('input[type="submit"]')?.remove()
+      server.querySelector('#form_record_select').setAttribute('data-streamed', '')
+      element.id = 'streamed_form'
+
+      element.ownerDocument.defaultView.Turbo.renderStreamMessage(`
+        <turbo-stream action="update" target="streamed_form"><template>${server.innerHTML}</template></turbo-stream>`)
+    })
+    cy.get('#form_record_select[data-streamed]').should('exist')
+    form().find('input[type="submit"]').should('have.length', 0)
+
+    cy.get('#form_record_select').select('Comedy')
+
+    cy.wait('@refresh').its('request.url').should('include', 'form_record%5Bselect%5D=2')
   })
 })
