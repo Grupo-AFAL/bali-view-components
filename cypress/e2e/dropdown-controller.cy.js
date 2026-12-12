@@ -920,6 +920,27 @@ describe('DropdownController', () => {
         cy.get('#form-panel').should('not.have.class', 'dropdown-open')
         cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'false')
       })
+
+      // The window losing the focus (Alt+Tab) takes it off the search box with no
+      // `relatedTarget` and no press: an earlier press on the page is not the one that moved it.
+      it(`with close_on_click: false, stays open in ${mode} when the window loses the focus`, () => {
+        cy.visit(`/bali/dropdown/with_form?close_on_click=false${query}`)
+        if (query) cy.get('#form-panel').find(menu).should('not.exist')
+        cy.get('body').click('bottomRight')
+        cy.get(`#form-panel ${trigger}`).focus()
+        sendKey('Enter')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+        cy.get(select).should(($s) => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+        sendKey('Tab')
+        cy.focused().should('have.class', 'ss-main')
+        sendKey('Enter')
+        cy.focused().should(($el) => expect($el[0].closest('.ss-content'), 'focus in the list').to.exist)
+
+        cy.focused().then(($el) => $el[0].blur())
+
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+        cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'true')
+      })
     })
 
     // A panel of fields is no menu, where Tab leaves: in popover mode any Tab inside the popper

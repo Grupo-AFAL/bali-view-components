@@ -31,10 +31,12 @@ export class DropdownController extends Controller {
 
     if (this.closeOnClickValue) {
       document.addEventListener('click', this.handleOutsideClick)
+    } else {
+      document.addEventListener('focusout', this.handlePopupFocusOut)
+      document.addEventListener('pointerdown', this.rememberPress, true)
+      document.addEventListener('click', this.forgetPress, true)
     }
     this.listenOn(this.element)
-    document.addEventListener('focusout', this.handlePopupFocusOut)
-    document.addEventListener('pointerdown', this.rememberPress, true)
     this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
     this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
     if (this.popoverValue) {
@@ -53,10 +55,12 @@ export class DropdownController extends Controller {
   disconnect () {
     if (this.closeOnClickValue) {
       document.removeEventListener('click', this.handleOutsideClick)
+    } else {
+      document.removeEventListener('focusout', this.handlePopupFocusOut)
+      document.removeEventListener('pointerdown', this.rememberPress, true)
+      document.removeEventListener('click', this.forgetPress, true)
     }
     this.stopListeningOn(this.element)
-    document.removeEventListener('focusout', this.handlePopupFocusOut)
-    document.removeEventListener('pointerdown', this.rememberPress, true)
     if (this.menu) this.stopListeningOn(this.menu)
     this.menu?.removeEventListener('click', this.closeOnItem)
     this.element.removeEventListener('turbo:before-morph-element', this.rememberMarks)
@@ -297,17 +301,22 @@ export class DropdownController extends Controller {
   //
   // A press on one of SlimSelect's options, which take no focus, sends the focus to <body> just
   // as a press outside does (measured: `relatedTarget` null for both); where it landed tells
-  // them apart.
+  // them apart. With neither, the window lost the focus (Alt+Tab) and the panel stays.
+  //
+  // The press is forgotten on the click that ends it, not on a timer: a touch moves the focus
+  // only when the finger lifts, 400 ms after `pointerdown` for a 400 ms tap, and before `click`.
   handlePopupFocusOut = (event) => {
     if (!event.target.closest?.(PORTALED_POPUPS)) return
-    const pressed = this.pressed
-    this.pressed = null
-    if (this.owns(event.relatedTarget ?? pressed)) return
-    if (this.isOpen) this.letGo()
+    const landed = event.relatedTarget ?? this.pressed
+    if (landed && !this.owns(landed) && this.isOpen) this.letGo()
   }
 
   rememberPress = (event) => {
     this.pressed = event.target
+  }
+
+  forgetPress = () => {
+    this.pressed = null
   }
 
   letGo () {

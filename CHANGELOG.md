@@ -327,8 +327,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   se abre; uno cerrado lo toma al abrirse. **Qué hacer:** nada.
 - **`Dropdown` con `close_on_click: false`: el foco que sale de un `slim_select_group` del panel
   lo cierra** (#1764). Con el foco en la lista de SlimSelect, un clic afuera dejaba el panel
-  abierto y fuera del alcance de Escape. **Qué hacer:** nada (sólo identity usa la opción, con un
-  campo de texto).
+  abierto y fuera del alcance de Escape. Cambiar de ventana (Alt+Tab) no lo cierra. **Qué hacer:**
+  nada (sólo identity usa la opción, con un campo de texto).
 - **`focusableIn` cuenta `summary`, `contenteditable` y `audio`/`video` con controles** (#1764), y
   deja fuera lo que tiene `tabindex` negativo (el `<select>` que SlimSelect esconde) o está en un
   `<fieldset disabled>`. Lo usan `HoverCard`, `Popover`, `Topbar::Inbox` y ahora `Dropdown`.
