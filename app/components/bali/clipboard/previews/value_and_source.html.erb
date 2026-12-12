@@ -1,0 +1,15 @@
+<div class="max-w-md space-y-4">
+  <%= render Bali::Clipboard::Component.new(value: 'token-8f3a91c2e7d04b6f', id: 'copy-secret', class: 'w-full') do |c| %>
+    <% c.with_source('token-••••••••4b6f') %>
+    <% c.with_trigger do %>
+      <%= render Bali::Icon::Component.new('copy', size: :small) %>
+    <% end %>
+  <% end %>
+
+  <%= render Bali::Clipboard::Component.new(value: "Coffee\t2\nTea\t1", id: 'copy-lines', class: 'w-full') do |c| %>
+    <% c.with_trigger do %>
+      <%= render Bali::Icon::Component.new('copy', size: :small) %>
+    <% end %>
+    <% c.with_source("Coffee\t2\nTea\t1") %>
+  <% end %>
+</div>

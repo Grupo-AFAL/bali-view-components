@@ -12,6 +12,14 @@ module Bali
         left left-start left-end
       ].freeze
 
+      # Popper keeps a side placement on its sides: its `flip` tries only the other alignment and
+      # the other side, and its `preventOverflow` does not push sideways (`altAxis: false`). On a
+      # 390px phone a `right-start` card with no room on either side opened at x = 131–481
+      # (#1655). Above and below, `preventOverflow` does push it back inside the screen. A list
+      # handed to `flip` replaces Popper's own, so the default keeps Popper's list in front.
+      OPPOSITE_SIDES = { "left" => "right", "right" => "left" }.freeze
+      OPPOSITE_ALIGNMENTS = { "start" => "end", "end" => "start" }.freeze
+
       # `focusin` and not tippy's `focus`: tippy only honours `focus` when the focused
       # element IS the reference, and the reference here is the trigger slot's wrapper
       # `<div>`, which has no tabindex and therefore never takes focus. The keyboard half
@@ -29,6 +37,11 @@ module Bali
 
       # @param hover_url [String] URL to fetch content from asynchronously
       # @param placement [String] Tippy.js placement option (see PLACEMENTS)
+      # @param fallback_placements [Array<String>] Placements Popper's `flip` tries, in order,
+      #   when `placement` does not fit (see PLACEMENTS; unknown ones are dropped). Left out or
+      #   empty, a side placement tries what Popper tries — the other alignment, then the other
+      #   side — and then `bottom` and `top` (`right-start` → `right-end`, `left-start`,
+      #   `left-end`, `bottom`, `top`); any other placement keeps Popper's own default.
       # @param open_on_click [Boolean] Switch between hover and click behavior
       # @param append_to [String] Where to append the popup ('body', 'parent', or CSS selector)
       # @param z_index [Integer] Overrides the popup's tier in Bali's z-index scale;
@@ -39,6 +52,7 @@ module Bali
       def initialize(
         hover_url: nil,
         placement: "auto",
+        fallback_placements: nil,
         open_on_click: false,
         append_to: "body",
         z_index: nil,
@@ -49,6 +63,7 @@ module Bali
         # rubocop:enable Metrics/ParameterLists
         @hover_url = hover_url
         @placement = validate_placement(placement)
+        @fallback_placements = validate_fallback_placements(fallback_placements)
         @open_on_click = open_on_click
         @append_to = append_to
         @z_index = z_index
@@ -84,6 +99,7 @@ module Bali
         {
           controller: "hovercard",
           hovercard_placement_value: @placement,
+          hovercard_fallback_placements_value: @fallback_placements.presence,
           hovercard_url_value: @hover_url,
           hovercard_content_padding_value: @content_padding,
           hovercard_z_index_value: @z_index,
@@ -101,6 +117,19 @@ module Bali
         return placement if PLACEMENTS.include?(placement.to_s)
 
         "auto"
+      end
+
+      def validate_fallback_placements(fallback_placements)
+        (Array(fallback_placements).map(&:to_s) & PLACEMENTS).presence || default_fallback_placements
+      end
+
+      def default_fallback_placements
+        side, alignment = @placement.to_s.split("-", 2)
+        return [] unless OPPOSITE_SIDES.key?(side)
+
+        sides = [ side, OPPOSITE_SIDES[side] ]
+        alignments = [ alignment, OPPOSITE_ALIGNMENTS[alignment] ].uniq
+        sides.product(alignments).map { |pair| pair.compact.join("-") }.drop(1) + %w[bottom top]
       end
     end
   end
