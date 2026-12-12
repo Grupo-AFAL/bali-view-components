@@ -292,6 +292,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`SlimSelect` movido mientras se arma ya no le quita el widget al `<select>`** (#1764). Si el
+  elemento se mueve en el DOM mientras el primer montaje espera su `import()`, Stimulus lo
+  desconecta y lo vuelve a conectar, y Chromium puede resolver primero el `import()` de la conexión
+  nueva. La vieja construía entonces su instancia y la destruía, y al destruirse le quitaba `slim` y
+  `aria-hidden` al `<select>` de la instancia viva (medido: 5 de 14 cargas con el *chunk* retenido).
+  Ahora una conexión vieja no construye nada. **Qué hacer:** nada.
 - **`Reveal` sin `id:`: un refresco por *morph* actualiza la caja del contenido en vez de
   reemplazarla** (#1764). Sin `id:`, la caja lleva un `id` al azar en cada dibujo e idiomorph
   reemplazaba el nodo y, con él, todo lo que tenía dentro sin `id`. Ahora el controlador le quita su `id` justo antes del *morph*,
