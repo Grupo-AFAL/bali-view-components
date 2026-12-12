@@ -4942,11 +4942,26 @@ Popup card that displays content on hover (or click), positioned with Tippy.js. 
 **Options:**
 - `hover_url` - URL to fetch content from asynchronously (default: `nil`)
 - `placement` - Tippy.js placement, e.g. `auto`, `top`, `bottom-start`, `right-end` (default: `"auto"`)
+- `fallback_placements` - Placements to try, in order, when `placement` does not fit, from the
+  same list (default: `nil`). Left out, a side placement tries what Popper tries — the other
+  alignment, then the other side — and then `bottom` and `top`: `right-start` falls back to
+  `right-end`, `left-start`, `left-end`, `bottom`, `top`. On a phone the card opens below instead
+  of off the screen, and it leaves the sides only when it fits on neither. Any other placement
+  keeps Popper's own default.
 - `open_on_click` - Open on click instead of hover (default: `false`)
 - `append_to` - Where to append the popup: `'body'`, `'parent'`, or CSS selector (default: `"body"`)
 - `z_index` - Z-index for the popup (default: `nil`, which reads `--bali-z-tooltip` when the card connects)
 - `content_padding` - Add padding around the content (default: `true`)
 - `arrow` - Show an arrow pointing to the trigger (default: `true`)
+
+**Keyboard, with `open_on_click: true`.** Enter or Space on the trigger opens the card and moves
+the focus to the first link, button or field inside it, if there is one. The card hangs at the
+end of `<body>`, but the keyboard walks it as if it sat right after its trigger: Tab past its last
+control carries on after the trigger, Shift+Tab before its first goes back to the trigger, and
+either one closes it. Escape closes it and hands the focus back to the trigger; inside a Modal
+it closes only the card, and the next Escape the modal. Focus leaving
+the trigger and the card for anything else closes it too, so opening the next card never leaves
+the last one up. A pointer opening the card leaves the focus where it was.
 
 **Touch screens.** The first tap on a trigger opens the card and holds back its default action —
 following a link, submitting a form — until the second tap. A tap outside closes the card, and

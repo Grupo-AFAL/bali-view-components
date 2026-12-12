@@ -33,6 +33,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
   sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
   `searchFilter` en una subclase del controlador puede quitar ese rodeo.
+- **`HoverCard`: una colocación lateral cae abajo o arriba cuando no cabe a ningún lado** (#1655).
+  Con `placement: "right-start"` (o cualquier `left*`/`right*`) y sin espacio a los lados, como en
+  un teléfono, la tarjeta abría fuera de la pantalla; ahora prueba lo que ya probaba Popper (la
+  otra alineación y el otro lado) y después `bottom` y `top`, así que sólo deja los lados cuando
+  no cabe en ninguno. Nuevo argumento `fallback_placements:` (valores de
+  `PLACEMENTS`) para dar otra lista. Ninguna app usa hoy una colocación lateral. **Qué hacer:**
+  nada; quien prefiera otra secuencia la pasa en `fallback_placements:`, y afal-apps puede volver a
+  `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.
 - **`DataTable`: el pie (resumen y paginación) va dentro de la tarjeta de `with_table` (#1656).**
   Con la superficie que trae el contenido (`with_table`, `with_content(surface: true)`), el pie
   se dibuja ahora dentro de esa tarjeta, bajo la tabla; antes quedaba fuera, sobre el gris de
@@ -87,6 +95,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   servidor debe decidir con `opened:` después de que la persona lo tocó, reemplazarlo sin morph
   (los tres `opened:` de afal-apps están en páginas sin morph). afal-apps puede volver a Reveal en
   `meetings/_origin_advanced` y `minute/_new_line`, que usan `<details>` por este issue.
+- **`HoverCard` con `open_on_click`: el teclado ya llega a la tarjeta y la cierra** (#1662,
+  #1664). Abierta con Enter o Espacio, el foco pasa al primer enlace, botón o campo de la tarjeta
+  (también al que llega con `hover_url`); Tab después del último sigue tras el disparador,
+  Shift+Tab antes del primero vuelve a él, y Escape la cierra y devuelve el foco al disparador
+  (dentro de un Modal cierra sólo la tarjeta; el siguiente Escape, el modal).
+  Que el foco salga del disparador y de la tarjeta la cierra, así que abrir otra tarjeta con el
+  teclado ya no las apila. Con el ratón el foco no se mueve. Las tarjetas con `open_on_click:
+  false` no cambian. Ninguna app tiene que hacer nada; afal-apps puede quitar la nota sobre #1662
+  de `meetings/meetings/calendar/_block.html.erb` y `_overflow.html.erb`.
+- **`Status`: la primera apertura del panel lo colocaba desplazado** (#1595). El controlador
+  medía la píldora con el panel todavía dentro de la celda; en un renglón con otra celda más
+  alta, la píldora se medía unos 20 px arriba de su lugar y el panel se quedaba así hasta el
+  siguiente `scroll` o `resize` (en una prueba de sistema, un clic con coordenadas podía caer
+  entre dos opciones). Ahora abre en su lugar desde la primera vez. Ninguna app tiene que hacer
+  nada.
+- **`submit-on-change`: `method` no ganaba sobre el `_method` del formulario de un registro
+  guardado** (#1686). Rails lee el verbo de `_method`, y el `form_with` de un registro guardado
+  trae `_method=patch`: con `method: "post"` hacia otra URL la petición llegaba como PATCH. Ahora
+  el envío del controlador manda también `_method` con el valor de `method` (salvo GET), después
+  de los campos, y es el que Rails lee. Con sólo `action`, el formulario conserva su método,
+  `_method` incluido. **Qué hacer:** nada.
+- **`submit-on-change`: con Atrás, el filtro mostraba la opción recién elegida sobre la página
+  anterior** (#1602). Turbo guarda en su caché el valor actual de cada control. Antes de que
+  guarde una página que se reemplaza, un formulario que envía por GET y se dibuja con la página
+  vuelve a lo que dibujó el servidor (`form.reset()`), SlimSelect y campos de texto incluidos.
+  Se quedan como estaban los que guardan al cambiar (POST/PATCH), los que llenan un `turbo-frame`
+  o viven dentro de uno, y los que tienen un control `data-turbo-permanent`: en ellos lo que el
+  servidor dibujó no es lo de la URL. Tampoco vuelve la fecha de un `Datepicker` (flatpickr hace
+  su campo `type="hidden"`, que `reset()` no toca). **Qué hacer:** nada; un
+  `turbo_exempts_page_from_cache` puesto sólo por esto en un filtro de página completa (como el
+  calendario de Comunicación en afal-apps) puede quitarse.
+- **`submit-on-change` con `action`/`method` dejaba de enviar tras un refresco por morph.** El
+  botón oculto que lleva `formaction` se agregaba una vez al conectar; el morph lo quitaba y el
+  siguiente cambio no mandaba nada, y la copia de la caché lo conservaba, así que cada Atrás
+  sumaba otro. Ahora el controlador lo vuelve a poner tras un morph o cuando un Turbo Stream
+  reemplaza los campos, y reutiliza el que trae la copia. Sigue siendo el botón por omisión de un
+  formulario sin botón propio, así que Enter va a `action`/`method` como antes.
+- **`TextareaController`: un morph de Turbo le quitaba la altura a `auto_grow` y vaciaba el
+  contador** (#1652). El morph pone los atributos del servidor sobre el mismo campo sin
+  reconectar el controlador: la altura volvía a `rows` con el texto cortado, y el
+  contador de `char_counter` quedaba en blanco. Ahora el controlador los vuelve a calcular en
+  `turbo:morph-element`, en un refresco de página o en un Turbo Stream con `method="morph"`.
+  **Qué hacer:** nada; un rodeo que disparaba `input` tras `turbo:morph` puede quitarse.
 - **`Pagination` se dibuja en una página fuera de rango de una lista de una sola página
   (#1615).** Con `?page=5` de una lista de 3 registros, Pagy sirve una página vacía cuyo
   `previous` apunta a la última, pero Bali sólo dibujaba el paginador con más de una página y la
