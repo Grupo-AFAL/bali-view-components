@@ -89,4 +89,64 @@ describe('Clipboard', () => {
       trigger().should('have.html', original)
     })
   })
+
+  // #1647. `value:` is copied as written: the source is read through innerText, which
+  // follows the CSS, and the source box's `truncate` puts every line on one.
+  describe('value', () => {
+    it('copies the value, not the source shown beside it', () => {
+      visitWithStubbedClipboard('/bali/clipboard/value_and_source')
+
+      cy.get('#copy-secret [data-clipboard-target="button"]').click()
+
+      cy.get('@writeText').should('have.been.calledOnceWith', 'token-8f3a91c2e7d04b6f')
+    })
+
+    it('keeps its line breaks and tabs', () => {
+      visitWithStubbedClipboard('/bali/clipboard/value_and_source')
+
+      cy.get('#copy-lines [data-clipboard-target="button"]').click()
+
+      cy.get('@writeText').should('have.been.calledOnceWith', 'Coffee\t2\nTea\t1')
+    })
+
+    it('copies with no source at all', () => {
+      visitWithStubbedClipboard('/bali/clipboard/with_value')
+
+      cy.get('#copy-text [data-clipboard-target="button"]').click()
+
+      cy.get('@writeText').should('have.been.calledOnceWith', 'Item\tQty\nCoffee\t2\nTea\t1')
+    })
+  })
+
+  // The trigger is the first child exactly when there is no source: `first:rounded-l-lg` gives
+  // it back the corners the group takes away.
+  describe('corners', () => {
+    const corners = $button => {
+      const style = getComputedStyle($button[0])
+      return [style.borderTopLeftRadius, style.borderBottomLeftRadius,
+        style.borderTopRightRadius, style.borderBottomRightRadius]
+    }
+
+    it('draws a trigger with no source with all four corners', () => {
+      cy.visit('/bali/clipboard/with_value')
+
+      cy.get('#copy-code [data-clipboard-target="button"]').should($button => {
+        const [topLeft, bottomLeft, topRight, bottomRight] = corners($button)
+        expect(topRight).to.not.equal('0px')
+        expect([topLeft, bottomLeft, bottomRight]).to.deep.equal([topRight, topRight, topRight])
+      })
+    })
+
+    it('keeps the left corners square beside a source, in either slot order', () => {
+      cy.visit('/bali/clipboard/value_and_source')
+
+      cy.get('#copy-secret [data-clipboard-target="button"], #copy-lines [data-clipboard-target="button"]')
+        .should('have.length', 2)
+        .each($button => {
+          const [topLeft, bottomLeft, topRight] = corners($button)
+          expect([topLeft, bottomLeft]).to.deep.equal(['0px', '0px'])
+          expect(topRight).to.not.equal('0px')
+        })
+    })
+  })
 })

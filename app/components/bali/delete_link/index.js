@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus'
 
-// The button of a `DeleteLink` rendered `in_form: true`. Its form arrives inside a <template>
-// and reaches the document only when the button is pressed, placed before the outer form. The
-// click's default action, which runs after this, submits it: the button's `form` attribute
-// names it.
+// The button of a `DeleteLink` or a `Button` rendered `in_form: true`, whose markup
+// Bali::DetachedForm writes. Its form arrives inside a <template> and reaches the document only
+// when the button is pressed, placed before the outer form. The click's default action, which
+// runs after this, submits it: the button's `form` attribute names it.
 //
 // Not placed inside the outer form: Chrome stops a nested form's submit event at the outer
 // form, so Turbo's listener on the document never sees it — measured, no confirm, and the page

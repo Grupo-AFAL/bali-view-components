@@ -33,6 +33,33 @@ class BaliFormBuilderRadioFieldsTest < FormBuilderTestCase
     assert_html(result, "label.label span")
   end
 
+  def test_radio_group_renders_an_options_meta_beside_its_text
+    result = builder.radio_group(:status, [ [ "Coordinators", 1, { meta: "23 people" } ], [ "Guests", 2 ] ])
+
+    assert_html(result, "label[for=movie_status_1] span + span.radio-meta", text: "23 people")
+    refute_html(result, "label[for=movie_status_2] .radio-meta")
+    refute_html(result, "input[meta]")
+  end
+
+  def test_radio_group_card_variant_draws_each_option_as_a_row
+    result = builder.radio_group(:status, [ [ "Coordinators", 1, { meta: "23 people" } ] ],
+                                 html: { variant: :card, radio_label_class: "max-w-md" })
+
+    assert_html(result, "label.radio-card.max-w-md[for=movie_status_1] input.radio")
+    refute_html(result, "label.label")
+    refute_html(result, "input[variant]")
+  end
+
+  def test_radio_group_raises_on_a_variant_it_does_not_know
+    assert_raises(ArgumentError) { builder.radio_group(:status, [ [ "One", 1 ] ], html: { variant: :tile }) }
+  end
+
+  def test_radio_group_reads_a_nil_variant_as_the_default
+    result = builder.radio_group(:status, [ [ "One", 1 ] ], html: { variant: nil })
+
+    assert_html(result, "label.label[for=movie_status_1]")
+  end
+
   # #radio_field
 
   def test_radio_field_renders_radio_inputs_for_each_value

@@ -17,16 +17,13 @@
     <% end %>
   <% end %>
 <% elsif in_form? %>
-  <%# The parser drops a `<form>` start tag inside another form, except inside a `<template>`. %>
-  <%= tag.button(type: 'submit', form: form_id, class: button_classes, **in_form_button_options) do %>
+  <%= tag.button(**detached_button_options(button_options.merge(class: button_classes))) do %>
     <% if icon_name.present? %>
       <%= render Bali::Icon::Component.new(icon_name, size: :small) %>
     <% end %>
 
     <%= name %>
-    <template data-delete-link-target="template">
-      <%= form_tag(href, method: :delete, id: form_id, hidden: true, data: confirm_data) {} %>
-    </template>
+    <%= detached_form(href, method: :delete, data: confirm_data) %>
   <% end %>
 <% else %>
   <%= button_to href, method: :delete,
