@@ -1147,7 +1147,8 @@ By default, the last crumb is the current page (`aria-current="page"`), and only
 no `href`. A crumb without `href` before it — a menu group, a level the viewer cannot open — is
 plain text. `active: true` makes a crumb the current page even with an `href`; `active: false`
 never does. Any other option of `with_item` (`id:`, `data:`, `aria:`, `class:`) lands on the
-crumb's `<li>`.
+crumb's `<li>`. `url:` and `path:` are not options: they warn and are dropped, and the crumb
+stays text. The link is `href:`.
 
 A crumb wider than 40% of the screen (20rem from 800px up) ends in «…», so one long name — a
 record's, in the middle of the trail — does not push the crumbs before it out of the box. The

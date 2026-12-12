@@ -127,6 +127,25 @@ class BaliBreadcrumbComponentTest < ComponentTestCase
     assert_selector('li#crumb-current[aria-describedby="trail-note"] > span[aria-current="page"]')
   end
 
+  def test_url_and_path_warn_to_use_href_and_stay_off_the_list_item
+    %i[url path].each do |key|
+      assert_deprecated(/Item\(#{key}:\) is not an option.*use `href:`/, Bali.deprecator) do
+        render_inline(Bali::Breadcrumb::Component.new) do |c|
+          c.with_item(name: "Catalog", key => "/catalog")
+          c.with_item(name: "Search")
+        end
+      end
+      assert_selector("li", text: "Catalog")
+      assert_no_selector("li[#{key}]")
+    end
+  end
+
+  def test_an_item_with_href_warns_nothing
+    assert_not_deprecated(Bali.deprecator) do
+      render_inline(Bali::Breadcrumb::Component.new) { |c| c.with_item(name: "Catalog", href: "/catalog") }
+    end
+  end
+
   # The box breadcrumb/index.css caps: a long name ends in «…» there, so its title carries it whole.
   def test_long_names_puts_each_name_in_a_box_titled_with_it
     render_inline(Bali::Breadcrumb::Component.new) do |c|

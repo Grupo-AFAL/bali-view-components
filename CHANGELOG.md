@@ -325,10 +325,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`Breadcrumb`: las opciones de `with_item` llegan al `<li>` de la miga** (#1764). Salvo
-  `class:` y `title:`, se perdían en silencio (`id:`, `data:`, `aria:`). Sin opciones, la miga sale
-  igual. **Qué hacer:** nada. gobierno-corporativo pasa `url:` en una miga de
-  `data_catalog/searches/show`: no es opción de la miga (es `href:`), así que sigue sin ser enlace y
-  ahora sale como atributo `url` del `<li>`.
+  `class:` y `title:`, se perdían en silencio (`id:`, `data:`, `aria:`). `url:` y `path:` no son
+  opciones de la miga: avisan por `Bali.deprecator` («use `href:`») y no llegan al `<li>`; la miga
+  sigue siendo texto, como antes. Sin opciones, el `<li>` ya no lleva `class=""`. **Qué hacer:**
+  en gobierno-corporativo, `app/views/data_catalog/searches/show.html.erb:7`, cambiar `url:` por
+  `href:` en la miga del catálogo.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

@@ -1,4 +1,4 @@
-<li <%= tag.attributes(item_attributes) %>>
+<%= tag.li(**options) do %>
   <% if link? %>
     <%= render Bali::Link::Component.new(href: href, name: crumb_label, icon: icon, plain: true, class: link_classes) %>
   <% else %>
@@ -9,4 +9,4 @@
       <%= crumb_label %>
     <% end %>
   <% end %>
-</li>
+<% end %>
