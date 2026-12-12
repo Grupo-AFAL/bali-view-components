@@ -219,7 +219,7 @@ class BaliLinkComponentTest < ComponentTestCase
     end
   end
 
-  # Only a GET is refused: what a non-GET link does with it is left as it was.
+  # Only a GET is refused; a non-GET link is left as it was.
   def test_confirm_on_a_non_get_link_is_not_rejected
     render_inline(Bali::Link::Component.new(name: "Archive", href: "/archive", method: :patch,
                                             confirm: "Archive it?"))

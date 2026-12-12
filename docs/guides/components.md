@@ -4385,8 +4385,10 @@ Navigation links, optionally styled as buttons.
 - Use `Link` for **navigation** (goes to a URL)
 
 A GET link raises on `confirm:`: it sends nothing a question could hold, so the attribute
-was painted and the click went ahead. Ask before the request that changes something
-(`DeleteLink`, `Button` with `method:`). A blank `confirm:` asks nothing and is dropped.
+was painted and the click went ahead. Ask before the request that changes something:
+`confirm:` on a `DeleteLink` or a Dropdown item with a non-GET `method:`, or
+`form: { data: { turbo_confirm: } }` on a `Button` with `method:`. A blank `confirm:` asks
+nothing and is dropped.
 
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;
 `modal: { id: }` addresses the modal with that id; `modal: { id:, local: true }` opens a
