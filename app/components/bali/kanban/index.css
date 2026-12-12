@@ -84,7 +84,8 @@
 /* ── height: :full ────────────────────────────────────────────────────────
  * ShowPage's recipe (show_page/index.css) carried down from its body to the
  * board: `height: 100%` and a flex chain with `min-height: 0` on every link,
- * nothing measured, so with no bounded ancestor the board grows with its cards.
+ * nothing measured, so with no bounded ancestor the board grows with its cards,
+ * from its floor (below) up.
  * Only from `lg` up; below it the container keeps `:viewport`'s cap (`max-lg:`
  * in component.rb) and the page scrolls as it always did.
  *

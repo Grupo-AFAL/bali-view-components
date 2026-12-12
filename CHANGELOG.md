@@ -524,14 +524,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cadena flex le daba al tablero sólo lo que dejaba la página: a 1093×526 (una laptop al 125 %),
   bajo 400 px de encabezado, pestañas y filtros, 84 px, menos que una tarjeta, y `<main>` no se
   desplazaba. Desde `lg` el `.kanban-board` tiene ahora `min-height: 22rem`: si la pantalla deja
-  menos, `<main>` se desplaza hasta el tablero; si deja más (1440×900), nada cambia. **Qué
-  hacer:** quitar el `lg:min-h-[22rem]` que se haya puesto en la `class:` del tablero; una
+  menos, `<main>` se desplaza hasta el tablero; si deja más (1440×900), nada cambia. Un tablero
+  `:full` sin ancestro acotado y con pocas tarjetas mide ahora 22rem en vez de ajustarse a ellas.
+  **Qué hacer:** quitar el `lg:min-h-[22rem]` que se haya puesto en la `class:` del tablero; una
   utilidad `lg:min-h-*` ahí sigue reemplazando el piso sin `!`, y `lg:min-h-0` lo quita.
-- **Docs: el toast propio de un rechazo en `Kanban` no depende de `response_kind`** (#1756). Se ve
-  también con `:html`, porque `@rails/request.js` dibuja el stream según el tipo de la respuesta;
-  lo que sólo da `:turbo_stream` es regresar la tarjeta ante un 2xx que llegó por redirección y
-  correr la rama `format.turbo_stream` de un `respond_to`. El ejemplo de `SortableList` de la guía
-  manda el movimiento a un recurso propio (`task_position_path`), no al `update` del registro.
+- **Docs (#1756):** el toast propio de un rechazo en `Kanban` se ve con cualquier `response_kind`,
+  no sólo con `:turbo_stream`; el ejemplo de `SortableList` usa el recurso de posición.
 
 ### Dependencies
 

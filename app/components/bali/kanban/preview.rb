@@ -61,9 +61,9 @@ module Bali
       # holding a ShowPage with `height: :full`: the board ends where the page body ends, each
       # column scrolls its own cards and the box does not scroll. No offset to guess, unlike
       # `:viewport`'s `--bali-kanban-offset`. It is `height: 100%` and a flex chain, so there
-      # has to be a bounded ancestor: with none the board grows with its cards. The `div`s
-      # between the page body and the board belong to the app, and the board reaches
-      # through them. From `lg` up; below it the board caps like `:viewport`.
+      # has to be a bounded ancestor: with none the board grows with its cards, from its floor
+      # up. The `div`s between the page body and the board belong to the app, and the board
+      # reaches through them. From `lg` up; below it the board caps like `:viewport`.
       #
       # `box: short` is a short screen: what the box leaves the board is less than a card. The
       # board keeps a floor of 22rem instead, and the box, which scrolls like an AppLayout's

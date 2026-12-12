@@ -4630,7 +4630,9 @@ screen.
 
 Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
 17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with
-its cards. The `bali/kanban/full_height` scenario in Lookbook is the whole pairing.
+its cards, from the floor up: from `lg`, one with a card per column is 22rem tall (352px, where
+it hugged them at 170px in that scenario). The `bali/kanban/full_height` scenario in Lookbook is
+the whole pairing.
 
 **What an element between the body and the board can be** (measured on that scenario, 1280×800):
 
