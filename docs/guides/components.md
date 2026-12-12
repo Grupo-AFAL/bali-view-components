@@ -5578,6 +5578,16 @@ the way the UI that owns its attribute reads it back: **flat** under `q` for a
 `simple: true` attribute, so the value lands in its own control; as a condition of the
 **advanced panel's first group** otherwise, so it renders as a removable pill.
 
+**A flat condition under the panel.** A listing painted with the panel alone still filters by
+a flat `q[status_eq]` — a default, a bookmark, a dashboard link — through the `simple: true`
+attribute or the `attribute` that permits it. The panel draws the ones it can write as one more
+AND group and counts them on its button, and Apply sends them in the group shape. The rest (a
+bare scope key, an `advanced: false` filter, a date range) travel as hidden fields of the panel
+and of the quick search, so Apply keeps them. Under an OR between the panel's groups nothing is
+drawn, because the extra group would change the query: everything travels hidden. A flat key
+the host already hands the panel through `preserved_params:` (a screen that also paints the
+simple row) is left as it is.
+
 **Four things turn the redirect off**, each of them the user having already answered:
 
 | Gate | Why |

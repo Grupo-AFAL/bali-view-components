@@ -195,6 +195,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   debajo de `sm` su texto iba `hidden`, que también lo saca del árbol de accesibilidad, y un lector
   de pantalla anunciaba sólo «botón». Ahora va `sr-only`: el botón se llama «Filtros» en cualquier
   ancho, «Filtros 1» con la insignia, y se ve igual. **Qué hacer:** reconstruir el CSS.
+- **`Filters`: una condición plana de la URL filtraba, pero el panel no la mostraba y «Aplicar»
+  la borraba** (#1699). Con `?q[register_status_eq]=CERRADA` no había insignia y «Aplicar» mandaba
+  la fila vacía. Ahora el panel dibuja las que sabe escribir como un grupo «y» más y las cuenta;
+  las demás (un scope pelón, un `advanced: false`, un rango de fechas) viajan ocultas. Con «o»
+  entre grupos no se dibuja ninguna. **Qué hacer:** nada; un `preserved_params:` con esas llaves
+  (GC, Políticas de Acceso IA) las deja como estaban.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

@@ -112,10 +112,10 @@ module Bali
         # Auto-populate from filter_form if not explicitly provided
         resolved_attributes = available_attributes || @filter_form&.available_attributes || []
 
-        # Auto-populate filter_groups from filter_form unless explicitly provided
-        if !options.key?(:filter_groups) && @filter_form.respond_to?(:filter_groups)
-          options[:filter_groups] = @filter_form&.filter_groups
-        end
+        # The panel reads its groups off the form (`panel_filter_groups`, with the flat conditions
+        # it can draw) unless `filter_groups:` is given, and re-emits the flat filters it does not
+        # draw (#1699).
+        options[:filter_form] = @filter_form if !options.key?(:filter_form) && @filter_form.respond_to?(:filter_groups)
 
         # Auto-populate storage_id from filter_form unless explicitly provided
         options[:storage_id] ||= @filter_form&.storage_id if @filter_form.respond_to?(:storage_id)

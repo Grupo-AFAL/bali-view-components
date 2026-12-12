@@ -26,13 +26,15 @@ module Bali
       #   `operators:`, `default_operator:` and `nullable:` (see `FilterForm.filter_attribute`)
       #   Types: :text, :number, :date, :datetime, :select, :boolean
       # @param filter_groups [Array<Hash>] Initial filter state (from URL params). Without it,
-      #   the `filter_form:`'s `filter_groups`; without either, one empty group.
+      #   the `filter_form:`'s `panel_filter_groups` (its groups plus the flat conditions the
+      #   panel can draw); without either, one empty group.
       # @param apply_mode [Symbol] :batch (default) or :live
       # @param combinator [Symbol, nil] :and or :or - how groups are combined, as applied.
       #   Without it, the `filter_form:`'s `applied_combinator`; without either, :and, which
       #   is painted but not re-emitted as a choice.
-      # @param filter_form [Bali::FilterForm, nil] The applied state of a panel rendered outside
-      #   a DataTable: its groups and combinator, each overridden by the explicit argument.
+      # @param filter_form [Bali::FilterForm, nil] The applied state: its groups and combinator,
+      #   each overridden by the explicit argument, and the flat filters the panel does not draw,
+      #   which both forms re-emit. DataTable passes its own.
       # @param max_groups [Integer] Maximum number of filter groups allowed
       # @param popover [Boolean] Whether to show filters in a popover (default: true)
       # @param button_text [String] Text for the popover trigger button
@@ -72,7 +74,8 @@ module Bali
         @url = url
         @preserved_params = preserved_params || {}
         @available_attributes = normalize_attributes(available_attributes)
-        @filter_groups = filter_groups.presence || filter_form&.filter_groups.presence || [ default_filter_group ]
+        @filter_groups = filter_groups.presence || panel_groups_of(filter_form).presence || [ default_filter_group ]
+        @flat_filters = flat_filters_of(filter_form)
         @apply_mode = apply_mode
         # `@applied_combinator` is nil when the state did NOT carry `q[m]`; `@combinator` keeps
         # the render default ("and"). Re-emitting the default as if the user had chosen it
@@ -173,15 +176,46 @@ module Bali
       # `Bali::Filters::ActiveFilterParams` because a bulk action posting "act on the whole
       # filtered result" has to say WHICH result with the very same pairs.
       def active_filter_hidden_fields
-        safe_join(
-          active_filter_params.map { |name, value| helpers.hidden_field_tag(name, value, id: nil) }
-        )
+        hidden_fields(active_filter_params + flat_filter_params)
+      end
+
+      # The flat filters the panel does not draw (`q[without_manager]=1` from a link), so that
+      # Apply keeps them: the GET submit sends only this form's fields (#1699).
+      def flat_filter_hidden_fields
+        hidden_fields(flat_filter_params)
       end
 
       private
 
       def active_filter_params
         ActiveFilterParams.group_pairs(filter_groups, combinator: @applied_combinator)
+      end
+
+      def flat_filter_params
+        ActiveFilterParams.flatten("q" => @flat_filters)
+      end
+
+      def hidden_fields(pairs)
+        safe_join(pairs.map { |name, value| helpers.hidden_field_tag(name, value, id: nil) })
+      end
+
+      def panel_groups_of(filter_form)
+        return filter_form&.filter_groups unless filter_form.respond_to?(:panel_filter_groups)
+
+        filter_form.panel_filter_groups(except: preserved_filter_keys)
+      end
+
+      def flat_filters_of(filter_form)
+        return {} unless filter_form.respond_to?(:flat_filters_outside_panel)
+
+        filter_form.flat_filters_outside_panel(except: preserved_filter_keys)
+      end
+
+      # The `q[...]` keys the host already hands the panel through `preserved_params:`
+      # (gobierno-corporativo's `preserved_simple_filter_params`, on a screen that also paints
+      # the simple row): they travel as they are and are drawn by that row.
+      def preserved_filter_keys
+        preserved_query_params.filter_map { |name, _| name[/\Aq\[([^\]]+)\]/, 1] }.uniq
       end
 
       def normalize_attributes(attributes)

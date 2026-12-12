@@ -17,7 +17,43 @@ module Bali
       # listing showed.
       CONTROL_CHARACTER = /[[:cntrl:]]/
 
+      # `filter_groups` plus the flat state the panel can draw, as one more AND group. A bookmark
+      # or a dashboard link writes `q[status_eq]`, which filters as a simple filter or an
+      # `attribute`; the panel drew an empty row over it and Apply sent that row instead (#1699).
+      # Under an OR between groups the extra group would change the query, so there nothing
+      # folds and {#flat_filters_outside_panel} carries it all.
+      #
+      # @param except [Array<String>] flat keys the page already re-emits on its own: the host's
+      #   `preserved_params:` on a screen that also paints the simple row
+      # @return [Array<Hash>] the shape of {FilterGroupParser#filter_groups}
+      def panel_filter_groups(except: [])
+        folded = panel_foldable_filters(except)
+        return filter_groups if folded.empty?
+
+        filter_groups + [ parse_filter_group(folded.merge("m" => "and").deep_symbolize_keys) ]
+      end
+
+      # The flat state {#panel_filter_groups} leaves out (a bare scope key, an `advanced: false`
+      # filter, a date range), keyed as it travels under `q`: the panel re-emits it so that Apply
+      # does not drop it. The quick search is not here; its box carries it.
+      #
+      # @param except [Array<String>] as in {#panel_filter_groups}
+      # @return [Hash{String => Object}]
+      def flat_filters_outside_panel(except: [])
+        flat_filter_state(except).except(*panel_foldable_filters(except).keys)
+      end
+
       private
+
+      def flat_filter_state(except)
+        active_filters.except(*search_param_names, *except.map(&:to_s))
+      end
+
+      def panel_foldable_filters(except)
+        return {} if panel_condition_keys.nil? || (applied_combinator == "or" && filter_groups.any?)
+
+        flat_filter_state(except).select { |key, value| applicable_condition?(key, value) }
+      end
 
       # A text condition in the variant this ransack gets (`RansackParamName.text_predicate`): a
       # saved view, the filter cache or a bookmark written under ransack 5 carries `name_cont`
