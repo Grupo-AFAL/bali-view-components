@@ -4672,10 +4672,13 @@ yours: the classes on it have to be in your Tailwind build, as anything in your 
       } } %>
 ```
 
-A refresh by morph leaves an open dialog where it is. When the form submits to the page (not
-to a `<turbo-frame>`), Turbo itself stops the submission that asked as the refresh's visit
-starts, so accepting that one question sends nothing (#1750); the confirmations after it ask
-and act as usual.
+A refresh of the page that arrives while a submission to the page is asking waits for the
+answer, since its visit would stop that submission: it comes right after a cancel, after the
+submission once it succeeds, and never after a 422, whose errors it would erase. An answer that
+is a page of its own (a redirect) needs no refresh after it. Several refreshes in that time
+come as one. A form in a `<turbo-frame>` is not stopped by a visit, so its refresh is not held:
+the page morphs under the open dialog, which stays, and accepting sends the form as it was when
+Turbo asked.
 
 A button the trigger leaves unlabelled reads **Aceptar**/**Cancelar** under
 `<html lang="es">` (or any `es-*`) and **OK**/**Cancel** under any other

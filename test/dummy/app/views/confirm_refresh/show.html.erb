@@ -1,0 +1,29 @@
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<%# The token changes on every render, so a test can tell whether a refresh reached the page. %>
+<div class="flex flex-col items-start gap-4 p-8" id="confirm-refresh">
+  <p>Rendered <span data-test="page-token"><%= SecureRandom.hex(4) %></span></p>
+  <div id="capture-errors">
+    <% if @error %>
+      <p class="text-error" data-test="capture-error"><%= @error %></p>
+    <% end %>
+  </div>
+
+  <%= render Bali::Button::Component.new(name: "Archive the meeting", href: "/lookbook/noop", method: :post,
+                                         data: { turbo_confirm: "Archive this meeting?" }) %>
+  <%= render Bali::Button::Component.new(name: "Mark as reviewed", href: review_confirm_refresh_path, method: :post,
+                                         data: { turbo_confirm: "Mark this meeting as reviewed?" }) %>
+  <%= render Bali::Button::Component.new(name: "Reopen the meeting", href: reopen_confirm_refresh_path, method: :post,
+                                         data: { turbo_confirm: "Reopen this meeting?" }) %>
+  <%= render Bali::Button::Component.new(name: "Close the capture", href: close_confirm_refresh_path, method: :post,
+                                         data: { turbo_confirm: "Close the capture?" }) %>
+  <%= render Bali::Button::Component.new(name: "Lock the minutes", href: lock_confirm_refresh_path, method: :post,
+                                         data: { turbo_confirm: "Lock the minutes?" }) %>
+  <%= render Bali::Link::Component.new(name: "Return the role", href: "/lookbook/noop", method: :post,
+                                       data: { turbo_confirm: "Return the role to its holder?" }) %>
+
+  <%# `button_to`, not Bali::Button: the frame's answer is a GET, which Bali::Button does not send. %>
+  <%= turbo_frame_tag "token-frame" do %>
+    <%= button_to "Draw a token", "/lookbook/token_frame", method: :get, class: "btn",
+                  form: { data: { turbo_confirm: "Draw a new token?" } } %>
+  <% end %>
+</div>

@@ -481,10 +481,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
   `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
   diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
-  `<body>`) la siguiente confirmación pregunta de nuevo. Si el formulario se envía a la página
-  (no a un `<turbo-frame>`), aceptar la pregunta que estaba abierta durante el refresh no envía
-  nada: Turbo detiene ese envío al empezar la visita (#1750).
+  `<body>`) la siguiente confirmación pregunta de nuevo.
   **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
+- **`ConfirmDialog`: un refresco con la pregunta de `turbo_confirm` abierta ya no cancela el envío
+  a la página** (#1750). La visita del refresco detenía el envío que esperaba la respuesta, y
+  «Aceptar» no mandaba nada (un formulario a la página o una liga con `data-turbo-method`). Ahora el
+  refresco espera la respuesta: llega en seguida al cancelar, después del envío si salió bien y no
+  trajo una página propia (una redirección ya la trae), y nunca tras un 422, para no borrar sus
+  errores; varios refrescos llegan como uno. Un formulario en un `<turbo-frame>` no cambia.
+  **Qué hacer:** nada. En afal-apps lo ven los `turbo_confirm` de la página de una sesión
+  (`meetings/meetings/show`), que se refresca cada pocos segundos mientras graban sus dispositivos.
 - **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
   pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
   se salía de su columna y el borde la recortaba («Seguimientc» a 326 px). Ahora esa columna crece
