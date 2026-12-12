@@ -1,0 +1,26 @@
+<div data-controller="popover-demo" class="space-y-4">
+  <div class="relative max-h-64 overflow-y-auto rounded-box border border-base-300" data-testid="rows">
+    <ul class="divide-y divide-base-300">
+      <% 1.upto(12) do |n| %>
+        <li class="flex items-center gap-3 p-2">
+          <span class="font-mono text-xs text-base-content/70"><%= format("00:%02d", n * 4) %></span>
+          <p class="flex-1 text-sm">Line <%= n %> of the transcript</p>
+          <%= render Bali::Button::Component.new(name: "Choose person", size: :sm, style: :outline,
+                                                 aria: { controls: "line-people", expanded: false },
+                                                 data: { line: "Line #{n}" }) %>
+        </li>
+      <% end %>
+    </ul>
+
+    <%= render Bali::Popover::Component.new(id: "line-people", class: "w-56", aria: { label: "Who said it" },
+                                            data: { action: "bali:popover:opened->popover-demo#point" }) do %>
+      <p class="px-2 pb-2 text-xs text-base-content/70" data-popover-demo-target="line"></p>
+      <% [ "Ana García López", "Luis Pérez", "Marta Ruiz" ].each do |person| %>
+        <%= render Bali::Button::Component.new(name: person, variant: :ghost, size: :sm, class: "w-full justify-start",
+                                               data: { action: "popover-demo#assign popover#close", popover_demo_person_param: person }) %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <p class="text-sm" aria-live="polite" data-popover-demo-target="result"></p>
+</div>

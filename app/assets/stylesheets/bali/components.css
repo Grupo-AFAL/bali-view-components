@@ -34,6 +34,7 @@
 @import "../../../components/bali/tooltip/index.css" layer(components);
 @import "../../../components/bali/status/index.css" layer(components);
 @import "../../../components/bali/hover_card/index.css" layer(components);
+@import "../../../components/bali/popover/index.css" layer(components);
 @import "../../../components/bali/tag/index.css" layer(components);
 @import "../../../components/bali/legend/index.css" layer(components);
 @import "../../../components/bali/alert/index.css" layer(components);

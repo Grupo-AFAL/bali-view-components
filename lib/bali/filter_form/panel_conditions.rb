@@ -44,7 +44,7 @@ module Bali
         unless defined?(@applied_groupings) && @applied_groupings_source.equal?(@groupings)
           @applied_groupings_source = @groupings
           @applied_groupings = normalize_groupings(@groupings)&.filter_map { |index, group|
-            applicable = applicable_group(group.stringify_keys)
+            applicable = applicable_group(renamed_conditions(group.stringify_keys))
             [ index.to_s, applicable ] if applicable
           }.to_h.presence
         end
@@ -62,6 +62,26 @@ module Bali
 
         groups.transform_values { |group| unwrap_params(group) }.select { |_index, group| group.is_a?(Hash) }
               .transform_values { |group| group.transform_keys { |key| current_condition_key(key) } }.presence
+      end
+
+      # The group's conditions on an attribute the panel used to offer under another name
+      # (`formerly:`, #1608) under the name it has now, from a bookmark, a saved view or the filter
+      # memory. Read off `available_attributes` like the gate, so never in `initialize`, and
+      # therefore not in `normalize_groupings`: `groupings` keeps the key as it arrived.
+      def renamed_conditions(group)
+        return group if former_attribute_names.empty?
+
+        with_current_keys(group) do |key|
+          attribute, operator = parse_condition_key(key)
+          current = former_attribute_names[attribute]
+          current && "#{current}_#{operator}"
+        end
+      end
+
+      def former_attribute_names
+        @former_attribute_names ||= available_attributes.each_with_object({}) do |attribute, names|
+          Array(attribute[:formerly]).each { |former| names[former.to_s] = attribute[:key].to_s }
+        end
       end
 
       # The group's conditions that pass, with its combinator; nil when none does.
@@ -82,6 +102,7 @@ module Bali
       # The value the query can take under `key`, whoever wrote it: the panel, a flat
       # `attribute` or a simple filter (#1351).
       def queryable_condition?(key, value)
+        return queryable_value?(value) && readable_date_range?(value) if date_range_attributes.include?(key)
         return queryable_value?(value) unless list_predicate?(key)
 
         Array.wrap(value).all? { |member| queryable_value?(member) } && fits_column?(key, value)
@@ -126,6 +147,12 @@ module Bali
       def list_predicate?(key)
         predicate = Ransack::Predicate.detect_from_string(key)
         predicate.present? && Ransack::Predicate.named(predicate).wants_array
+      end
+
+      # A range `result` would apply as no range (#1601). Read as emptied, not as absent, so a
+      # simple filter's control does not paint it and the memory does not keep it.
+      def readable_date_range?(value)
+        value.blank? || !Bali::Types::DateRangeValue.new.cast(value).nil?
       end
 
       def queryable_value?(value)

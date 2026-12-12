@@ -69,8 +69,23 @@ class BaliTypesDateRangeValueTest < ActiveSupport::TestCase
     assert_equal 23, range.last.hour
   end
 
-  def test_cast_leaves_an_unknown_token_to_the_ordinary_parsing_path
-    assert_raises(NoMethodError) { @type.cast("next_century") }
+  def test_cast_reads_an_unknown_token_as_no_range
+    assert_nil @type.cast("next_century")
+  end
+
+  # #1601: typed into the address bar, never sent by the picker. Each one raised, and the
+  # listing answered 500.
+  def test_cast_reads_a_range_it_cannot_parse_as_no_range
+    [ "basura", "a", " to ", "2026-13-45 to 2026-14-50", "2026-01-01 to basura" ].each do |value|
+      assert_nil @type.cast(value), value
+    end
+  end
+
+  # An end given and unreadable is not an open end: `2026-01-01..basura` is not "from January".
+  def test_cast_reads_a_stringified_range_with_an_unreadable_end_as_no_range
+    [ "basura..x", "2026-01-01..basura", "basura..2026-01-01", "2026-13-45..2026-14-50" ].each do |value|
+      assert_nil @type.cast(value), value
+    end
   end
 
   # additivity — everything below is the behaviour presets had to leave alone

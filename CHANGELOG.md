@@ -133,6 +133,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   como atributo `disabled` del `<a>`, que no significa nada en una liga (ninguna app lo pasa hoy).
   En afal-apps, `td_flow/initiatives/_tabs.html.erb` puede cambiar sus clases, `aria-*`,
   `"title"` y el `span` oculto por `disabled: true, disabled_reason:`.
+- **`FilterForm`: `formerly:` declara las llaves anteriores de un filtro renombrado** (#1608). Una
+  vista guardada, la memoria de filtros o una liga con la llave vieja listaban todo, en silencio y
+  con el nombre de la vista en «Vistas». Con `filter_attribute :owner_id, formerly: :assignee_id`
+  (o `formerly:` en un hash de `available_attributes` o de `simple_filters:`), las condiciones del
+  panel y las llaves de un filtro simple escritas con la llave vieja se aplican, se pintan y se
+  comparan con la nueva. Va donde el panel lee el atributo: en un form que sobrescribe
+  `available_attributes`, en ese hash. Guía: «Renaming a filter's key». **Qué hacer:** nada; las
+  apps que renombraron llaves pueden cambiar sus sobrescrituras de métodos privados por
+  `formerly:`. En afal-apps, `TDFlow::InitiativesFilterForm` lo pone en el hash de
+  `effective_program_id` de su `available_attributes` (no en su `filter_attribute`, que es
+  `advanced: false`) y borra su `normalize_groupings`; su `status_chosen?` sigue funcionando con
+  el de Bali, que conserva las llaves de estado. `Finance::Terminals::RestaurantsFilterForm`
+  cambia sus tres métodos por `formerly: :vigencia` en `filter_attribute :register_status`.
+- **`Bali::Popover`: un panel que se dibuja una vez y abren muchos disparadores** (#1616, #1688).
+  Lo abre junto a sí todo elemento con `aria-controls` igual a su `id:`; otro disparador lo mueve
+  sin cerrarlo. Emite `bali:popover:opened` (`detail.anchor`) y `bali:popover:closed`
+  (`detail.reason`): `focusout` si el foco sale, también al pulsar un botón o campo de fuera;
+  `outside` si se pulsa fuera algo que no toma el foco; `escape`, `trigger` o `close`. El panel se
+  queda en el árbol del anfitrión, `class:` le da el ancho (`w-80` por omisión) y `open(range)` lo
+  ancla a una selección de texto. Usa `tippy.js`, como Tooltip. **Qué hacer** (sin probar en
+  afal-apps): `meetings/spelling_controller.js` puede soltar `place()`, `hide()` y su caja `fixed`
+  y llamar `open(range)` / `close()`. `_line_people` es candidato a cambiar su `Bali::Modal` local
+  por un `Bali::Popover`; lo que hoy hace `named` tras `bali:modal:success` pasaría a
+  `turbo:submit-end` del formulario. `communications/picker_controller.js` es candidato sin
+  probar: usa la capa superior y `visualViewport`, que Popover no tiene.
+- **`FeedbackWidget` se abre directo en un reporte: `report_param:` y `bali:feedback:open`**
+  (#1618). Con `report_param: "retroalimentacion"`, una página cuya dirección trae
+  `?retroalimentacion=42` abre el panel en `{opina_url}/embed/feedback_posts/42` y quita el
+  parámetro de la dirección, también del registro de Turbo. Se lee en cada `turbo:load`, así que
+  funciona desde el `open_item` y el `open_notice` de la bandeja, que redirigen. En una carga
+  completa el panel se abre en el `load` de la página, no en el primer cuadro, y eso pide el
+  bundle como `type: "module"` (o `defer`), como lo cargan todas las apps. Un formulario en un
+  drawer o modal cuya respuesta es una página entera no lo abre: el parámetro se queda en la
+  dirección y al recargar sí abre. El id sólo admite letras, números, `_` y `-`. Desde
+  JavaScript, `bali:feedback:open` en `document` con `detail: { report: 42 }` hace lo mismo; sin
+  `report`, abre la lista. Sin la opción nada cambia, y el `src` del `iframe` se sigue asignando
+  dentro del clic del `trigger`. **Qué hacer:** nada; afal-apps puede pasar
+  `report_param: TDFlow::FeedbackItem::PANEL_PARAM` en `shared/_feedback_widget` y retirar
+  `feedback_widget_opener_controller.js`, su registro (`controllers/index.js:78-79`), el `div` que
+  lo envuelve y los comentarios que lo nombran (`td_flow/feedback_item/askable.rb:10` y
+  `shared/_feedback_widget.html.erb:9`).
+- **`FeedbackWidget` dice quién actúa cuando el anfitrión suplanta: `acting_user_id:`** (#1617).
+  `Component` y `TokenGenerator` lo firman como el claim `act: { sub: }` de RFC 8693, junto al
+  `sub` de la persona suplantada, para que el panel pueda negarse a escribir en su nombre. Es el
+  mismo tipo de id que `user_id` (las apps pasan `idp_id`). No se firma si viene en blanco ni si
+  es el mismo `user_id`, así que se puede pasar el `acting_user` de bali-auth, que es
+  `current_user` cuando nadie suplanta. Sin la opción, el token sale idéntico byte por byte.
+  **Qué hacer:** las siete apps con bali-auth (afal-apps, centinela-web, costa-norte, garita,
+  gobierno-corporativo y pos-bridge en v0.21.0; talento en v0.8.5; todas tienen el helper
+  `acting_user`) agregan `acting_user_id: acting_user&.idp_id` en `shared/_feedback_widget`;
+  identity no suplanta y no cambia. El token sólo informa: queda un seguimiento en afal-apps
+  (TDFlow), sin issue todavía, para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
+  rechazar con él las escrituras del panel y el `POST …/badge/read`.
 - **`Bali::Overflow`: una caja con alto máximo que avisa que tiene más** (#1676). El contenido
   se desplaza dentro de la caja (20rem por omisión; `content_class: "max-h-96"` lo cambia sin `!`);
   mientras esconde algo abajo, el fondo se desvanece y un botón «Ver todo» (`show_all:` cambia el
@@ -456,6 +509,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mínimo de daisyUI; el relleno se cambia con `--step-gutter`, no con `px-*`, que la línea no
   sigue. En afal-apps, `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de
   cada paso y pasar sus `link_to` a `href:`/`current_page:` (#1639).
+- **`FilterForm`: un atributo plano que el form ya no declara, guardado en la memoria de filtros,
+  ya no da 500** (#1701). Con la memoria prendida, abrir el listado sin parámetros daba
+  `ActiveModel::UnknownAttributeError` en cada navegador que la tuviera guardada, sin salida desde
+  la página. Ahora esa llave no es filtro, igual que en una vista guardada. **Qué hacer:** nada;
+  afal-apps puede retirar el `attribute :without_responsible` con su writer vacío de
+  `Finance::Terminals::DistrictsFilterForm`.
+- **`FilterForm`: un rango de fechas que no se puede leer ya no da 500** (#1601). Escritos a mano en
+  la URL, `?q[created_at]=basura` y un mes 13 hacían tronar `Bali::Types::DateRangeValue#cast`, y
+  `2026-01-01..basura` filtraba desde enero; ahora los tres regresan `nil`, y el `FilterForm` los
+  trata como sin filtro: ni filtra, ni cuenta, ni se pinta (en un filtro simple tampoco se guarda
+  en la memoria), y una memoria o vista guardada que ya lo tenga abre el listado completo.
+  **Qué hacer:** nada; afal-apps puede retirar el `initialize` de
+  `Communications::ArchiveFilterForm` que quitaba el rango antes de `super`.
+- **`SavedViews`: un atajo o una vista guardada sobre un atributo tipado del `FilterForm` ya se
+  marca activo** (#1607). Con `attribute :x, :boolean` (o `:integer`, `:date`), la URL del atajo
+  traía `"1"` y el form tenía `true`, así que «Vistas» nunca lo nombraba; una vista guardada con una
+  fecha tampoco, porque el jsonb la regresa como texto. Ahora los dos lados se comparan con el tipo
+  de cada atributo. **Qué hacer:** nada; un atributo que se dejó sin tipo sólo para que su atajo
+  se marcara (afal-apps, `with_overdue_interviews` en `TDFlow::InitiativesFilterForm`) ya puede
+  tiparse.
 - **`BpmnEditor`: COM-20 nombra el gateway interior aunque otra rama de la apertura entre a sus
   caminos** (#1704). Si el «No» de la decisión exterior llegaba a un cierre por el que pasaba uno
   de los caminos del gateway interior, el aviso decía «un camino se divide sin gateway» y no

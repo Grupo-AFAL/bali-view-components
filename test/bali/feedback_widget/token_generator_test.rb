@@ -70,17 +70,55 @@ class BaliFeedbackWidgetTokenGeneratorTest < ActiveSupport::TestCase
     assert_not payload.key?("name")
   end
 
+  # Minted with these inputs at this instant by the generator before `acting_user_id:` existed.
+  # Every host that does not impersonate keeps handing the embed this exact string (#1617).
+  def test_without_an_acting_user_the_token_is_the_one_minted_before_the_option
+    minted_before = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." \
+                    "eyJzdWIiOiJpZHAtNDIiLCJlbWFpbCI6ImFuYUBleGFtcGxlLmNvbSIsInByb2plY3Rfc2x1ZyI6Im15LXByb2plY3QiLC" \
+                    "JleHAiOjE4MDAwMDM2MDAsIm5hbWUiOiJBbmEgTMOzcGV6In0." \
+                    "m82r7voTuTNLFAW-BMlz5BF7CbrC5cLsGOoN6yWXoVg"
+
+    travel_to(Time.zone.at(1_800_000_000)) do
+      assert_equal minted_before, generate_token(project_slug: "my-project", user_id: "idp-42",
+                                                 email: "ana@example.com", user_name: "Ana López")
+    end
+  end
+
+  def test_an_acting_user_is_signed_as_the_act_claim_and_leaves_sub_alone
+    payload = decode_segment(generate_token(user_id: "idp-42", acting_user_id: "idp-7"), 1)
+
+    assert_equal "idp-42", payload["sub"]
+    assert_equal({ "sub" => "idp-7" }, payload["act"])
+  end
+
+  # bali-auth's `acting_user` is `current_user` while nobody is impersonated: signing it would
+  # mark every token as acted, and an embed that refuses writes on `act` would refuse them all.
+  def test_an_acting_user_who_is_the_user_signs_no_act_claim
+    payload = decode_segment(generate_token(user_id: "idp-42", acting_user_id: "idp-42"), 1)
+    assert_not payload.key?("act")
+
+    payload = decode_segment(generate_token(user_id: 42, acting_user_id: "42"), 1)
+    assert_not payload.key?("act")
+  end
+
+  def test_a_blank_acting_user_signs_no_act_claim
+    payload = decode_segment(generate_token(acting_user_id: ""), 1)
+
+    assert_not payload.key?("act")
+  end
+
   private
 
   def generate_token(secret: "test-secret", project_slug: "test", user_id: 1, email: "a@b.com", expires_in: 3600,
-                      user_name: nil)
+                     user_name: nil, acting_user_id: nil)
     Bali::FeedbackWidget::TokenGenerator.call(
       secret: secret,
       project_slug: project_slug,
       user_id: user_id,
       email: email,
       expires_in: expires_in,
-      user_name: user_name
+      user_name: user_name,
+      acting_user_id: acting_user_id
     )
   end
 

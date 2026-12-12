@@ -5196,6 +5196,109 @@ the last one up. A pointer opening the card leaves the focus where it was.
 following a link, submitting a form — until the second tap. A tap outside closes the card, and
 links inside it work on the first tap.
 
+#### Popover
+
+One panel, rendered once, that any number of triggers open next to themselves — the menu every
+row of a list shares, or a picker every chip of a sentence opens. A trigger is any element whose
+`aria-controls` names the popover's `id:`; Bali::Button passes the attribute through. Positioned
+with Tippy.js (an optional peer, as for Tooltip and HoverCard).
+
+```erb
+<% @lines.each do |line| %>
+  <%= render Bali::Button::Component.new(name: "Choose person", size: :sm,
+                                         aria: { controls: "line-people", expanded: false },
+                                         data: { line_id: line.id }) %>
+<% end %>
+
+<%= render Bali::Popover::Component.new(id: "line-people", class: "w-96",
+                                        data: { controller: "lines", action: "bali:popover:opened->lines#point" }) do %>
+  <p data-lines-target="line"></p>
+  <%# the panel's content, once for the whole list %>
+<% end %>
+```
+
+```js
+// lines_controller.js: the host's own, told which row the panel acts for
+static targets = ['line']
+
+point ({ detail: { anchor } }) {
+  this.lineTarget.textContent = `Line ${anchor.dataset.lineId}`
+}
+```
+
+**Options:**
+- `id` - what the triggers name in `aria-controls` (required)
+- `class:`, `role:`, `aria:` and any other attribute land on the panel. Its width defaults to
+  `w-80` in the component's stylesheet, so a host's `class: "w-96"` or `"w-[32rem]"` wins
+  without `!`; a `display` class (`flex flex-col`) is fine too, the closed panel is `hidden`.
+- `data:` lands on the element that holds the controller. That element stays where it was
+  rendered; the panel moves into the positioner while open and back while closed, so a host
+  controller goes on this element or above it, and finds its targets in the panel either way.
+
+**Where the panel lives.** Inside the popover's own element, in the host's tree, open or closed:
+a `data-action` in the panel reaches the host's controllers above it. Open, it is positioned
+`fixed` against its anchor, so an ancestor's `overflow` does not clip it, and it follows the
+anchor when a box around it scrolls. Inside a `Modal` it is positioned against the modal's box
+instead, whose scroll applies, as for Dropdown's popper. Outside a dialog, an ancestor with
+`transform`, `translate`, `scale`, `filter`, `will-change` or `contain` becomes the box `fixed`
+is placed in: the panel stays inside that ancestor's `overflow`, and under `translate`, `scale`,
+`filter` or `contain: layout` it lands away from its anchor too (Chromium, measured).
+
+A Turbo morph (`turbo_refreshes_with method: :morph`, `turbo_stream.refresh`) leaves an open
+popover, and its trigger's `aria-expanded`, as they are; the next refresh after it closes brings
+them in line with the server.
+
+**Events**, on the popover's element:
+- `bali:popover:opened` — `detail.anchor` is the trigger (or what was handed to `open()`).
+  Pressing another trigger while it is open moves it there and says `opened` again, with no
+  `closed` in between: point the panel's form at the row in this handler.
+- `bali:popover:closed` — `detail.anchor`, and `detail.reason`: `escape`; `focusout`, the focus
+  leaving the panel, by Tab or by a press on a control outside it, which takes the focus before
+  the click; `outside`, a press outside the panel and its trigger on something that does not
+  take the focus (text, the page); `trigger`, its trigger pressed again; or `close`
+  (`popover#close`, `close()`, or Turbo caching the page). With the focus in the panel — an
+  `autofocus` field — a press on an outside button or field says `focusout`, not `outside`.
+
+**Keyboard.** As HoverCard's: Enter or Space on a trigger opens it and moves the focus to the
+first control in the panel; a control with `autofocus` takes the focus whichever way it opens.
+Tab past the last control carries on after the trigger, Shift+Tab before the first goes back to
+it, Escape closes it and hands the focus back to the trigger — inside a Modal, only the panel.
+A button in the panel with `data-action="popover#close"` closes it and puts the focus back on the
+trigger.
+
+**Anchored to a text selection.** From a host controller with a `popover` outlet, `open(range)`
+takes a `Range` (anything with `getBoundingClientRect()`): the panel floats under the selected
+words and follows them, and `close()` takes it away. Which selections get it is the host's to
+decide, usually on `selectionchange@document`. A press on the panel keeps the selection, and Tab
+from the selected words goes into the panel, wherever the popover is rendered. Over a selection a
+press outside does not close it — the selection changes, and the host decides.
+
+The browser hands out a new `Range` on every `selectionchange`, so dragging out a selection says
+`opened` several times, one per `Range`: a host that fetches on `opened` debounces it, or
+compares the selected text with the last one.
+
+```erb
+<div data-controller="transcript" data-transcript-popover-outlet="#spelling-action"
+     data-action="selectionchange@document->transcript#check">
+  <p>La licenciada Xóchitl Huerta presentará el avance de la obra.</p>
+
+  <%= render Bali::Popover::Component.new(id: "spelling-action", class: "w-auto p-1") do %>
+    <%= render Bali::Button::Component.new(name: "Spelled as…", size: :sm, variant: :primary) %>
+  <% end %>
+</div>
+```
+
+```js
+// transcript_controller.js
+static outlets = ['popover']
+
+check () {
+  const selection = document.getSelection()
+  if (selection.isCollapsed || !this.element.contains(selection.anchorNode)) return this.popoverOutlet.close()
+  this.popoverOutlet.open(selection.getRangeAt(0))
+}
+```
+
 #### Reveal
 
 Collapsible content section toggled by a trigger with a rotating chevron indicator.
@@ -5765,6 +5868,37 @@ What evaluates the panel's operators by name (an in-memory filter that switches 
 `"not_eq"`…) has to learn the four before an attribute declares `nullable:`. On a form that
 declares no attributes, a link with `q[g][0][name_null]=1` now reaches `filter_groups` as
 `null`.
+
+#### Renaming a filter's key (`formerly:`)
+
+A saved view, the filter memory and a bookmark keep the key they were written with. Rename the
+attribute and every condition under the old key is no filter: the listing comes out whole,
+under the view's name, with no error. `formerly:` names the keys it had before (#1608):
+
+```ruby
+class TasksFilterForm < Bali::FilterForm
+  filter_attribute :owner_id, type: :select, formerly: :assignee_id,
+                   options: -> { User.order(:name).pluck(:name, :id) }
+end
+```
+
+`q[g][0][assignee_id_eq]=3` then applies, is painted and counts as `owner_id_eq`, from a URL,
+a saved view or the filter memory, and a saved view written under the old key still reads as
+unmodified. On `simple: true` it covers the row's keys too (`q[assignee_id_eq]`, the
+`_gteq`/`_lteq` of a range, the bare key of a date range). It takes an array for an attribute
+renamed more than once. Where a request carries both keys, the current one wins.
+
+**Declare it where the panel reads the attribute.** A form that overrides
+`available_attributes` builds its panel from those hashes, not from the `filter_attribute`
+lines: there `formerly:` goes in the attribute's hash. On a `filter_attribute` with
+`advanced: false` it renames only the simple row's keys. An instance-level `simple_filters:`
+hash takes it too.
+
+`groupings` keeps the key as it arrived; read `filter_groups`, which speaks the current one.
+
+It covers the keys of `filter_attribute`, not a flat `attribute :old_eq`: a flat attribute the
+form no longer declares is no filter, and the filter memory that still holds one restores the
+rest (#1701).
 
 #### A filter with no caption (`label: false` + `aria_label:`)
 
@@ -6360,10 +6494,13 @@ navigations; an Opina that does not read it ignores it, and the panel stays ligh
   project_slug: 'my-project',
   opina_url: 'https://opina.example.com',
   secret: Rails.application.credentials.opina_secret,
-  user_id: current_user.id,
+  user_id: current_user.idp_id,
   email: current_user.email
 ) %>
 ```
+
+`user_id` is the person's account in the identity provider (`idp_id` in the bali-auth apps):
+the embed looks the person up by the token's `sub`.
 
 In the Topbar, as one of its actions:
 
@@ -6373,11 +6510,47 @@ In the Topbar, as one of its actions:
     project_slug: 'my-project',
     opina_url: 'https://opina.example.com',
     secret: Rails.application.credentials.opina_secret,
-    user_id: current_user.id,
+    user_id: current_user.idp_id,
     email: current_user.email,
     trigger: :labeled
   ) %>
 <% end %>
+```
+
+To open the panel on one report instead of the list (the link in a notice, an email or an
+inbox row), give the widget `report_param:`. A page whose address carries
+`?<report_param>=<id>` opens the panel on `{opina_url}/embed/feedback_posts/<id>` and takes the
+parameter out of the address, so neither a reload nor a back opens it again. An id is letters,
+digits, `_` and `-`; any other value is dropped without opening anything.
+
+The address is read on every `turbo:load`, which is when a Turbo visit that follows a redirect,
+like the inbox's `open_item`, shows its final address. On a full page load that is the page's
+`load`, not its first frame, and it requires the bundle to load as `type: "module"` (or
+`defer`), as every fleet app does: with a blocking script Turbo fires it before Stimulus has
+connected the widget. A form in a drawer or modal whose response is a whole page at such an
+address does not open the panel: Bali swaps the body and fires `turbo:load` before the new
+widget has connected, so the parameter stays in the address and a reload opens the report.
+
+From script, the same is
+`document.dispatchEvent(new CustomEvent('bali:feedback:open', { detail: { report: 42 } }))`;
+without `report` it opens the list, as the button does.
+
+While the host impersonates someone, pass whoever is really acting as `acting_user_id:`, the
+same kind of id as `user_id`. The generated token then carries `act: { sub: <acting_user_id> }`
+(RFC 8693) beside the impersonated person's `sub`, so the embed can refuse to write in that
+person's name. It is not signed when it names `user_id` itself, so bali-auth's `acting_user`
+view helper, which is `current_user` while nobody is impersonated, can be passed as it is. It
+only reaches a token the widget generates from `secret:`; without it, the token is unchanged.
+
+```erb
+<%= render Bali::FeedbackWidget::Component.new(
+  project_slug: 'my-project',
+  opina_url: 'https://opina.example.com',
+  secret: Rails.application.credentials.opina_secret,
+  user_id: current_user.idp_id,
+  email: current_user.email,
+  acting_user_id: acting_user&.idp_id
+) %>
 ```
 
 The badge asks `GET {opina_url}/api/v1/projects/{slug}/badge` with the token as
@@ -6398,10 +6571,12 @@ screen readers is the real one.
 - `user_id` - User ID for token generation, required when using `secret` (default: `nil`)
 - `email` - User email for token generation, required when using `secret` (default: `nil`)
 - `user_name` - User display name for token generation (default: `nil`)
+- `acting_user_id` - Who is really acting while the host impersonates `user_id`, signed into the generated token as `act: { sub: }`; ignored with `token:` (default: `nil`)
 - `title` - Drawer header title (default: `nil`, falls back to `bali_view.feedback_widget.title`)
 - `token_expires_in` - Token expiry in seconds (default: `3600`)
 - `badge_interval` - Polling interval in ms for the badge count (default: `300000`)
 - `trigger` - The button that opens the panel: `:floating` (fixed to the bottom-right corner), `:icon` (a round button the height of `Bali::Topbar::IconAction`) or `:labeled` (the icon and `bali_view.feedback_widget.trigger_label`, icon alone below `sm`); any other value raises (default: `:floating`)
+- `report_param` - The query parameter of the page's address that opens the panel on a report, `?<report_param>=<id>` (default: `nil`, off)
 - `**options` - HTML attributes for the wrapper `div` (e.g. `id:`); `class:` and `data:` are added to the component's own, and a `data: { controller: }` joins `feedback-widget`
 
 ---
