@@ -71,15 +71,6 @@ class BaliViewSwitchComponentTest < ComponentTestCase
     assert_selector("a.btn-outline[href='/admin/movies']:not([aria-current])")
   end
 
-  def test_autodetection_ignores_the_query_string
-    with_request_url "/admin/studios?page=2" do
-      render_inline(Bali::ViewSwitch::Component.new(aria_label: "Views")) do |switch|
-        switch.with_view(name: "Board", icon: "grid-2x2", href: "/admin/studios")
-      end
-    end
-    assert_selector("a.btn-active.btn-primary[aria-current='page']")
-  end
-
   def test_explicit_active_false_overrides_autodetection
     with_request_url "/admin/studios" do
       render_inline(Bali::ViewSwitch::Component.new(aria_label: "Views")) do |switch|

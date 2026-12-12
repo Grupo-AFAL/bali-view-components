@@ -19,8 +19,8 @@
 
 /* The connector: in a vertical stepper daisyUI moves it up half its height with
    `translate`, over the previous step's circle, and a translated box stacks over
-   the link's ::after, which comes earlier in the tree. Through the circle it took
-   16 of 64 points of the circle's lower half, whether its own step links or not. */
+   the link's ::after, which comes earlier in the tree. Under a step without a link
+   it took 16 of 64 points of the circle's lower half, positioned or static. */
 .step::before {
   pointer-events: none;
 }
