@@ -3,7 +3,7 @@ import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
-import { FOCUSABLE, focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -154,9 +154,10 @@ export class HovercardController extends Controller {
 
   // The button or link in the trigger slot, which a card opened by click is a disclosure of.
   // A hover card is no disclosure: focusing its trigger already opens it, and Tab never reaches
-  // it, so it says nothing about being expanded.
+  // it, so it says nothing about being expanded. Hidden ones count: a card in a closed modal
+  // connects before its button is laid out.
   get opener () {
-    return this.triggerTarget.querySelector(FOCUSABLE)
+    return focusableIn(this.triggerTarget, { includeHidden: true })[0]
   }
 
   listenForKeyboard (...nodes) {

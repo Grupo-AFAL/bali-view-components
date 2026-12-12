@@ -1,5 +1,5 @@
 // Only the first `summary` of a `details` takes the focus.
-export const FOCUSABLE = [
+const FOCUSABLE = [
   'a[href]', 'area[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea',
   'details > summary:first-of-type', '[contenteditable]:not([contenteditable="false"])',
   'audio[controls]', 'video[controls]', '[tabindex]'
@@ -10,7 +10,8 @@ export const FOCUSABLE = [
 // out behind its box — read off the attribute, because Chromium reports `tabIndex` -1 for a
 // `contenteditable` it does focus. `:disabled` covers a `<fieldset disabled>` around a control.
 // `offsetParent` is null for one that is not rendered — and also for a `position: fixed` one.
-export const focusableIn = (root) =>
+// `includeHidden` skips that test, for a control named while its container is still closed.
+export const focusableIn = (root, { includeHidden = false } = {}) =>
   [...root.querySelectorAll(FOCUSABLE)].filter((node) =>
-    !node.matches('[tabindex^="-"], :disabled') && node.offsetParent !== null
+    !node.matches('[tabindex^="-"], :disabled') && (includeHidden || node.offsetParent !== null)
   )

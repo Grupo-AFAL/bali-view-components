@@ -517,6 +517,19 @@ describe('HoverCard', () => {
     })
   })
 
+  // It connects while the modal is closed and its button is not laid out yet.
+  it('opened by click inside a modal, says it is collapsed before the first click', () => {
+    cy.visit('/bali/hover_card/in_modal?open_on_click=true')
+    trigger().should($t => expect($t[0]._tippy, 'tippy mounted').to.exist)
+    cy.window().then((win) => {
+      win.document.dispatchEvent(new win.CustomEvent('bali:modal:open', { detail: { id: 'hover-card-modal', options: {} } }))
+    })
+
+    cy.get('#hover-card-modal [data-hovercard-target="trigger"] button')
+      .should('be.visible')
+      .and('have.attr', 'aria-expanded', 'false')
+  })
+
   describe('opened by click, with remote content', () => {
     beforeEach(() => {
       cy.intercept('GET', '/show-content-in-hovercard', {
