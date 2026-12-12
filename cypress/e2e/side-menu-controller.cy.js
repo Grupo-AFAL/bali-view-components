@@ -148,18 +148,22 @@ describe('SideMenuComponent', () => {
 
   // #1606 — a fixed sidebar leaves the page nothing to scroll, so an open list longer than the room
   // under it has to end inside the window and scroll within itself; one that fits keeps its height.
-  ;[false, true].forEach((collapsed) => {
+  ;[
+    { fixed: true, collapsed: false, where: '' },
+    { fixed: true, collapsed: true, where: ', on the collapsed rail' },
+    { fixed: false, collapsed: false, where: ', in an inline sidebar' }
+  ].forEach(({ fixed, collapsed, where }) => {
     const details = () => cy.get('.menu-switcher > details').last()
     const list = () => details().find('.dropdown-content')
     const open = (height, extraOptions) => {
       cy.viewport(1280, height)
-      cy.visit(`/bali/side_menu/with_stacked_switchers?fixed=true&extra_options=${extraOptions}`)
+      cy.visit(`/bali/side_menu/with_stacked_switchers?fixed=${fixed}&extra_options=${extraOptions}`)
       if (collapsed) cy.get('.side-menu-component').then($el => $el.addClass('is-collapsed'))
       details().find('summary').click()
       details().should('have.attr', 'open')
     }
 
-    context(`a switcher with more options than fit under it${collapsed ? ', on the collapsed rail' : ''}`, () => {
+    context(`a switcher with more options than fit under it${where}`, () => {
       beforeEach(() => open(450, 12))
 
       it('ends inside the window, in one column', () => {
@@ -185,7 +189,7 @@ describe('SideMenuComponent', () => {
       })
     })
 
-    context(`a switcher whose options fit under it${collapsed ? ', on the collapsed rail' : ''}`, () => {
+    context(`a switcher whose options fit under it${where}`, () => {
       beforeEach(() => open(1080, 6))
 
       it('shows them all without scrolling', () => {
