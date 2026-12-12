@@ -11,6 +11,9 @@ const VIEWPORT_PADDING = 5
 // The open state of the CSS mode lives in these two classes on the wrapper — see `close()`.
 const MARKS = ['dropdown-open', 'dropdown-close']
 
+// How a press ends when it ends in no `click`: a touch that scrolls, a right and a middle click.
+const PRESS_ENDS = ['click', 'pointercancel', 'contextmenu', 'auxclick']
+
 // A group of radios is one tab stop: the browser enters it at its checked radio and leaves it
 // from any of them, so a control at either end of the panel stands for its whole group.
 const sameStop = (node, control) => node === control || (
@@ -41,8 +44,7 @@ export class DropdownController extends Controller {
     } else {
       document.addEventListener('focusout', this.handlePopupFocusOut)
       document.addEventListener('pointerdown', this.rememberPress, true)
-      document.addEventListener('click', this.forgetPress, true)
-      document.addEventListener('pointercancel', this.forgetPress, true)
+      for (const end of PRESS_ENDS) document.addEventListener(end, this.forgetPress, true)
     }
     this.listenOn(this.element)
     this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
@@ -66,8 +68,7 @@ export class DropdownController extends Controller {
     } else {
       document.removeEventListener('focusout', this.handlePopupFocusOut)
       document.removeEventListener('pointerdown', this.rememberPress, true)
-      document.removeEventListener('click', this.forgetPress, true)
-      document.removeEventListener('pointercancel', this.forgetPress, true)
+      for (const end of PRESS_ENDS) document.removeEventListener(end, this.forgetPress, true)
     }
     this.stopListeningOn(this.element)
     if (this.menu) this.stopListeningOn(this.menu)
@@ -314,7 +315,8 @@ export class DropdownController extends Controller {
   //
   // The press is forgotten on the click that ends it, not on a timer: a touch moves the focus
   // only when the finger lifts, 400 ms after `pointerdown` for a 400 ms tap, and before `click`.
-  // A touch that scrolls ends in `pointercancel` and no click; a mouse drag still clicks.
+  // A touch that scrolls ends in `pointercancel` and no click (PRESS_ENDS); a mouse drag still
+  // clicks.
   handlePopupFocusOut = (event) => {
     if (!event.target.closest?.(PORTALED_POPUPS)) return
     const landed = event.relatedTarget ?? this.pressed

@@ -436,9 +436,9 @@ describe('DropdownController', () => {
       cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit (served)')
     })
 
-    // The panel a morph brings while the menu is open waits for it to close; two morphs, the
+    // The panel a morph brings while the menu is open waits for its next open; two morphs, the
     // last one wins.
-    it('open through two morphs, takes the last panel they brought once it closes', () => {
+    it('open through two morphs, takes the last panel they brought on the next open', () => {
       const serve = (round) => (fresh) => {
         fresh.dataset.round = round
         fresh.querySelector('[role="menuitem"]').lastChild.textContent = `Edit (served ${round})`
@@ -923,10 +923,12 @@ describe('DropdownController', () => {
 
       // The window losing the focus (Alt+Tab) takes it off the search box with no
       // `relatedTarget` and no press: an earlier press on the page is not the one that moved it,
-      // whether it ended in a click or, a touch that scrolled, in `pointercancel`.
+      // however it ended.
       ;[
         ['a click', () => cy.get('body').click('bottomRight')],
-        ['a touch scroll', () => cy.get('body').trigger('pointerdown', 'bottomRight').trigger('pointercancel', 'bottomRight')]
+        ['a touch scroll', () => cy.get('body').trigger('pointerdown', 'bottomRight').trigger('pointercancel', 'bottomRight')],
+        ['a right click', () => cy.get('body').rightclick('bottomRight')],
+        ['a middle click', () => cy.get('body').trigger('pointerdown', 'bottomRight', { button: 1 }).trigger('auxclick', 'bottomRight', { button: 1 })]
       ].forEach(([press, pressOnThePage]) => it(`with close_on_click: false, stays open in ${mode} when the window loses the focus after ${press} on the page`, () => {
         cy.visit(`/bali/dropdown/with_form?close_on_click=false${query}`)
         if (query) cy.get('#form-panel').find(menu).should('not.exist')
