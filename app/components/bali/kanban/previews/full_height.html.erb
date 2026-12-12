@@ -1,8 +1,8 @@
 <%# The box is the bounded ancestor `height: :full` fills (an AppLayout with `viewport_locked`
-    does the same job in an app). The two plain `div`s are the wrappers an app already has
-    around a board, the way DataTable's `with_content` wraps its content: Kanban reaches
-    through them, so the app touches none. %>
-<div id="full-height-box" class="h-[600px] rounded-box ring-1 ring-base-300">
+    does the same job in an app, and its `<main>` scrolls as the box does). The two plain `div`s
+    are the wrappers an app already has around a board, the way DataTable's `with_content` wraps
+    its content: Kanban reaches through them, so the app touches none. %>
+<div id="full-height-box" class="<%= class_names('overflow-y-auto rounded-box ring-1 ring-base-300', box == :short ? 'h-[160px]' : 'h-[600px]') %>">
   <%= render Bali::ShowPage::Component.new(title: "Roadmap", subtitle: "Q1 · In progress", height: :full) do |page| %>
     <% page.with_body do %>
       <div>
@@ -11,7 +11,8 @@
                 resource_name: "task",
                 group_name: "kanban",
                 layout: layout,
-                height: :full
+                height: :full,
+                class: ('lg:min-h-0' if floor == :none)
               ) do |k| %>
             <% k.with_column(title: "Backlog", status: "backlog", color: :ghost) do |col| %>
               <% 12.times do |i| %>
