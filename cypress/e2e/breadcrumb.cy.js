@@ -153,6 +153,17 @@ describe('breadcrumb', () => {
     })
   })
 
+  // A host that already cuts the current page's name (afal-apps' `meetings_crumb`, an
+  // `inline-block truncate` up to 224px at 390px) had it clipped again at 156px, with no «…».
+  it('leaves the current page uncapped', () => {
+    cy.viewport(390, 640)
+    cy.visit('/bali/breadcrumb/long_crumb')
+
+    cy.get('.breadcrumbs [aria-current="page"] .breadcrumb-label').should(($label) => {
+      expect(getComputedStyle($label[0]).maxWidth).to.equal('none')
+    })
+  })
+
   it('starts a trail that fits at the start of its box', () => {
     cy.viewport(1280, 800)
     cy.visit('/bali/breadcrumb/three_levels')

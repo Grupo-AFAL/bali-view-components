@@ -142,6 +142,15 @@ class BaliBreadcrumbComponentTest < ComponentTestCase
     assert_selector('.breadcrumb-label[title="Tom & Jerry"] em', text: "Tom")
   end
 
+  def test_long_names_draws_no_box_for_a_crumb_that_is_only_an_icon
+    render_inline(Bali::Breadcrumb::Component.new) do |c|
+      c.with_item(name: "", href: "/home", icon: "home")
+      c.with_item(name: "Settings")
+    end
+    assert_selector("li:first-child a svg")
+    assert_no_selector("li:first-child .breadcrumb-label")
+  end
+
   def test_link_behavior_renders_as_link_when_href_provided_and_not_active
     render_inline(Bali::Breadcrumb::Component.new) do |c|
       c.with_item(name: "Section", href: "/section")

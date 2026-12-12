@@ -28,8 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Un Tag con texto largo medía todo su texto y desbordaba su caja: en el encabezado de una página,
   con `with_title_tag`, la página se desplazaba de lado a 390 px. Con `truncate: true` la píldora
   no pasa del ancho de su contenedor, cede en una fila flex (un `Bali::Tags` incluido), el ícono
-  no se corta y el texto completo queda en la página y en el `title` (salvo que se pase un `title:`
-  propio). Es opcional: sin la opción el Tag pinta lo mismo que antes. **Qué hacer:** nada; quien
+  no se corta y el texto completo queda en la página y en el `title`. Un `title:` propio (no `nil`)
+  lo reemplaza: al pasar el cursor se ve ese y no la etiqueta completa. Es opcional: sin la opción el Tag pinta lo mismo que antes. **Qué hacer:** nada; quien
   haya armado el `<span class="truncate">` a mano dentro del Tag puede cambiarlo por la opción.
 - **`Tag`: `removable: true` dibuja la ✕ que quita la etiqueta de una lista** (#1634). Es un
   `<button>` que el lector de pantalla anuncia como «Quitar <etiqueta>»; al pulsarlo emite
@@ -58,11 +58,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.
 - **`Breadcrumb`: una miga larga termina en «…» en lugar de empujar a las demás fuera de la caja**
   (#1625). A 390 px, una miga de 64 caracteres entre «Inicio» y la página actual dejaba la ruta
-  cortada por la izquierda a media palabra. Ahora ninguna miga pasa del 40 % del ancho de la
-  pantalla (20rem desde 800 px); el nombre completo sigue en la página y en el `title` de la miga,
-  e `Item` acepta `title:` para poner otro. Afecta a toda ruta con migas largas, la página actual
-  incluida; una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:**
-  nada; quien recorte el nombre a mano (un `<span class="truncate">` en `name:`) puede quitarlo.
+  cortada por la izquierda a media palabra. Ahora ninguna miga que no sea la página actual pasa del
+  40 % del ancho de la pantalla (20rem desde 800 px); la página actual no se topa. El nombre
+  completo sigue en la página y en el `title` de la miga, e `Item` acepta `title:` para poner otro.
+  Una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:** nada; un
+  nombre que la app ya recorta a mano dentro de `name:` sigue igual.
 
 ### Fixed
 

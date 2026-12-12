@@ -114,12 +114,11 @@ module Bali
       # `text-overflow` does not reach the anonymous text of daisyUI's `inline-flex` badge: the
       # label needs a box of its own to end in «…» instead of being cut short.
       def truncated_label
-        tag.span(label_content, class: "truncate", title: (full_label unless @options.key?(:title)))
+        tag.span(label_content, class: "truncate", title: (full_label if @options[:title].nil?))
       end
 
       def full_label
-        label = label_content
-        label.html_safe? ? Nokogiri::HTML5.fragment(label).text.squish : label.to_s
+        @full_label ||= plain_text(label_content)
       end
 
       def remove_button

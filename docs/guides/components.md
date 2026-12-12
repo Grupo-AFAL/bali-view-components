@@ -1091,8 +1091,8 @@ never does.
 
 A crumb wider than 40% of the screen (20rem from 800px up) ends in «…», so one long name — a
 record's, in the middle of the trail — does not push the crumbs before it out of the box. The
-whole name stays in the page and in the crumb's `title`; pass `title:` to say something else
-there. A trail still wider than its box shows its end and scrolls sideways; the edge where
+current page is not capped. The whole name stays in the page and in the crumb's `title`; pass
+`title:` to say something else there. A trail still wider than its box shows its end and scrolls sideways; the edge where
 crumbs are cut fades out. The fade comes from `BreadcrumbController`, which `registerAll` registers; an app
 that registers controllers one by one registers it as `breadcrumb` (the identifier the template
 sets), or the trail is cut with no fade.
@@ -2452,7 +2452,7 @@ Labels and status indicators.
 - `text_color` - Hex text color, written inline: over the one `custom_color` picks, which a class such as `text-white` cannot beat, and over a `color` variant's own text too (default: nil)
 - `rounded` - Fully rounded pill (default: false)
 - `icon` - Icon name, drawn before the text at the pill's own font-size so it fits every badge size (default: nil)
-- `truncate` - Cuts the label with «…» at the width of its container; the whole label stays in the page and in the `title`, unless you pass a `title:` of your own (default: false)
+- `truncate` - Cuts the label with «…» at the width of its container; the whole label stays in the page and in the `title`. A `title:` of your own (not `nil`) replaces it, so the tooltip shows yours instead of the whole label (default: false)
 - `removable` - Draws a ✕ that takes the tag off a list; see below. Not with `href:`: a `<button>` cannot sit inside an `<a>`, so the pair raises (default: false)
 - `value` - What `bali:tag:remove` carries in `detail.value` (default: nil, the label's text)
 

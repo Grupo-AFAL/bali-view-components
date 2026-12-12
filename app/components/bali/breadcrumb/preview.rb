@@ -35,7 +35,7 @@ module Bali
 
       # A record's name in the middle of the trail. A crumb wider than 40% of the screen (20rem from
       # 800px up) ends in «…» instead of pushing the crumbs before it out of the box; the whole name
-      # stays in the page and in the crumb's `title`.
+      # stays in the page and in the crumb's `title`. The current page is not capped.
       #
       # @param name text
       def long_crumb(name: 'Budget 2027 for Finance and the Office of the Chief Operations Officer')

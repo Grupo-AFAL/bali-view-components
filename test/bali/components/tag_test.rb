@@ -229,6 +229,12 @@ class BaliTagComponentTest < ComponentTestCase
     assert_selector('span.badge[title="Ana García"] > span.truncate:not([title])', text: "ana@afal.mx")
   end
 
+  # How a host writes a title that only some tags have: `title: (t(".primary") if primary?)`.
+  def test_truncate_titles_the_label_when_the_callers_title_is_nil
+    render_inline(Bali::Tag::Component.new(text: "Restaurant alarms", title: nil, truncate: true))
+    assert_selector('span.badge:not([title]) > span.truncate[title="Restaurant alarms"]')
+  end
+
   def test_truncate_titles_a_block_label_with_its_text
     render_inline(Bali::Tag::Component.new(truncate: true)) do
       "<b>Tom</b> &amp; Jerry".html_safe

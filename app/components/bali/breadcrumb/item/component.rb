@@ -50,11 +50,9 @@ module Bali
         # `text-overflow` does not reach the anonymous text of the crumb's flex box: the name needs
         # a box of its own to end in «…» (index.css caps it).
         def crumb_label
-          tag.span(name, class: "breadcrumb-label", title: @title || plain_name)
-        end
+          return name if name.blank?
 
-        def plain_name
-          name.html_safe? ? Nokogiri::HTML5.fragment(name).text.squish : name.to_s
+          tag.span(name, class: "breadcrumb-label", title: @title || plain_text(name))
         end
 
         def link_classes
