@@ -145,6 +145,25 @@ describe('SubmitOnChangeController on the form of a saved record', () => {
     cy.wait('@noop').its('response.statusCode').should('eq', 200)
   })
 
+  // A browser reads `formmethod="delete"` as GET: with Turbo off the fields went out in the URL,
+  // the CSRF token among them.
+  for (const turbo of ['true', 'false']) {
+    it(`sends method: "delete" as a POST carrying _method, with data-turbo ${turbo}`, () => {
+      cy.intercept('**/lookbook/noop*', { statusCode: 200, body: '<p>Sent</p>' }).as('anyNoop')
+      form().invoke('attr', 'data-turbo', turbo)
+      form().invoke('attr', 'data-submit-on-change-method-value', 'delete')
+      // Put back by the next change, with the method the form has now.
+      form().find('[data-submit-on-change-target="submitter"]').invoke('remove')
+      cy.get('#form_record_select').select('Comedy')
+
+      cy.wait('@anyNoop').its('request').then(request => {
+        expect(request.method).to.equal('POST')
+        expect(new URL(request.url).search, 'the query').to.equal('')
+        expect(new URLSearchParams(request.body).getAll('_method')).to.deep.equal(['patch', 'delete'])
+      })
+    })
+  }
+
   it('still sends Enter through action/method after a morph refresh', () => {
     form().invoke('attr', 'data-before-refresh', '')
     cy.document().then(doc => doc.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">'))

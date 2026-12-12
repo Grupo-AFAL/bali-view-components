@@ -143,7 +143,10 @@ export class SubmitOnChangeController extends Controller {
     // requestSubmit(submitter) validates unless the submitter opts out
     input.formNoValidate = true
     input.setAttribute('formaction', this.formAction)
-    input.setAttribute('formmethod', this.formMethod)
+    // A browser sends GET and POST only, and reads any other `formmethod` as GET: with Turbo off,
+    // `method: "delete"` went out as a GET with every field, the CSRF token too, in the URL. The
+    // verb travels in `_method` below, as on a Rails form.
+    input.setAttribute('formmethod', this.submitsWithGet ? 'get' : 'post')
 
     // Rails takes the verb from `_method`, and the form of a saved record carries one (`patch`)
     // that `formmethod` does not replace: `method: post` reached the server as a PATCH (#1686).

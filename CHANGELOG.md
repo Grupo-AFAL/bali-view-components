@@ -369,6 +369,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sumaba otro. Ahora el controlador lo vuelve a poner tras un morph o cuando un Turbo Stream
   reemplaza los campos, y reutiliza el que trae la copia. Sigue siendo el botón por omisión de un
   formulario sin botón propio, así que Enter va a `action`/`method` como antes.
+- **`submit-on-change`: un `method` que no es GET sale como POST con `_method`** (#1764). El
+  botón oculto llevaba `formmethod="delete"` (o `patch`, `put`), que el navegador no conoce y
+  toma como GET: sin Turbo, el cambio salía como GET con todos los campos en la URL, el token
+  CSRF incluido. Ahora lleva `formmethod="post"` y el verbo viaja en `_method`, como en un
+  formulario de Rails; con Turbo, lo que era un DELETE de verdad es ahora un POST que Rails enruta
+  igual. Sin Turbo, el token de un `form_with` vale sólo para su propio método, así que un
+  `method` distinto recibe 422 en lugar de salir en la URL. **Qué hacer:** nada; ninguna app pasa
+  un `method` que no sea GET.
 - **`TextareaController`: un morph de Turbo le quitaba la altura a `auto_grow` y vaciaba el
   contador** (#1652). El morph pone los atributos del servidor sobre el mismo campo sin
   reconectar el controlador: la altura volvía a `rows` con el texto cortado, y el
