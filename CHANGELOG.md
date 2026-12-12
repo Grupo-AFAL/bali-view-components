@@ -638,6 +638,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   el toast propio de un rechazo se ve con cualquiera de los dos. Sólo `:turbo_stream` regresa la
   tarjeta ante un 2xx que llegó por redirección y corre la rama `format.turbo_stream` de un
   `respond_to`. Los ejemplos de `SortableList` y de la guía de migración usan el recurso de posición.
+- **Docs: con `response_kind: :html`, `SortableList` y `Kanban` aceptan una redirección sólo si es
+  303.** La guía decía que la aceptaban sin más. Tras el 302 que `redirect_to` da por omisión,
+  `fetch` manda otra vez el PATCH a la nueva dirección, que suele contestar 404, y el elemento
+  regresa. **Qué hacer:** quien conteste con una redirección a una lista `:html` usa
+  `status: :see_other`. Ninguna app usa hoy `:html`.
 - **`BlockEditor`: el *flush* de cada envío ya no dispara `input` si no hay nada nuevo que
   escribir** (#1648). Un formulario que se guarda solo al recibir `input` (`requestSubmit()` tras
   una pausa) se enviaba cada segundo, indefinidamente, con el mismo texto. Ahora el input oculto

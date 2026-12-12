@@ -300,7 +300,8 @@ export class SortableListController extends Controller {
 
   // fetch follows a redirect on its own, so a session that expired mid-drag answers with the
   // sign-in page: a 200 that saved nothing. A list that asks for a turbo-stream is not
-  // redirected when the save works; one that asks for HTML may be, back to its page.
+  // redirected when the save works; one that asks for HTML may be, back to its page, by a 303:
+  // fetch follows a 302 with the same PATCH, and the 404 it usually meets puts the item back.
   succeeded (response) {
     if (!response?.ok) return false
     return !(response.redirected && this.requestResponseKind === 'turbo-stream')

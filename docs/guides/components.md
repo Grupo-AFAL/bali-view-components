@@ -5585,9 +5585,9 @@ own toast. The model and the controller are the Kanban's
 ([Wiring the drop PATCH](#wiring-the-drop-patch)) with `list_id` where the board has `status`:
 `positioned on: :list_id` in the model, and
 `task.update!(list_id: move[:list_id], position: { after: move[:after_id] })` in the action.
-Not the record's own `update`, which answers its form with a redirect: the list follows it and
-fetches a whole page only to throw it away, and under `response_kind: :turbo_stream` a redirect
-puts every move back.
+Not the record's own `update`, which answers its form with a redirect: the list follows it, and
+under `response_kind: :turbo_stream` a redirect puts every move back. Under `:html` a 303 fetches
+a whole page only to throw it away, and Rails' default 302 puts the move back (below).
 
 **Options:**
 - `resource_name` - Resource name to namespace params, e.g. `'task'` sends `task[position]` (default: `nil`)
@@ -5620,7 +5620,10 @@ shown. An item with no id sends the params it always sent. `resource_name:` name
 **What confirms it:** a 2xx. With `:turbo_stream` a 2xx that **reached the page through a
 redirect** is not one: `fetch` follows redirects without telling the app, and a session that
 expired mid-drag answers 200 with the sign-in page, which saved nothing. With `:html` it is
-accepted, because redirecting back to the list's page is how an HTML list answers.
+accepted, because redirecting back to the list's page is how an HTML list answers, but only
+after a 303 (`redirect_to …, status: :see_other`), which `fetch` follows with a GET. After Rails'
+default 302 it sends the PATCH again to the new address, which usually answers 404, and the
+item goes back.
 
 **What puts it back:** any other status (a 4xx or a 5xx), a network error, or no answer in 20
 seconds. The item returns next to the item it followed — else before the one that followed it,
