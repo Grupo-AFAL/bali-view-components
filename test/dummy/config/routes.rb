@@ -107,6 +107,7 @@ Rails.application.routes.draw do
   # SplitView's frame: the flow behind a box of the map.
   get "bpmn_flows/:box", to: "bpmn_flows#show", as: :bpmn_flow
   get "embed/feedback_posts", to: "pages#feedback_embed" # Stand-in for Opina's embed page
+  get "embed/feedback_posts/:id", to: "pages#feedback_embed" # ...and for one report in it
   get "api/v1/projects/:project_slug/badge", to: "pages#feedback_badge" # ...and for its badge
   post "api/v1/projects/:project_slug/badge/read", to: "pages#feedback_badge_read"
 
