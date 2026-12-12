@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
-import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
+import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
-import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
 const VIEWPORT_PADDING = 5
@@ -442,11 +442,7 @@ export class DropdownController extends Controller {
       case 'Escape':
         if (isOpen) {
           event.preventDefault()
-          // In a modal dialog this key is the menu's, not also the dialog's:
-          // `keydown.esc->modal#close` (and `drawer#close`) cannot read `defaultPrevented`
-          // instead, because SlimSelect cancels every Escape, open or not. Outside one,
-          // ancestors still see it.
-          if (topLayerHost(this.element)) event.stopPropagation()
+          claimEscape(event, this.element)
           this.close()
           // `?.` cannot guard a Stimulus target: the getter throws rather than returning
           // undefined. This file already asks `hasTriggerTarget` at setupPopover and
@@ -502,17 +498,19 @@ export class DropdownController extends Controller {
   // right after its trigger, which is where the CSS mode has it. Closing on any Tab, a form in
   // the panel could not be filled from the keyboard, and Tab from the trigger went past it.
   tabThroughPanel (event) {
-    const controls = focusableIn(this.menu)
-    const [first, last] = [controls[0], controls.at(-1)]
-
     if (event.target === this.triggerTarget) {
+      const controls = focusableIn(this.menu)
       if (event.shiftKey || !this.isOpen || controls.length === 0) return
       event.preventDefault()
-      ;(controls.find((control) => control.checked && sameStop(control, first)) ?? first).focus()
-    } else if (event.shiftKey && (event.target === this.menu || sameStop(event.target, first))) {
+      ;(controls.find((control) => control.checked && sameStop(control, controls[0])) ?? controls[0]).focus()
+      return
+    }
+
+    const exit = tabExit(event, this.menu, this.menu, sameStop)
+    if (exit === 'back') {
       event.preventDefault()
       this.triggerTarget.focus()
-    } else if (!event.shiftKey && sameStop(event.target, last)) {
+    } else if (exit === 'forward') {
       this.tabOut()
     }
   }

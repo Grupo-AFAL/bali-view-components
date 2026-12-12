@@ -15,3 +15,11 @@ export const focusableIn = (root, { includeHidden = false } = {}) =>
   [...root.querySelectorAll(FOCUSABLE)].filter((node) =>
     !node.matches('[tabindex^="-"], :disabled') && (includeHidden || node.offsetParent !== null)
   )
+
+// Which way a Tab leaves a panel hung far from its opener: 'back' from its first control or from
+// `firstStop`, 'forward' from its last, else null. `same` lets Dropdown count a radio group as one.
+export function tabExit (event, panel, firstStop = panel, same = (node, control) => node === control) {
+  const controls = focusableIn(panel)
+  if (event.shiftKey) return event.target === firstStop || same(event.target, controls[0]) ? 'back' : null
+  return same(event.target, controls.at(-1)) ? 'forward' : null
+}

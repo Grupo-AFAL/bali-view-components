@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
-import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
+import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
-import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
 import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // Hardcoded, as in HoverCard: the event names stay put under another identifier.
@@ -199,21 +199,16 @@ export class PopoverController extends Controller {
 
     if (event.key === 'Escape') {
       event.preventDefault()
-      // In a modal dialog the key is the panel's, not also the dialog's, as in Dropdown.
-      if (topLayerHost(this.element)) event.stopPropagation()
+      claimEscape(event, this.element)
       this.close('escape')
       return
     }
     if (event.key !== 'Tab' || !(this.anchor instanceof window.Element) || !this.panel.contains(event.target)) return
 
-    const focusable = focusableIn(this.panel)
-    if (event.shiftKey && [this.panel, focusable[0]].includes(event.target)) {
-      event.preventDefault()
-      this.close('focusout')
-    } else if (!event.shiftKey && event.target === focusable.at(-1)) {
-      // No preventDefault: closing puts the focus on the trigger, and the browser's Tab goes on.
-      this.close('focusout')
-    }
+    const exit = tabExit(event, this.panel)
+    // Forward, no preventDefault: closing puts the focus on the trigger, and the browser's Tab goes on.
+    if (exit === 'back') event.preventDefault()
+    if (exit) this.close('focusout')
   }
 
   // Over a selection nothing has the focus, or the box the words were pressed in does, and Tab

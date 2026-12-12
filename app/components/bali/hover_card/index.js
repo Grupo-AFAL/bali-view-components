@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
-import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
+import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
-import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -200,25 +200,19 @@ export class HovercardController extends Controller {
 
     if (event.key === 'Escape') {
       event.preventDefault()
-      // In a modal dialog the key is the card's, not also the dialog's:
-      // `keydown.esc->modal#close` sits on an ancestor of the card. Same as Dropdown.
-      if (topLayerHost(this.element)) event.stopPropagation()
+      claimEscape(event, this.element)
       this.opensOnClick ? this.close() : this.tippy.hide()
       return
     }
     if (!this.opensOnClick || event.key !== 'Tab' || !this.tippy.popper.contains(event.target)) return
 
-    const focusable = focusableIn(this.tippy.popper)
     // A press on the card's text leaves the focus on tippy's box (`tabindex="-1"`), and from
     // there Shift+Tab went to whatever comes before the card at the end of <body>: the box
     // counts as the card's first stop, as Topbar::Inbox counts its panel.
-    if (event.shiftKey && [this.tippy.popper.firstElementChild, focusable[0]].includes(event.target)) {
-      event.preventDefault()
-      this.close()
-    } else if (!event.shiftKey && event.target === focusable.at(-1)) {
-      // No preventDefault: the browser's Tab moves on from the trigger, once focus is there.
-      this.close()
-    }
+    const exit = tabExit(event, this.tippy.popper, this.tippy.popper.firstElementChild)
+    // Forward, no preventDefault: the browser's Tab moves on from the trigger, once focus is there.
+    if (exit === 'back') event.preventDefault()
+    if (exit) this.close()
   }
 
   // `relatedTarget` is null when the window loses the focus, and the card is still there when
