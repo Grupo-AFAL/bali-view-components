@@ -214,10 +214,10 @@ describe('Confirm dialog and the page changing under it', () => {
     cy.visit('/bali/confirm_dialog/with_details')
   })
 
-  // Not "accepting it submits": the refresh's visit stops a submission to the page, in Turbo
-  // itself (`Navigator#startVisit`), whatever the dialog does (#1750).
+  // Asked with no form, as Modal's confirm-on-close asks: a question for a page submission holds
+  // the refresh (#1750, confirm-dialog-refresh.cy.js), so no morph would reach the dialog.
   it('keeps an open dialog through a refresh by morph, and the confirmations after it ask and act', () => {
-    cy.contains('button', 'Archive the meeting').click()
+    cy.window().then(win => { win.Turbo.config.forms.confirm('Archive this meeting?') })
     cy.get('dialog[data-bali-confirm][open]').should('exist')
 
     refreshByMorph()

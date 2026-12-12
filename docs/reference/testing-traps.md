@@ -21,6 +21,10 @@ goes here.
 - **Turbo Streams apply on the next frame** (after `nextRepaint()`). Asserting right after
   `Turbo.renderStreamMessage` reads the node being replaced. Put a marker on the streamed markup
   (`data-streamed`) and wait for `[data-…][data-streamed]` before asserting.
+- **A `refresh` stream visits 150 ms later.** `Session#refresh` is debounced, so whatever the
+  test does right after `renderStreamMessage` happens before the refresh exists, and a test of
+  what the refresh does to it passes without the code under test. Count `turbo:before-visit`
+  and wait for it first; two refreshes closer than 150 ms are one (`confirm-dialog-refresh.cy.js`).
 - **`should('be.enabled')` / `should('be.disabled')` on several elements passes if any one
   matches** — chai-jQuery runs `$el.is(…)`. Count the ones that miss, so `should` still retries:
   `.should($fs => expect($fs.filter(':disabled')).to.have.length(0))`, and `':enabled'` for the

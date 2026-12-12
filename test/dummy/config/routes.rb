@@ -140,6 +140,14 @@ Rails.application.routes.draw do
   get "modal_redirect/expired", to: "modal_redirect#expired", as: :modal_redirect_expired
   get "modal_redirect/bare", to: "modal_redirect#bare", as: :modal_redirect_bare
 
+  # Scaffolding for `cypress/e2e/confirm-dialog-refresh.cy.js`.
+  resource :confirm_refresh, only: :show, controller: :confirm_refresh do
+    post :review
+    post :reopen
+    post :close
+    post :lock
+  end
+
   # The real widget dashboard demo, as opposed to the Lookbook preview's stub
   # above. A SINGULAR resource — there is one dashboard per user, not a collection.
   # Named `dashboard_widgets` so the path helper keeps that name; the concern
