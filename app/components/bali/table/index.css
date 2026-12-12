@@ -1,4 +1,4 @@
-/* Table — `stack_below:`. Under the breakpoint each row is a block and each cell carries its
+/* Table — `stack_below: :sm`. Under the breakpoint each row is a block and each cell carries its
  * column's name above it (#1645).
  *
  * The cells are the host's `<td>`s, so nothing can be written on them: the component puts each
@@ -7,41 +7,17 @@
  * gets its label with no JS. Twenty positions: a cell past the twentieth stacks unlabelled.
  *
  * A row holding a cell that spans columns has no labels: from that cell on, the position is no
- * longer the column (a totals row in the `tfoot`). The group band and the empty state are such
- * rows, and stay one block each.
+ * longer the column (a totals row in the `tfoot`). The group band and the empty state are also
+ * named, because in a table of one column their `colspan` is 1.
  *
- * Layered on purpose. What hides a cell has to beat the `display: block` here: a host's
- * `hidden` or `max-sm:hidden`, the column selector's inline `display: none`, and the `hidden`
- * attribute of a folded group's rows (`!important` in Tailwind's preflight). */
-:is(.bali-table-stack-sm, .bali-table-stack-md, .bali-table-stack-lg) > :is(tbody, tfoot) > tr {
-  & > :nth-child(1) { --bali-table-cell-label: var(--bali-table-label-1); }
-  & > :nth-child(2) { --bali-table-cell-label: var(--bali-table-label-2); }
-  & > :nth-child(3) { --bali-table-cell-label: var(--bali-table-label-3); }
-  & > :nth-child(4) { --bali-table-cell-label: var(--bali-table-label-4); }
-  & > :nth-child(5) { --bali-table-cell-label: var(--bali-table-label-5); }
-  & > :nth-child(6) { --bali-table-cell-label: var(--bali-table-label-6); }
-  & > :nth-child(7) { --bali-table-cell-label: var(--bali-table-label-7); }
-  & > :nth-child(8) { --bali-table-cell-label: var(--bali-table-label-8); }
-  & > :nth-child(9) { --bali-table-cell-label: var(--bali-table-label-9); }
-  & > :nth-child(10) { --bali-table-cell-label: var(--bali-table-label-10); }
-  & > :nth-child(11) { --bali-table-cell-label: var(--bali-table-label-11); }
-  & > :nth-child(12) { --bali-table-cell-label: var(--bali-table-label-12); }
-  & > :nth-child(13) { --bali-table-cell-label: var(--bali-table-label-13); }
-  & > :nth-child(14) { --bali-table-cell-label: var(--bali-table-label-14); }
-  & > :nth-child(15) { --bali-table-cell-label: var(--bali-table-label-15); }
-  & > :nth-child(16) { --bali-table-cell-label: var(--bali-table-label-16); }
-  & > :nth-child(17) { --bali-table-cell-label: var(--bali-table-label-17); }
-  & > :nth-child(18) { --bali-table-cell-label: var(--bali-table-label-18); }
-  & > :nth-child(19) { --bali-table-cell-label: var(--bali-table-label-19); }
-  & > :nth-child(20) { --bali-table-cell-label: var(--bali-table-label-20); }
-
-  & > *::before { @apply block text-xs font-semibold text-base-content/70; }
-}
-
-:is(.bali-table-stack-sm, .bali-table-stack-md, .bali-table-stack-lg) > tbody > .bali-table-group-row > :last-child {
-  flex-grow: 1;
-}
-
+ * The label, `base-content/70` at `text-xs`, measured 5.27:1 at its lowest (`afal`, on the zebra
+ * stripe; AA asks 4.5).
+ *
+ * The rule between records is the row's, not its last cell's: a hidden or empty last cell took
+ * it along.
+ *
+ * Layered on purpose: a host's `hidden` or `max-sm:hidden` on a cell has to beat the
+ * `display: block` here. */
 .bali-table-stack-sm {
   @variant max-sm {
     & > :is(thead, tbody, tfoot),
@@ -49,57 +25,45 @@
     & > :is(tbody, tfoot) > tr > * { display: block; }
     & > :is(tbody, tfoot) > tr { padding-block: calc(var(--spacing) * 2); }
     & > :is(tbody, tfoot) > tr > * { overflow-wrap: break-word; }
+    & > tfoot > tr > * { white-space: normal; }
     & > :is(tbody, tfoot) > tr > :empty { display: none; }
     & > tbody > .bali-table-group-row { display: flex; padding-block: 0; }
-    & > thead > tr {
-      display: flex;
-      flex-wrap: wrap;
-      border-bottom: var(--border) solid color-mix(in oklch, var(--color-base-content) 5%, #0000);
-    }
-    & > thead > tr > th:not(:has(a, button, input, select)) { @apply sr-only; }
-    & > :is(tbody, tfoot) > tr:not(:has(> [colspan]:not([colspan="1"]))) > *::before {
-      content: var(--bali-table-cell-label);
-    }
-  }
-}
+    & > tbody > .bali-table-group-row > :last-child { flex-grow: 1; }
 
-.bali-table-stack-md {
-  @variant max-md {
-    & > :is(thead, tbody, tfoot),
-    & > :is(tbody, tfoot) > tr,
-    & > :is(tbody, tfoot) > tr > * { display: block; }
-    & > :is(tbody, tfoot) > tr { padding-block: calc(var(--spacing) * 2); }
-    & > :is(tbody, tfoot) > tr > * { overflow-wrap: break-word; }
-    & > :is(tbody, tfoot) > tr > :empty { display: none; }
-    & > tbody > .bali-table-group-row { display: flex; padding-block: 0; }
-    & > thead > tr {
-      display: flex;
-      flex-wrap: wrap;
+    & > thead > tr { display: flex; flex-wrap: wrap; }
+    & > thead > tr > th:not(:has(a, button, input, select, [tabindex]:not([tabindex="-1"]))) {
+      @apply sr-only;
+    }
+    & > thead > tr:has(a, button, input, select, [tabindex]:not([tabindex="-1"])),
+    & > tbody > tr:not(:last-child) {
       border-bottom: var(--border) solid color-mix(in oklch, var(--color-base-content) 5%, #0000);
     }
-    & > thead > tr > th:not(:has(a, button, input, select)) { @apply sr-only; }
-    & > :is(tbody, tfoot) > tr:not(:has(> [colspan]:not([colspan="1"]))) > *::before {
-      content: var(--bali-table-cell-label);
+    & > tfoot > tr:first-child {
+      border-top: var(--border) solid color-mix(in oklch, var(--color-base-content) 5%, #0000);
     }
-  }
-}
 
-.bali-table-stack-lg {
-  @variant max-lg {
-    & > :is(thead, tbody, tfoot),
-    & > :is(tbody, tfoot) > tr,
-    & > :is(tbody, tfoot) > tr > * { display: block; }
-    & > :is(tbody, tfoot) > tr { padding-block: calc(var(--spacing) * 2); }
-    & > :is(tbody, tfoot) > tr > * { overflow-wrap: break-word; }
-    & > :is(tbody, tfoot) > tr > :empty { display: none; }
-    & > tbody > .bali-table-group-row { display: flex; padding-block: 0; }
-    & > thead > tr {
-      display: flex;
-      flex-wrap: wrap;
-      border-bottom: var(--border) solid color-mix(in oklch, var(--color-base-content) 5%, #0000);
-    }
-    & > thead > tr > th:not(:has(a, button, input, select)) { @apply sr-only; }
-    & > :is(tbody, tfoot) > tr:not(:has(> [colspan]:not([colspan="1"]))) > *::before {
+    & > :is(tbody, tfoot) > tr > :nth-child(1) { --bali-table-cell-label: var(--bali-table-label-1); }
+    & > :is(tbody, tfoot) > tr > :nth-child(2) { --bali-table-cell-label: var(--bali-table-label-2); }
+    & > :is(tbody, tfoot) > tr > :nth-child(3) { --bali-table-cell-label: var(--bali-table-label-3); }
+    & > :is(tbody, tfoot) > tr > :nth-child(4) { --bali-table-cell-label: var(--bali-table-label-4); }
+    & > :is(tbody, tfoot) > tr > :nth-child(5) { --bali-table-cell-label: var(--bali-table-label-5); }
+    & > :is(tbody, tfoot) > tr > :nth-child(6) { --bali-table-cell-label: var(--bali-table-label-6); }
+    & > :is(tbody, tfoot) > tr > :nth-child(7) { --bali-table-cell-label: var(--bali-table-label-7); }
+    & > :is(tbody, tfoot) > tr > :nth-child(8) { --bali-table-cell-label: var(--bali-table-label-8); }
+    & > :is(tbody, tfoot) > tr > :nth-child(9) { --bali-table-cell-label: var(--bali-table-label-9); }
+    & > :is(tbody, tfoot) > tr > :nth-child(10) { --bali-table-cell-label: var(--bali-table-label-10); }
+    & > :is(tbody, tfoot) > tr > :nth-child(11) { --bali-table-cell-label: var(--bali-table-label-11); }
+    & > :is(tbody, tfoot) > tr > :nth-child(12) { --bali-table-cell-label: var(--bali-table-label-12); }
+    & > :is(tbody, tfoot) > tr > :nth-child(13) { --bali-table-cell-label: var(--bali-table-label-13); }
+    & > :is(tbody, tfoot) > tr > :nth-child(14) { --bali-table-cell-label: var(--bali-table-label-14); }
+    & > :is(tbody, tfoot) > tr > :nth-child(15) { --bali-table-cell-label: var(--bali-table-label-15); }
+    & > :is(tbody, tfoot) > tr > :nth-child(16) { --bali-table-cell-label: var(--bali-table-label-16); }
+    & > :is(tbody, tfoot) > tr > :nth-child(17) { --bali-table-cell-label: var(--bali-table-label-17); }
+    & > :is(tbody, tfoot) > tr > :nth-child(18) { --bali-table-cell-label: var(--bali-table-label-18); }
+    & > :is(tbody, tfoot) > tr > :nth-child(19) { --bali-table-cell-label: var(--bali-table-label-19); }
+    & > :is(tbody, tfoot) > tr > :nth-child(20) { --bali-table-cell-label: var(--bali-table-label-20); }
+    & > :is(tbody, tfoot) > tr:not(.bali-table-group-row, :has(> .empty-table, > [colspan]:not([colspan="1"]))) > *::before {
+      @apply block text-xs font-semibold text-base-content/70;
       content: var(--bali-table-cell-label);
     }
   }

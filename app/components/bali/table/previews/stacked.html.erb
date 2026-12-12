@@ -6,7 +6,7 @@
       <% table.with_header(name: 'Name', sort: :name) %>
       <% table.with_header(name: 'Genre', sort: :genre) %>
       <% table.with_header(name: 'Studio') %>
-      <% table.with_header(name: 'Screening') %>
+      <% table.with_header(name: safe_join(['Screening', render(Bali::HelpTip::Component.new('Where it opens first'))], ' ')) %>
       <% table.with_header(name: tag.span('Actions', class: 'sr-only')) %>
 
       <% movies.each do |movie| %>

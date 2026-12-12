@@ -64,25 +64,14 @@
     outline-color: var(--color-base-content);
   }
 
-  /* `Table(stack_below:)`, stacked: a cell kept the padding and the rule daisyUI gives it as a
-   * column, so a record of six cells measured 372px at 390 wide, a line under each value. Closed
-   * up, 271px, and the last cell's rule is the one between records. */
+  /* `Table(stack_below: :sm)`, stacked: a cell kept the padding and the rules daisyUI gives it as
+   * a column, so a record of six cells measured 372px at 390 wide, a line under each value.
+   * Closed up, 271px; table/index.css rules the rows instead. Here and not there because the
+   * padding and the rules come from daisyUI's sublayers of utilities. */
   :where(.bali-table-stack-sm > :is(thead, tbody, tfoot) > tr > *) {
-    @variant max-sm { padding-block: calc(var(--spacing) * 1); }
-  }
-  :where(.bali-table-stack-sm > :is(tbody, tfoot) > tr > :not(:last-child), .bali-table-stack-sm > thead > tr > *) {
-    @variant max-sm { border-bottom-width: 0; }
-  }
-  :where(.bali-table-stack-md > :is(thead, tbody, tfoot) > tr > *) {
-    @variant max-md { padding-block: calc(var(--spacing) * 1); }
-  }
-  :where(.bali-table-stack-md > :is(tbody, tfoot) > tr > :not(:last-child), .bali-table-stack-md > thead > tr > *) {
-    @variant max-md { border-bottom-width: 0; }
-  }
-  :where(.bali-table-stack-lg > :is(thead, tbody, tfoot) > tr > *) {
-    @variant max-lg { padding-block: calc(var(--spacing) * 1); }
-  }
-  :where(.bali-table-stack-lg > :is(tbody, tfoot) > tr > :not(:last-child), .bali-table-stack-lg > thead > tr > *) {
-    @variant max-lg { border-bottom-width: 0; }
+    @variant max-sm {
+      padding-block: calc(var(--spacing) * 1);
+      border-block-width: 0;
+    }
   }
 }

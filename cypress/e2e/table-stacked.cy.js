@@ -4,6 +4,7 @@ describe('Table stacked on a phone', () => {
   const preview = '/bali/table/stacked'
   const label = (el) => getComputedStyle(el, '::before').content
   const display = (el) => getComputedStyle(el).display
+  const rule = (el, side) => getComputedStyle(el)[`border${side}Width`]
   // What a tap at the cell's centre reaches: `sr-only` clips the cell out of hit testing.
   const tappable = (el) => {
     const { left, top, width, height } = el.getBoundingClientRect()
@@ -20,12 +21,22 @@ describe('Table stacked on a phone', () => {
           ['none', '"Name"', '"Genre"', '"Studio"', '"Screening"', 'none']
         )
         expect([...$cells].map(display)).to.deep.equal(Array(6).fill('block'))
-        // daisyUI rules every cell of a column; inside a record only the last one closes it.
-        const ruled = [...$cells].filter((td) => parseFloat(getComputedStyle(td).borderBottomWidth) > 0)
-        expect(ruled).to.deep.equal([$cells[5]])
       })
       cy.get('.table-component').should(($box) => {
         expect($box[0].scrollWidth, 'scroll width').to.be.at.most($box[0].clientWidth)
+      })
+    })
+
+    // daisyUI rules every cell of a column: stacked, that was a line under each value.
+    it('rules each record once, with its last cell empty too', () => {
+      cy.visit(preview)
+      cy.get('tbody tr').first().then(($row) => { $row[0].lastElementChild.replaceChildren() })
+      cy.get('tbody tr').should(($rows) => {
+        const cells = $rows.find('td').toArray()
+        expect(cells.filter((td) => rule(td, 'Bottom') !== '0px'), 'ruled cells').to.have.length(0)
+        expect(display($rows[0].lastElementChild), 'empty last cell').to.equal('none')
+        expect(rule($rows[0], 'Bottom'), 'first record').to.equal('1px')
+        expect(rule($rows[$rows.length - 1], 'Bottom'), 'last record').to.equal('0px')
       })
     })
 
@@ -40,23 +51,50 @@ describe('Table stacked on a phone', () => {
       })
     })
 
-    // From a cell that spans columns on, the position is no longer the column.
+    // From a cell that spans columns on, the position is no longer the column. In a table of
+    // one column the band spans one, which `colspan="1"` stands in for here.
     it('leaves the group band and a row that spans columns unlabelled', () => {
-      cy.visit(`${preview}?grouped=true`)
+      cy.visit(`${preview}?grouped=true&selectable=false`)
+      cy.get('tr.bali-table-group-row td').first().then(($cell) => $cell.attr('colspan', '1'))
       cy.get('tr.bali-table-group-row').first().should(($band) => {
         expect(display($band[0])).to.equal('flex')
-        expect([...$band[0].children].map(label)).to.deep.equal(['none', 'none'])
+        expect([...$band[0].children].map(label)).to.deep.equal(['none'])
       })
       cy.get('tfoot tr td').should(($cells) => {
         expect([...$cells].map(label)).to.deep.equal(['none', 'none', 'none'])
       })
     })
 
-    it('keeps the sort links and the select-all in the header row', () => {
+    it('leaves the empty state one unlabelled block', () => {
+      cy.visit(`${preview}?empty=true&selectable=false`)
+      cy.get('td.empty-table').then(($cell) => $cell.attr('colspan', '1'))
+      cy.get('td.empty-table').should(($cell) => {
+        expect(display($cell[0])).to.equal('block')
+        expect(label($cell[0])).to.equal('none')
+      })
+    })
+
+    // daisyUI's tfoot is `nowrap`, and rules the top of each of its cells.
+    it('rules the footer once and wraps its text', () => {
+      cy.visit(preview)
+      cy.get('tfoot td').eq(1).then(($cell) => {
+        $cell[0].textContent = 'Four in the theatre, one online and one still waiting on the distributor'
+      })
+      cy.get('tfoot tr').should(($row) => {
+        const cells = $row.find('td').toArray()
+        expect(cells.filter((td) => rule(td, 'Top') !== '0px'), 'ruled cells').to.have.length(0)
+        expect(rule($row[0], 'Top'), 'footer').to.equal('1px')
+      })
+      cy.get('.table-component').should(($box) => {
+        expect($box[0].scrollWidth, 'scroll width').to.be.at.most($box[0].clientWidth)
+      })
+    })
+
+    it('keeps the sort links, the select-all and a HelpTip in the header row', () => {
       cy.visit(preview)
       cy.get('thead th').should(($headers) => {
         const shown = [...$headers].filter(tappable)
-        expect(shown.map((th) => th.textContent.trim())).to.deep.equal(['', 'Name', 'Genre'])
+        expect(shown.map((th) => th.innerText.trim())).to.deep.equal(['', 'Name', 'Genre', 'Screening'])
       })
 
       // Inside Lookbook a sort link points at the app's root, so it is not followed here.
@@ -71,17 +109,25 @@ describe('Table stacked on a phone', () => {
       })
     })
 
-    // The sheet is layered so that what hides a cell beats its `display: block`.
-    it('keeps hidden what the column selector, a folded group and a host utility hide', () => {
+    it('draws no header row when no header holds a control', () => {
+      cy.visit(`${preview}?selectable=false`)
+      cy.get('thead th').each(($th) => { $th[0].textContent = $th[0].textContent.trim() })
+      cy.get('thead tr').should(($row) => {
+        expect(rule($row[0], 'Bottom')).to.equal('0px')
+        expect($row[0].getBoundingClientRect().height).to.equal(0)
+      })
+    })
+
+    // The column selector's inline `display: none`, and a host's utility, which only wins
+    // because the sheet is layered.
+    it('keeps hidden what the column selector and a host utility hide', () => {
       cy.visit(preview)
       cy.get('tbody tr').first().then(($row) => {
         const [, name, genre, studio] = $row[0].children
         name.style.display = 'none'
         genre.classList.add('hidden')
-        $row[0].nextElementSibling.hidden = true
         expect(display(name), 'inline display: none').to.equal('none')
         expect(display(genre), 'hidden utility').to.equal('none')
-        expect(display($row[0].nextElementSibling), 'hidden attribute').to.equal('none')
         expect(display(studio)).to.equal('block')
       })
     })

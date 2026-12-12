@@ -1254,13 +1254,12 @@ class BaliTableComponentTest < ComponentTestCase
   end
 
   def test_stack_below_numbers_from_one_without_a_selection_column
-    @options = { stack_below: :md }
+    @options = { stack_below: :sm }
     render_inline(component) do |c|
       c.with_header(name: "Name")
       c.with_header(name: "Amount")
     end
 
-    assert_includes(table_tag[:class].split, "bali-table-stack-md")
     assert_equal('--bali-table-label-1:"Name";--bali-table-label-2:"Amount"', table_tag[:style])
   end
 
@@ -1292,8 +1291,8 @@ class BaliTableComponentTest < ComponentTestCase
   end
 
   def test_stack_below_rejects_an_unknown_breakpoint
-    error = assert_raises(ArgumentError) { Bali::Table::Component.new(stack_below: :phone) }
+    error = assert_raises(ArgumentError) { Bali::Table::Component.new(stack_below: :md) }
 
-    assert_includes(error.message, ":sm, :md, :lg")
+    assert_includes(error.message, "unknown stack_below :md. Use :sm.")
   end
 end

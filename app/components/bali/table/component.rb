@@ -13,14 +13,10 @@ module Bali
       STICKY_CLASSES = "overflow-visible [&_table]:overflow-x-auto " \
                        "[&_thead_tr]:sticky [&_thead_tr]:bg-base-100 [&_thead_tr]:top-[3.75rem]"
 
-      # One class per breakpoint, which table/index.css answers. `max-*:block` is the one rule
-      # that cannot live there: Tailwind's `.table` utility (`display: table`) is in @layer
-      # utilities, and beats any `display` the layered sheet gives the `<table>`.
-      STACK_BELOW_CLASSES = {
-        sm: "bali-table-stack-sm max-sm:block",
-        md: "bali-table-stack-md max-md:block",
-        lg: "bali-table-stack-lg max-lg:block"
-      }.freeze
+      # The first class is answered by two sheets, table/index.css and bali/utilities.css. The
+      # `<table>`'s own `display` is the Tailwind class beside it: Tailwind's `.table` utility
+      # (`display: table`) is in @layer utilities, and beats any `display` a layered sheet gives it.
+      STACK_BELOW_CLASSES = { sm: "bali-table-stack-sm max-sm:block" }.freeze
 
       class MissingFilterForm < StandardError; end
 
@@ -130,9 +126,9 @@ module Bali
       # @param collapsed_groups [Array, Proc, true, nil] Which groups are born folded: a list
       #   of raw values (with the same string/symbol tolerance as `group_counts`), a callable
       #   over the raw value, or `true` for all of them. Requires `collapsible_groups:`.
-      # @param stack_below [Symbol, nil] Breakpoint (`:sm`, `:md`, `:lg`) below which each row
-      #   is a block and each cell carries its column's header above it. The header row keeps
-      #   only the cells holding a control (a sort link, the select-all).
+      # @param stack_below [Symbol, nil] `:sm`: below that breakpoint each row is a block and
+      #   each cell carries its column's header above it. The header row keeps only the cells
+      #   holding a control (a sort link, the select-all, a HelpTip).
       def initialize(form: nil, selectable: false, select_group: nil, sticky_headers: false,
                      group_counts: {}, group_i18n_scope: nil, group_label: nil,
                      collapsible_groups: false, collapsed_groups: nil, stack_below: nil, **options)
@@ -376,7 +372,7 @@ module Bali
 
         STACK_BELOW_CLASSES.fetch(breakpoint.to_sym) do
           raise ArgumentError, "Bali::Table: unknown stack_below #{breakpoint.inspect}. " \
-                               "Use one of #{STACK_BELOW_CLASSES.keys.map(&:inspect).join(', ')}."
+                               "Use #{STACK_BELOW_CLASSES.keys.map(&:inspect).join(' or ')}."
         end
       end
 
@@ -385,8 +381,8 @@ module Bali
 
         first = selectable? ? 2 : 1
         visible_headers.each.with_index(first).filter_map do |header, position|
-          label = header.label
-          "--bali-table-label-#{position}:#{css_string(label)}" if label.present?
+          text = header.text
+          "--bali-table-label-#{position}:#{css_string(text)}" if text.present?
         end
       end
 

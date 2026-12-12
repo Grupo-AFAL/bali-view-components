@@ -40,7 +40,7 @@ module Bali
         # The header's text as it shows, which labels the column's cells under
         # `Table(stack_below:)`. Not what a screen reader alone hears (`sr-only`), and not a
         # HelpTip's guidance, which waits in a `<template>` inside the name.
-        def label
+        def text
           return @name.to_s.squish unless @name.html_safe?
 
           fragment = Nokogiri::HTML5.fragment(@name)
