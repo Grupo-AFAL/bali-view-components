@@ -66,7 +66,9 @@
                   class="btn btn-outline btn-sm gap-2"
                   data-action="click->filters#toggleDropdown">
             <%= render Bali::Icon::Component.new('filter', class: 'w-4 h-4') %>
-            <span class="hidden sm:inline"><%= button_text %></span>
+            <%# `sr-only`, not `hidden`: below `sm` this text is the button's only name (#1698).
+                An aria-label would name it too, but would drop the count beside it. %>
+            <span class="sr-only sm:not-sr-only"><%= button_text %></span>
             <% if active_filters? %>
               <span class="badge badge-primary badge-sm"><%= active_filter_count %></span>
             <% end %>
