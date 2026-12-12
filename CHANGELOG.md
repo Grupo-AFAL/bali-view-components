@@ -731,6 +731,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   formulario. **Qué hacer:** nada; afal-apps puede quitar el
   `min_date: (Date.current unless ….errors.include?(:due_on))` de `interview_invitations/new` e
   `interview_invitation_batches/new`, que rodeaba esto tras un error del servidor.
+- **`RecurrentEventRuleForm`: un `UNTIL` de fecha sola (`UNTIL=20270630`) se abre en su día**
+  (#1764). rrule.js lo lee como medianoche UTC, y al oeste de UTC el campo mostraba el día
+  anterior; editar la regla y guardarla escribía ese día. Lo ve afal-apps, cuya subclase escribe
+  la fecha sola, cuando el formulario vuelve con un error o con Atrás. Lo que Bali escribe no
+  cambia. **Qué hacer:** nada.
 
 ### Dependencies
 
