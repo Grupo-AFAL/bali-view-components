@@ -153,7 +153,7 @@ module Bali
         @container_id = options.delete(:id)
         @tbody_options = hyphenize_keys(options.delete(:tbody) || {})
         @table_container_options = build_container_options(options.delete(:table_container) || {})
-        @stack_below_class = stack_below_class_for(stack_below)
+        @stack_below_class = option_class!(:stack_below, stack_below, STACK_BELOW_CLASSES) if stack_below.present?
         @options = prepend_class_name(hyphenize_keys(options), class_names(TABLE_CLASSES, @stack_below_class))
       end
 
@@ -369,15 +369,6 @@ module Bali
       end
 
       private
-
-      def stack_below_class_for(breakpoint)
-        return if breakpoint.blank?
-
-        STACK_BELOW_CLASSES.fetch(breakpoint.to_sym) do
-          raise ArgumentError, "Bali::Table: unknown stack_below #{breakpoint.inspect}. " \
-                               "Use #{STACK_BELOW_CLASSES.keys.map(&:inspect).join(' or ')}."
-        end
-      end
 
       def stack_labels
         return [] unless @stack_below_class
