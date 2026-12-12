@@ -55,6 +55,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   si el primer control abre un popup al enfocarse, el foco va al panel y Tab llega al campo; un
   `autofocus` sigue mandando. **Qué hacer:** nada; el `tabindex="-1" autofocus` que desviaba el
   foco (afal-apps, `td_flow/initiatives/interview_invitations/new`) puede quitarse.
+- **`Modal`/`Drawer` locales: cerrar ya no regresa el contenido de la carga inicial, y un
+  `turbo-frame` con `refresh: :morph` adentro se recarga aunque el panel esté abierto** (#1643).
+  Cerrar ponía el contenido que el panel tenía cuando se conectó el controlador, así que deshacía
+  cada refresco por morph que hubo después. Ahora pone el del refresco más reciente (en uno remoto
+  sigue siendo el esqueleto), y un formulario a medio escribir se sigue descartando. Abierto, el
+  panel sigue fuera del morph, salvo sus `turbo-frame[src][refresh=morph]`, que se recargan como
+  en el resto de la página. **Qué hacer:** nada; la acción que recargaba en `turbo:morph` un
+  marco dentro de un cajón abierto (afal-apps, `meetings--drawer-frame#reload`) ya no hace falta.
 - **`ConfirmDialog`: un refresh por morph ya no quita el diálogo abierto ni deja la página sin
   confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
   `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el

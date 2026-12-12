@@ -1,0 +1,14 @@
+<%# Every render prints a new token, and so does every load of the frame: a refresh by morph
+    brings different markup for both. %>
+<%= render Bali::Button::Component.new(name: 'Show status', variant: :primary,
+                                       drawer: { id: 'status-drawer', local: true }) %>
+
+<%= render Bali::Drawer::Component.new(drawer_id: 'status-drawer', shared: false, title: 'Status') do %>
+  <div class="space-y-4">
+    <p>Rendered: <span data-test="content-token"><%= SecureRandom.hex(4) %></span></p>
+    <%= turbo_frame_tag 'token-frame', src: '/lookbook/token_frame', refresh: :morph %>
+    <%= form_with(model: model, url: '/fake/submit', builder: Bali::FormBuilder) do |form| %>
+      <%= form.text_group :text, label: 'Note' %>
+    <% end %>
+  </div>
+<% end %>

@@ -120,9 +120,10 @@ export class ModalController extends Controller {
       )
     }
 
-    // Store original skeleton content for restoration on close
+    // What a close puts back: the skeleton of a remote panel, the server's content of a local
+    // one. Kept current by every morph that reaches the panel (`_takeServerContent`).
     if (this.hasContentTarget) {
-      this._originalContent = this.contentTarget.innerHTML
+      this._serverContent = this.contentTarget.innerHTML
     }
 
     if (this.hasTemplateTarget) {
@@ -136,6 +137,7 @@ export class ModalController extends Controller {
 
     document.addEventListener(eventName, this.setOptionsAndOpenModal)
     document.addEventListener('turbo:before-morph-element', this._keepOpenPanelThroughMorph)
+    document.addEventListener('turbo:morph', this._reloadFramesOfOpenPanel)
     document.addEventListener('turbo:before-cache', this._closeBeforeCache)
 
     this._promoteInitiallyOpenOverlay()
@@ -179,9 +181,32 @@ export class ModalController extends Controller {
   // Listens on `document`, not `this.element`: the panel and the controller element are
   // often different subtrees (the shared body-level overlay), and the event bubbles.
   _keepOpenPanelThroughMorph = event => {
-    if (!this._panelOpen || event.target !== this.templateTarget) return
+    if (!this.hasTemplateTarget || event.target !== this.templateTarget) return
 
-    event.preventDefault()
+    this._takeServerContent(event.detail.newElement)
+    if (this._panelOpen) event.preventDefault()
+  }
+
+  // The content of the server's newest markup for the panel, open or closed, is what a close
+  // puts back. Taken at connect only, a local panel went back on every close to the content of
+  // the page's first load, losing every refresh since (#1643). Read off the new element: the
+  // live panel carries what the widgets inside it mounted, and put back, a date field showed
+  // two inputs, flatpickr's stale altInput beside the new one.
+  _takeServerContent (newPanel) {
+    const content = newPanel?.querySelector(`[data-${this.identifier}-target~="content"]`)
+    if (content) this._serverContent = content.innerHTML
+  }
+
+  // Turbo reloads a `turbo-frame[src][refresh="morph"]` its refresh meets, and the refresh never
+  // meets the ones in an open panel. Not one inside another such frame, which reloads with it:
+  // Turbo skips it too (`closestFrameReloadableWithMorphing`).
+  _reloadFramesOfOpenPanel = () => {
+    if (!this._panelOpen) return
+
+    const reloadable = 'turbo-frame[src][refresh="morph"]'
+    this.templateTarget.querySelectorAll(reloadable).forEach(frame => {
+      if (!frame.parentElement.closest(reloadable)) frame.reload()
+    })
   }
 
   // The class as well as the attribute: in `_showOverlay`'s fallback, where `showModal()`
@@ -230,6 +255,7 @@ export class ModalController extends Controller {
 
     document.removeEventListener(eventName, this.setOptionsAndOpenModal)
     document.removeEventListener('turbo:before-morph-element', this._keepOpenPanelThroughMorph)
+    document.removeEventListener('turbo:morph', this._reloadFramesOfOpenPanel)
     document.removeEventListener('turbo:before-cache', this._closeBeforeCache)
   }
 
@@ -662,9 +688,8 @@ export class ModalController extends Controller {
     // Restore default size
     this._restoreDefaultSize()
 
-    // Restore original skeleton content for next open
     if (this.hasContentTarget) {
-      this.contentTarget.innerHTML = this._originalContent || ''
+      this.contentTarget.innerHTML = this._serverContent || ''
     }
 
     // Clean up focus trap. `hasTemplateTarget`, not `templateTarget`: reading the target

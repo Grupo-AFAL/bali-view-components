@@ -102,6 +102,17 @@ module Bali
         render_with_template(locals: { model: form_record })
       end
 
+      # Server Content
+      # ---
+      # A named drawer (`shared: false`) opened by a local trigger, over the content the
+      # server rendered for it. A refresh by morph leaves it alone while it is open, but a
+      # `turbo-frame` with `refresh: :morph` inside it still reloads; closing it puts back
+      # the server's latest content for it, not the content of the first load (#1643).
+      # Used by the Cypress suite.
+      def server_content
+        render_with_template(locals: { model: form_record })
+      end
+
       # Skeleton Placeholder
       # ---
       # A named drawer (`shared: false`) whose only content is the `Bali::Skeleton` a

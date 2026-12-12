@@ -588,6 +588,14 @@ open event that names no modal must never open this one alongside the layout's s
 `#main-modal` (#854) — and gives it its own controller instance so the event naming it is
 answered by this dialog and not the first one in the DOM.
 
+**On a page that refreshes by morph**, an open modal or drawer is left as it is, so what the
+reader is looking at or typing does not move under them. A `turbo-frame` with `src:` and
+`refresh: :morph` inside it still reloads, as Turbo reloads that frame anywhere else on the
+page: put there what has to stay current while the panel is open. Closing puts back the
+content of the latest refresh — a remote panel's skeleton, a local panel's server-rendered
+content — so a local panel opened again shows what the page shows, and a form left half
+typed is discarded.
+
 #### Drawer
 
 Slide-in panel from edge of screen. Like `Modal`, a native `<dialog>` opened with
