@@ -225,6 +225,36 @@ class BaliLinkComponentTest < ComponentTestCase
     end
   end
 
+  # Neither Turbo nor the confirm dialog reads a `confirm` attribute, and a GET link sends
+  # nothing they could hold for a question.
+  def test_confirm_on_a_get_link_is_rejected
+    [ nil, :get ].each do |method|
+      error = assert_raises(ArgumentError) do
+        Bali::Link::Component.new(name: "Export", href: "/export", method: method, confirm: "Export it?")
+      end
+      assert_match(/takes no `confirm:` on a GET link/, error.message)
+    end
+  end
+
+  def test_a_blank_confirm_on_a_get_link_is_neither_rejected_nor_painted
+    [ nil, "" ].each do |confirm|
+      render_inline(Bali::Link::Component.new(name: "Export", href: "/export", confirm: confirm))
+
+      assert_selector("a[href='/export']:not([confirm])")
+    end
+  end
+
+  # Only a GET is refused; a non-GET link is left as it was. Silenced: a non-GET Link is
+  # deprecated on its own (#1765), which is not what this test is about.
+  def test_confirm_on_a_non_get_link_is_not_rejected
+    Bali.deprecator.silence do
+      render_inline(Bali::Link::Component.new(name: "Archive", href: "/archive", method: :patch,
+                                              confirm: "Archive it?"))
+    end
+
+    assert_selector("a[href='/archive']")
+  end
+
   def test_variants_rejects_a_style_name_and_names_the_keyword_that_takes_it
     error = assert_raises(ArgumentError) do
       Bali::Link::Component.new(name: "Button", href: "#", variant: :outline)

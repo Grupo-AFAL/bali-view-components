@@ -54,6 +54,68 @@ describe('StatusController', () => {
     })
   })
 
+  // The panel is up to 20rem tall, and a 173px window has room for it on neither side of the
+  // pill: it opened at top −194, or ran 250px past the bottom.
+  context('in a window too short for the panel', () => {
+    const MARGIN = 8
+    const rect = $el => $el[0].getBoundingClientRect()
+    const openWithTriggerAt = (top) => {
+      cy.viewport(390, 173)
+      cy.visit('/bali/status/editable')
+      cy.document().then((doc) => {
+        const pill = doc.querySelector('[data-status-target="trigger"]')
+        doc.body.style.paddingTop = `${top - pill.getBoundingClientRect().top}px`
+      })
+      cy.get('[data-status-target="trigger"]').first().click()
+      cy.get('.status-panel').first().should('be.visible')
+    }
+
+    it('opens above, cut to the room there', () => {
+      openWithTriggerAt(134)
+
+      cy.get('[data-status-target="trigger"]').first().then(($trigger) => {
+        cy.get('.status-panel').first().should(($panel) => {
+          expect(rect($panel).top, 'panel top').to.be.at.least(MARGIN - 0.5)
+          expect(rect($panel).bottom, 'panel bottom').to.be.closeTo(rect($trigger).top - MARGIN, 1)
+        })
+      })
+    })
+
+    it('opens below, cut to the room there', () => {
+      openWithTriggerAt(74)
+
+      cy.get('[data-status-target="trigger"]').first().then(($trigger) => {
+        cy.get('.status-panel').first().should(($panel) => {
+          expect(rect($panel).top, 'panel top').to.be.closeTo(rect($trigger).bottom + MARGIN, 1)
+          expect(rect($panel).bottom, 'panel bottom').to.be.at.most(173 - MARGIN + 0.5)
+        })
+      })
+    })
+
+    it('scrolls down to its last option and stays there', () => {
+      openWithTriggerAt(74)
+
+      cy.get('.status-panel').first().then(($panel) => {
+        $panel[0].scrollTop = $panel[0].scrollHeight
+      })
+      // The `scroll` event is dispatched on the next frame.
+      cy.window().then(win => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve))))
+
+      cy.get('.status-panel').first().should(($panel) => {
+        const panel = $panel[0]
+        expect(panel.scrollTop, 'scrollTop').to.be.closeTo(panel.scrollHeight - panel.clientHeight, 1)
+        expect(rect($panel.find('.status-option').last()).bottom, 'last option').to.be.at.most(rect($panel).bottom)
+      })
+
+      // A resize, or the page's scroll, places the panel again.
+      cy.window().then(win => win.dispatchEvent(new win.Event('resize')))
+      cy.get('.status-panel').first().should(($panel) => {
+        const panel = $panel[0]
+        expect(panel.scrollTop, 'scrollTop after a resize').to.be.closeTo(panel.scrollHeight - panel.clientHeight, 1)
+      })
+    })
+  })
+
   // A transformed ancestor becomes the containing block of its `fixed`
   // descendants, so `left: <viewport x>` gets measured from that ancestor's edge
   // instead of from the viewport. Inside a Drawer — which animates with

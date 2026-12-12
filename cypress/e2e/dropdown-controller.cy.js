@@ -26,10 +26,10 @@ describe('DropdownController', () => {
     // `keyDown` with its text, not `rawKeyDown`: a link activates on the character.
     Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r' }
   }
-  const sendKey = (name) => {
+  const sendKey = (name, { shift = false } = {}) => {
     const send = (type) => Cypress.automation('remote:debugger:protocol', {
       command: 'Input.dispatchKeyEvent',
-      params: { type, ...KEYS[name] }
+      params: { type, ...KEYS[name], modifiers: shift ? 8 : 0 }
     })
 
     return cy.then(() => send(KEYS[name].text ? 'keyDown' : 'rawKeyDown').then(() => send('keyUp')))
@@ -396,19 +396,69 @@ describe('DropdownController', () => {
       cy.get(popoverDropdown).should('not.have.class', 'dropdown-open')
     })
 
-    // The morph puts back into the wrapper the panel tippy took out of it. With the focus on an
-    // item of the popper nothing inside the wrapper holds it, and that copy stays hidden. Read
-    // through `display`: Cypress calls it hidden anyway, clipped by the preview's container.
-    it('keeps hidden the copy of the panel a morph puts back in the wrapper', () => {
+    // The morph puts back into the wrapper the panel tippy took out of it: `:focus-within` showed
+    // that copy beside the popper, and the morph wrote `aria-expanded="false"` back over an open
+    // menu.
+    it('keeps its open panel through a morph, and the focus in it', () => {
       cy.get(popoverDropdown).find(trigger).focus()
       press('ArrowDown')
-      cy.focused().should('have.attr', 'role', 'menuitem')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
 
       morphFromServer(popoverDropdown)
 
-      cy.focused().should('have.attr', 'role', 'menuitem')
-      cy.get(popoverDropdown).find(menu).should('have.length', 1).and(expectClosed)
+      cy.get(popoverDropdown).find(menu).should('not.exist')
       cy.get(`[data-tippy-root] ${menu}`).should('be.visible')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+      cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'true')
+      cy.get(popoverDropdown).should('have.class', 'dropdown-open')
+    })
+
+    it('opened by a click, shows one panel through a morph', () => {
+      cy.get(popoverDropdown).find(trigger).click()
+      cy.get(popoverDropdown).find(trigger).should('have.focus')
+
+      morphFromServer(popoverDropdown)
+
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+      cy.get(menu).filter((_, el) => getComputedStyle(el).display !== 'none').should('have.length', 1)
+      cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'true')
+    })
+
+    it('closed, takes the panel a morph brings and shows no copy of it on focus', () => {
+      morphFromServer(popoverDropdown, (fresh) => {
+        fresh.querySelector('[role="menuitem"]').lastChild.textContent = 'Edit (served)'
+      })
+      cy.get(popoverDropdown).find(trigger).focus()
+
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+
+      press('Enter')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit (served)')
+    })
+
+    // The panel a morph brings while the menu is open waits for its next open; two morphs, the
+    // last one wins.
+    it('open through two morphs, takes the last panel they brought on the next open', () => {
+      const serve = (round) => (fresh) => {
+        fresh.dataset.round = round
+        fresh.querySelector('[role="menuitem"]').lastChild.textContent = `Edit (served ${round})`
+      }
+      cy.get(popoverDropdown).find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+
+      morphFromServer(popoverDropdown, serve(1))
+      morphFromServer(popoverDropdown, serve(2))
+      cy.get(`${popoverDropdown}[data-round="2"]`)
+
+      cy.focused().should('have.attr', 'role', 'menuitem').and('not.contain', 'served')
+      press('Escape')
+      cy.get(popoverDropdown).find(trigger).should('have.focus')
+      press('Enter')
+
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit (served 2)')
+      cy.contains('Edit (served 1)').should('not.exist')
+      cy.get(menu).filter((_, el) => getComputedStyle(el).display !== 'none').should('have.length', 1)
     })
 
     it('keeps the menu semantics it was rendered with', () => {
@@ -786,6 +836,61 @@ describe('DropdownController', () => {
     })
   })
 
+  // A refresh morphs `<body>`, and the server's page has no popper in it: unless Turbo is told to
+  // keep it, the morph takes the open menu away and leaves `aria-expanded="true"` over nothing.
+  context('popover mode, through a refresh by morph', () => {
+    const visitRefreshingByMorph = (preview, query = '') => {
+      cy.intercept({ method: 'GET', pathname: `/lookbook/preview/bali/dropdown/${preview}` }, (req) => {
+        req.continue((res) => {
+          res.body = res.body.replace('<head>', '<head><meta name="turbo-refresh-method" content="morph">')
+        })
+      })
+      cy.visit(`/bali/dropdown/${preview}${query}`)
+    }
+    const refresh = () => {
+      cy.window().then((win) => {
+        win.__morphs = 0
+        win.document.addEventListener('turbo:morph', () => { win.__morphs += 1 })
+        win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>')
+      })
+      cy.window().its('__morphs').should('eq', 1)
+    }
+
+    it('keeps the open menu, and the focus in it', () => {
+      visitRefreshingByMorph('basic')
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+      cy.get(popoverDropdown).find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+
+      refresh()
+
+      cy.get(`[data-tippy-root] ${menu}`).should('be.visible')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+      cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'true')
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+    })
+
+    // The morph matches ids across all of `<body>`, the popper included, and does not ask a
+    // permanent node before it moves one out of it.
+    it('keeps the fields of an open panel that carry an id', () => {
+      visitRefreshingByMorph('with_form', '?popover=true')
+      cy.get('#form-panel').find(menu).should('not.exist')
+      cy.get(`#form-panel ${trigger}`).click()
+      cy.get('[data-tippy-root] #form_record_date').should('exist')
+
+      refresh()
+
+      cy.get('[data-tippy-root] #form_record_date').should('exist')
+      cy.get('[data-tippy-root] #form_record_select').should('exist')
+      cy.get('[data-tippy-root] form').should(($form) => {
+        expect([...new FormData($form[0]).keys()]).to.include.members(['form_record[select][]', 'form_record[date]'])
+      })
+      cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'true')
+      cy.get('#form-panel').find(menu).should('not.exist')
+    })
+  })
+
   // #1609: SlimSelect hangs its list off `<body>` and takes the focus into its search box, and
   // flatpickr hangs its calendar there: the panel read the one as the focus leaving it and the
   // other as an outside click.
@@ -813,6 +918,153 @@ describe('DropdownController', () => {
         cy.get('.flatpickr-calendar.open .flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)').eq(14).click()
 
         cy.get('#form_record_date').should('not.have.value', '')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+      })
+    })
+
+    // The focus in SlimSelect's search box is outside the wrapper and the menu, and a click
+    // outside took it to <body> with the panel still open: nothing but `close_on_click` closed
+    // it, and Escape no longer reached it.
+    ;[['CSS mode', ''], ['popover mode', '&popover=true']].forEach(([mode, query]) => {
+      it(`with close_on_click: false, closes in ${mode} when the focus leaves its SlimSelect for the page`, () => {
+        cy.visit(`/bali/dropdown/with_form?close_on_click=false${query}`)
+        if (query) cy.get('#form-panel').find(menu).should('not.exist')
+        cy.get(`#form-panel ${trigger}`).click()
+        cy.get(select).should(($s) => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+
+        cy.get('.ss-main').click()
+        cy.get('.ss-content.ss-open').contains('.ss-option', 'Comedy').click()
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+        cy.get('.ss-main').click()
+        cy.focused().should(($el) => expect($el[0].closest('.ss-content'), 'focus in the list').to.exist)
+
+        cy.get('body').click('bottomRight')
+
+        cy.get('#form-panel').should('not.have.class', 'dropdown-open')
+        cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'false')
+      })
+
+      // The window losing the focus (Alt+Tab) takes it off the search box with no
+      // `relatedTarget` and no press: an earlier press on the page is not the one that moved it,
+      // however it ended.
+      ;[
+        ['a click', () => cy.get('body').click('bottomRight')],
+        ['a touch scroll', () => cy.get('body').trigger('pointerdown', 'bottomRight').trigger('pointercancel', 'bottomRight')],
+        ['a right click', () => cy.get('body').rightclick('bottomRight')],
+        ['a middle click', () => cy.get('body').trigger('pointerdown', 'bottomRight', { button: 1 }).trigger('auxclick', 'bottomRight', { button: 1 })]
+      ].forEach(([press, pressOnThePage]) => it(`with close_on_click: false, stays open in ${mode} when the window loses the focus after ${press} on the page`, () => {
+        cy.visit(`/bali/dropdown/with_form?close_on_click=false${query}`)
+        if (query) cy.get('#form-panel').find(menu).should('not.exist')
+        pressOnThePage()
+        cy.get(`#form-panel ${trigger}`).focus()
+        sendKey('Enter')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+        cy.get(select).should(($s) => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+        sendKey('Tab')
+        cy.focused().should('have.class', 'ss-main')
+        sendKey('Enter')
+        cy.focused().should(($el) => expect($el[0].closest('.ss-content'), 'focus in the list').to.exist)
+
+        cy.focused().then(($el) => $el[0].blur())
+
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+        cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'true')
+      }))
+    })
+
+    // A panel of fields is no menu, where Tab leaves: in popover mode any Tab inside the popper
+    // closed it, and Tab from the trigger went on past the panel, which hangs at the end of
+    // <body>. Walked as the CSS mode walks it, right after its trigger.
+    context('walked with Tab in popover mode', () => {
+      const focusedIn = (selector) => cy.focused().should(($el) => expect($el[0].closest(selector), selector).to.exist)
+
+      beforeEach(() => {
+        cy.visit('/bali/dropdown/with_form?popover=true')
+        cy.get('#form-panel').find(menu).should('not.exist')
+        cy.get(`#form-panel ${trigger}`).click()
+        cy.get(select).should(($s) => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+        cy.get(`#form-panel ${trigger}`).should('have.focus')
+      })
+
+      it('goes from its trigger through its fields and on after the trigger', () => {
+        sendKey('Tab')
+        focusedIn('[data-tippy-root] .ss-main')
+
+        sendKey('Tab')
+        cy.focused().should('have.attr', 'placeholder').and('not.be.empty')
+        focusedIn('[data-tippy-root]')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+
+        sendKey('Tab')
+        cy.focused().should('contain.text', 'Next link on the page')
+        cy.get('[data-tippy-root]').should('not.exist')
+        cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'false')
+      })
+
+      it('goes back to its trigger from its first field and stays open', () => {
+        sendKey('Tab')
+        focusedIn('[data-tippy-root] .ss-main')
+
+        sendKey('Tab', { shift: true })
+
+        cy.get(`#form-panel ${trigger}`).should('have.focus')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+      })
+
+      // With nothing after it, the next stop after the trigger is the popper itself, which a fade
+      // leaves `visibility: visible` for its 0.2s: the browser's Tab walked back into it.
+      it('closes at once on Tab past its last field when the popper is the next stop', () => {
+        cy.contains('a', 'Next link on the page').invoke('remove')
+        sendKey('Tab')
+        sendKey('Tab')
+        focusedIn('[data-tippy-root]')
+
+        sendKey('Tab')
+
+        // Read once, not retried: the fade ends in 0.2s and takes the focus with it.
+        cy.document().then((doc) => {
+          expect(doc.activeElement.closest('[data-tippy-root]'), 'focus in the closing popper').to.equal(null)
+        })
+        cy.get('[data-tippy-root]').should('not.exist')
+      })
+
+      // A press on a gap of the panel focuses the panel itself (`tabindex="-1"`), not tippy's box,
+      // which has the same size.
+      it('goes back to its trigger from the panel itself', () => {
+        cy.get(`[data-tippy-root] ${menu}`).then(($menu) => $menu[0].focus())
+
+        sendKey('Tab', { shift: true })
+
+        cy.get(`#form-panel ${trigger}`).should('have.focus')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+      })
+
+      const addRadios = (where) => cy.get(`[data-tippy-root] ${menu}`).then(($menu) => {
+        const group = $menu[0].ownerDocument.createElement('div')
+        group.innerHTML = ['Low', 'Mid', 'High']
+          .map((tone) => `<label><input type="radio" name="tone" value="${tone}"${tone === 'Mid' ? ' checked' : ''}> ${tone}</label>`)
+          .join('')
+        $menu[0][where](group)
+      })
+
+      it('leaves from the checked radio of a group at its end', () => {
+        addRadios('append')
+        cy.get('[data-tippy-root] input[value="Mid"]').focus()
+
+        sendKey('Tab')
+
+        cy.focused().should('contain.text', 'Next link on the page')
+        cy.get('[data-tippy-root]').should('not.exist')
+      })
+
+      it('enters a group at its start by its checked radio, and goes back to its trigger from it', () => {
+        addRadios('prepend')
+
+        sendKey('Tab')
+        cy.focused().should('have.value', 'Mid')
+
+        sendKey('Tab', { shift: true })
+        cy.get(`#form-panel ${trigger}`).should('have.focus')
         cy.get('#form-panel').should('have.class', 'dropdown-open')
       })
     })

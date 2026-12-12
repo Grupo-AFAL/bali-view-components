@@ -363,6 +363,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AppLayout(toast_position:)`. **Qué hacer:** nada; la única posición escrita en las apps
   (`:top_end`, afal-apps `meetings/meetings/_subject_change`) es válida. Quien la llene desde
   `content_for` la pasa con `strip`, como el ejemplo de la guía.
+- **`Dropdown`: un panel `menu: false` con `popover: true` se recorre con Tab** (#1764). Cualquier
+  Tab dentro del popper lo cerraba, y Tab desde el disparador pasaba de largo, así que un panel con
+  campos o ligas no se usaba con teclado. Ahora Tab lo recorre como en modo CSS: del disparador
+  abierto al primer control, por los demás, y al pasar el último sigue después del disparador y lo
+  cierra; Shift+Tab desde el primero vuelve al disparador. Un menú (`menu: true`) sigue cerrando con
+  Tab. **Qué hacer:** nada; los paneles de triaje de afal-apps (`td_flow/feedback_items/index`,
+  `td_flow/quality/_bugs`) ahora se alcanzan con teclado.
+- **`Link` GET y los ítems GET o `tag: :button` de `Dropdown`: `confirm:` lanza `ArgumentError`**
+  (#1764). Se pintaba como un atributo `confirm` que nadie lee y el clic seguía sin preguntar. Sólo
+  preguntan `DeleteLink` y los ítems con `method: :post`, `:patch`, `:put` o `:delete`, también
+  desde `with_secondary_action` y `sign_out:`; un `confirm:` vacío no lanza ni se pinta.
+  **Qué hacer:** nada en la flota (ninguna app lo usa en un GET ni en un botón); si aparece, quitar
+  `confirm:` o preguntar en la acción de JavaScript.
+- **`HoverCard`: la caja ya no es `role="tooltip"` y `aria-expanded` sale del `<div>` del
+  disparador** (#1764). tippy lo ponía en el `<div>` del slot, que no tiene rol y nadie lee, y
+  envolvía en `tooltip` contenido con ligas. La caja pasa a `role="presentation"`, como en
+  `Dropdown`; con `open_on_click` el botón o liga del disparador lleva `aria-expanded`, y una
+  tarjeta de hover no lleva ninguno. **Qué hacer:** nada; ninguna app lee esos atributos.
 
 ### Deprecated
 
@@ -982,6 +1000,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sigue siendo texto, como antes. Sin opciones, el `<li>` ya no lleva `class=""`. **Qué hacer:**
   en gobierno-corporativo, `app/views/data_catalog/searches/show.html.erb:7`, cambiar `url:` por
   `href:` en la miga del catálogo.
+- **`HoverCard` de hover: Escape la cierra** (#1764, WCAG 1.4.13). Con el foco en el disparador o
+  con el puntero encima y el foco en otro lado, Escape no hacía nada. Ahora la cierra sin mover el
+  foco; con el foco en el disparador dentro de un `Modal`, cierra sólo la tarjeta. **Qué hacer:**
+  nada.
+- **`Status`: el panel cabe en la ventana** (#1764). Donde no cabía ni arriba ni abajo abría fuera
+  de la pantalla (a 173 px de alto, `top` −194). Ahora se recorta al espacio de su lado y hace
+  scroll, y conserva su scroll cuando la ventana cambia o la página se desplaza. **Qué hacer:**
+  nada.
+- **`Dropdown` con `popover: true`: un morph ya no deja un segundo panel** (#1764). El morph volvía
+  a poner el panel del servidor en el envoltorio, visible por `:focus-within` junto al popper (o
+  al enfocar el disparador de uno cerrado), y dejaba `aria-expanded="false"` con el menú abierto.
+  Un refresco por morph se llevaba además el popper abierto. Ahora uno abierto conserva su panel y
+  el foco, también a través de un refresco, y toma el último panel del servidor la próxima vez que
+  se abre; uno cerrado lo toma al abrirse. **Qué hacer:** nada.
+- **`HoverCard`: un refresco por morph ya no se lleva la tarjeta abierta** (#1764). tippy la seguía
+  dando por abierta y hacían falta dos clics para volver a verla. El morph además le quitaba su
+  `is-active`, y al botón de una con `open_on_click` su `aria-expanded`. **Qué hacer:** nada.
+- **`Dropdown` con `close_on_click: false`: el foco que sale de un `slim_select_group` del panel
+  lo cierra** (#1764). Con el foco en la lista de SlimSelect, un clic afuera dejaba el panel
+  abierto y fuera del alcance de Escape. Cambiar de ventana (Alt+Tab) no lo cierra. **Qué hacer:**
+  nada (sólo identity usa la opción, con un campo de texto).
+- **`focusableIn` cuenta `summary`, `contenteditable` y `audio`/`video` con controles** (#1764), y
+  deja fuera lo que tiene `tabindex` negativo (el `<select>` que SlimSelect esconde) o está en un
+  `<fieldset disabled>`. Lo usan `HoverCard`, `Popover`, `Topbar::Inbox` y ahora `Dropdown`.
+  **Qué hacer:** nada.
 
 ### Dependencies
 
