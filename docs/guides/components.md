@@ -4956,6 +4956,73 @@ the last one up. A pointer opening the card leaves the focus where it was.
 following a link, submitting a form — until the second tap. A tap outside closes the card, and
 links inside it work on the first tap.
 
+#### Popover
+
+One panel, rendered once, that any number of triggers open next to themselves — the menu every
+row of a list shares, or a picker every chip of a sentence opens. A trigger is any element whose
+`aria-controls` names the popover's `id:`; Bali::Button passes the attribute through. Positioned
+with Tippy.js (an optional peer, as for Tooltip and HoverCard).
+
+```erb
+<% @lines.each do |line| %>
+  <%= render Bali::Button::Component.new(name: "Choose person", size: :sm,
+                                         aria: { controls: "line-people", expanded: false },
+                                         data: { url: line_speaker_path(line) }) %>
+<% end %>
+
+<%= render Bali::Popover::Component.new(id: "line-people", class: "w-96",
+                                        data: { action: "bali:popover:opened->lines#point" }) do %>
+  <%# the panel's content, once for the whole list %>
+<% end %>
+```
+
+**Options:**
+- `id` - what the triggers name in `aria-controls` (required)
+- `class:`, `role:`, `aria:` and any other attribute land on the panel. Its width defaults to
+  `w-80` in the component's stylesheet, so a host's `class: "w-96"` or `"w-[32rem]"` wins
+  without `!`.
+- `data:` lands on the element that holds the controller. That element stays where it was
+  rendered; the panel moves into the positioner while open and back while closed, so a host
+  controller goes on this element or above it, and finds its targets in the panel either way.
+
+**Where the panel lives.** Inside the popover's own element, in the host's tree, open or closed:
+a `data-action` in the panel reaches the host's controllers above it. Open, it is positioned
+`fixed` against its anchor, so an ancestor's `overflow` does not clip it, and it follows the
+anchor when a box around it scrolls. Inside a `Modal` it is positioned against the modal's box
+instead, whose scroll applies, as for Dropdown's popper.
+
+**Events**, on the popover's element:
+- `bali:popover:opened` — `detail.anchor` is the trigger (or what was handed to `open()`).
+  Pressing another trigger while it is open moves it there and says `opened` again, with no
+  `closed` in between: point the panel's form at the row in this handler.
+- `bali:popover:closed` — `detail.anchor`, and `detail.reason`: `escape`, `outside` (a press
+  outside the panel and its trigger), `focusout` (the focus left, Tab included), `trigger` (its
+  trigger pressed again) or `close` (`popover#close`, `close()`, or Turbo caching the page).
+
+**Keyboard.** As HoverCard's: Enter or Space on a trigger opens it and moves the focus to the
+first control in the panel; a control with `autofocus` takes the focus whichever way it opens.
+Tab past the last control carries on after the trigger, Shift+Tab before the first goes back to
+it, Escape closes it and hands the focus back to the trigger — inside a Modal, only the panel.
+A button in the panel with `data-action="popover#close"` closes it and puts the focus back on the
+trigger.
+
+**Anchored to a text selection.** From a host controller with a `popover` outlet, `open(range)`
+takes a `Range` (anything with `getBoundingClientRect()`): the panel floats under the selected
+words and follows them, and `close()` takes it away. Which selections get it is the host's to
+decide, usually on `selectionchange@document`. A press on the panel keeps the selection; Tab
+reaches it while the selection is there when the popover is rendered right after the text. Over a
+selection a press outside does not close it — the selection changes, and the host decides.
+
+```js
+static outlets = ['popover']
+
+check () {
+  const selection = document.getSelection()
+  if (selection.isCollapsed) return this.popoverOutlet.close()
+  this.popoverOutlet.open(selection.getRangeAt(0))
+}
+```
+
 #### Reveal
 
 Collapsible content section toggled by a trigger with a rotating chevron indicator.

@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`Bali::Popover`: un panel que se dibuja una vez y abren muchos disparadores** (#1616, #1688).
+  Lo abre junto a sí todo elemento con `aria-controls` igual a su `id:`; otro disparador lo mueve
+  sin cerrarlo. Emite `bali:popover:opened` (`detail.anchor`) y `bali:popover:closed`
+  (`detail.reason`: `escape`, `outside`, `focusout`, `trigger` o `close`). El panel se queda en el
+  árbol del anfitrión, y `class:` le da el ancho (`w-80` por omisión). `open(range)` lo ancla a una
+  selección de texto. Usa `tippy.js`, como Tooltip. **Qué hacer:** en afal-apps, `_line_people`
+  puede cambiar su `Bali::Modal` local por un `Bali::Popover` (sin `modal:` ni `modal#submit`);
+  `communications/picker_controller.js` puede soltar `popover_placement.js` y su abrir y cerrar, y
+  `meetings/spelling_controller.js` su `place()`.
 - **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra
   a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite

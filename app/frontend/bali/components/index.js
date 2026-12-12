@@ -34,6 +34,7 @@ import { ChatController } from '../../../components/bali/chat/index'
 import { ClipboardController } from '../../../components/bali/clipboard/index'
 import { DeleteLinkController } from '../../../components/bali/delete_link/index'
 import { HovercardController } from '../../../components/bali/hover_card/index'
+import { PopoverController } from '../../../components/bali/popover/index'
 import { ThemeToggleController } from '../../../components/bali/topbar/user_menu/index'
 import { TopbarInboxController } from '../../../components/bali/topbar/inbox/index'
 import { KanbanController } from '../../../components/bali/kanban/index'
@@ -106,6 +107,7 @@ export {
   ModalController,
   MultiSelectController,
   NavbarController,
+  PopoverController,
   QrScannerController,
   RateController,
   RecurrentEventRuleController,
@@ -176,6 +178,7 @@ export const CONTROLLERS = /* @__PURE__ */ Object.freeze({
   clipboard: ClipboardController,
   'delete-link': DeleteLinkController,
   hovercard: HovercardController,
+  popover: PopoverController,
   kanban: KanbanController,
   reveal: RevealController,
   'bali-widget-refresh': WidgetRefreshController,
