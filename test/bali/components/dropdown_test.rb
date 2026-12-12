@@ -484,6 +484,16 @@ class BaliDropdownComponentTest < ComponentTestCase
     end
   end
 
+  # As on a POST item, a blank `confirm:` asks nothing, so a call site can pass one conditionally.
+  def test_a_blank_confirm_on_a_get_item_asks_nothing
+    render_inline(Bali::Dropdown::Component.new) do |c|
+      c.with_trigger { "Trigger" }
+      c.with_item(name: "Export", href: "/export", confirm: nil)
+    end
+
+    assert_selector("a[href='/export']:not([confirm])")
+  end
+
   # An item that only opens a local overlay navigates nowhere: without an href the `<a>`
   # is not even focusable, so the item is a real `<button>` (the ActionItem).
   def test_a_local_modal_item_without_href_is_a_real_button

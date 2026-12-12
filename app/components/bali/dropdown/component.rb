@@ -225,7 +225,7 @@ module Bali
             href: href, method: method.to_sym, icon: icon, form_class: "contents", **options
           )
         else
-          raise ArgumentError, CONFIRM_UNSUPPORTED_MESSAGE if options.key?(:confirm)
+          raise ArgumentError, CONFIRM_UNSUPPORTED_MESSAGE if options[:confirm].present?
 
           Link::Component.new(method: method, href: href, plain: true, icon: icon, **options)
         end
