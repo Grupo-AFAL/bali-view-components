@@ -1,6 +1,6 @@
 <div class="<%= wrapper_classes %>" <%= tag.attributes(wrapper_attributes) %>>
-  <progress class="<%= progress_classes %>" value="<%= @value %>" max="<%= @max %>"></progress>
+  <progress class="<%= progress_classes %>" value="<%= @value %>" max="<%= @max %>" <%= tag.attributes(aria: progress_aria) %>></progress>
   <% if show_percentage? %>
-    <span class="text-sm font-medium"><%= percentage_value %>%</span>
+    <%= tag.span("#{percentage_value}%", class: "text-sm font-medium", id: percentage_id) %>
   <% end %>
 </div>

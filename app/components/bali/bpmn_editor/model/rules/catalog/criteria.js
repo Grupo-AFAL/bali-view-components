@@ -8,25 +8,26 @@ import { wordsOf, contains, isInfinitive } from '../../wording.js'
 import { words, isJoin, isSplit, kind, CLOSING, externalLanes, each, say, mergeName, splitName } from '../helpers.js'
 import { END_KEYS, FLOW_NODE_KEYS, GATEWAY_KEYS, NODE_KEYS, START_KEYS, YES_NO_KEYS, byKind, byType } from '../applies.js'
 
-// COM-20's inner split: the nearest element every one of the merge's sources
-// goes through (their nearest common dominator), when it is a splitting
-// gateway inside the outer split — the first source itself when the gateway
-// leads straight to the merge. A gateway further up whose paths were already
-// joined below does not count: the paths that skipped the merge part at that
-// nearest element. Null when it is not a gateway: the branch split without one
-// (an activity or an event with two ways out, R02's).
-function chainOf (ctx, id) {
-  const chain = []
-  for (let at = id; at; at = ctx.structure.dominator(at)) chain.push(String(at))
-  return chain
+// COM-20's inner split: the nearest element every path from the branch's first
+// element to each of the merge's sources goes through, when it is a splitting
+// gateway — the first source itself when the gateway leads straight to the
+// merge. Measured from the branch and not from the start of the flow: another
+// branch of the outer split may enter the inner split's paths (#1704), and
+// then above the merge only the opening is common to them all. A gateway
+// further up whose paths were already joined below does not count: the paths
+// that skipped the merge part at that nearest element. Null when it is not a
+// gateway: the branch split without one (an activity or an event with two ways
+// out, R02's).
+function throughFrom (ctx, entry, id) {
+  return [...ctx.structure.reach(entry, id)].filter((at) => at === id || !ctx.structure.reach(entry, at).has(id))
 }
 
-function innerSplit (ctx, sources, opening) {
-  const others = sources.slice(1).map((source) => new Set(chainOf(ctx, source)))
-  const common = chainOf(ctx, sources[0]).find((id) => others.every((chain) => chain.has(id)))
-  if (!common || common === String(opening.id)) return null
-  const node = ctx.byId.get(common)
-  return isGateway(node) && ctx.structure.forwardOut(node).length > 1 ? node : null
+function innerSplit (ctx, sources, entry) {
+  const [first, ...others] = sources.map((source) => throughFrom(ctx, entry, source))
+  const common = first.filter((id) => others.every((through) => through.includes(id)))
+  const nearest = common.find((id) => common.every((other) => other === id || !ctx.structure.reach(id).has(other)))
+  const node = ctx.byId.get(nearest)
+  return node && isGateway(node) && ctx.structure.forwardOut(node).length > 1 ? node : null
 }
 
 export const CRITERIA_RULES = [
@@ -70,11 +71,16 @@ export const CRITERIA_RULES = [
           }
         })
       }
-      const skipped = [...used.values()].find((sources) => sources.length > 1)
+      const skipped = [...used.entries()].find(([, sources]) => sources.length > 1)
       if (!skipped) return []
+      const [branch, sources] = skipped
       const vars = { name: mergeName(ctx, join), opening: splitName(ctx, opening) }
-      const inner = innerSplit(ctx, skipped, opening)
-      return [inner ? { element_id: join.id, vars: { ...vars, inner: splitName(ctx, inner) } } : { element_id: join.id, key: 'implicit', vars }]
+      const inner = innerSplit(ctx, sources, String(ctx.structure.forwardOut(opening)[branch].target))
+      if (!inner) return [{ element_id: join.id, key: 'implicit', vars }]
+      // Both paths of a parallel split run, and an exclusive merge passes each on.
+      const twice = inner.type === 'parallel_gateway' && join.type === 'exclusive_gateway'
+      const hit = { element_id: join.id, vars: { ...vars, inner: splitName(ctx, inner) } }
+      return [twice ? { ...hit, key: 'parallel' } : hit]
     })
   },
   {
