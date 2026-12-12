@@ -250,7 +250,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `td_flow/quality/_bugs`) ahora se alcanzan con teclado.
 - **`Dropdown`: `confirm:` en un ítem GET o `tag: :button` lanza `ArgumentError`** (#1764). Se
   pintaba como un atributo `confirm` que nadie lee y el clic seguía sin preguntar. Sólo preguntan
-  los ítems con `method: :post`, `:patch`, `:put` o `:delete`. **Qué hacer:** nada en la flota
+  los ítems con `method: :post`, `:patch`, `:put` o `:delete`; un `confirm:` vacío no lanza.
+  **Qué hacer:** nada en la flota
   (ninguna app lo usa); si aparece, quitar `confirm:` o preguntar en la acción de JavaScript.
 - **`HoverCard`: la caja ya no es `role="tooltip"` y `aria-expanded` sale del `<div>` del
   disparador** (#1764). tippy lo ponía en el `<div>` del slot, que no tiene rol y nadie lee, y
@@ -315,12 +316,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nada.
 - **`Status`: el panel cabe en la ventana** (#1764). Donde no cabía ni arriba ni abajo abría fuera
   de la pantalla (a 173 px de alto, `top` −194). Ahora se recorta al espacio de su lado y hace
-  scroll. **Qué hacer:** nada.
+  scroll, y conserva su scroll cuando la ventana cambia o la página se desplaza. **Qué hacer:**
+  nada.
 - **`Dropdown` con `popover: true`: un morph ya no deja un segundo panel** (#1764). El morph volvía
   a poner el panel del servidor en el envoltorio, visible por `:focus-within` junto al popper (o
   al enfocar el disparador de uno cerrado), y dejaba `aria-expanded="false"` con el menú abierto.
-  Ahora uno abierto conserva su panel y el foco; uno cerrado toma el del servidor. **Qué hacer:**
-  nada.
+  Un refresco por morph se llevaba además el popper abierto. Ahora uno abierto conserva su panel y
+  el foco, también a través de un refresco; uno cerrado toma el del servidor. **Qué hacer:** nada.
 - **`Dropdown` con `close_on_click: false`: el foco que sale de un `slim_select_group` del panel
   lo cierra** (#1764). Con el foco en la lista de SlimSelect, un clic afuera dejaba el panel
   abierto y fuera del alcance de Escape. **Qué hacer:** nada (sólo identity usa la opción, con un
