@@ -1,0 +1,26 @@
+<div data-controller="popover-demo" class="space-y-4">
+  <div class="flex flex-wrap items-center gap-2">
+    <% [ "Area: Ventas", "Puesto: Gerente", "Sede: Norte" ].each do |chip| %>
+      <%= render Bali::Button::Component.new(name: chip, size: :sm, style: :outline,
+                                             aria: { controls: "condition-picker", haspopup: "dialog", expanded: false }) %>
+    <% end %>
+    <%= render Bali::Button::Component.new(name: "Condition", icon: "plus", size: :sm, variant: :ghost, responsive: false,
+                                           aria: { controls: "condition-picker", haspopup: "dialog", expanded: false }) %>
+  </div>
+
+  <%= render Bali::Popover::Component.new(id: "condition-picker", class: "#{width} flex flex-col gap-2", role: "dialog", aria: { label: "Pick values" },
+                                          data: { action: "bali:popover:opened->popover-demo#log bali:popover:closed->popover-demo#log" }) do %>
+    <input type="search" class="input input-sm w-full" placeholder="Search a value" aria-label="Search a value" autofocus>
+    <fieldset class="space-y-1">
+      <% { "Ventas" => 12, "Operaciones" => 7, "Finanzas" => 3 }.each do |value, count| %>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" class="checkbox checkbox-sm">
+          <span class="flex-1"><%= value %></span>
+          <span class="text-base-content/70"><%= count %></span>
+        </label>
+      <% end %>
+    </fieldset>
+  <% end %>
+
+  <ul class="font-mono text-xs space-y-1" aria-label="Events" data-popover-demo-target="log"></ul>
+</div>

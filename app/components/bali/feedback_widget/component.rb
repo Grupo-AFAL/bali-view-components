@@ -29,6 +29,10 @@ module Bali
       # @param user_id [String, nil] User ID for token generation (required when using secret)
       # @param email [String, nil] User email for token generation (required when using secret)
       # @param user_name [String, nil] User display name for token generation (optional)
+      # @param acting_user_id [String, nil] Whoever is really acting while the host impersonates
+      #   `user_id`, the same kind of id as `user_id` (the fleet passes `idp_id`); signed into the
+      #   generated token as `act: { sub: }` (RFC 8693) so the embed can refuse to write on the
+      #   impersonated person's behalf. Not signed when it is `user_id` itself. Ignored with `token:`.
       # @param title [String] Drawer header title (default: `bali_view.feedback_widget.title`)
       # @param token_expires_in [Integer] Token expiry in seconds (default: 3600 = 1 hour)
       # @param badge_interval [Integer] Polling interval in ms for badge count (default: 300000 = 5 min)
@@ -37,17 +41,23 @@ module Bali
       #   where the component is rendered, sized for `Bali::Topbar`'s `with_action`: a round
       #   icon button, or the icon with `bali_view.feedback_widget.trigger_label` beside it, which
       #   drops to the icon below `sm`.
+      # @param report_param [String, nil] A query parameter of the page's address that opens the
+      #   panel on one report: `?<report_param>=42` loads `{opina_url}/embed/feedback_posts/42` and
+      #   leaves the address. Ids are letters, digits, `_` and `-`; anything else is dropped
+      #   unopened. Off unless given.
       # @param options [Hash] HTML attributes for the wrapper `<div>`. `class:` and `data:` are
       #   added to the component's own; `data: { controller: }` joins `feedback-widget`.
       def initialize(project_slug:, opina_url:, token: nil, secret: nil, user_id: nil, email: nil,
-                     user_name: nil, title: nil, token_expires_in: 3600, badge_interval: 300_000,
-                     trigger: :floating, **options)
+                     user_name: nil, acting_user_id: nil, title: nil, token_expires_in: 3600,
+                     badge_interval: 300_000, trigger: :floating, report_param: nil, **options)
         @project_slug = project_slug
         @opina_url = opina_url.chomp("/")
-        @token = token || generate_token(secret, user_id, email, user_name, token_expires_in)
+        @token = token || generate_token(secret, user_id:, email:, user_name:, acting_user_id:,
+                                                 expires_in: token_expires_in)
         @title = title
         @badge_interval = badge_interval
         @trigger = validated_trigger(trigger)
+        @report_param = report_param
         @options = options
       end
 
@@ -69,7 +79,7 @@ module Bali
 
       private
 
-      attr_reader :project_slug, :opina_url, :token, :badge_interval, :trigger, :options
+      attr_reader :project_slug, :opina_url, :token, :badge_interval, :trigger, :report_param, :options
 
       def validated_trigger(value)
         key = value.respond_to?(:to_sym) ? value.to_sym : value
@@ -79,17 +89,10 @@ module Bali
               "#{self.class}: unknown trigger #{value.inspect}. Valid: #{TRIGGERS.map(&:inspect).join(', ')}."
       end
 
-      def generate_token(secret, user_id, email, user_name, expires_in)
+      def generate_token(secret, **claims)
         raise ArgumentError, "Either token: or secret: (with user_id: and email:) is required" unless secret
 
-        TokenGenerator.call(
-          secret: secret,
-          project_slug: project_slug,
-          user_id: user_id,
-          email: email,
-          user_name: user_name,
-          expires_in: expires_in
-        )
+        TokenGenerator.call(secret:, project_slug:, **claims)
       end
 
       # No token in the query string. A URL is the one place a bearer credential
@@ -97,6 +100,8 @@ module Bali
       # `Referer` of anything the embed loads, and kept in browser history. The
       # controller hands it to the frame with `postMessage` instead, addressed to
       # `embed_origin` and never to `*`.
+      #
+      # The list of reports; the controller's `openReport` appends `/<id>` to it for one.
       def embed_url
         "#{opina_url}/embed/feedback_posts"
       end
@@ -156,7 +161,8 @@ module Bali
             # `%{count}` is left for the controller's `showUnread` to fill in.
             feedback_widget_unread_label_value: I18n.t("bali_view.feedback_widget.unread"),
             feedback_widget_max_count_value: Bali::Topbar::IconAction::Component::MAX_COUNT,
-            feedback_widget_interval_value: badge_interval
+            feedback_widget_interval_value: badge_interval,
+            feedback_widget_report_param_value: report_param
           )
         )
       end
