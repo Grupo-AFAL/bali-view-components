@@ -5762,7 +5762,9 @@ makes it a first-class popover attribute with no new API.
   condition widened the listing instead of narrowing it (#1121); a group that arrives in
   the URL with `m=or` keeps it. Groups combine with AND unless the toggle between them says
   OR (`q[m]=or`). Whatever the groups' combinator, the panel is ANDed with the quick search
-  and the rest of `q` (#1345).
+  and the rest of `q` (#1345). A "between" travels as its `_gteq` and `_lteq` side by side, so
+  choosing one holds its group on AND, with a line that says why: under OR it read "≥ a or
+  ≤ b". A pair that arrives under `m=or` is drawn as the two rows it applies.
 - Type-specific operators (text, number, date, select, boolean)
 - Quick search with clear button (x) for easy clearing
 - Filter persistence with bookmark toggle. Inside a `DataTable` the bookmark is painted

@@ -720,6 +720,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   viaja nada, como cualquier fila sin valor. **Qué hacer:** nada. Lo ven los paneles con números
   (afal-apps, gobierno-corporativo) y con fechas (afal-apps, costa-norte, gobierno-corporativo,
   identity).
+- **Filtros avanzados: un «entre» deja su grupo en «Y»** (#1764). En un grupo «O» sus dos extremos
+  viajaban como dos condiciones y la lista traía «≥ a O ≤ b», casi todas las filas. Ahora elegir
+  «entre» pasa su grupo a «Y» y esconde «O», con una línea que dice por qué; una liga o vista
+  guardada con esa forma se sigue pintando como las dos filas que aplica. Lo ven los paneles con
+  números o fechas (afal-apps, costa-norte, gobierno-corporativo, identity). **Qué hacer:** nada.
 - **`SavedViews`: un atajo sobre un filtro simple se marca activo** (#1764). `default_views:`
   comparaba toda la `q` plana del atajo con los atributos del form, y el valor de un filtro simple
   se guarda aparte, así que un atajo como `q[status_eq]=active` nunca se marcaba ni le daba su
