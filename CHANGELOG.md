@@ -313,6 +313,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`List(relaxed_spacing: true)`: su clase llega entera al DOM** (#1764). Salía escapada dos veces
+  (`[&amp;_.list-row]:py-4`) y ninguna regla la encontraba. Aun así no se ve: `py-4` es el mismo
+  1rem que daisyUI ya da a `.list-row`. **Qué hacer:** nada; ninguna app usa la opción.
 - **`Breadcrumb`: las opciones de `with_item` llegan al `<li>` de la miga** (#1764). Salvo
   `class:` y `title:`, se perdían en silencio (`id:`, `data:`, `aria:`). Sin opciones, la miga sale
   igual. **Qué hacer:** nada. gobierno-corporativo pasa `url:` en una miga de

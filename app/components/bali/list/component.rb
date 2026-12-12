@@ -26,8 +26,10 @@ module Bali
         )
       end
 
+      # Not `prepend_class_name`: it interpolates the `&` `class_names` already escaped into a
+      # String `tag` escapes again, and `[&amp;_.list-row]:py-4` matches no rule.
       def component_options
-        prepend_class_name(options, list_classes)
+        options.merge(class: class_names(list_classes, options[:class]))
       end
     end
   end

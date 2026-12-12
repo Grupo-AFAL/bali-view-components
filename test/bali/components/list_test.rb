@@ -62,10 +62,11 @@ class BaliListComponentTest < ComponentTestCase
   end
 
   def test_relaxed_spacing_option_applies_relaxed_spacing_class
-    render_inline(Bali::List::Component.new(relaxed_spacing: true)) do |c|
+    render_inline(Bali::List::Component.new(relaxed_spacing: true, class: "custom-list")) do |c|
       c.with_item { |i| i.with_title("Item") }
     end
-    assert_selector('ul[class*="py-4"]')
+    assert_selector("ul.list.custom-list[class~='[&_.list-row]:py-4']")
+    refute_includes rendered_content, "amp;amp;"
   end
 
   def test_options_passthrough_accepts_custom_classes
