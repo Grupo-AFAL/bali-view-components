@@ -1,0 +1,9 @@
+<div class="max-w-md">
+  <%= render Bali::Overflow::Component.new(id: "minutes", show_all: show_all) do %>
+    <ol class="list-decimal space-y-2 ps-6">
+      <% items.times do |i| %>
+        <li>Point <%= i + 1 %>, a sentence long enough to take a couple of lines on a phone.</li>
+      <% end %>
+    </ol>
+  <% end %>
+</div>

@@ -1,0 +1,34 @@
+/* Overflow Component
+ * The box's maximum height, the fade and the display of the button's row are
+ * defaults a host has to be able to beat, so they sit here in @layer
+ * components: a `max-h-96` in `content_class:` or a `lg:hidden` in
+ * `actions_class:` wins without `!`. What opens the box has to beat the
+ * host's `max-h-*` instead: ./utility-overrides.css, unlayered.
+ *
+ * The fade is the box's `::after`, sticky: pinned to the box's bottom while
+ * there is more below it, and under the last line, over nothing, once the end
+ * is reached. It paints `base-100`, a card's ground; on another ground the
+ * host names it in `content_class:` (`after:from-base-200`). */
+.overflow-component > .overflow-content {
+  @apply relative max-h-80 overflow-y-auto;
+}
+
+/* Inset: an outline drawn outside is cut by any ancestor that clips. */
+.overflow-component > .overflow-content:focus-visible {
+  outline: 2px solid var(--color-base-content);
+  outline-offset: -2px;
+}
+
+.overflow-component > .overflow-content::after {
+  content: "";
+  @apply pointer-events-none sticky bottom-0 hidden h-10 bg-linear-to-t from-base-100;
+}
+
+.overflow-component > .overflow-actions {
+  @apply hidden pt-1 text-center;
+}
+
+.overflow-component[data-overflowing] > .overflow-content::after,
+.overflow-component[data-overflowing] > .overflow-actions {
+  @apply block;
+}

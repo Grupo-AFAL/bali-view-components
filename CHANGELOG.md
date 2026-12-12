@@ -186,6 +186,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   identity no suplanta y no cambia. El token sólo informa: queda un seguimiento en afal-apps
   (TDFlow), sin issue todavía, para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
   rechazar con él las escrituras del panel y el `POST …/badge/read`.
+- **`Bali::Overflow`: una caja con alto máximo que avisa que tiene más** (#1676). El contenido
+  se desplaza dentro de la caja (20rem por omisión; `content_class: "max-h-96"` lo cambia sin `!`);
+  mientras esconde algo abajo, el fondo se desvanece y un botón «Ver todo» (`show_all:` cambia el
+  texto) la abre completa, con `aria-controls` hacia la caja. Con contenido que cabe no hay
+  desvanecido ni botón. La caja es una región con nombre (`aria_label:`) y parada de tabulador;
+  `actions_class: "lg:hidden"` la deja cortada y sin botón desde `lg`. **Qué hacer:** para usarlo,
+  reconstruir el CSS de la app. afal-apps puede cambiar `meetings--overflow` de la transcripción
+  por este componente: sus clases `lg:` de la columna van en `class:`, el `lg:max-h-[…]` en
+  `content_class:` y el `border-t … lg:hidden` de la fila del botón en `actions_class:`, ya sin `!`.
 
 ### Changed
 
@@ -520,6 +529,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   de cada atributo. **Qué hacer:** nada; un atributo que se dejó sin tipo sólo para que su atajo
   se marcara (afal-apps, `with_overdue_interviews` en `TDFlow::InitiativesFilterForm`) ya puede
   tiparse.
+- **`BpmnEditor`: COM-20 nombra el gateway interior aunque otra rama de la apertura entre a sus
+  caminos** (#1704). Si el «No» de la decisión exterior llegaba a un cierre por el que pasaba uno
+  de los caminos del gateway interior, el aviso decía «un camino se divide sin gateway» y no
+  nombraba al gateway. Ahora el interior se busca dentro de la rama, no desde el inicio del flujo.
+  Cuando el interior es paralelo y el cierre exclusivo, el aviso dice además que todo lo que sigue
+  al cierre se haría una vez por cada camino (llave nueva `rule_COM-20_parallel`). **Qué hacer:**
+  nada. Una app que reescriba COM-20 con `messages:` (ninguna de la flota lo hace) sigue viendo su
+  texto también en el caso paralelo, sin esa frase.
+- **`Progress`: el nombre accesible va en la `<progress>`, no en el `<div>` que la envuelve**
+  (#1728). `aria-label`, `aria-labelledby` y `aria-describedby` (también dentro de `aria: {}`)
+  llegaban al `<div>`, que no tiene rol, y nadie los anunciaba. Sin ninguno, la barra toma por
+  nombre el porcentaje visible; con `show_percentage: false` sigue sin nombre. `aria-hidden`, `id`,
+  `data` y `title` se quedan en el `<div>`. **Qué hacer:** nada; el `aria-label` que
+  gobierno-corporativo ya pasa en la ocupación de salas empieza a anunciarse. Una barra informativa
+  sin porcentaje visible necesita `"aria-label":`.
 - **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). La
   cadena flex le daba al tablero sólo lo que dejaba la página: a 1093×526 (una laptop al 125 %),
   bajo 400 px de encabezado, pestañas y filtros, 84 px, menos que una tarjeta, y `<main>` no se
