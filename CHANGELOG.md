@@ -57,6 +57,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   la salida no cambia. Hoja nueva `bali/radio.css`, en `@layer components`. **Qué hacer:** nada;
   quien dibujaba esas filas a mano (afal-apps, «Abrir a más personas») puede pasarse a
   `radio_group`.
+- **`Tag`: `truncate: true` corta la etiqueta con «…» al ancho de lo que la contiene** (#1665).
+  Un Tag con texto largo medía todo su texto y desbordaba su caja: en el encabezado de una página,
+  con `with_title_tag`, la página se desplazaba de lado a 390 px. Con `truncate: true` la píldora
+  no pasa del ancho de su contenedor, cede en una fila flex (un `Bali::Tags` incluido), el ícono
+  no se corta y el texto completo queda en la página y en el `title`. Un `title:` propio (no `nil`)
+  lo reemplaza: al pasar el cursor se ve ese y no la etiqueta completa. Es opcional: sin la opción el Tag pinta lo mismo que antes. **Qué hacer:** nada; quien
+  haya armado el `<span class="truncate">` a mano dentro del Tag puede cambiarlo por la opción.
+- **`Tag`: `removable: true` dibuja la ✕ que quita la etiqueta de una lista** (#1634). Es un
+  `<button>` que el lector de pantalla anuncia como «Quitar <etiqueta>»; al pulsarlo emite
+  `bali:tag:remove` (burbujea, cancelable) con `{ value }` —el `value:` del Tag, o su texto— y quita
+  la etiqueta de la página, pasando el foco a la ✕ vecina, salvo que alguien llame a
+  `preventDefault()`. No se combina con `href:`. Vale también en `Bali::Tags#with_item`. **Qué
+  hacer:** quien dibuje la ✕ a mano (afal-apps, `meetings/organizers/previews/_chips`) puede
+  cambiarla por la opción y escuchar el evento; quien registre los controladores uno por uno
+  registra `TagController` como `tag`.
+- **`Calendar`: `template_locals:` lleva a la plantilla del día lo que la página calculó para
+  todos los días** (#1638). La plantilla sólo recibía `events:`, `period:` y `day:`, así que una
+  con strict locals tenía que leer lo demás de un `helper_method` del controlador. El hash llega a
+  las tres vistas que dibujan la plantilla: mes y semana, el día del teléfono y las tarjetas de la
+  vista de año. Nombrar `events`, `period` o `day` en él levanta `ArgumentError`. **Qué hacer:**
+  nada; quien leía la semana de un `helper_method` puede pasarla por aquí.
+- **`Calendar`: el encabezado puede ser la barra del anfitrión, llevar «Hoy» y titular la
+  semana con sus días** (#1636). Un bloque en `with_header` se perdía; ahora reemplaza la barra de
+  Bali (flechas, título y selector) dentro de la tarjeta del calendario, arriba de la tabla: ahí
+  cabe una barra propia con «Agenda» u otras rutas, sin otra tarjeta encima. `today: true` dibuja
+  «Hoy» junto al título, deshabilitado si `min_date`/`max_date` dejan fuera su periodo.
+  `week_range: true` titula la semana con los días que se ven («30 de noviembre – 4 de diciembre
+  de 2026») en lugar del mes. Ambas opciones vienen apagadas. **Qué hacer:** nada; quien dibujaba
+  la barra en una tarjeta aparte puede pasarla como bloque de `with_header`.
+- **`Calendar`: la semana puede tener horas: `hours: 8..18`** (#1636). Dibuja una columna de horas y
+  pone cada evento a su hora y de su duración según `start_attribute`/`end_attribute`, en carriles
+  cuando se enciman; un evento antes o después del rango lo ensancha. Una fecha, un evento de
+  medianoche a medianoche (el «todo el día» de Outlook), uno de varios días o uno que cruza la
+  medianoche va en la fila «Todo el día», con su lapso cuando tiene hora («22:00 → 01:00»). En las
+  dos filas la plantilla se dibuja una vez por evento (`events: [evento]`), dentro de un bloque de
+  Bali que ya dice su hora. `slot_url: ->(time) { … }` vuelve cada media hora vacía un enlace para
+  crear («Crear a las 09:30, lunes 16»), fuera del orden del tabulador: la página necesita otro
+  camino de teclado para crear. Sin `hours:` la semana sale igual. **Qué hacer:** nada. Sesiones
+  (afal-apps) todavía no puede adoptarla: su `Meetings::WeekGrid` junta en «+N» lo que pasa de dos
+  carriles, pinta el bloque mismo con el color del estado, corta en la medianoche la sesión que la
+  cruza y abre el cajón desde cada media hora, y Bali no hace ninguna de las cuatro.
+  `week_grid.rb`, `_week_day`, `_overflow` y `week_grid_test.rb` se quedan.
 - **`FilterForm`: `formerly:` declara las llaves anteriores de un filtro renombrado** (#1608). Una
   vista guardada, la memoria de filtros o una liga con la llave vieja listaban todo, en silencio y
   con el nombre de la vista en «Vistas». Con `filter_attribute :owner_id, formerly: :assignee_id`
@@ -104,6 +146,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `menuitemcheckbox` o `aria-disabled`. **Qué hacer:** el `dropdown#close` de un `with_item` sobra
   (afal-apps, `communications/groups/show.html.erb:22`, que `groups_controller_test.rb:163` busca);
   el de un botón en un panel `menu: false` (`meetings/meetings/_when_field.html.erb`) se queda.
+- **`Breadcrumb`: una miga larga termina en «…» en lugar de empujar a las demás fuera de la caja**
+  (#1625). A 390 px, una miga de 64 caracteres entre «Inicio» y la página actual dejaba la ruta
+  cortada por la izquierda a media palabra. Ahora ninguna miga que no sea la página actual pasa del
+  40 % del ancho de la pantalla (20rem desde 800 px); la página actual no se topa. El nombre
+  completo sigue en la página y en el `title` de la miga, e `Item` acepta `title:` para poner otro.
+  Una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:** nada. Un
+  nombre que la app ya recorta a mano dentro de `name:` sigue igual en la página actual, y en las
+  demás migas mientras su tope no pase del nuestro.
 
 ### Fixed
 
@@ -297,6 +347,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   apaga. **Qué hacer:** quitar `meetings--error-focus` de los cuatro formularios de Sesiones en
   afal-apps; todos dibujan `error_summary`, así que su respaldo al primer `[aria-invalid]` nunca
   llega a usarse.
+- **`SideMenu`: la lista de un selector que no cabe en la pantalla se desplaza dentro de sí
+  misma** (#1606). En un menú lateral `fixed: true` la página no tiene nada que desplazar, y las
+  opciones que quedaban bajo el borde de la ventana no se alcanzaban (costa-norte, el selector
+  «Integración» con 8 opciones). Ahora, al abrirla, la lista mide a lo más lo que queda de ventana
+  bajo ella y se desplaza dentro de sí misma; una lista que cabe no cambia. Vale para el selector de
+  módulos y para cada `with_switcher`, en el menú fijo, en línea y en el riel colapsado. En un
+  menú en línea abierto con menos de 8rem bajo el selector, la lista no se acota y se desplaza la
+  página. **Qué hacer:** costa-norte debe quitar su regla `.menu-switcher .dropdown-content` de
+  `app/assets/tailwind/application.css`: está fuera de capa, así que mientras siga su tope de
+  `min(60vh, 24rem)` gana sobre la medida de Bali.
+- **`Topbar::Inbox`: el ícono vuelve a abrir después de un refresco por morph que lo dibuja de
+  nuevo** (#1605). Cuando el morph no puede conservar el elemento del ícono, arma uno nuevo y le
+  pasa el panel por su id; el controlador del elemento viejo, al desconectarse, se lo llevaba de
+  regreso. El nuevo quedaba sin panel («Missing target element "panel"») y el ícono no abría ni
+  navegaba hasta cambiar de página. Ahora sólo recoge el panel del popper de tippy. **Qué hacer:**
+  nada.
+- **Bandeja: un vencimiento sin hora dice su retraso en días de calendario, y el detalle ya no
+  repite «Vence»** (#1611). Con un `due_at` que es un `Date` o el fin de un día
+  (`due_on.end_of_day`), «venció hace…» contaba las horas desde que terminó ese día: el 11, leído
+  el 13 a las 00:05, decía «venció hace 1 día». Ahora cuenta días del calendario en la zona de la
+  app: «venció hace 2 días», «venció ayer» (clave nueva `bali_view.inbox.due.overdue_days`); un
+  retraso de meses también se cuenta en días. Un `due_at` con hora sigue diciendo el tiempo
+  transcurrido. `Bali::Inbox::Item#all_day?` dice cuál de los dos es, para la app que lee
+  `due_time` por su cuenta. La etiqueta del detalle,
+  `bali_view.inbox.detail.due`, pasa de «Vence» a «Plazo» («Due» → «Deadline»). **Qué hacer:**
+  nada; afal-apps puede quitar su `detail.due: "Plazo"` de `config/locales/es.yml`.
 - **`FilterForm`: un atributo plano que el form ya no declara, guardado en la memoria de filtros,
   ya no da 500** (#1701). Con la memoria prendida, abrir el listado sin parámetros daba
   `ActiveModel::UnknownAttributeError` en cada navegador que la tuviera guardada, sin salida desde

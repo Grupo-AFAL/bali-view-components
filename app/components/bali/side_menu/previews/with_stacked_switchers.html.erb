@@ -1,6 +1,6 @@
 <div class="h-[640px] bg-base-200 p-4 flex gap-4">
   <div class="w-xs">
-    <%= render Bali::SideMenu::Component.new(current_path: '/inventory/receipts', fixed: false) do |c|
+    <%= render Bali::SideMenu::Component.new(current_path: '/inventory/receipts', fixed: fixed) do |c|
       c.with_menu_switch(title: 'Inventory', subtitle: 'Warehouses', href: '/inventory/receipts',
                          icon: 'warehouse', active: true)
       c.with_menu_switch(title: 'Pack Track', subtitle: 'Parcels', href: '/shipments', icon: 'package')
@@ -20,6 +20,12 @@
                              href: '/inventory/selection', method: :patch,
                              params: { warehouse_id: '', return_to: '/inventory/receipts' },
                              icon: 'layers', badge: 'View')
+        extra_options.times do |index|
+          switcher.with_option(title: "Warehouse #{index + 1}", subtitle: 'Own · API every 15 min',
+                               href: '/inventory/selection', method: :patch,
+                               params: { warehouse_id: index + 3, return_to: '/inventory/receipts' },
+                               icon: 'warehouse', badge: 'View')
+        end
       end
 
       c.with_list(title: 'Basic operation') do |list|
