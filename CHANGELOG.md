@@ -239,6 +239,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   **Qué hacer:** costa-norte y afal-apps (`suppressions`, `stakeholders`) pueden cambiar el
   `ransack_params` que quita la llave por `ransack: false`.
 
+### Changed (breaking)
+
+- **`Bali::Calendar::Component.new` levanta `ArgumentError` con una palabra clave que no
+  declara** (#1764). Desde v3.0 aceptaba cualquiera y la descartaba, así que un error de dedo
+  (`slot_urls:` por `slot_url:`) o un `all_week:` de v2 sin migrar se perdían sin aviso. Ruby
+  dice ahora cuál sobra (`unknown keyword: :slot_urls`). Las siete llamadas de afal-apps y
+  gobierno-corporativo pasan sólo palabras declaradas. **Qué hacer:** nada, salvo quitar la palabra
+  que señale el error si aparece una.
+
 ### Changed
 
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
@@ -289,12 +298,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sin valor. Para excluirlas hace falta «no está vacío», que sólo aparece en atributos con
   `nullable: true`: decláralo donde importe. Ofrecen negaciones en el panel afal-apps,
   costa-norte, garita, gobierno-corporativo e identity.
-- **`Bali::Calendar::Component.new` levanta `ArgumentError` con una palabra clave que no
-  declara** (#1764). Desde v3.0 aceptaba cualquiera y la descartaba, así que un error de dedo
-  (`slot_urls:` por `slot_url:`) o un `all_week:` de v2 sin migrar se perdían sin aviso. Ruby
-  dice ahora cuál sobra (`unknown keyword: :slot_urls`). Las siete llamadas de afal-apps y
-  gobierno-corporativo pasan sólo palabras declaradas. **Qué hacer:** nada, salvo quitar la palabra
-  que señale el error si aparece una.
 
 ### Fixed
 
@@ -720,8 +723,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   definen sus propias claves (gobierno-corporativo, garita) siguen ganando. **Qué hacer:** nada.
 - **`Calendar`: la vista de semana ya no apaga los días de otro mes** (#1764). Comparaba cada día
   con el mes de `start_date`, así que la semana del 30 de noviembre dibujaba del 1 al 6 de
-  diciembre con `prev-month`/`next-month` (`opacity-60`). Ahora esas dos clases salen sólo en la
-  vista de mes. Cambia la semana que cruza de mes en afal-apps (Sesiones y eventos de guardería):
+  diciembre con `next-month` (`opacity-60`), y la misma semana abierta en un día de diciembre, su
+  30 de noviembre con `prev-month`. Ahora esas dos clases salen sólo en la vista de mes. Cambia la semana que cruza de mes en afal-apps (Sesiones y eventos de guardería):
   todos sus días se ven igual. **Qué hacer:** nada; ninguna app lee esas clases.
 - **`Datepicker`: una fecha guardada fuera de `min_date`/`max_date` o en un día deshabilitado ya
   no desaparece del campo** (#1764). flatpickr la descartaba al montar: el campo se veía vacío
