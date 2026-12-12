@@ -195,6 +195,8 @@ nothing a user can see (#1026).
 | `bali:direct-upload:all-complete` | the controller element (bubbles) | `{ count }` |
 | `bali:direct-upload:error` | the controller element (bubbles) | `{ message }` |
 | `bali:hovercard:show` / `bali:hovercard:hide` | the controller element (bubbles) | `{ tippy }` |
+| `bali:popover:opened` | the popover's element (bubbles) | `{ anchor }` — the trigger, or what was handed to `open()`; see [Popover](components.md#popover) |
+| `bali:popover:closed` | the popover's element (bubbles) | `{ anchor, reason }` — `escape`, `focusout`, `outside`, `trigger` or `close` |
 | `bali:slim-select:ready` | the controller element (bubbles) | — on every connect, once SlimSelect has drawn `.ss-main`; see [slim_select_group](form-builder.md#slim_select_group--slim_select_field) |
 | `bali:sortable-list:end` | the list element (bubbles) | `{ order, toListId, item, from, to, oldIndex, newIndex }` |
 | `bali:sortable-list:revert` | the list the item left (bubbles) | `{ item, from, to, status }` — the server refused the move and the item went back; see [The server confirms the move](components.md#the-server-confirms-the-move) |

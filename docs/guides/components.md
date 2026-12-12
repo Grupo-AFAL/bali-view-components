@@ -5025,13 +5025,23 @@ with Tippy.js (an optional peer, as for Tooltip and HoverCard).
 <% @lines.each do |line| %>
   <%= render Bali::Button::Component.new(name: "Choose person", size: :sm,
                                          aria: { controls: "line-people", expanded: false },
-                                         data: { url: line_speaker_path(line) }) %>
+                                         data: { line_id: line.id }) %>
 <% end %>
 
 <%= render Bali::Popover::Component.new(id: "line-people", class: "w-96",
-                                        data: { action: "bali:popover:opened->lines#point" }) do %>
+                                        data: { controller: "lines", action: "bali:popover:opened->lines#point" }) do %>
+  <p data-lines-target="line"></p>
   <%# the panel's content, once for the whole list %>
 <% end %>
+```
+
+```js
+// lines_controller.js: the host's own, told which row the panel acts for
+static targets = ['line']
+
+point ({ detail: { anchor } }) {
+  this.lineTarget.textContent = `Line ${anchor.dataset.lineId}`
+}
 ```
 
 **Options:**
@@ -5047,15 +5057,25 @@ with Tippy.js (an optional peer, as for Tooltip and HoverCard).
 a `data-action` in the panel reaches the host's controllers above it. Open, it is positioned
 `fixed` against its anchor, so an ancestor's `overflow` does not clip it, and it follows the
 anchor when a box around it scrolls. Inside a `Modal` it is positioned against the modal's box
-instead, whose scroll applies, as for Dropdown's popper.
+instead, whose scroll applies, as for Dropdown's popper. Outside a dialog, an ancestor with
+`transform`, `translate`, `scale`, `filter`, `will-change` or `contain` becomes the box `fixed`
+is placed in: the panel stays inside that ancestor's `overflow`, and under `translate`, `scale`,
+`filter` or `contain: layout` it lands away from its anchor too (Chromium, measured).
+
+A Turbo morph (`turbo_refreshes_with method: :morph`, `turbo_stream.refresh`) leaves an open
+popover, and its trigger's `aria-expanded`, as they are; the next refresh after it closes brings
+them in line with the server.
 
 **Events**, on the popover's element:
 - `bali:popover:opened` — `detail.anchor` is the trigger (or what was handed to `open()`).
   Pressing another trigger while it is open moves it there and says `opened` again, with no
   `closed` in between: point the panel's form at the row in this handler.
-- `bali:popover:closed` — `detail.anchor`, and `detail.reason`: `escape`, `outside` (a press
-  outside the panel and its trigger), `focusout` (the focus left, Tab included), `trigger` (its
-  trigger pressed again) or `close` (`popover#close`, `close()`, or Turbo caching the page).
+- `bali:popover:closed` — `detail.anchor`, and `detail.reason`: `escape`; `focusout`, the focus
+  leaving the panel, by Tab or by a press on a control outside it, which takes the focus before
+  the click; `outside`, a press outside the panel and its trigger on something that does not
+  take the focus (text, the page); `trigger`, its trigger pressed again; or `close`
+  (`popover#close`, `close()`, or Turbo caching the page). With the focus in the panel — an
+  `autofocus` field — a press on an outside button or field says `focusout`, not `outside`.
 
 **Keyboard.** As HoverCard's: Enter or Space on a trigger opens it and moves the focus to the
 first control in the panel; a control with `autofocus` takes the focus whichever way it opens.
@@ -5071,12 +5091,28 @@ decide, usually on `selectionchange@document`. A press on the panel keeps the se
 from the selected words goes into the panel, wherever the popover is rendered. Over a selection a
 press outside does not close it — the selection changes, and the host decides.
 
+The browser hands out a new `Range` on every `selectionchange`, so dragging out a selection says
+`opened` several times, one per `Range`: a host that fetches on `opened` debounces it, or
+compares the selected text with the last one.
+
+```erb
+<div data-controller="transcript" data-transcript-popover-outlet="#spelling-action"
+     data-action="selectionchange@document->transcript#check">
+  <p>La licenciada Xóchitl Huerta presentará el avance de la obra.</p>
+
+  <%= render Bali::Popover::Component.new(id: "spelling-action", class: "w-auto p-1") do %>
+    <%= render Bali::Button::Component.new(name: "Spelled as…", size: :sm, variant: :primary) %>
+  <% end %>
+</div>
+```
+
 ```js
+// transcript_controller.js
 static outlets = ['popover']
 
 check () {
   const selection = document.getSelection()
-  if (selection.isCollapsed) return this.popoverOutlet.close()
+  if (selection.isCollapsed || !this.element.contains(selection.anchorNode)) return this.popoverOutlet.close()
   this.popoverOutlet.open(selection.getRangeAt(0))
 }
 ```
