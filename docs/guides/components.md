@@ -5588,6 +5588,8 @@ Month, week, day, or year calendar that displays events grouped by date, with op
 - `day_url` - Year view only. `->(day, events) { url }`; `nil`, or a `nil` return, leaves that day unlinked (default: nil)
 - `day_variant` - Year view only. `->(day, events) { :success }`, a name from `Bali::Color::NAMES` (default: nil)
 - `month_summary` - Year view only. `->(month, events) { "11" }`, drawn beside the month name (default: nil)
+- `hours` - Week view only. A range of whole hours, `8..18`: draws an hour column and every timed event at its time (default: nil, the week of day cells). Not a range within 0..24 raises `ArgumentError`
+- `slot_url` - With `hours` only. `->(time) { url }`; each empty half hour links there to create an event. `nil`, or a `nil` return, leaves it plain (default: nil)
 - `month_size` - Year view only. How big one miniature month gets: `:xs`, `:sm`, `:md`, `:lg`, `:xl` (default: `:md`). Unknown levels raise `ArgumentError`
 
 **Slots:** `header` (navigation with period switch, accepts `route_path:`, `period_switch:`,
@@ -5636,6 +5638,41 @@ can declare it:
   template_locals: { holidays: @holidays }
 ) %>
 ```
+
+**Week with hours.** `hours: 8..18` on `period: :week` turns the week into an agenda: an hour
+column on the left, a line every hour, and each event placed by `start_attribute` /
+`end_attribute` at its time and of its length. The range is the least the grid shows: an event at
+7:30 or until 19:00 widens it for the whole week, so the days stay aligned with the hour column.
+
+```erb
+<%= render Bali::Calendar::Component.new(
+  period: :week, start_date: params[:start_time], weekdays_only: true,
+  events: @meetings, start_attribute: :starts_at, end_attribute: :ends_at,
+  template: 'meetings/calendar_event',
+  hours: 8..18,
+  slot_url: ->(time) { new_meeting_path(starts_at: time.iso8601) }
+) do |c| %>
+  <% c.with_header(route_path: meetings_path, today: true, week_range: true) %>
+<% end %>
+```
+
+- **The template is rendered once per event**, with `events: [event]`, `period: :week`, `day:`
+  and your `template_locals:`, inside a block that already shows the event's time
+  («10:00 – 11:30», a `<time datetime>`). A day partial written for the month view works as it is.
+  Without `template:` a block shows only its time.
+- **Overlapping events** split the column into lanes, side by side; a lane is reused as soon as it
+  is free. There is no «+N»: five events at the same hour are five narrow lanes.
+- **Short events** are drawn half an hour long, so their time fits; under an hour the time and
+  the content share one line. An event with no end is a half-hour block at its start.
+- **Dates and events that run past their day** — a holiday stored as a `Date`, an off-site from
+  Tuesday to Thursday — go in an «All day» row above the hours, rendered through the same
+  template with all of that day's such events, as the week view does today.
+- **`slot_url:`** makes each empty half hour a link, under the events, named for a screen reader
+  «Create at 09:30, Monday 16» («Crear a las 09:30, lunes 16»). Slots come after a day's events in
+  the tab order. The callable receives the slot's start in `Time.zone`.
+- Today's column carries a line at the current time while it falls within the grid.
+- One hour is `--calendar-hour: 3rem`; set it on `.hours-view` to make the grid taller or shorter.
+- `hours:` changes nothing on a month, a year, or the phone template, which keeps its day list.
 
 **Header bounds.** `min_date:` / `max_date:` (default: nil, no limit) disable the arrow whose
 destination period no longer contains the bound — inclusive on the period, so `min_date:
