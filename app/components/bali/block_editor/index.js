@@ -115,6 +115,10 @@ export class BlockEditorController extends ReactIslandController {
     this._mountFrom = unsent?.content
     this._edited = !!unsent
     this._redrawing = false
+    // Read once: `_keepThroughMorph` compares them with every element a refresh morphs.
+    this._editor = this.hasEditorTarget ? this.editorTarget : null
+    this._output = this.hasOutputTarget ? this.outputTarget : null
+    this._portals = new Set(this._portalIds())
     // On `document`: the portaled table of contents and threads panel are outside the element.
     document.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
     this.element.addEventListener('turbo:morph-element', this._remountAfterMorph)
@@ -144,7 +148,7 @@ export class BlockEditorController extends ReactIslandController {
     if (target === this.element) {
       this._redrawing = this._redraws(newElement)
       if (!this._redrawing) event.preventDefault()
-    } else if (this._reactOwns(target) || (this._isOutput(target) && !this._redrawing)) {
+    } else if (this._reactOwns(target) || (target === this._output && !this._redrawing)) {
       event.preventDefault()
     }
   }
@@ -190,14 +194,7 @@ export class BlockEditorController extends ReactIslandController {
   }
 
   _reactOwns (element) {
-    if (this.hasEditorTarget && element === this.editorTarget) return true
-
-    const id = element.getAttribute?.('id')
-    return !!id && this._portalIds().includes(id)
-  }
-
-  _isOutput (element) {
-    return this.hasOutputTarget && element === this.outputTarget
+    return element === this._editor || this._portals.has(element.getAttribute?.('id'))
   }
 
   _holdsFocus () {
