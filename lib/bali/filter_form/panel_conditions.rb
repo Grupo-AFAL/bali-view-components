@@ -106,7 +106,8 @@ module Bali
 
       # No column to probe: a select's value is one of its `options:`, anything else a value.
       def host_value?(key, value)
-        attribute = available_attributes.find { |candidate| candidate[:key].to_s == parse_condition_key(key.to_s).first.to_s }
+        attribute_key = parse_condition_key(key.to_s).first.to_s
+        attribute = available_attributes.find { |candidate| candidate[:key].to_s == attribute_key }
         values = Array.wrap(value)
         return values.any? && values.all? { |member| queryable_value?(member) } unless attribute[:type] == :select
 
@@ -115,7 +116,7 @@ module Bali
       end
 
       def host_condition_key?(key)
-        host_attribute_keys.include?(parse_condition_key(key.to_s)&.first.to_s)
+        host_attribute_keys.any? && host_attribute_keys.include?(parse_condition_key(key.to_s)&.first.to_s)
       end
 
       # "Genre is not Drama" reads as everything but Drama, the movies with no genre included,
