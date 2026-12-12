@@ -458,7 +458,7 @@ test('COM-20 says that past a parallel inner split an exclusive merge runs what 
   assert.match(es.message, /todo lo que sigue a «Cierre sin nombre» se haría una vez por cada camino/)
   const inclusive = sharedInnerMerge()
   by(inclusive, 'g').type = 'inclusive_gateway'
-  assert.doesNotMatch(run(inclusive).find((i) => i.rule === 'COM-20').message, /once per path/, 'only a parallel split runs both paths')
+  assert.doesNotMatch(run(inclusive).find((i) => i.rule === 'COM-20').message, /once per path/, 'only a parallel split always runs both paths')
 })
 
 test('ctx.structure.opening works detached from the structure', () => {
