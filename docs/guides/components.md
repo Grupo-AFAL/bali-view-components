@@ -5676,6 +5676,36 @@ for the select and for what reaches Ransack alike. A hash passed to
 still what the form offers, and a condition that arrives with an operator the hash leaves out
 is painted with it, which its select then offers too.
 
+#### A condition the host applies (`ransack: false`)
+
+Some conditions are not a column: "pending for Ana" walks an approval chain, "mentions"
+searches a document. Declare them with `ransack: false` and apply them yourself:
+
+```ruby
+class RequestsFilterForm < Bali::FilterForm
+  filter_attribute :pending_for, type: :select, ransack: false,
+                                 options: -> { Approver.pluck(:name, :id) }
+
+  def result(...)
+    host_conditions.reduce(super) do |requests, condition|
+      condition[:attribute] == "pending_for" ? requests.pending_for(condition[:value]) : requests
+    end
+  end
+end
+```
+
+The panel offers it, draws its pill, counts it, and keeps it in saved views and the filter
+memory like any other; Ransack never sees it. `host_conditions` hands the host the applied
+ones as `{ attribute:, operator:, value: }`, and a select's value is always one of its
+`options:`. The host's rule runs over Ransack's result, so it can only narrow it: while one is
+chosen the panel combines with "and" only — its "or" buttons hide, a line above the groups says
+why, and an "or" a URL or a saved view carries is read as "and". Panel only: `simple: true`
+with `ransack: false` raises. A flat `q[pending_for_eq]`, on an `attribute` the form declares,
+reaches `host_conditions` too and is kept from Ransack. A page that hands
+`with_filters_panel(available_attributes:)` its own hashes marks the attribute with
+`host: true` there; without it the panel offers "or" beside it. An export link built from
+`ransack_params` does not carry these conditions: build it from the request's `q`.
+
 #### A negation counts the empty rows
 
 "Genre is not Drama" lists the movies with no genre too. Every negation the panel offers — "is

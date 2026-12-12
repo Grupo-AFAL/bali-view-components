@@ -23,7 +23,8 @@ module Bali
       # @param url [String] The URL to submit filters to
       # @param available_attributes [Array<Hash>] Available filterable attributes
       #   Each hash should have: { key:, label:, type:, options: (for select) }, and may carry
-      #   `operators:`, `default_operator:` and `nullable:` (see `FilterForm.filter_attribute`)
+      #   `operators:`, `default_operator:`, `nullable:` and `host:` — `ransack: false` there, which
+      #   lets it combine only with AND (see `FilterForm.filter_attribute`)
       #   Types: :text, :number, :date, :datetime, :select, :boolean
       # @param filter_groups [Array<Hash>] Initial filter state (from URL params). Without it,
       #   the `filter_form:`'s `panel_filter_groups` (its groups plus the flat conditions the
@@ -129,6 +130,13 @@ module Bali
         @search.width.presence || "w-full sm:w-64"
       end
 
+      # Hides an "or" while a condition the host applies is chosen (#1684): the host narrows the
+      # result after Ransack, so an "or" around it would be a union nobody computes. A Tailwind
+      # variant, not a rule in index.css: `.btn` is daisyUI's, in `@layer utilities`, and a
+      # `display: none` in `components` loses to it. The literal is repeated in
+      # filters_controller.js#createCombinatorDivider, which Tailwind scans on its own.
+      HOST_LOCKED_OR = "[.filters:has(option[data-host]:checked)_&]:hidden"
+
       # "q[name_or_genre_cont]"
       def search_field_name
         @search.param_name
@@ -233,7 +241,8 @@ module Bali
             options: attr[:options] || [],
             operators: attr[:operators],
             default_operator: attr[:default_operator],
-            nullable: attr[:nullable].presence
+            nullable: attr[:nullable].presence,
+            host: attr[:host].presence
           }.compact
         end
       end

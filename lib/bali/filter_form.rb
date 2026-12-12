@@ -240,6 +240,15 @@ module Bali
       #   filter_attribute :employee_id, type: :text, operators: %i[eq]
       #   filter_attribute :folio, type: :text, default_operator: :eq
       #
+      # @param ransack [Boolean] `false` for a condition the host applies (#1684): Bali draws,
+      #   counts, saves and restores it as any other, never hands it to Ransack, and gives it
+      #   to the host through {#host_conditions}. While one is applied the panel combines
+      #   only with "and". Panel only: a simple filter goes straight to Ransack.
+      #
+      # @example A condition with the host's rule
+      #   filter_attribute :pending_for, type: :select, ransack: false,
+      #     options: -> { Approver.pluck(:name, :id) }
+      #
       # @example An optional field the panel can ask about being empty
       #   filter_attribute :program_id, type: :select, nullable: true,
       #     options: -> { Program.order(:name).pluck(:name, :id) }
@@ -249,7 +258,8 @@ module Bali
                            multiple: false, predicate: :eq, blank: nil, default: nil,
                            icon: nil, step: nil, placeholder: nil, placeholder_min: nil,
                            placeholder_max: nil, auto_submit: false, presets: nil,
-                           operators: nil, default_operator: nil, nullable: false, formerly: nil)
+                           operators: nil, default_operator: nil, nullable: false, formerly: nil,
+                           ransack: true)
         # rubocop:enable Metrics/ParameterLists
         type = type.to_sym
         input ||= :slim_select if multiple
@@ -261,6 +271,9 @@ module Bali
         panel = { key: key, type: type, operators: operators, default_operator: default_operator, nullable: nullable }
         validate_operators(key, panel, advanced)
         validate_advanced_default_operator(key, panel, default, simple)
+        if !ransack && simple
+          raise ArgumentError, "filter_attribute #{key}: `ransack: false` is for the panel; a simple filter goes straight to Ransack"
+        end
 
         filter_attributes << {
           key: key.to_sym,
@@ -286,7 +299,8 @@ module Bali
           operators: operators,
           default_operator: default_operator,
           nullable: nullable,
-          formerly: Array(formerly).map(&:to_sym).presence
+          formerly: Array(formerly).map(&:to_sym).presence,
+          ransack: ransack != false
         }
       end
 
@@ -715,7 +729,8 @@ module Bali
             operators: attr[:operators],
             default_operator: attr[:default_operator],
             nullable: attr[:nullable].presence,
-            formerly: attr[:formerly]
+            formerly: attr[:formerly],
+            host: (true unless attr[:ransack])
           }.compact
         end
     end
@@ -778,11 +793,12 @@ module Bali
 
     # Build params hash for Ransack including groupings and search
     def ransack_params
-      params = query_params.dup
+      params = query_params.reject { |key, _| host_condition_key?(key) }
 
       # Add groupings for Filters complex conditions
-      params[:g] = applied_groupings if applied_groupings
-      params[:m] = @combinator if @combinator.present?
+      ransack_groupings = without_host_conditions(applied_groupings)
+      params[:g] = ransack_groupings if ransack_groupings
+      params[:m] = applied_combinator if applied_combinator.present?
 
       # Add quick search parameter, unless the host applies it (`search_fields ..., ransack: false`)
       params[search_field_name] = @search_value if search_enabled? && search_ransack? && @search_value.present?

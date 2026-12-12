@@ -43,7 +43,66 @@ module Bali
         flat_filter_state(except).except(*panel_foldable_filters(except).keys)
       end
 
+      # The panel's conditions on a `filter_attribute ..., ransack: false`, for the host to
+      # apply: `[{ attribute: "pending_for", operator: "eq", value: "7" }]`. A select's value
+      # is one of its `options:`; anything else never reaches here.
+      #
+      # @return [Array<Hash>]
+      def host_conditions
+        applied_filter_conditions.select { |condition| host_attribute_keys.include?(condition[:attribute].to_s) } +
+          flat_host_conditions
+      end
+
       private
+
+      # A flat `q[pending_for_eq]`, from a link or an `attribute` the form declares.
+      def flat_host_conditions
+        return [] if host_attribute_keys.empty?
+
+        active_filters.filter_map do |key, value|
+          next unless host_condition_key?(key) && host_value?(key, value)
+
+          attribute, operator = parse_condition_key(key.to_s)
+          { attribute: attribute.to_s, operator: operator.to_s, value: value }
+        end
+      end
+
+      def host_attribute_keys
+        @host_attribute_keys ||= available_attributes.select { |attribute| attribute[:host] }.to_set { |attribute| attribute[:key].to_s }
+      end
+
+      # Ransack never sees a host condition, nor a group left with none. Casting, column probes
+      # and the NULL of a negation all run after this.
+      def without_host_conditions(groupings)
+        return groupings if groupings.nil? || host_attribute_keys.empty?
+
+        groupings.transform_values { |group| group.reject { |key, _| host_condition_key?(key) } }
+                 .select { |_index, group| group.except("m").any? }.presence
+      end
+
+      # The host applies these after Ransack, as an AND over its result: an "or" around one would
+      # read as a union nobody computes. A URL, a saved view or the memory may still carry one.
+      def only_and_beside_host_conditions(groupings)
+        return groupings if groupings.nil?
+        return groupings unless groupings.values.any? { |group| group.keys.any? { |key| host_condition_key?(key) } } ||
+                                flat_host_conditions.any?
+
+        groupings.transform_values { |group| group.merge("m" => "and") }
+      end
+
+      # No column to probe: a select's value is one of its `options:`, anything else a value.
+      def host_value?(key, value)
+        attribute = available_attributes.find { |candidate| candidate[:key].to_s == parse_condition_key(key.to_s).first.to_s }
+        values = Array.wrap(value)
+        return values.any? && values.all? { |member| queryable_value?(member) } unless attribute[:type] == :select
+
+        allowed = attribute[:options].map { |option| Array(option).last.to_s }
+        values.any? && values.all? { |member| allowed.include?(member.to_s) }
+      end
+
+      def host_condition_key?(key)
+        host_attribute_keys.include?(parse_condition_key(key.to_s)&.first.to_s)
+      end
 
       # "Genre is not Drama" reads as everything but Drama, the movies with no genre included,
       # and SQL's `!=`, `NOT IN` and `NOT LIKE` leave NULL out on SQLite and Postgres alike. So
@@ -113,10 +172,10 @@ module Bali
       def applied_groupings
         unless defined?(@applied_groupings) && @applied_groupings_source.equal?(@groupings)
           @applied_groupings_source = @groupings
-          @applied_groupings = normalize_groupings(@groupings)&.filter_map { |index, group|
+          @applied_groupings = only_and_beside_host_conditions(normalize_groupings(@groupings)&.filter_map { |index, group|
             applicable = applicable_group(renamed_conditions(group.stringify_keys))
             [ index.to_s, applicable ] if applicable
-          }.to_h.presence
+          }.to_h.presence)
         end
         @applied_groupings
       end
@@ -165,6 +224,7 @@ module Bali
           return false unless panel_condition_keys.include?(key)
           return false if valueless_predicate?(key) && !flag_condition?(value)
         end
+        return host_value?(key, value) if host_condition_key?(key)
 
         queryable_condition?(key, value)
       end

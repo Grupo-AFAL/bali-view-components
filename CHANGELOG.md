@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Filtros avanzados: condiciones que aplica la app (`filter_attribute …, ransack: false`)**
+  (#1684). El panel la ofrece, la pinta, la cuenta y la guarda en vistas y memoria; Ransack no la
+  ve y la app la recibe en `host_conditions` (un select sólo con valores de sus `options:`).
+  Mientras una está elegida el panel combina sólo con «Y»: los botones «O» se esconden, una
+  línea dice por qué, y una «O» que traiga la URL o una vista se lee como «Y». **Qué hacer:**
+  nada si no se usa; sólo en el panel (con `simple: true` levanta un error).
 - **Búsqueda rápida con la regla de la app: `search_fields …, ransack: false` y `html:`** (#1733,
   #1684). La caja manda `q[name_or_email]`, sin predicado; Bali la dibuja, la cuenta y la guarda
   como siempre, Ransack no la ve y la app aplica `search_value` (un `q[…_i_cont]` viejo se sigue

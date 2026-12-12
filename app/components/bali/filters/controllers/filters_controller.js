@@ -337,6 +337,15 @@ export class FiltersController extends Controller {
     }
   }
 
+  // A condition the host applies (`filter_attribute ..., ransack: false`, the <option> marked
+  // `data-host`) combines only with AND (#1684). The «o» buttons hide by CSS; this presses
+  // every AND still unpressed, through the handlers that already keep the hidden `m` in step.
+  holdHostCombinators () {
+    if (!this.element.querySelector('option[data-host]:checked')) return
+
+    this.element.querySelectorAll('[data-combinator="and"][aria-pressed="false"]').forEach((button) => button.click())
+  }
+
   /**
    * Set the group combinator (AND/OR between groups)
    */
@@ -535,7 +544,7 @@ export class FiltersController extends Controller {
           ${andLabel}
         </button>
         <button type="button"
-                class="join-item btn btn-xs w-10 ${currentCombinator === 'or' ? 'btn-primary' : 'btn-outline'}"
+                class="join-item btn btn-xs w-10 [.filters:has(option[data-host]:checked)_&]:hidden ${currentCombinator === 'or' ? 'btn-primary' : 'btn-outline'}"
                 aria-pressed="${currentCombinator === 'or'}"
                 data-action="filters#setGroupCombinator"
                 data-combinator="or">
