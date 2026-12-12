@@ -227,13 +227,15 @@ export class DropdownController extends Controller {
     this.marks = MARKS.filter((mark) => this.element.classList.contains(mark))
   }
 
-  // Not in popover mode: the morph puts a second panel in the wrapper, where tippy took the
-  // first from, and `dropdown-open` would keep that one on screen too.
-  //
   // A morph that replaces the focused item leaves the focus on `<body>`, where Escape no longer
   // reaches this menu: that is the focus leaving, and it closes like it.
   restoreAfterMorph = (event) => {
-    if (this.tippy || event.target !== this.element || !this.marks) return
+    if (event.target !== this.element) return
+    if (this.tippy) {
+      this.restorePopoverAfterMorph()
+      return
+    }
+    if (!this.marks) return
 
     MARKS.forEach((mark) => this.element.classList.toggle(mark, this.marks.includes(mark)))
     this.marks = null
@@ -243,6 +245,32 @@ export class DropdownController extends Controller {
     }
     this.syncExpanded()
     if (this.isOpen) this.keepInViewport()
+  }
+
+  // In popover mode the morph puts the server's panel back in the wrapper, where tippy took the
+  // first from: shown by `:focus-within` beside the popper, with `aria-expanded="false"`, and
+  // with a closed menu the copy came up on the next focus of the trigger. A closed menu takes
+  // the server's panel in place of its own; an open one keeps its own, and the focus in it.
+  restorePopoverAfterMorph () {
+    this.marks = null
+    const served = this.hasMenuTarget ? this.menuTarget : null
+    if (served && this.tippy.state.isVisible) {
+      served.remove()
+    } else if (served) {
+      this.adoptPanel(served)
+    }
+    this.element.classList.toggle('dropdown-open', this.tippy.state.isVisible)
+    this.syncExpanded()
+  }
+
+  adoptPanel (panel) {
+    this.stopListeningOn(this.menu)
+    this.menu.removeEventListener('click', this.closeOnItem)
+    panel.classList.remove('dropdown-content')
+    this.menu = panel
+    this.listenOn(panel)
+    panel.addEventListener('click', this.closeOnItem)
+    this.tippy.setContent(panel)
   }
 
   handleFocusOut = (event) => {

@@ -396,19 +396,44 @@ describe('DropdownController', () => {
       cy.get(popoverDropdown).should('not.have.class', 'dropdown-open')
     })
 
-    // The morph puts back into the wrapper the panel tippy took out of it. With the focus on an
-    // item of the popper nothing inside the wrapper holds it, and that copy stays hidden. Read
-    // through `display`: Cypress calls it hidden anyway, clipped by the preview's container.
-    it('keeps hidden the copy of the panel a morph puts back in the wrapper', () => {
+    // The morph puts back into the wrapper the panel tippy took out of it: `:focus-within` showed
+    // that copy beside the popper, and the morph wrote `aria-expanded="false"` back over an open
+    // menu.
+    it('keeps its open panel through a morph, and the focus in it', () => {
       cy.get(popoverDropdown).find(trigger).focus()
       press('ArrowDown')
-      cy.focused().should('have.attr', 'role', 'menuitem')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
 
       morphFromServer(popoverDropdown)
 
-      cy.focused().should('have.attr', 'role', 'menuitem')
-      cy.get(popoverDropdown).find(menu).should('have.length', 1).and(expectClosed)
+      cy.get(popoverDropdown).find(menu).should('not.exist')
       cy.get(`[data-tippy-root] ${menu}`).should('be.visible')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+      cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'true')
+      cy.get(popoverDropdown).should('have.class', 'dropdown-open')
+    })
+
+    it('opened by a click, shows one panel through a morph', () => {
+      cy.get(popoverDropdown).find(trigger).click()
+      cy.get(popoverDropdown).find(trigger).should('have.focus')
+
+      morphFromServer(popoverDropdown)
+
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+      cy.get(menu).filter((_, el) => getComputedStyle(el).display !== 'none').should('have.length', 1)
+      cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'true')
+    })
+
+    it('closed, takes the panel a morph brings and shows no copy of it on focus', () => {
+      morphFromServer(popoverDropdown, (fresh) => {
+        fresh.querySelector('[role="menuitem"]').lastChild.textContent = 'Edit (served)'
+      })
+      cy.get(popoverDropdown).find(trigger).focus()
+
+      cy.get(popoverDropdown).find(menu).should('not.exist')
+
+      press('Enter')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit (served)')
     })
 
     it('keeps the menu semantics it was rendered with', () => {
