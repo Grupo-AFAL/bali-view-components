@@ -241,6 +241,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`ToastContainer` lanza `ArgumentError` con una `position:` que no conoce** (#1764). Caía en
+  silencio a `:bottom_end`: un `:top_rigth`, o un `"top_center "` con espacio, dejaba el stack abajo
+  sin decir por qué. `nil` sigue siendo `:bottom_end`, y lo mismo vale para
+  `AppLayout(toast_position:)`. **Qué hacer:** nada; la única posición escrita en las apps
+  (`:top_end`, afal-apps `meetings/meetings/_subject_change`) es válida. Quien la llene desde
+  `content_for` la pasa con `strip`, como el ejemplo de la guía.
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
