@@ -1,3 +1,5 @@
+import { matchesEveryWord } from '../../app/assets/javascripts/bali/utils/word-search'
+
 // Regression cover for #652: changing the operator wiped the chosen value, and the empty
 // condition then travelled as a blank Ransack predicate that the server drops in silence.
 //
@@ -232,7 +234,7 @@ describe('ConditionController: the blank of a select value', () => {
     cy.get(`${container} .ss-main`).click()
     cy.get(`${container} select option:not([value=""])`).then(($options) => {
       const labels = $options.toArray().map((option) => option.textContent.trim())
-      const matching = labels.filter((label) => label.toLowerCase().includes('e')).length
+      const matching = labels.filter((label) => matchesEveryWord({ text: label }, 'e')).length
 
       cy.get('.ss-content.ss-open .ss-option:not(.ss-hide)').should(($shown) => {
         expect($shown.toArray().map((option) => option.textContent.trim())).to.deep.equal(labels)
