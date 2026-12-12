@@ -164,9 +164,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parámetro de la dirección, también del registro de Turbo. Se lee en cada `turbo:load`, así que
   funciona desde el `open_item` y el `open_notice` de la bandeja, que redirigen. En una carga
   completa el panel se abre en el `load` de la página, no en el primer cuadro, y eso pide el
-  bundle como `type: "module"` (o `defer`), como lo cargan todas las apps. Un formulario en un
-  drawer o modal cuya respuesta es una página entera no lo abre: el parámetro se queda en la
-  dirección y al recargar sí abre. El id sólo admite letras, números, `_` y `-`. Desde
+  bundle como `type: "module"` (o `defer`), como lo cargan todas las apps. También lo abre un
+  drawer o modal cuya respuesta es una página entera con esa dirección. El id sólo admite letras,
+  números, `_` y `-`. Desde
   JavaScript, `bali:feedback:open` en `document` con `detail: { report: 42 }` hace lo mismo; sin
   `report`, abre la lista. Sin la opción nada cambia, y el `src` del `iframe` se sigue asignando
   dentro del clic del `trigger`. **Qué hacer:** nada; afal-apps puede pasar
@@ -780,6 +780,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   filas repetía los tres y la etiqueta de cada fila nombraba el select de la primera. Con
   `input_id:` ahora son `<input_id>`, `<input_id>_period` y `<input_id>_date_range`; sin la
   opción salen igual que antes. **Qué hacer:** nada; ninguna app usa `time_period_group`.
+- **`submit-on-change`: un `method` que no es GET sale como POST con `_method`** (#1764). El
+  botón oculto llevaba `formmethod="delete"` (o `patch`, `put`), que el navegador no conoce y
+  toma como GET: sin Turbo, el cambio salía como GET con todos los campos en la URL, el token
+  CSRF incluido. Ahora lleva `formmethod="post"` y el verbo viaja en `_method`, como en un
+  formulario de Rails; con Turbo, lo que era un DELETE de verdad es ahora un POST que Rails enruta
+  igual; un formulario escrito `method="delete"` a mano, con sólo `action`, manda ese verbo en
+  `_method`. Sin Turbo, el token de un `form_with` vale sólo para su propia acción y método, así
+  que un `method` distinto recibe 422 en lugar de salir en la URL. Con `method: "get"`, el token
+  del formulario ya no va en la URL (afal-apps, `scholarships/my_requests/beneficiaries/_form`, lo
+  mandaba en la del frame). **Qué hacer:** nada; ninguna app pasa un `method` que no sea GET.
+- **`Modal`/`Drawer`: el envío respeta `formaction` y `formmethod` del botón** (#1764). `submit`
+  mandaba siempre un POST a la acción del formulario. Ahora el `formaction` del botón pulsado
+  cambia el destino, y `formmethod="get"` manda un GET con los campos como consulta, sin el token
+  CSRF y pidiendo sólo HTML, como Turbo; una respuesta que no redirige se pinta en el panel sin
+  emitir `bali:modal:success`. Cualquier otro `formmethod` sigue siendo POST, que es lo que escribe `f.button(formmethod: :delete)` (con
+  `_method`). **Qué hacer:** nada. «Leer fotos» de afal-apps conviene que siga con su envío
+  nativo: es un POST que no guarda nada, y `drawer#submit` toma todo POST con 200 como guardado
+  (emite `bali:modal:success` y, si pidiera streams con `data-turbo="true"`, el stream que
+  contesta esa acción cerraría el cajón).
+- **`Modal`/`Drawer`: el `turbo:load` de una respuesta de página entera llega a la página nueva**
+  (#1764). Cuando un disparador o un envío terminaba en una redirección, Bali cambiaba el `<body>`
+  y disparaba `turbo:load` en el mismo turno, antes de que Stimulus conectara los controladores
+  nuevos y desconectara los viejos: lo oían los de la página que se iba. Ahora llega después,
+  como tras una visita de Turbo. **Qué hacer:** nada. Los listeners de `turbo:load` de las apps
+  (gobierno-corporativo, `glossary_tooltips` y `package_uploads`; afal-apps,
+  `feedback-widget-opener`) ahora trabajan sobre la página nueva. La pestaña también toma el
+  `<title>` de la página nueva, y una página sin `<title>` ya no detiene el cambio.
 
 ### Dependencies
 
