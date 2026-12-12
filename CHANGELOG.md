@@ -24,6 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (con una hoja vieja todo Reveal se ve abierto); no poner en la caja ni en el disparador una clase
   que fije `display` (`grid`, `flex`, ni `card`, `menu`, `btn` de daisyUI): gana también cerrado y
   sobre `open_from:`. El rodeo de afal-apps (`lg:contents!`) sigue funcionando.
+- **`FilterForm`: `formerly:` declara las llaves anteriores de un filtro renombrado** (#1608). Una
+  vista guardada, la memoria de filtros o una liga con la llave vieja listaban todo, en silencio y
+  con el nombre de la vista en «Vistas». Con `filter_attribute :effective_program_id, formerly:
+  :project_program_id` (o `formerly:` en un hash de `available_attributes` o de `simple_filters:`),
+  las condiciones del panel y las llaves de un filtro simple escritas con la llave vieja se aplican,
+  se pintan y se comparan con la nueva. Guía: «Renaming a filter's key». **Qué hacer:** nada; las
+  apps que renombraron llaves pueden cambiar sus sobrescrituras de métodos privados por
+  `formerly:` (afal-apps: `TDFlow::InitiativesFilterForm#normalize_groupings` y los tres métodos de
+  `Finance::Terminals::RestaurantsFilterForm`).
 
 ### Changed
 

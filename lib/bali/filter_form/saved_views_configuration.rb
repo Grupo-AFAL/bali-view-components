@@ -160,12 +160,13 @@ module Bali
       def comparable_view_state(payload)
         state = payload.to_h.deep_stringify_keys.except("columns").reject { |_k, v| v.blank? }
         state["attributes"] = comparable_attributes(state["attributes"]) if state["attributes"].is_a?(Hash)
+        state["simple_filters"] = with_current_simple_filter_keys(state["simple_filters"]) if state["simple_filters"].is_a?(Hash)
         groupings = state["groupings"]
         if groupings.is_a?(Hash)
           state["groupings"] = groupings.transform_values do |group|
             next group unless group.is_a?(Hash)
 
-            group = group.transform_keys { |key| current_condition_key(key) }
+            group = renamed_conditions(group.transform_keys { |key| current_condition_key(key) })
             group.except("m").size < 2 ? group.except("m") : group
           end
           state = state.except("combinator") if groupings.size < 2

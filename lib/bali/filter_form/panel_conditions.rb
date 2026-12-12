@@ -44,7 +44,7 @@ module Bali
         unless defined?(@applied_groupings) && @applied_groupings_source.equal?(@groupings)
           @applied_groupings_source = @groupings
           @applied_groupings = normalize_groupings(@groupings)&.filter_map { |index, group|
-            applicable = applicable_group(group.stringify_keys)
+            applicable = applicable_group(renamed_conditions(group.stringify_keys))
             [ index.to_s, applicable ] if applicable
           }.to_h.presence
         end
@@ -62,6 +62,26 @@ module Bali
 
         groups.transform_values { |group| unwrap_params(group) }.select { |_index, group| group.is_a?(Hash) }
               .transform_values { |group| group.transform_keys { |key| current_condition_key(key) } }.presence
+      end
+
+      # The group's conditions on an attribute the panel used to offer under another name
+      # (`formerly:`, #1608) under the name it has now, from a bookmark, a saved view or the filter
+      # memory. Read off `available_attributes` like the gate, so never in `initialize`, and
+      # therefore not in `normalize_groupings`: `groupings` keeps the key as it arrived.
+      def renamed_conditions(group)
+        return group if former_attribute_names.empty?
+
+        with_current_keys(group) do |key|
+          attribute, operator = parse_condition_key(key)
+          current = former_attribute_names[attribute]
+          current && "#{current}_#{operator}"
+        end
+      end
+
+      def former_attribute_names
+        @former_attribute_names ||= available_attributes.each_with_object({}) do |attribute, names|
+          Array(attribute[:formerly]).each { |former| names[former.to_s] = attribute[:key].to_s }
+        end
       end
 
       # The group's conditions that pass, with its combinator; nil when none does.
