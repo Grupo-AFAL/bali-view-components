@@ -239,6 +239,7 @@ export class RecurrentEventRuleController extends Controller {
 
   // A date alone, `UNTIL=20270630` (RFC 5545's DATE, what afal-apps writes), is that day wherever
   // the browser is. rrule.js reads it as UTC midnight, which west of UTC is the evening before.
+  // Rrule::SpanishHumanizer and EnglishHumanizer read the same day on the server.
   _syncRruleUntilOptionWithInputs = (date) => {
     const element = this.element.querySelector('[data-rrule-attr="until"]')
     if (!element || !date) return

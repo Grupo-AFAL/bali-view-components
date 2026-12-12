@@ -30,7 +30,7 @@ module Rrule
       mayo
       junio
       julio
-      augosto
+      agosto
       septiembre
       octubre
       noviembre
@@ -56,6 +56,8 @@ module Rrule
         add plural?(count_option) ? "veces" : "vez"
       end
 
+      # A date alone, `UNTIL=20270630`, is that day: ruby-rrule `Time.parse`s it at local midnight.
+      # The form's recurrent_event_rule_form/index.js shows the same day in any browser zone.
       if until_option
         add "hasta el #{until_option.day} " \
             "de #{MONTH_NAMES[until_option.month - 1]} de #{until_option.year}"
