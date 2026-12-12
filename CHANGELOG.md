@@ -57,6 +57,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   la salida no cambia. Hoja nueva `bali/radio.css`, en `@layer components`. **Qué hacer:** nada;
   quien dibujaba esas filas a mano (afal-apps, «Abrir a más personas») puede pasarse a
   `radio_group`.
+- **`Tag`: `truncate: true` corta la etiqueta con «…» al ancho de lo que la contiene** (#1665).
+  Un Tag con texto largo medía todo su texto y desbordaba su caja: en el encabezado de una página,
+  con `with_title_tag`, la página se desplazaba de lado a 390 px. Con `truncate: true` la píldora
+  no pasa del ancho de su contenedor, cede en una fila flex (un `Bali::Tags` incluido), el ícono
+  no se corta y el texto completo queda en la página y en el `title`. Un `title:` propio (no `nil`)
+  lo reemplaza: al pasar el cursor se ve ese y no la etiqueta completa. Es opcional: sin la opción el Tag pinta lo mismo que antes. **Qué hacer:** nada; quien
+  haya armado el `<span class="truncate">` a mano dentro del Tag puede cambiarlo por la opción.
+- **`Tag`: `removable: true` dibuja la ✕ que quita la etiqueta de una lista** (#1634). Es un
+  `<button>` que el lector de pantalla anuncia como «Quitar <etiqueta>»; al pulsarlo emite
+  `bali:tag:remove` (burbujea, cancelable) con `{ value }` —el `value:` del Tag, o su texto— y quita
+  la etiqueta de la página, pasando el foco a la ✕ vecina, salvo que alguien llame a
+  `preventDefault()`. No se combina con `href:`. Vale también en `Bali::Tags#with_item`. **Qué
+  hacer:** quien dibuje la ✕ a mano (afal-apps, `meetings/organizers/previews/_chips`) puede
+  cambiarla por la opción y escuchar el evento; quien registre los controladores uno por uno
+  registra `TagController` como `tag`.
 
 ### Changed
 
@@ -91,6 +106,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `menuitemcheckbox` o `aria-disabled`. **Qué hacer:** el `dropdown#close` de un `with_item` sobra
   (afal-apps, `communications/groups/show.html.erb:22`, que `groups_controller_test.rb:163` busca);
   el de un botón en un panel `menu: false` (`meetings/meetings/_when_field.html.erb`) se queda.
+- **`Breadcrumb`: una miga larga termina en «…» en lugar de empujar a las demás fuera de la caja**
+  (#1625). A 390 px, una miga de 64 caracteres entre «Inicio» y la página actual dejaba la ruta
+  cortada por la izquierda a media palabra. Ahora ninguna miga que no sea la página actual pasa del
+  40 % del ancho de la pantalla (20rem desde 800 px); la página actual no se topa. El nombre
+  completo sigue en la página y en el `title` de la miga, e `Item` acepta `title:` para poner otro.
+  Una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:** nada. Un
+  nombre que la app ya recorta a mano dentro de `name:` sigue igual en la página actual, y en las
+  demás migas mientras su tope no pase del nuestro.
 
 ### Fixed
 

@@ -193,6 +193,10 @@ en:
     breadcrumb:
       aria_label: "Breadcrumb"
 
+    # Tag
+    tag:
+      remove: "Remove %{name}"
+
     # Direct upload
     direct_upload:
       drop_zone:

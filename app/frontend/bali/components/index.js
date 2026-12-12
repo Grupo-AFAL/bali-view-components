@@ -65,6 +65,7 @@ import { DocumentEditorController } from '../../../components/bali/document_edit
 import { DocumentPageController } from '../../../components/bali/document_page/index'
 import { TreeViewItemController } from '../../../components/bali/tree_view/item/index'
 import { BreadcrumbController } from '../../../components/bali/breadcrumb/index'
+import { TagController } from '../../../components/bali/tag/index'
 import { FeedbackWidgetController } from '../../../components/bali/feedback_widget/index'
 import { CommandController } from '../../../components/bali/command/index'
 import { StatusController } from '../../../components/bali/status/index'
@@ -122,6 +123,7 @@ export {
   StatusController,
   TableGroupsController,
   TabsController,
+  TagController,
   ThemeToggleController,
   TopbarInboxController,
   TimeagoController,
@@ -168,6 +170,7 @@ export const CONTROLLERS = /* @__PURE__ */ Object.freeze({
   avatar: AvatarController,
   timeago: TimeagoController,
   rate: RateController,
+  tag: TagController,
 
   // Interactive
   'bulk-actions': BulkActionsController,

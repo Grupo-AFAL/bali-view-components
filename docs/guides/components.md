@@ -1089,8 +1089,11 @@ no `href`. A crumb without `href` before it — a menu group, a level the viewer
 plain text. `active: true` makes a crumb the current page even with an `href`; `active: false`
 never does.
 
-A trail wider than its box shows its end and scrolls sideways; the edge where crumbs are cut
-fades out. The fade comes from `BreadcrumbController`, which `registerAll` registers; an app
+A crumb wider than 40% of the screen (20rem from 800px up) ends in «…», so one long name — a
+record's, in the middle of the trail — does not push the crumbs before it out of the box. The
+current page is not capped. The whole name stays in the page and in the crumb's `title`; pass
+`title:` to say something else there. A trail still wider than its box shows its end and scrolls sideways; the edge where
+crumbs are cut fades out. The fade comes from `BreadcrumbController`, which `registerAll` registers; an app
 that registers controllers one by one registers it as `breadcrumb` (the identifier the template
 sets), or the trail is cut with no fade.
 
@@ -2471,6 +2474,9 @@ Labels and status indicators.
 - `text_color` - Hex text color, written inline: over the one `custom_color` picks, which a class such as `text-white` cannot beat, and over a `color` variant's own text too (default: nil)
 - `rounded` - Fully rounded pill (default: false)
 - `icon` - Icon name, drawn before the text at the pill's own font-size so it fits every badge size (default: nil)
+- `truncate` - Cuts the label with «…» at the width of its container; the whole label stays in the page and in the `title`. A `title:` of your own (not `nil`) replaces it, so the tooltip shows yours instead of the whole label (default: false)
+- `removable` - Draws a ✕ that takes the tag off a list; see below. Not with `href:`: a `<button>` cannot sit inside an `<a>`, so the pair raises (default: false)
+- `value` - What `bali:tag:remove` carries in `detail.value` (default: nil, the label's text)
 
 **Slots:** `with_icon(name, **options)` — the `icon:` keyword written as a slot; it takes
 `Bali::Icon` options (`size:`, `class:`, …) and wins over the keyword when both are given.
@@ -2486,10 +2492,52 @@ a CSS string in `style:` too, since `style:` is the variant. The Bulma
 names v2 accepted (`:danger`, `:small`, `light: true`, …) are gone; the error names their
 replacement, and the full table is in the [migration guide](migration-v2-to-v3.md).
 
+**A removable tag.** `removable: true` draws a ✕ button after the label, named
+«Remove <label>» («Quitar <label>» in Spanish) for screen readers. Pressing it sends
+`bali:tag:remove`, which bubbles from the tag with `{ value }` in its `detail`, and then takes the
+tag off the page. If the ✕ had the focus, it moves to the next tag's ✕ (or the previous one's); a
+listener that moves the focus somewhere else keeps it there, which is how to place it once the
+last tag is gone (otherwise it falls to `<body>`). A listener that calls `event.preventDefault()`
+keeps the tag where it is — to confirm first, or to let the server draw the list again. The app
+only listens:
+
+```erb
+<div data-controller="invitees" data-action="bali:tag:remove->invitees#remove">
+  <%= f.hidden_field :emails, value: invitees.map(&:email).join("\n"),
+                      data: { invitees_target: "emails" } %>
+  <%= render Bali::Tags::Component.new(gap: :xs) do |tags| %>
+    <% invitees.each do |person| %>
+      <% tags.with_item(text: person.name, value: person.email, removable: true,
+                        style: :soft, rounded: true) %>
+    <% end %>
+  <% end %>
+</div>
+```
+
+```javascript
+// app/javascript/controllers/invitees_controller.js
+import { Controller } from '@hotwired/stimulus'
+
+export default class extends Controller {
+  static targets = ['emails']
+
+  remove ({ detail: { value } }) {
+    this.emailsTarget.value = this.emailsTarget.value.split('\n').filter((email) => email !== value).join('\n')
+  }
+}
+```
+
+The ✕ comes from `TagController`, which `registerAll` registers; an app that registers
+controllers one by one registers it as `tag`.
+
 **A Tag never wraps.** daisyUI's `.badge` is a fixed-height box, so a wrapped label renders
 its extra lines outside the pill. The component sets `white-space: nowrap`, which means a
 long tag widens its container instead of breaking — inside `Bali::Table` the table scrolls,
-inside a fixed-width card the pill overhangs. Opt out per call site with
+inside a fixed-width card the pill overhangs. Where the label can be longer than the room it
+has — a record's name beside a page title, a list of e-mails — pass `truncate: true`: the pill
+stops at its container's width (and gives way in a flex row, a `Bali::Tags` list included) and
+the label ends in «…»; the icon is never cut. The cap is `max-width: 100%` in
+`@layer components`, so a `max-w-*` of yours wins. Opt out of the nowrap per call site with
 `class: "whitespace-normal"`; the rule is in `@layer components`, so a plain utility wins.
 
 #### Status
@@ -3804,7 +3852,7 @@ Groups multiple Tag components in a wrapping flex container with configurable ga
 **Options:**
 - `gap` - Spacing between tags: `:none`, `:xs`, `:sm`, `:md`, `:lg` (default: :sm)
 
-**Slots:** `with_item(text:, href:, **options)` — each item accepts any `Bali::Tag` option (`color`, `style`, `size`, `rounded`); `href` renders it as a link.
+**Slots:** `with_item(text:, href:, **options)` — each item accepts any `Bali::Tag` option (`color`, `style`, `size`, `rounded`, `truncate`, `removable`, `value`); `href` renders it as a link.
 
 #### Timeago
 
