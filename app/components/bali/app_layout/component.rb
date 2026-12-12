@@ -10,6 +10,11 @@ module Bali
       renders_one :sidebar
       renders_one :topbar
       renders_one :body
+      # Markup appended to the flash's stack (`#toast-notifications`), after the
+      # flash's own toasts — a page's `Bali::Toast`s, through the host layout:
+      # `layout.with_toasts { yield :toasts }`. A second ToastContainer in the
+      # same corner is a second fixed column painted over the first.
+      renders_one :toasts
 
       BODY_CONTAINERS = {
         wide:      "p-4 md:p-6",
@@ -49,13 +54,16 @@ module Bali
       #   on a phone: room under the content for the browser's own floating bar,
       #   plus the device's bottom safe area. Off by default — see the guide, it
       #   is not something every app wants.
+      # @param toast_position [Symbol] Where the flash's stack sits: one of
+      #   `Bali::ToastContainer::Component::POSITIONS`.
       def initialize(fixed_sidebar: true, viewport_locked: nil,
                      flash: nil, modal: true, drawer: true,
                      modal_size: nil, drawer_size: nil,
                      body_container: :wide, app_name: nil, skip_link: true,
-                     mobile_bottom_padding: false,
+                     mobile_bottom_padding: false, toast_position: :bottom_end,
                      **options)
         @mobile_bottom_padding = mobile_bottom_padding
+        @toast_position = toast_position
         @fixed_sidebar = fixed_sidebar
         @viewport_locked = viewport_locked
         @flash = flash
@@ -150,7 +158,10 @@ module Bali
         class_names(
           "app-layout",
           "flex flex-col",
-          "min-h-screen",
+          # Not under the lock: a `min-height: 100vh` floors the `height: 100dvh`
+          # of ./index.css, and iPhone Safari's 100vh is the viewport with its bars
+          # hidden — the page's bottom sat under the bar, out of reach (#1721).
+          { "min-h-screen" => !viewport_locked? },
           "bg-base-200",
           { "app-layout--has-fixed-sidebar" => fixed_sidebar? },
           { "app-layout--has-navbar" => navbar? },
@@ -180,7 +191,7 @@ module Bali
       end
 
       # The container renders whenever the caller passes `flash:` — even an empty
-      # one. Its id is a documented Turbo Stream target (the controller promises
+      # one — or `with_toasts`. Its id is a documented Turbo Stream target (the controller promises
       # `turbo_stream.append "toast-notifications"` keeps landing in the same
       # place), and a target that only exists when a flash happens to be set is a
       # contract broken on exactly the pages async toasts land on: Turbo resolves
@@ -189,7 +200,7 @@ module Bali
       # when to paint it — one of them shipping duplicate ids. What the old guard
       # bought was avoiding an empty, zero-height, non-interactive div.
       def toast_container?
-        !@flash.nil?
+        !@flash.nil? || toasts?
       end
 
       def body_container_classes

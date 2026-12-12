@@ -105,6 +105,15 @@ class BaliToastContainerComponentTest < ComponentTestCase
     assert_selector("div.toast-component.alert-success", text: "Another toast.")
   end
 
+  def test_toasts_can_be_given_as_content_after_the_flash
+    render_inline(Bali::ToastContainer::Component.new(flash: { notice: "Saved" })) do
+      vc_test_controller.view_context.render(Bali::Toast::Component.new(color: :info).with_content("Heads up"))
+    end
+
+    toasts = page.all("div.toast > .toast-component")
+    assert_equal([ "Saved", "Heads up" ], toasts.map { |toast| toast.text.strip })
+  end
+
   def test_options_passthrough
     render_inline(Bali::ToastContainer::Component.new(id: "toast-notifications", flash: { notice: "Saved" }))
     assert_selector("div.toast#toast-notifications")
