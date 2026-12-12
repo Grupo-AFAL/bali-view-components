@@ -158,3 +158,93 @@ describe('DeleteLink confirm labels', () => {
       .and('have.text', 'Remove')
   })
 })
+
+describe('Confirm dialog details', () => {
+  beforeEach(() => {
+    cy.intercept('POST', '**/lookbook/noop').as('noop')
+    cy.visit('/bali/confirm_dialog/with_details')
+  })
+
+  // #1644 — a question with a list under it, out of a <template> the trigger names.
+  it('shows a copy of the template the trigger names under the message', () => {
+    cy.contains('button', 'Reopen the minutes').click()
+
+    cy.get('dialog.modal[open] #bali-confirm-message')
+      .should('have.text', 'The minutes go back to draft. Reopening does not undo:')
+    cy.get('#bali-confirm-details').should('be.visible').find('li').should('have.length', 3)
+    cy.get('#bali-confirm-details li').first().should('have.text', 'The email the 12 attendees received stays sent.')
+    cy.get('dialog.modal[open] [role="alertdialog"]')
+      .should('have.attr', 'aria-describedby', 'bali-confirm-message bali-confirm-details')
+    // A copy: the page keeps its template for the next time.
+    cy.get('template#reopen-consequences').should($t => expect($t[0].content.querySelectorAll('li')).to.have.length(3))
+  })
+
+  it('asks a later question without details with its message alone', () => {
+    cy.contains('button', 'Reopen the minutes').click()
+    cy.get('#bali-confirm-details li').should('have.length', 3)
+    cy.get('#bali-confirm-cancel-btn').click()
+    cy.get('dialog.modal[open]').should('not.exist')
+
+    cy.contains('button', 'Archive the meeting').click()
+    cy.get('dialog.modal[open] #bali-confirm-message').should('have.text', 'Archive this meeting?')
+    cy.get('#bali-confirm-details').should('not.be.visible')
+      .and($details => expect($details[0].childNodes).to.have.length(0))
+  })
+})
+
+// #1623 — the page a refresh brings never carries the dialog: the morph took it away open, and a
+// dialog removed open fires no `close`, so its question stayed pending and every later confirm on
+// the page answered «no» without asking.
+describe('Confirm dialog and the page changing under it', () => {
+  const refreshByMorph = () => {
+    // Control: an attribute the server markup does not carry. If the morph really ran it takes it
+    // away; without this, a morph that never happened would look like one that kept the dialog.
+    cy.window().then(win => {
+      win.document.body.setAttribute('data-morph-probe', '1')
+      win.__morphed = false
+      win.addEventListener('turbo:morph', () => { win.__morphed = true }, { once: true })
+      win.Turbo.renderStreamMessage('<turbo-stream action="refresh" method="morph"></turbo-stream>')
+    })
+    cy.window().its('__morphed', { timeout: 15000 }).should('equal', true)
+    cy.get('body').should('not.have.attr', 'data-morph-probe')
+  }
+
+  beforeEach(() => {
+    cy.intercept('POST', '**/lookbook/noop').as('noop')
+    cy.visit('/bali/confirm_dialog/with_details')
+  })
+
+  // Not "accepting it submits": the refresh's visit stops the submission that asked, in Turbo
+  // itself (`Navigator#startVisit`), whatever the dialog does.
+  it('keeps an open dialog through a refresh by morph, and the confirmations after it ask and act', () => {
+    cy.contains('button', 'Archive the meeting').click()
+    cy.get('dialog[data-bali-confirm][open]').should('exist')
+
+    refreshByMorph()
+
+    cy.get('dialog[data-bali-confirm]').should($dialog => {
+      expect($dialog, 'one dialog').to.have.length(1)
+      expect($dialog[0].matches(':modal'), ':modal after the morph').to.equal(true)
+    })
+    cy.get('#bali-confirm-message').should('have.text', 'Archive this meeting?')
+    cy.get('#bali-confirm-cancel-btn').click()
+    cy.get('dialog[data-bali-confirm][open]').should('not.exist')
+
+    cy.contains('button', 'Archive the meeting').click()
+    cy.get('dialog[data-bali-confirm][open] #bali-confirm-message').should('have.text', 'Archive this meeting?')
+    cy.get('#bali-confirm-accept-btn').click()
+    cy.wait('@noop')
+  })
+
+  // A visit that replaces the body takes the dialog the same way, and nothing cancels that one.
+  it('asks again after the open dialog left the page', () => {
+    cy.contains('button', 'Archive the meeting').click()
+    cy.get('dialog[data-bali-confirm][open]').then($dialog => $dialog[0].remove())
+    cy.get('dialog[data-bali-confirm]').should('not.exist')
+
+    cy.contains('button', 'Reopen the minutes').click()
+    cy.get('dialog[data-bali-confirm][open] #bali-confirm-title').should('have.text', 'Reopen the minutes?')
+    cy.get('#bali-confirm-accept-btn').click()
+    cy.wait('@noop')
+  })
+})

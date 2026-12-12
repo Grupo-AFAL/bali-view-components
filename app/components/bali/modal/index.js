@@ -911,7 +911,12 @@ export class ModalController extends Controller {
     //
     // (The orphan page-level instance used to reach this line too; since #984 it
     // returns before preventDefault, so its validation is the browser's own.)
-    if (!form.reportValidity()) return
+    //
+    // `reportValidity()` reads neither `novalidate` nor `formnovalidate`, which only the
+    // interactive validation cancelled above honours; asked anyway, it held back a form that
+    // wants the server's errors (#1603).
+    const skipValidation = form.noValidate || button.formNoValidate
+    if (!skipValidation && !form.reportValidity()) return
 
     // Built before `_startSubmitting` disables the button: a disabled control never reaches
     // the entry list, the submitter included (measured in Chromium 148 and Firefox 150). A
@@ -945,6 +950,11 @@ export class ModalController extends Controller {
         Accept: 'text/html, application/xhtml+xml'
       }
     }
+
+    // The page's token, as Turbo sends it. The form's own `authenticity_token` is minted for its
+    // action and method (`per_form_csrf_tokens`), so a submitter carrying `_method` gets a 422.
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+    if (csrfToken) options.headers['X-CSRF-Token'] = csrfToken
 
     let redirected = false
     let redirectURL = null

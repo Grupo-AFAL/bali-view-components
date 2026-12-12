@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
   widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
 
+- **`ConfirmDialog`: una lista bajo el mensaje con `data-bali-confirm-details`** (#1644). El
+  atributo nombra un `<template>` de la página y el diálogo muestra una copia de su contenido
+  debajo del texto de `data-turbo-confirm`. Se lee como los demás `data-bali-confirm-*`: del
+  botón, del formulario o de la liga con `method:`. Sin él, la confirmación es la de siempre.
+  **Qué hacer:** nada; un `Bali::Modal` local hecho sólo para confirmar con una lista (afal-apps,
+  `meetings/meetings/_reopen_minute`) puede volver a ser un `turbo_confirm`.
+
 ### Changed
 
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
@@ -28,6 +35,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`Modal`/`Drawer`: `submit` manda el token de la página en `X-CSRF-Token`** (#1687). Sólo iba
+  el `authenticity_token` del formulario, que Rails liga a su acción y su método, así que un botón
+  con `name="_method"` que cambia el método recibía 422 (`InvalidAuthenticityToken`). Ahora va
+  también el de `meta[name="csrf-token"]`, como lo manda Turbo. **Qué hacer:** nada; un
+  formulario que firmaba su token para otro método (afal-apps, `meetings/terms/_form`) puede
+  quitar ese `authenticity_token:`.
+- **`Modal`/`Drawer`: el envío respeta `novalidate` y `formnovalidate`** (#1603). `submit` llamaba
+  a `form.reportValidity()` siempre, así que un formulario con `novalidate` o un botón con
+  `formnovalidate` no llegaba al servidor con un campo `required` vacío. Ahora valida sólo cuando
+  validaría el envío del navegador. **Qué hacer:** nada. Un formulario con `novalidate` en un
+  modal o un cajón ahora llega al servidor con sus `required` vacíos y pinta los errores del
+  modelo; el rodeo que quitaba `required` antes de `drawer#submit` (gobierno-corporativo,
+  `form-outcome#choose`) ya no hace falta.
+- **`ConfirmDialog`: un refresh por morph ya no quita el diálogo abierto ni deja la página sin
+  confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
+  `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
+  diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
+  `<body>`) la siguiente confirmación pregunta de nuevo. Aceptar la pregunta que estaba abierta
+  durante el refresh no envía nada, porque Turbo detiene ese envío al empezar la visita.
+  **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

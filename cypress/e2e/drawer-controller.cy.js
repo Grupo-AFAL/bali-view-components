@@ -113,6 +113,22 @@ describe('DrawerController', () => {
 
       cy.wait('@submit')
     })
+
+    // #1603 — the two ways HTML has to send a form unvalidated, so that the server's errors are
+    // the ones shown. A page form honours both; the overlay validated regardless.
+    it('sends a form with novalidate as it is, empty required controls included', () => {
+      cy.get('.drawer-open form').invoke('attr', 'novalidate', '')
+      cy.get(SUBMIT).click()
+
+      cy.wait('@submit')
+    })
+
+    it('sends as it is from a button with formnovalidate', () => {
+      cy.get(SUBMIT).invoke('attr', 'formnovalidate', '')
+      cy.get(SUBMIT).click()
+
+      cy.wait('@submit')
+    })
   })
 
   // Read off the request the overlay sends, not the DOM: the body it builds and the
@@ -268,6 +284,20 @@ describe('DrawerController', () => {
       { container: 'true', button: null, form: null, accept: STREAM },
       { container: 'true', button: null, form: 'false', accept: HTML }
     ]
+
+    // #1687 — the form's own token is minted for its action and method, so a submitter that
+    // changes the method (`name="_method"`) was refused with a 422 unless this went too.
+    for (const turbo of ['true', 'false']) {
+      it(`sends the page's CSRF token in X-CSRF-Token, as Turbo does, with data-turbo ${turbo}`, () => {
+        cy.get(APPROVE).invoke('attr', 'data-turbo', turbo)
+        cy.get('meta[name="csrf-token"]').invoke('attr', 'content').then(token => {
+          expect(token, 'the page carries a token').to.match(/\S/)
+          cy.get(APPROVE).click()
+
+          cy.wait('@submit').its('request.headers').should('have.property', 'x-csrf-token', token)
+        })
+      })
+    }
 
     turboCases.forEach(({ container, button, form, accept }) => {
       const asks = accept === STREAM ? 'Turbo Streams' : 'HTML only'
