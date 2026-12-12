@@ -58,7 +58,7 @@ const sameValue = (a, b) => {
 
 // The block editor is the island the react-island base was extracted FROM
 // (#703), so it is also the proof the base carries its weight: everything this
-// controller used to spell out — the `_disconnected` guard, createRoot over an
+// controller used to spell out — the guard against a stale connect, createRoot over an
 // own mount point, `turbo-cache-control`, unmount on disconnect, the error
 // fallback — now comes from the base, and what is left below is only what makes
 // this island the block editor.
@@ -228,7 +228,7 @@ export class BlockEditorController extends ReactIslandController {
 
     // The optional paid modules are resolved HERE, not in componentProps(),
     // because they are async and props are not. Loading them before the base
-    // creates the root also means the base's own `_disconnected` check covers
+    // creates the root also means the base's own stale-connect check covers
     // them: an editor torn down mid-import never mounts at all.
     this._optionalProps = {
       ...await this._loadMultiColumn(),
@@ -357,9 +357,12 @@ export class BlockEditorController extends ReactIslandController {
     // Stimulus disconnects and connects the controller again when the element moves in the DOM,
     // and reuses it. Mounted from its attributes, the editor would show the server's draw, older
     // than what was typed since. As ProseMirror JSON, which keeps the comment marks.
-    this._unsent = this._edited && this.blockNoteEditor
-      ? { drawn: this._drawn, content: JSON.stringify(this.blockNoteEditor._tiptapEditor.getJSON()) }
-      : null
+    // Disconnected again before that mount finished, what it was mounting is carried forward.
+    if (this.blockNoteEditor) {
+      this._unsent = this._edited ? { drawn: this._drawn, content: this.blockNoteEditor._tiptapEditor.getJSON() } : null
+    } else {
+      this._unsent = this._mountFrom ? { drawn: this._drawn, content: this._mountFrom } : null
+    }
 
     if (this._boundForm && this._submitFlushBound) {
       this._boundForm.removeEventListener('submit', this._submitFlushBound, { capture: true })

@@ -296,8 +296,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (Stimulus desconecta y vuelve a conectar el controlador), el editor se volvía a montar con lo que
   dibujó el servidor: lo escrito desde entonces desaparecía de la pantalla, y si el movimiento caía
   dentro de los 500 ms del *debounce*, también del input oculto. Ahora se monta con lo escrito y lo
-  escribe en el input (con su `input`, como lo habría hecho el *debounce*). Un editor que nadie tocó
-  sigue montándose con lo del servidor. **Qué hacer:** nada.
+  escribe en el input (con su `input`, como lo habría hecho el *debounce*), también si se vuelve a
+  mover antes de terminar ese montaje. Un editor que nadie tocó sigue montándose con lo del
+  servidor. **Qué hacer:** nada.
+- **Las islas de React (`BlockEditor`, `BpmnEditor`, `Gantt`) movidas mientras cargan montan una
+  sola raíz** (#1764). Si el elemento se movía en el DOM mientras el primer montaje esperaba sus
+  `import()`, la segunda conexión le quitaba la marca de desconectada a la primera y montaban las
+  dos: dos editores, o uno solo con la raíz de la otra viva fuera de la página. **Qué hacer:** nada.
 - **`SlimSelect` movido mientras se arma ya no le quita el widget al `<select>`** (#1764). Si el
   elemento se mueve en el DOM mientras el primer montaje espera su `import()`, Stimulus lo
   desconecta y lo vuelve a conectar, y Chromium puede resolver primero el `import()` de la conexión
@@ -313,9 +318,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   índice y de los hilos llevaban un `id` al azar en cada dibujo, y el editor, que los compara para
   saber si es otro documento, se volvía a montar en cada refresco (y mientras se conservaba, sus
   paneles quedaban vacíos). Ahora se llaman como el `id:` del componente o, sin él, como su
-  `document_url:` (`document-editor-documents-42-toc`). **Qué hacer:** nada; quien abra el mismo
-  documento en dos `DocumentEditor` de una página les da un `id:` a cada uno. Ninguna app lee esos
-  `id` (gobierno-corporativo dibuja un solo editor por página).
+  `document_url:` (`document-editor-documents-42-toc`). Un panel abierto se sigue cerrando en el
+  refresco. **Qué hacer:** nada; quien abra el mismo documento en dos `DocumentEditor` de una
+  página les da un `id:` a cada uno. Ninguna app lee esos `id` (gobierno-corporativo dibuja un solo
+  editor por página).
 - **`BlockEditor`: una subida que falla sin un rechazo del servidor también avisa** (#1764). Un
   error de red, o una respuesta 2xx sin una URL utilizable (un cuerpo que no es JSON, como una página
   de inicio de sesión), no pasaban por el aviso: sólo quedaba el bloque de BlockNote. Ahora sale el
