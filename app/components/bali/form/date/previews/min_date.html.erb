@@ -1,3 +1,6 @@
 <%= form_with(model: model, url: '/', builder: Bali::FormBuilder) do |form| %>
   <%= form.date_group :date, min_date: Date.today %>
+
+  <%# A record saved before today's minimum keeps showing its date; a new pick still cannot go below it. %>
+  <%= form.date_group :end_date, label: 'Saved before the minimum', value: Date.today - 30, min_date: Date.today %>
 <% end %>

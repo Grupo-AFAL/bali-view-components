@@ -1,7 +1,7 @@
 <%# The form submits to its own URL so the preview survives every submit and the query
     string below is the visible record of what was sent. No `delay` value on the form:
     the select submits immediately, the text input through the debounced action. %>
-<% model.assign_attributes(params.fetch(:form_record, {}).permit(:select, :text)) %>
+<% model.assign_attributes(params.fetch(:form_record, {}).permit(:select, :text, :date)) %>
 <%= form_with(model: model, url: request.path, method: :get, builder: Bali::FormBuilder,
               data: { controller: 'submit-on-change' }) do |form| %>
   <div class="flex flex-wrap gap-4 items-end">
@@ -13,6 +13,11 @@
     <div class="w-64">
       <%= form.text_group :text, label: 'Search',
             data: { action: 'submit-on-change#debouncedSubmit' } %>
+    </div>
+
+    <div class="w-64">
+      <%= form.date_group :date, label: 'Released',
+            data: { action: 'change->submit-on-change#submit' } %>
     </div>
   </div>
 <% end %>

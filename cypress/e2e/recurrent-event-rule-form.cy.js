@@ -208,6 +208,32 @@ describe('RecurrentEventRuleForm', () => {
         expect(untilDay($rule.val()), $rule.val()).to.equal(localDay(end))
       })
     })
+
+    // A date alone is that day in every zone, but rrule.js reads it as UTC midnight: west of UTC
+    // the field showed the day before, and saving an edit wrote that day (#1764).
+    describe('written as a date alone', () => {
+      const timezone = (timezoneId) => cy.wrap(Cypress.automation('remote:debugger:protocol', {
+        command: 'Emulation.setTimezoneOverride', params: { timezoneId }
+      }))
+
+      afterEach(() => timezone(''))
+
+      for (const zone of ['America/Mexico_City', 'Asia/Tokyo']) {
+        it(`shows and keeps its own day in ${zone}`, () => {
+          timezone(zone)
+          cy.visit(`/bali/recurrent_event_rule_form/with_value?value=${encodeURIComponent('FREQ=WEEKLY;INTERVAL=1;BYDAY=MO;UNTIL=20270630')}`)
+          cy.window().its('Intl').invoke('DateTimeFormat').invoke('resolvedOptions').its('timeZone').should('equal', zone)
+
+          untilField().should('have.value', '2027-06-30')
+          weekday(1).check({ force: true })
+
+          rule().should(($rule) => {
+            expect($rule.val(), 'rewritten').to.contain('BYDAY=MO,TU')
+            expect(untilDay($rule.val()), $rule.val()).to.equal('2027-06-30')
+          })
+        })
+      }
+    })
   })
 
   describe('restricted and disabled forms', () => {

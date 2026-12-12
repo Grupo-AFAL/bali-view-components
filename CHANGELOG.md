@@ -414,8 +414,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   vuelve a lo que dibujó el servidor (`form.reset()`), SlimSelect y campos de texto incluidos.
   Se quedan como estaban los que guardan al cambiar (POST/PATCH), los que llenan un `turbo-frame`
   o viven dentro de uno, y los que tienen un control `data-turbo-permanent`: en ellos lo que el
-  servidor dibujó no es lo de la URL. Tampoco vuelve la fecha de un `Datepicker` (flatpickr hace
-  su campo `type="hidden"`, que `reset()` no toca). **Qué hacer:** nada; un
+  servidor dibujó no es lo de la URL. La fecha de un `Datepicker` vuelve también desde #1764.
+  **Qué hacer:** nada; un
   `turbo_exempts_page_from_cache` puesto sólo por esto en un filtro de página completa (como el
   calendario de Comunicación en afal-apps) puede quitarse.
 - **`submit-on-change` con `action`/`method` dejaba de enviar tras un refresco por morph.** El
@@ -873,6 +873,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FilterForm#state_matches_current_state?` pasa a privado; ninguna app lo llama, y para un atajo
   está `query_matches_current_state?`. **Qué hacer:** nada; con el estado del atajo aplicado, el
   botón «Vistas» dice su nombre.
+- **Bandeja: un vencimiento con hora cuenta su retraso hasta el `now` que recibe, y en español**
+  (#1764). `inbox_due_text(item, now)` lo medía contra el reloj e ignoraba `now`. Además Bali trae
+  ahora `es.datetime.distance_in_words`, copiado tal cual de rails-i18n 8.1: sin rails-i18n, un
+  vencimiento decía «venció hace 1 day». Las apps con rails-i18n leen el mismo texto, y las que
+  definen sus propias claves (gobierno-corporativo, garita) siguen ganando. **Qué hacer:** nada.
+- **`Calendar`: la vista de semana ya no apaga los días de otro mes** (#1764). Comparaba cada día
+  con el mes de `start_date`, así que la semana del 30 de noviembre dibujaba del 1 al 6 de
+  diciembre con `next-month` (`opacity-60`), y la misma semana abierta en un día de diciembre, su
+  30 de noviembre con `prev-month`. Ahora esas dos clases salen sólo en la vista de mes. Cambia la semana que cruza de mes en afal-apps (Sesiones y eventos de guardería):
+  todos sus días se ven igual. **Qué hacer:** nada; ninguna app lee esas clases.
+- **`Datepicker`: una fecha guardada fuera de `min_date`/`max_date` o en un día deshabilitado ya
+  no desaparece del campo** (#1764). flatpickr la descartaba al montar: el campo se veía vacío
+  mientras el oculto la seguía enviando, y en un teléfono el campo nativo quedaba vacío. Ahora se
+  muestra y sigue ahí cuando el campo pierde el foco; lo que la persona elige o escribe sigue
+  sujeto a los límites. Sólo en el modo de una fecha, el de omisión: un `mode: "range"` la sigue
+  perdiendo. En un teléfono, cuando la fecha guardada rebasa el `min`/`max` del campo nativo, ésta
+  pasa a ser el límite, para no bloquear el formulario. **Qué hacer:** nada; afal-apps puede quitar el
+  `min_date: (Date.current unless ….errors.include?(:due_on))` de `interview_invitations/new` e
+  `interview_invitation_batches/new`, que rodeaba esto tras un error del servidor.
+- **`RecurrentEventRuleForm`: un `UNTIL` de fecha sola (`UNTIL=20270630`) se abre en su día**
+  (#1764). rrule.js lo lee como medianoche UTC, y al oeste de UTC el campo mostraba el día
+  anterior; editar la regla y guardarla escribía ese día. Lo ve afal-apps, cuya subclase escribe
+  la fecha sola, cuando el formulario vuelve con un error o con Atrás. Lo que Bali escribe no
+  cambia. **Qué hacer:** nada.
+- **`RRule::Rule#humanize(:es)` escribe «cada año el 12 de agosto»** (#1764); decía «cada año el
+  12 augosto». Ninguna app trae hoy la gema `rrule`. **Qué hacer:** nada.
+- **`Datepicker`: con Atrás, un filtro GET ya no muestra la fecha recién elegida** (#1764).
+  flatpickr hace su campo `type="hidden"`, que el `form.reset()` de `submit-on-change` (#1602) no
+  toca, así que la página guardada en la caché de Turbo traía la fecha nueva sobre la URL
+  anterior. Ahora el controlador `datepicker` devuelve la fecha con que se dibujó cuando su
+  formulario se reinicia, también con un botón `type="reset"`; una fecha que un host escriba justo
+  después de su propio `reset()` queda reemplazada un instante después. **Qué hacer:** nada;
+  ninguna app llama `reset()` desde su JS.
 
 ### Dependencies
 
@@ -890,6 +923,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reglas del `join`; con daisyUI 5.8 ya no hace falta, y el paso de anfitrión de v3.24.0 («no
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
+
+### Changed (breaking)
+
+- **`Bali::Calendar::Component.new` levanta `ArgumentError` con una palabra clave que no
+  declara** (#1764). Desde v3.0 aceptaba cualquiera y la descartaba, así que un error de dedo
+  (`slot_urls:` por `slot_url:`) o un `all_week:` de v2 sin migrar se perdían sin aviso. Ruby
+  dice ahora cuál sobra (`unknown keyword: :slot_urls`). Las siete llamadas de afal-apps y
+  gobierno-corporativo pasan sólo palabras declaradas. **Qué hacer:** nada, salvo quitar la palabra
+  que señale el error si aparece una.
 
 ## [v3.32.0] - 2026-12-11
 
