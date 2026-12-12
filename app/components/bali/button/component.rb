@@ -5,6 +5,7 @@ module Bali
     class Component < ApplicationViewComponent
       include Bali::DeprecatedIconName
       include Bali::LocalOverlay
+      include Bali::DetachedForm
 
       # One table for Button, Link and DeleteLink. See Bali::ButtonTaxonomy for
       # why `outline` is a `style:` here and no longer a `variant:`.
@@ -36,13 +37,12 @@ module Bali
       # @param drawer [Hash] Same contract as `modal:`, for a drawer.
       # @param href [String] With `method:`, the button submits a form of its own to this URL,
       #   Rails' `button_to`: a change of state that works without JavaScript. The form gets
-      #   `form_class: "contents"` unless the caller passes its own, so the button is the box.
+      #   `form_class: "contents"` unless the caller passes its own, so the button is the box;
+      #   `form:` takes the form's other attributes, as in `button_to`.
       # @param method [Symbol] `:post`, `:patch`, `:put` or `:delete`; required with `href:`.
       # @param params [Hash] Sent along as hidden fields.
-      # @param in_form [Boolean] `true` when the button sits inside another `<form>`, where
-      #   HTML drops a nested form's start tag (#1473). The form travels in a `<template>`
-      #   that Bali::DeleteLink's `delete-link` controller places before the outer form when
-      #   the button is pressed.
+      # @param in_form [Boolean] `true` when the button sits inside another `<form>`: see
+      #   Bali::DetachedForm. There is no form around the button for `form_class:` to style.
       # rubocop:disable Metrics/ParameterLists
       def initialize(name: nil, variant: nil, style: nil, size: nil, icon: nil,
                      icon_name: nil, type: :button, disabled: false, loading: false,
@@ -63,9 +63,9 @@ module Bali
         @http_method = method&.to_sym
         @params = params
         @in_form = in_form
-        @form_class = options.delete(:form_class) || "contents" if href
+        validate_form_submission!(options)
+        @form_options = { class: options.delete(:form_class) || "contents" }.merge(options.delete(:form) || {}) if href
         @options = options
-        validate_form_submission!
       end
       # rubocop:enable Metrics/ParameterLists
 
@@ -77,10 +77,11 @@ module Bali
         if @href.nil?
           tag.button(**button_attributes, &)
         elsif @in_form
-          tag.button(**detached_button_attributes) { capture(&) + detached_form }
+          tag.button(**detached_button_options(button_attributes)) do
+            capture(&) + detached_form(@href, method: @http_method, fields: param_fields, **@form_options.except(:class))
+          end
         else
-          button_to(@href, method: @http_method, params: @params, form_class: @form_class,
-                           **button_attributes, &)
+          button_to(@href, method: @http_method, params: @params, form: @form_options, **button_attributes, &)
         end
       end
 
@@ -121,34 +122,18 @@ module Bali
 
       def responsive_icon_only? = @responsive && @icon.present?
 
-      # Turbo reads `data-turbo` off the submitter's ancestors too, and this button sits in
-      # the outer form: an outer `data-turbo="false"` would send it without Turbo, and so
-      # without a confirm.
-      def detached_button_attributes
-        attrs = prepend_controller(detach_data(button_attributes), "delete-link")
-        attrs[:data][:turbo] = true unless attrs[:data].key?(:turbo)
-        prepend_action(attrs, "delete-link#placeForm").merge(type: :submit, form: form_id)
-      end
-
-      # The parser drops a `<form>` start tag inside another form, except inside a `<template>`.
-      def detached_form
-        form = form_tag(@href, method: @http_method, id: form_id, hidden: true) { safe_join(param_fields) }
-        tag.template(form, data: { delete_link_target: "template" })
-      end
-
-      def form_id
-        @form_id ||= "button-form-#{SecureRandom.hex(4)}"
-      end
-
+      # `to_form_params` is what `button_to` serializes its `params:` with, `to_param` and
+      # nesting included, so both shapes of the button send the same fields.
       def param_fields
-        Rack::Utils.build_nested_query(@params).split("&").map do |pair|
-          name, value = pair.split("=", 2).map { |part| Rack::Utils.unescape(part) }
-          hidden_field_tag(name, value, id: nil)
-        end
+        safe_join(to_form_params(@params.to_h).map { |param| hidden_field_tag(param[:name], param[:value], id: nil) })
       end
 
-      def validate_form_submission!
-        return if @href.nil?
+      def validate_form_submission!(options)
+        if @href.nil?
+          return unless @http_method || @params || @in_form || options.key?(:form_class)
+
+          raise ArgumentError, "#{self.class}: `method:`, `params:`, `in_form:` and `form_class:` go with `href:`."
+        end
 
         unless FORM_METHODS.include?(@http_method)
           raise ArgumentError, "#{self.class}: `href:` needs `method:` " \

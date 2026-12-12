@@ -4,12 +4,12 @@ module Bali
   module Clipboard
     module Trigger
       class Component < ApplicationViewComponent
+        # The trigger is the first child exactly when there is no source on its left to join
+        # (a Clipboard with `value:` alone). `first:` is (0,2,0) and beats `rounded-l-none` in
+        # the same layer whatever the order of the compiled sheet.
         BASE_CLASSES = "clipboard-trigger btn btn-ghost " \
-                       "rounded-l-none rounded-r-lg border border-base-300 " \
+                       "rounded-l-none first:rounded-l-lg rounded-r-lg border border-base-300 " \
                        "hover:bg-base-content/8 transition-colors"
-        STANDALONE_CLASSES = "clipboard-trigger btn btn-ghost " \
-                             "rounded-lg border border-base-300 " \
-                             "hover:bg-base-content/8 transition-colors"
 
         attr_reader :text
 
@@ -19,18 +19,13 @@ module Bali
           @options = options
         end
 
-        # Called by Clipboard::Component when there is no source on its left to join.
-        def standalone!
-          @standalone = true
-        end
-
         private
 
         attr_reader :options
 
         def trigger_classes
           class_names(
-            @standalone ? STANDALONE_CLASSES : BASE_CLASSES,
+            BASE_CLASSES,
             { "btn-square" => square? },
             options[:class]
           )

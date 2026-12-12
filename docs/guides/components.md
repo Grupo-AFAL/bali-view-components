@@ -4076,8 +4076,9 @@ Primary interactive element for actions.
 - `responsive` - With `icon:`, the label hides below `sm` and the button goes square, with the name as its `aria-label` (default: `true`)
 - `href` + `method` - The button submits a form of its own to `href` (Rails' `button_to`): a change of state that works without JavaScript. `method` is `:post`, `:patch`, `:put` or `:delete`, and is required; a GET is navigation, which is `Link`
 - `params` - Hash sent along as hidden fields, nested hashes included
-- `form_class` - Class of the `<form>`, `contents` by default so the button is the box in a flex row or a `join`. A class of yours replaces it
-- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that DeleteLink's `delete-link` controller places before the outer form when it is pressed
+- `form_class` - Class of the `<form>`, `contents` by default so the button lays out as a plain `Button` would in a flex row. A class of yours replaces it
+- `form` - The `<form>`'s other attributes, as in `button_to` (a confirm written on the form, say)
+- `in_form` - `true` when the button sits inside another `<form>`. HTML drops a nested form's start tag, so the button renders on its own and its form waits in a `<template>` that DeleteLink's `delete-link` controller places before the outer form when it is pressed (`Bali::DetachedForm`). `form_class` does not apply: there is no form around the button
 
 **A button that submits a form.** `aria:` and `data:` reach the `<button>`: `aria-pressed` for a
 toggle, `data-turbo-confirm` and `data-bali-confirm-*` for a confirm.

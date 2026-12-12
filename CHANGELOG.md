@@ -20,17 +20,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   texto tal cual, con sus saltos de renglón y tabuladores; la fuente lo pasaba por `innerText`,
   y su `truncate` dejaba todo en un renglón. Sin `with_source`, el botón se dibuja solo, con sus
   cuatro esquinas. Con fuente, `value:` es lo que se copia y la fuente sólo lo que se ve (un
-  secreto enmascarado). Sin la opción, nada cambia. afal-apps puede cambiar la fuente `sr-only`
-  y el `rounded-l-lg` de `_join_code` y `screen_captures/show` por `value:`.
+  secreto enmascarado). Sin la opción, nada cambia. **Qué hacer:** nada; afal-apps puede cambiar
+  la fuente `sr-only` y el `rounded-l-lg` de `meetings/meetings/_join_code` y
+  `meetings/screen_captures/show` por `value:`. En la segunda, `screen_captures_controller_test.rb:78`
+  cuenta los `<br>` de la fuente y pasa a afirmar `data-clipboard-value-value`.
 - **`Bali::Button` envía un formulario con `href:`, `method:` y `params:`** (#1646). Es el
   `button_to` de Rails con las variantes, estilos, tamaños e ícono del botón; `aria:` y `data:`
   llegan al `<button>` (`aria-pressed`, `data-turbo-confirm`, `data-bali-confirm-*`) y el `<form>`
   es `contents` salvo que se pase `form_class:`. `method:` es obligatorio (`:post`, `:patch`,
   `:put` o `:delete`): un `href:` sin él lanza `ArgumentError`, porque ir a una URL es
-  `Bali::Link`; ninguna app pasa hoy `href:` a un `Button`. Dentro de otro formulario,
-  `in_form: true`, con el mecanismo de `DeleteLink` (#1473): quien registra controlador por
-  controlador necesita `delete-link`. Sin `href:`, el botón sale igual. afal-apps puede cambiar
-  sus `button_to` con clases de daisyUI escritas a mano.
+  `Bali::Link`; también lo lanzan `method:`, `params:`, `in_form:` o `form_class:` sin `href:`.
+  Ninguna app pasa hoy ninguno de ellos a un `Button`. Dentro de otro formulario, `in_form: true`,
+  con el mecanismo de `DeleteLink` (#1473). Sin `href:`, el botón sale igual. **Qué hacer:** nada;
+  quien registre controladores uno a uno y use `in_form:` registra `delete-link` (las seis apps
+  usan `registerAll`). afal-apps puede cambiar sus `button_to` con clases de daisyUI escritas a mano.
 
 ### Changed
 
@@ -75,8 +78,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   «Copiar el código» por control de voz no encontraba el botón. Ahora sólo lo lleva el botón de
   puro ícono, y un `aria: { label: }` del anfitrión ya no sale junto a un segundo `aria-label`. En
   identity, el botón de la llave pública (`connected_applications/_form`) pasa a anunciarse
-  «Copiar llave pública». Nada que hacer; afal-apps puede quitar el `"aria-label":` que repite el
-  texto en `_join_code` y `screen_captures/show`.
+  «Copiar llave pública». **Qué hacer:** nada. Si afal-apps quita el `"aria-label":` que repite el
+  texto en `meetings/meetings/_join_code` y `meetings/screen_captures/show`, sus pruebas
+  `meetings_controller_test.rb:308` y `screen_captures_controller_test.rb:79`, que afirman ese
+  `aria-label`, pasan a afirmar el texto del botón. Las dos vistas pueden además usar `value:` (#1647).
 
 ### Dependencies
 
