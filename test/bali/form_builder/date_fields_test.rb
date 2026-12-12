@@ -320,6 +320,24 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
     I18n.reload!
   end
 
+  # A host's regional locale that overrides one hint takes the others from its own language
+  # through the fallback chain, not from English.
+  def test_date_group_takes_a_hint_a_regional_locale_lacks_from_its_language
+    available = I18n.available_locales
+    fallbacks = I18n.fallbacks
+    I18n.available_locales = available + [ :"es-MX" ]
+    I18n.fallbacks = I18n::Locale::Fallbacks.new(:en)
+    I18n.backend.store_translations(:"es-MX", bali_view: { form_builder: { date_fields: { placeholder_tokens: { d: "DD" } } } })
+
+    I18n.with_locale(:"es-MX") do
+      assert_html(builder.date_group(:release_date), 'input[placeholder="DD/mm/aaaa"]')
+    end
+  ensure
+    I18n.available_locales = available
+    I18n.fallbacks = fallbacks
+    I18n.reload!
+  end
+
   def test_date_group_with_explicit_placeholder_keeps_the_explicit_placeholder
     result = builder.date_group(:release_date, placeholder: "Type a date")
     assert_html(result, 'input[placeholder="Type a date"]')

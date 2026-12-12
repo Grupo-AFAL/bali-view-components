@@ -108,17 +108,17 @@ module Bali
         effective_format = options[:alt_format].presence || default_alt_format(options)
         return I18n.t("bali_view.form_builder.date_fields.allow_input_placeholder") if effective_format.include?("F")
 
-        hints = placeholder_hints
-        effective_format.gsub(/[A-Za-z]/) { |token| hints.fetch(token.to_sym, token) }
+        effective_format.gsub(/[A-Za-z]/) { |token| placeholder_token(token) }
       end
 
-      # The hint for each flatpickr token, in the app's language, else in English —
-      # explicitly, for an app with no I18n fallbacks — else the letter itself.
-      # `F`, the month's name, has no key: it has no literal hint, which is why a
-      # format with one takes the sample sentence above instead.
-      def placeholder_hints
-        english = I18n.t(PLACEHOLDER_TOKENS_SCOPE, locale: :en, default: {})
-        english.merge(I18n.t(PLACEHOLDER_TOKENS_SCOPE, default: {}).compact)
+      # The hint for one flatpickr token, in the app's language, else in English —
+      # explicitly, for an app with no I18n fallbacks — else the letter itself. Key by key:
+      # a host's `es-MX` with one hint of its own takes the rest from `es`, which a lookup of
+      # the whole scope would skip. `F`, the month's name, has no key: it has no literal
+      # hint, which is why a format with one takes the sample sentence above instead.
+      def placeholder_token(token)
+        I18n.t(token, scope: PLACEHOLDER_TOKENS_SCOPE, default: nil) ||
+          I18n.t(token, scope: PLACEHOLDER_TOKENS_SCOPE, locale: :en, default: token)
       end
 
       # Ruby port of DatepickerController#altFormat() in datepicker-controller.js,
