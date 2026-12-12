@@ -24,6 +24,7 @@ import debounce from 'lodash.debounce'
 const DEFAULT_DELAY = 300
 
 export class SubmitOnChangeController extends Controller {
+  static targets = ['submitter']
   static values = {
     delay: Number,
     action: String,
@@ -42,13 +43,14 @@ export class SubmitOnChangeController extends Controller {
 
     this.submitAfterDelay = debounce(() => this.submitNow(), this.delay)
 
-    if (this.hasActionValue || this.hasMethodValue) {
-      this.submitterNode = this.createSubmitterNode()
-      this.element.appendChild(this.submitterNode)
-    }
+    this.placeSubmitter()
+    this.element.addEventListener('turbo:morph-element', this.afterMorph)
+    document.addEventListener('turbo:before-cache', this.resetBeforeCache)
   }
 
   disconnect () {
+    document.removeEventListener('turbo:before-cache', this.resetBeforeCache)
+    this.element.removeEventListener('turbo:morph-element', this.afterMorph)
     window.cancelAnimationFrame(this.readyFrame)
     clearTimeout(this.readyTimer)
     this.submitAfterDelay.cancel()
@@ -89,7 +91,44 @@ export class SubmitOnChangeController extends Controller {
   }
 
   submitNow () {
-    this.element.requestSubmit(this.submitterNode)
+    if (!this.hasActionValue && !this.hasMethodValue) return this.element.requestSubmit()
+
+    this.placeSubmitter()
+    this.element.requestSubmit(this.submitterTarget)
+  }
+
+  // The submitter is also the form's default button: in a form with no button of its own, Enter
+  // in a field clicks it, hidden as it is, and goes to `action`/`method` like a change does. So
+  // it lives in the form, and is put back where it went missing: a morph refresh takes it out,
+  // since the server never renders it — the next change threw NotFoundError and sent nothing.
+  // The one in a snapshot Back restores is a target already, so it is not added twice.
+  placeSubmitter () {
+    if (!this.hasActionValue && !this.hasMethodValue) return
+    if (this.hasSubmitterTarget) return
+
+    this.element.append(this.createSubmitterNode())
+  }
+
+  // Bubbles from every node the morph touched; the form's own comes after its children.
+  afterMorph = ({ target }) => {
+    if (target === this.element) this.placeSubmitter()
+  }
+
+  // Turbo's snapshot keeps each control's CURRENT value (`PageSnapshot#clone`), and on a GET form
+  // that is the value just chosen to leave the page: Back showed it over the previous URL's
+  // results (#1602).
+  //
+  // Not on a form that saves as it changes: its value is persisted, and what it was rendered
+  // with is the stale one. And only for a visit that replaces the page — `_closeBeforeCache`'s
+  // guard in `modal/index.js`: a frame navigation promoted to a visit and a history entry with
+  // no visit behind it fire this too and leave the form on screen.
+  resetBeforeCache = () => {
+    if (!this.submitsWithGet || !this.rendersWithPage) return
+
+    const visit = window.Turbo?.navigator?.currentVisit
+    if (!visit?.willRender || visit.isPageRefresh) return
+
+    this.element.reset()
   }
 
   get delay () {
@@ -100,10 +139,21 @@ export class SubmitOnChangeController extends Controller {
     const input = document.createElement('input')
     input.type = 'submit'
     input.className = 'hidden'
+    input.setAttribute(`data-${this.identifier}-target`, 'submitter')
     // requestSubmit(submitter) validates unless the submitter opts out
     input.formNoValidate = true
     input.setAttribute('formaction', this.formAction)
     input.setAttribute('formmethod', this.formMethod)
+
+    // Rails takes the verb from `_method`, and the form of a saved record carries one (`patch`)
+    // that `formmethod` does not replace: `method: post` reached the server as a PATCH (#1686).
+    // The submitter's entry goes after every field, and the last `_method` is the one Rack reads.
+    // Not on a GET, which Rack never overrides and where it would only add to the URL.
+    if (this.hasMethodValue && !this.submitsWithGet) {
+      input.name = '_method'
+      input.value = this.methodValue
+    }
+
     return input
   }
 
@@ -117,5 +167,23 @@ export class SubmitOnChangeController extends Controller {
     return this.hasMethodValue
       ? this.methodValue
       : this.element.getAttribute('method')
+  }
+
+  // What Turbo sends, which reads the attribute and falls back to GET.
+  get submitsWithGet () {
+    return (this.formMethod || 'get').toLowerCase() === 'get'
+  }
+
+  // `reset()` puts back the defaults of the render the form came with, and those are the URL's
+  // only if the form is rendered with the page. One that fills a turbo-frame keeps its first
+  // render under every result after it — reset, Back showed Drama over Comedy's results — and a
+  // permanent control is never rendered again, so resetting one emptied the search whose results
+  // the page was showing.
+  get rendersWithPage () {
+    const frame = this.element.getAttribute('data-turbo-frame') || this.element.closest('turbo-frame')?.id
+
+    return (!frame || frame === '_top') &&
+      !this.element.closest('[data-turbo-permanent]') &&
+      !this.element.querySelector('[data-turbo-permanent]')
   }
 }

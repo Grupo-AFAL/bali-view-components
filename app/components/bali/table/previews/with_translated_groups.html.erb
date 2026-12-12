@@ -1,9 +1,9 @@
 <div class="p-4 space-y-8">
   <div>
-    <h2 class="text-lg font-semibold">group_i18n_scope: — un enum</h2>
+    <h2 class="text-lg font-semibold">group_i18n_scope: — an enum</h2>
     <p class="text-sm text-base-content/60">
-      El rótulo se resuelve como <code>lookbook.asset_kinds.&lt;valor&gt;</code>. Las filas
-      siguen llevando el valor crudo, así que los conteos son los globales.
+      The label resolves as <code>lookbook.asset_kinds.&lt;value&gt;</code>. The rows still
+      carry the raw value, so the counts are the global ones. The NULL band keeps "Ungrouped".
     </p>
   </div>
 
@@ -20,15 +20,16 @@
   <% end %>
 
   <div>
-    <h2 class="text-lg font-semibold">group_label: — la escapatoria</h2>
+    <h2 class="text-lg font-semibold">group_label: — the escape hatch</h2>
     <p class="text-sm text-base-content/60">
-      Un callable sobre el valor crudo, para el rótulo que no sale de una clave por valor.
+      A callable over the raw value, for a label that is not a key per value. It is asked
+      about the NULL band too, so it can give it a name of its own.
     </p>
   </div>
 
   <%= render(Bali::Table::Component.new(
         group_counts: counts,
-        group_label: ->(value) { "#{value.to_s.humanize} assets" }
+        group_label: ->(value) { value.nil? ? "Unclassified assets" : "#{value.to_s.humanize} assets" }
       )) do |c| %>
     <%= c.with_headers(headers) %>
     <% records.each do |record| %>

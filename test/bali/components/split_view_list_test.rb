@@ -469,6 +469,13 @@ class BaliSplitViewListComponentTest < ComponentTestCase
     assert_selector('[data-split-view-list-target="pagination"]')
   end
 
+  # A real page past the end has no rows; the way back has to survive the empty state.
+  def test_a_page_past_the_end_of_a_one_page_list_keeps_the_way_back
+    render_list({ pagy: pagy(page: 5, count: 3) }, items: [])
+    assert_selector('[data-split-view-list-target="pagination"] a.join-item[href="/inbox?page=1"]')
+    assert_no_text("Showing")
+  end
+
   def test_infinite_scroll_false_leaves_the_controls_alone
     render_list({ pagy: pagy, infinite_scroll: false })
     assert_no_selector('[data-controller="split-view-list"]')

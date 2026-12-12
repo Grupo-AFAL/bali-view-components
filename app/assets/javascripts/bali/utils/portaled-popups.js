@@ -1,0 +1,5 @@
+// Widgets whose popup hangs off `<body>`, outside the panel that holds the field: flatpickr's
+// calendar, and SlimSelect's list, which also takes the focus into its search box. A panel that
+// closes on a click or on the focus leaving has to count them as its own, or it closes under
+// the reader's hand: the Filters panel (#1013) and a `menu: false` Dropdown (#1609).
+export const PORTALED_POPUPS = '.flatpickr-calendar, .ss-content'
