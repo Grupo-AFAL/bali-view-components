@@ -289,6 +289,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sin valor. Para excluirlas hace falta «no está vacío», que sólo aparece en atributos con
   `nullable: true`: decláralo donde importe. Ofrecen negaciones en el panel afal-apps,
   costa-norte, garita, gobierno-corporativo e identity.
+- **`Bali::Calendar::Component.new` levanta `ArgumentError` con una palabra clave que no
+  declara** (#1764). Desde v3.0 aceptaba cualquiera y la descartaba, así que un error de dedo
+  (`slot_urls:` por `slot_url:`) o un `all_week:` de v2 sin migrar se perdían sin aviso. Ruby
+  dice ahora cuál sobra (`unknown keyword: :slot_urls`). Las siete llamadas de afal-apps y
+  gobierno-corporativo pasan sólo palabras declaradas. **Qué hacer:** nada, salvo quitar la palabra
+  que señale el error si aparece una.
 
 ### Fixed
 

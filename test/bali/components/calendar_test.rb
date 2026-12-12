@@ -59,7 +59,7 @@ class BaliCalendarComponentTest < ComponentTestCase
   end
 
   def test_renders_the_calendar_component_hiding_the_calendar_view_options
-    @options.merge!(start_date: "2020-01-01", period_switch: false)
+    @options.merge!(start_date: "2020-01-01")
     render_inline(component) do |c|
       c.with_header(period: c.period, start_date: "2020-01-01", period_switch: false)
     end
@@ -85,6 +85,14 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_selector("tr > th.text-center", text: "Friday")
     assert_selector("tr > th.text-center", text: "Saturday")
     assert_selector("tr > th.text-center", text: "Sunday")
+  end
+
+  # Every keyword was accepted and dropped, so `slot_urls:` for `slot_url:` drew the week without
+  # its links and said nothing.
+  def test_an_unknown_keyword_raises
+    error = assert_raises(ArgumentError) { Bali::Calendar::Component.new(period: :week, slot_urls: ->(_) { }) }
+
+    assert_match(/slot_urls/, error.message)
   end
   # #prev_day, #next_day
 
@@ -315,12 +323,14 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_no_selector("tr > th.text-center", text: "Sunday")
   end
 
-  def test_all_week_is_no_longer_read_and_does_not_hide_the_weekend
+  # v2's `all_week: false` hid the weekend; a call site left unmigrated raises instead of quietly
+  # drawing seven columns.
+  def test_all_week_raises
     @options.merge!(start_date: "2020-01-01", all_week: false)
-    render_inline(component)
 
-    assert_selector("tr > th.text-center", text: "Saturday")
-    assert_selector("tr > th.text-center", text: "Sunday")
+    error = assert_raises(ArgumentError) { component }
+
+    assert_match(/all_week/, error.message)
   end
 
   def test_all_week_reader_is_gone
