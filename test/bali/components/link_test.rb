@@ -150,6 +150,27 @@ class BaliLinkComponentTest < ComponentTestCase
     assert_no_selector("a[href]")
   end
 
+  # Without `href` an `<a>` is generic and `disabled` is not an attribute it has: neither
+  # tells assistive technology the link is there and unavailable.
+  def test_disabled_is_announced_as_an_unavailable_link
+    render_inline(Bali::Link::Component.new(name: "Download", href: "/report.csv", disabled: true))
+    assert_selector('a[role="link"][aria-disabled="true"]:not([href])', text: "Download")
+    assert_selector("a[disabled]", text: "Download")
+  end
+
+  def test_disabled_keeps_the_callers_aria
+    aria = { describedby: "download-reason" }
+    render_inline(Bali::Link::Component.new(name: "Download", href: "/report.csv", variant: :primary,
+                                            disabled: true, aria: aria))
+    assert_selector('a.btn-disabled[aria-disabled="true"][aria-describedby="download-reason"]')
+    assert_equal({ describedby: "download-reason" }, aria)
+  end
+
+  def test_an_enabled_link_has_no_role_or_aria_disabled
+    render_inline(Bali::Link::Component.new(name: "Download", href: "/report.csv"))
+    assert_selector('a[href="/report.csv"]:not([role]):not([aria-disabled])')
+  end
+
   def test_plain_mode_renders_with_flex_classes_for_menu_items
     render_inline(Bali::Link::Component.new(name: "Menu Item", href: "#", plain: true))
     assert_selector("a.flex.items-center.gap-2")

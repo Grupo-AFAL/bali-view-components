@@ -1153,7 +1153,9 @@ Navigation path indicator.
 By default, the last crumb is the current page (`aria-current="page"`), and only when it has
 no `href`. A crumb without `href` before it — a menu group, a level the viewer cannot open — is
 plain text. `active: true` makes a crumb the current page even with an `href`; `active: false`
-never does.
+never does. Any other option of `with_item` (`id:`, `data:`, `aria:`, `class:`) lands on the
+crumb's `<li>`. `url:` and `path:` are not options: they warn and are dropped, and the crumb
+stays text. The link is `href:`.
 
 A crumb wider than 40% of the screen (20rem from 800px up) ends in «…», so one long name — a
 record's, in the middle of the trail — does not push the crumbs before it out of the box. The
@@ -2269,9 +2271,6 @@ Caveats:
 - **Zebra striping shifts.** `table-zebra` stripes by `:nth-child`, so injected
   header rows offset the alternating background of the data rows. This is
   cosmetic and expected.
-- **Group headers are not sticky.** They scroll with the table body even when
-  `sticky_headers: true` (which only pins the `<thead>`), so the two never
-  overlap.
 - Rows given `group: nil` (or with no `group:` while other rows have one) are
   collected under a localized "Ungrouped" header (i18n
   `bali_view.table.ungrouped`) — or under the name `group_label:` gives it (below).
@@ -3689,7 +3688,6 @@ Vertical list of rows (DaisyUI `list`) where each item has a title, subtitle, op
 
 **Options:**
 - `borderless` - Remove the outer border and rounded box (default: false)
-- `relaxed_spacing` - Add extra vertical padding to rows (default: false)
 - `**options` - Additional HTML attributes
 
 Slots: `with_item` (each item takes `with_title`, `with_subtitle`, and repeatable `with_action`; extra block content renders in the middle column).
@@ -4409,6 +4407,11 @@ Navigation links, optionally styled as buttons.
 `method:` other than `:get` is deprecated and goes in 4.0: the link carries
 `data-turbo-method`, and without JavaScript it sends a GET. `Bali::Button` with `href:` and
 `method:` sends a real form, with `in_form: true` inside another form.
+
+`disabled: true` drops the `href` and renders `role="link" aria-disabled="true"`, out of the tab
+order. It also writes a `disabled` attribute: the browser ignores it on an `<a>`, but it is what
+greys out a Link without a `variant:` (`a[disabled]` in `bali/general.css`). In tests, select
+`[aria-disabled=true]`.
 
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;
 `modal: { id: }` addresses the modal with that id; `modal: { id:, local: true }` opens a
@@ -5200,6 +5203,8 @@ switch.
 #### Clipboard
 
 Copy-to-clipboard button with visual success feedback (shown for 2 seconds after copying).
+It needs something to copy: `value:` or a `with_source` slot. With neither, rendering raises
+`ArgumentError`, and so does a `value:` that is `nil` with no source.
 
 ```erb
 <%= render Bali::Clipboard::Component.new do |c| %>

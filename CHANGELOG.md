@@ -344,6 +344,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PathHelper#current_link?`. Antes sólo contaba la ruta, así que un selector de `?months=12` y
   `?months=24` marcaba las dos opciones. **Qué hacer:** nada; las seis apps pasan `active:` en
   cada vista.
+- **Un `Bali::Link` con `disabled: true` se anuncia como enlace no disponible** (#1764). Sale con
+  `role="link"` y `aria-disabled="true"`: sin `href` un `<a>` no tiene rol y `disabled` no es
+  atributo suyo, así que el lector de pantalla leía sólo el texto. Se ve igual. El atributo
+  `disabled` se queda: es lo que pone gris a un Link sin `variant:` (`a[disabled]` en
+  `bali/general.css`), y lo buscan pruebas de afal-apps (15 renglones) y gobierno-corporativo
+  (1). **Qué hacer:** nada; en pruebas, mejor seleccionar `[aria-disabled=true]`.
+- **`Clipboard` sin `value:` ni `with_source` lanza `ArgumentError`** (#1764). El botón no copiaba
+  nada y sólo la consola lo decía (Stimulus atrapa la falta del target). También lanza con un
+  `value:` que llega `nil` sin fuente: `value: record.code` con el código vacío es ahora un error
+  500 y no un botón mudo. Además, `Clipboard` y sus partes (`Trigger`, `Source` y `SuccessContent`)
+  ya no escriben en el hash `data:` del anfitrión: se le quedaban pegados el controlador, el
+  target y la acción, y un hash congelado lanzaba `FrozenError`. **Qué hacer:** nada; los siete
+  Clipboards de las apps (afal-apps, garita, gobierno-corporativo e identity) tienen `with_source`.
+- **`ToastContainer` lanza `ArgumentError` con una `position:` que no conoce** (#1764). Caía en
+  silencio a `:bottom_end`: un `:top_rigth`, o un `"top_center "` con espacio, dejaba el stack abajo
+  sin decir por qué. `nil` sigue siendo `:bottom_end`, y lo mismo vale para
+  `AppLayout(toast_position:)`. **Qué hacer:** nada; la única posición escrita en las apps
+  (`:top_end`, afal-apps `meetings/meetings/_subject_change`) es válida. Quien la llene desde
+  `content_for` la pasa con `strip`, como el ejemplo de la guía.
+
+### Deprecated
+
+- **`Table(sticky_headers:)` queda deprecado y no hace nada** (#1764). Nunca pegó el encabezado:
+  sus clases llegaban al DOM escapadas dos veces (`[&amp;_thead_tr]:sticky`), y hacerlo funcionar
+  obliga a elegir entre una tabla ancha que desborda la página y un encabezado que deja filas a la
+  vista encima de él. Avisa por `Bali.deprecator` y sale en 4.0; la constante `STICKY_CLASSES` sale
+  ya. **Qué hacer:** quitar `sticky_headers:`; nadie lo usa.
+- **`List(relaxed_spacing:)` queda deprecado y no hace nada** (#1764). Nunca cambió el espaciado:
+  su clase llegaba al DOM escapada dos veces (`[&amp;_.list-row]:py-4`), y entera tampoco se vería,
+  porque `py-4` es el mismo 1rem que daisyUI ya da a `.list-row`. Avisa por `Bali.deprecator` y
+  sale en 4.0. **Qué hacer:** quitar `relaxed_spacing:`; nadie lo usa.
 
 ### Fixed
 
@@ -945,6 +976,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   siguiente (un `redirect_back` volvía al zoom de antes). Ahora pasa por el historial de Turbo, como
   el `report_param:` de `FeedbackWidget` (#1754), y por `replaceState` sólo sin Turbo. **Qué
   hacer:** nada.
+- **`Breadcrumb`: las opciones de `with_item` llegan al `<li>` de la miga** (#1764). Salvo
+  `class:` y `title:`, se perdían en silencio (`id:`, `data:`, `aria:`). `url:` y `path:` no son
+  opciones de la miga: avisan por `Bali.deprecator` («use `href:`») y no llegan al `<li>`; la miga
+  sigue siendo texto, como antes. Sin opciones, el `<li>` ya no lleva `class=""`. **Qué hacer:**
+  en gobierno-corporativo, `app/views/data_catalog/searches/show.html.erb:7`, cambiar `url:` por
+  `href:` en la miga del catálogo.
 
 ### Dependencies
 

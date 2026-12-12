@@ -16,7 +16,7 @@ module Bali
         def initialize(text = nil, square: nil, **options)
           @text = text
           @square = square
-          @options = options
+          @options = detach_data(options)
         end
 
         private

@@ -10,8 +10,6 @@ module Bali
       # width stops depending on its content: in a parent that sizes to it (a flex row, `w-fit`)
       # the box of an empty table measured 170px without it and 0px with it.
       EMPTY_CONTAINER_CLASSES = "@container"
-      STICKY_CLASSES = "overflow-visible [&_table]:overflow-x-auto " \
-                       "[&_thead_tr]:sticky [&_thead_tr]:bg-base-100 [&_thead_tr]:top-[3.75rem]"
 
       # The first class is answered by two sheets, table/index.css and bali/utilities.css. The
       # `<table>`'s own `display` is the Tailwind class beside it: Tailwind's `.table` utility
@@ -29,6 +27,9 @@ module Bali
                              "`Bali::BulkActions::Component` ancestor — inside a DataTable " \
                              "that is `with_bulk_actions`, standalone it is the default " \
                              "`variant: :floating` bar."
+
+      STICKY_HEADERS_DEPRECATED = "Bali::Table(sticky_headers:) never pinned the header and " \
+                                  "is removed in Bali 4.0. Drop the keyword."
 
       GROUP_LABEL_NOT_CALLABLE = "Bali::Table(group_label:) takes something that responds " \
                                  "to `call` and returns the band's label — a lambda over " \
@@ -129,18 +130,20 @@ module Bali
       # @param stack_below [Symbol, nil] `:sm`: below that breakpoint each row is a block and
       #   each cell carries its column's header above it. The header row keeps only the cells
       #   holding a control (a sort link, the select-all, a HelpTip).
-      def initialize(form: nil, selectable: false, select_group: nil, sticky_headers: false,
+      # @param sticky_headers [Boolean, nil] @deprecated Removed in Bali 4.0, and ignored: its
+      #   classes reached the DOM escaped twice, so the header never stuck.
+      def initialize(form: nil, selectable: false, select_group: nil, sticky_headers: nil,
                      group_counts: {}, group_i18n_scope: nil, group_label: nil,
                      collapsible_groups: false, collapsed_groups: nil, stack_below: nil, **options)
         raise ArgumentError, REMOVED_BULK_ACTIONS if options.key?(:bulk_actions)
         raise ArgumentError, GROUP_HEADER_IS_A_BLOCK if options.key?(:group_header)
         raise ArgumentError, GROUP_LABEL_NOT_CALLABLE if group_label && !group_label.respond_to?(:call)
         raise ArgumentError, COLLAPSED_WITHOUT_COLLAPSIBLE if collapsed_groups.present? && !collapsible_groups
+        Bali.deprecator.warn(STICKY_HEADERS_DEPRECATED) unless sticky_headers.nil?
 
         @form = form
         @selectable = selectable
         @select_group = select_group.presence
-        @sticky_headers = sticky_headers
         @group_counts = group_counts || {}
         @group_i18n_scope = group_i18n_scope.presence
         @group_label = group_label
@@ -450,11 +453,7 @@ module Bali
       end
 
       def build_container_options(options)
-        prepend_class_name(options, container_classes)
-      end
-
-      def container_classes
-        class_names(CONTAINER_CLASSES, @sticky_headers && STICKY_CLASSES)
+        prepend_class_name(options, CONTAINER_CLASSES)
       end
 
       def empty_table_row_id

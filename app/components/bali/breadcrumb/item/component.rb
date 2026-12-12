@@ -8,6 +8,12 @@ module Bali
 
         BASE_CLASSES = "inline-flex items-center gap-1"
 
+        # `**options` lands on the `<li>`, where an `url="…"` would leave the crumb as text
+        # without a word.
+        HREF_MISSPELLINGS = %i[url path].freeze
+        HREF_MISSPELLED = "Bali::Breadcrumb::Item(%<key>s:) is not an option, so the crumb is " \
+                          "not a link: use `href:`."
+
         # @param href [String, nil] Where the crumb leads. Without it the crumb is text.
         # @param icon [String, Symbol] Icon name, drawn before the label.
         # @param icon_name [String, nil] @deprecated Removed in Bali 4.0. Use `icon:`.
@@ -24,7 +30,7 @@ module Bali
           @icon = icon || deprecated_icon_name(icon_name)
           @active = active
           @title = title
-          @options = options
+          @options = drop_href_misspellings(options)
         end
 
         def last!
@@ -41,10 +47,13 @@ module Bali
 
         private
 
-        attr_reader :href, :name, :icon
+        attr_reader :href, :name, :icon, :options
 
-        def item_classes
-          class_names(@options[:class])
+        def drop_href_misspellings(options)
+          (options.keys & HREF_MISSPELLINGS).each do |key|
+            Bali.deprecator.warn(format(HREF_MISSPELLED, key: key))
+          end
+          options.except(*HREF_MISSPELLINGS)
         end
 
         # `text-overflow` does not reach the anonymous text of the crumb's flex box: the name needs

@@ -126,10 +126,7 @@ module Bali
         def today_options
           in_range = period_in_range?(period_start(Date.current))
 
-          {
-            href: route(extra_params(:today)), style: :outline, disabled: !in_range,
-            aria: { disabled: (true unless in_range) }.compact
-          }
+          { href: route(extra_params(:today)), style: :outline, disabled: !in_range }
         end
 
         def week_range?
@@ -195,10 +192,7 @@ module Bali
         def link_options(type, params, in_range)
           label = I18n.t("bali_view.calendar.header.#{type == :prev ? 'previous' : 'next'}")
 
-          {
-            href: route(params), variant: :ghost, disabled: !in_range,
-            aria: { label: label, disabled: (true unless in_range) }.compact
-          }
+          { href: route(params), variant: :ghost, disabled: !in_range, aria: { label: label } }
         end
 
         def period_in_range?(date)
