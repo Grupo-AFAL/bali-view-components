@@ -71,7 +71,7 @@ module Bali
       # Empty is not navigation: with no tabs there is nothing to navigate, and
       # the tab branch keeps rendering the same empty tablist it always did.
       def navigation?
-        mode_tabs.any? && mode_tabs.all? { |tab| tab.href.present? }
+        hrefs.present? && hrefs.all?(&:present?)
       end
 
       def nav_label
@@ -91,8 +91,7 @@ module Bali
       # `role="tablist"` where every child claims to be a tab. Nothing in ARIA
       # describes that, and it used to render without a word.
       def reject_mixed_triggers!
-        return unless mode_tabs.any? { |tab| tab.href.present? }
-        return if mode_tabs.all? { |tab| tab.href.present? }
+        return if hrefs.none?(&:present?) || hrefs.all?(&:present?)
 
         raise ArgumentError,
               "#{self.class}: cannot mix tabs that navigate (`href:`) with tabs that own " \
