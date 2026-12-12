@@ -216,12 +216,7 @@ export class FilterGroupController extends Controller {
       controller?.reset()
     }
 
-    // Reset combinator
-    this.combinatorValue = FilterGroupController.DEFAULT_COMBINATOR
-    if (this.hasCombinatorTarget) {
-      this.combinatorTarget.value = FilterGroupController.DEFAULT_COMBINATOR
-    }
-    this.updateAllToggleButtons()
+    this.applyCombinator(FilterGroupController.DEFAULT_COMBINATOR)
   }
 
   /**
