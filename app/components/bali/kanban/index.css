@@ -84,7 +84,8 @@
 /* ── height: :full ────────────────────────────────────────────────────────
  * ShowPage's recipe (show_page/index.css) carried down from its body to the
  * board: `height: 100%` and a flex chain with `min-height: 0` on every link,
- * nothing measured, so with no bounded ancestor the board grows with its cards.
+ * nothing measured, so with no bounded ancestor the board grows with its cards,
+ * from its floor (below) up.
  * Only from `lg` up; below it the container keeps `:viewport`'s cap (`max-lg:`
  * in component.rb) and the page scrolls as it always did.
  *
@@ -93,10 +94,17 @@
  *
  * `flex: 1 1 0%` and not `1 0 auto`, the failure app_layout/index.css measured
  * on SplitView: a basis of `auto` sizes the link by its content and `shrink: 0`
- * never brings it back. The board's `min-height: 0` is not decoration either: a
- * grid board is not a scroll container, so its automatic minimum is its content.
- * A `:flow` board is one, and does without. The columns hand the bound down to
- * their lists, which scroll (`overflow-y-auto` in column/component.html.erb).
+ * never brings it back. The columns hand the bound down to their lists, which
+ * scroll (`overflow-y-auto` in column/component.html.erb).
+ *
+ * The board's `min-height` is a length, never `auto`: a grid board is not a
+ * scroll container, so its automatic minimum is its content and it would grow
+ * with its cards. The length is a floor because every link above it has
+ * `min-height: 0`: on a short screen the chain hands the board what is left,
+ * 84px under 400px of page chrome at 1093x526, a 30px list against a 106px
+ * card, and `<main>` had nothing to scroll (#1755). At 22rem the board
+ * overflows its links instead and `<main>` scrolls to it. On the board, where
+ * `class:` lands, so a host's `lg:min-h-*` replaces it without `!`.
  */
 @media (width >= 64rem) {
   .kanban-component--full {
@@ -104,6 +112,7 @@
   }
 
   .kanban-component--full > .kanban-board {
-    @apply flex-1 min-h-0;
+    @apply flex-1;
+    min-height: 22rem;
   }
 }

@@ -605,6 +605,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   en `100vh` aunque la regla dijera `100dvh`. **Qué hacer:** reconstruir el CSS. afal-apps quita su
   `.app-layout--viewport-locked { height: 100dvh }` de `application.css`: sin quitar el
   `min-h-screen` no alcanzaba.
+- **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). Desde
+  `lg` el `.kanban-board` tiene `min-height: 22rem`: en una pantalla que le deja menos, `<main>` se
+  desplaza hasta el tablero. Un tablero `:full` sin caja acotada mide ahora al menos 22rem. **Qué
+  hacer:** quitar el `lg:min-h-[22rem]` que se haya puesto en la `class:` del tablero; una
+  utilidad `lg:min-h-*` ahí sigue reemplazando el piso sin `!`, y `lg:min-h-0` lo quita.
+- **Docs (#1756):** corrige el motivo de `response_kind: :turbo_stream` que dio v3.32.0 en `Kanban`:
+  el toast propio de un rechazo se ve con cualquiera de los dos. Sólo `:turbo_stream` regresa la
+  tarjeta ante un 2xx que llegó por redirección y corre la rama `format.turbo_stream` de un
+  `respond_to`. Los ejemplos de `SortableList` y de la guía de migración usan el recurso de posición.
 - **`BlockEditor`: el *flush* de cada envío ya no dispara `input` si no hay nada nuevo que
   escribir** (#1648). Un formulario que se guarda solo al recibir `input` (`requestSubmit()` tras
   una pausa) se enviaba cada segundo, indefinidamente, con el mismo texto. Ahora el input oculto

@@ -4568,8 +4568,12 @@ end
 
 **The card moves first and the server confirms.** `response_kind:` is
 `:turbo_stream` here (SortableList's own default is `:html`), on the board and on
-a standalone `Column`: the request asks for a turbo-stream, so a `respond_to`
+a standalone `Column`, for two reasons: a 2xx that reached the page through a
+redirect — a session that expired mid-drag answering with the sign-in page —
+puts the card back, and the request asks for a turbo-stream, so a `respond_to`
 that declares `format.html` first still runs its `format.turbo_stream` branch.
+A refusal's own toast shows under either: `@rails/request.js` renders a stream by
+the content type of the answer, not by what the request asked for.
 What counts as a confirmation, what happens to a refused move, the toast and
 the `bali:sortable-list:revert` event are written once, under
 [SortableList → The server confirms the move](#the-server-confirms-the-move).
@@ -4688,11 +4692,30 @@ has to be there, from `lg` (1024px) up:
    a descendant `:has()` rule in `@layer components`, so a plain `div` of yours needs nothing.
 4. The board: `.kanban-component--full` and its `.kanban-board` container fill the body, every
    column fills the board, and **each column's card list scrolls on its own**; the page does
-   not.
+   not, as long as the screen leaves the board 22rem.
+
+**The board does not shrink below 22rem.** Every link of the chain gives up height, so on a short
+screen the board would get only what the page above it leaves: under 400px of header, tabs and
+filters, a laptop at 125% (1093×526) left it 84px, less than a card, with nothing to scroll. From
+`lg` up the `.kanban-board` has `min-height: 22rem` instead, and when the screen leaves less, the
+board keeps it and `<main>` scrolls to it; scrolled to the end, the board's bottom edge meets
+`<main>`'s, without the body container's bottom padding under it. A board the screen leaves more
+room (458px at 1440×900 under the same page) is untouched. The floor is in `@layer components` on
+the element `class:` reaches, so a utility of yours replaces it without `!`:
+
+```erb
+<%= render Bali::Kanban::Component.new(layout: :flow, height: :full, class: "lg:min-h-[28rem]") do |k| %>
+  <%# … %>
+<% end %>
+```
+
+`lg:min-h-0` takes it away. `box: short` in the `bali/kanban/full_height` scenario is that short
+screen.
 
 Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
 17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with
-its cards. The `bali/kanban/full_height` scenario in Lookbook is the whole pairing.
+its cards, from the floor up. The `bali/kanban/full_height` scenario in Lookbook is the whole
+pairing.
 
 **What an element between the body and the board can be** (measured on that scenario, 1280×800):
 
@@ -5536,14 +5559,24 @@ The keyboard is a first-class alternative to the drag: every item is focusable, 
 - Arrows only act when the item element itself has the focus, so a select or an input inside it keeps its own.
 
 ```erb
-<%= render Bali::SortableList::Component.new(group_name: 'tasks', list_id: list.id) do |s| %>
+<%= render Bali::SortableList::Component.new(group_name: 'tasks', list_id: list.id, resource_name: 'task') do |s| %>
   <% @tasks.each do |task| %>
-    <% s.with_item(update_url: task_path(task), record_id: task.id) do %>
+    <% s.with_item(update_url: task_position_path(task), record_id: task.id) do %>
       <%= task.name %>
     <% end %>
   <% end %>
 <% end %>
 ```
+
+`update_url:` is a resource of its own for the move, `resource :position, only: :update,
+module: :tasks` nested in your task routes, and it answers `head :no_content`, or a 422 with its
+own toast. The model and the controller are the Kanban's
+([Wiring the drop PATCH](#wiring-the-drop-patch)) with `list_id` where the board has `status`:
+`positioned on: :list_id` in the model, and
+`task.update!(list_id: move[:list_id], position: { after: move[:after_id] })` in the action.
+Not the record's own `update`, which answers its form with a redirect: the list follows it and
+fetches a whole page only to throw it away, and under `response_kind: :turbo_stream` a redirect
+puts every move back.
 
 **Options:**
 - `resource_name` - Resource name to namespace params, e.g. `'task'` sends `task[position]` (default: `nil`)

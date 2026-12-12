@@ -39,8 +39,7 @@ class BaliKanbanComponentTest < ComponentTestCase
     assert_selector("div.md\\:grid-cols-4")
   end
 
-  # A server that refuses a move says why with a turbo-stream of its own toast, which only renders
-  # when the request asks for one.
+  # Only :turbo_stream treats a 2xx reached through a redirect (an expired session) as a refusal.
   def test_defaults_to_turbo_stream
     render_inline(Bali::Kanban::Component.new) do |k|
       k.with_column(title: "Todo", status: "todo")
