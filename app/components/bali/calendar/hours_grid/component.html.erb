@@ -27,7 +27,9 @@
                   <% if (range = all_day_range(event)) %>
                     <time class="calendar-event-time" datetime="<%= datetime(event) %>"><%= range %></time>
                   <% end %>
-                  <%= render template, **template_locals, events: [ event ], period: :week, day: day %>
+                  <% if template.present? %>
+                    <%= render template, **template_locals, events: [ event ], period: :week, day: day %>
+                  <% end %>
                 </div>
               <% end %>
             <% end %>

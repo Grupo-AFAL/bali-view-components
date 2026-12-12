@@ -5736,10 +5736,9 @@ column on the left, a line every hour, and each event placed by `start_attribute
 - **Dates and events that run past their day** — a holiday stored as a `Date`, an off-site from
   Tuesday to Thursday, a session from 22:00 to 01:00, an event from midnight to midnight as Outlook
   stores an all-day one — go in an «All day» row above the hours, on every day they touch, the
-  template once per event as in the hours. A timed one says its span: «22:00 → 01:00», or
-  «Tue 09:00 → Thu 12:00» past the next day. An event ending at midnight belongs to the day
-  before. The row needs a `template:`; without one a date has nothing to show and the row is not
-  drawn.
+  template once per event as in the hours. A timed one says its span: «22:00 → 01:00» for a
+  night, «Mon 09:00 → Tue 17:00» for anything longer. An event ending at midnight belongs to the
+  day before. Without `template:` the row shows only those spans: a date has nothing to show.
 - **`slot_url:`** makes each half hour no event touches a link, named for a screen reader
   «Create at 09:30, Monday 16» («Crear a las 09:30, lunes 16»). The callable receives the slot's
   start in `Time.zone`, on the wall clock like the labels: the day the clock goes back, the 10:00

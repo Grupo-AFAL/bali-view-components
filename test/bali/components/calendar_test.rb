@@ -838,21 +838,27 @@ class BaliCalendarComponentTest < ComponentTestCase
   def test_hours_render_the_all_day_row_once_per_event_with_the_span_of_a_timed_one
     holiday = Struct.new(:start_time, :end_time, :name).new(Date.new(2026, 11, 18), nil, "Holiday")
     render_hours(events: [ holiday, timed_event(1, 22, 0, nil, nil, "Night", ends: Time.zone.local(2026, 11, 18, 1)),
-                           timed_event(0, 9, 0, nil, nil, "Off-site", ends: Time.zone.local(2026, 11, 18, 12)) ],
+                           timed_event(0, 9, 0, nil, nil, "Off-site", ends: Time.zone.local(2026, 11, 18, 12)),
+                           timed_event(1, 9, 0, nil, nil, "Two days", ends: Time.zone.local(2026, 11, 18, 17)) ],
                  template: "calendar_fixtures/day")
 
     wednesday = page.all("tr.calendar-all-day td[class~='day']")[2].all(".calendar-all-day-event")
 
-    assert_equal(%w[1 1 1], wednesday.map { it.find(".calendar-fixture-day").text.strip })
-    assert_equal([ "22:00 → 01:00", "Mon 09:00 → Wed 12:00", "no time" ],
+    assert_equal(%w[1 1 1 1], wednesday.map { it.find(".calendar-fixture-day").text.strip })
+    assert_equal([ "22:00 → 01:00", "Mon 09:00 → Wed 12:00", "Tue 09:00 → Wed 17:00", "no time" ],
                  wednesday.map { it.first("time", minimum: 0)&.text || "no time" }.sort)
   end
 
-  def test_hours_draw_no_all_day_row_without_a_template
+  def test_hours_without_a_template_put_only_spans_in_the_all_day_row
     holiday = Struct.new(:start_time, :end_time, :name).new(Date.new(2026, 11, 20), nil, "Holiday")
     render_hours(events: [ holiday ])
 
     assert_no_selector("tr.calendar-all-day")
+
+    render_hours(events: [ holiday, timed_event(1, 22, 0, nil, nil, "Night", ends: Time.zone.local(2026, 11, 18, 1)) ])
+
+    assert_equal([ 0, 1, 1, 0, 0, 0, 0 ], page.all("tr.calendar-all-day td.day").map { it.all(".calendar-all-day-event").size })
+    assert_selector(".calendar-all-day-event time", text: "22:00 → 01:00", count: 2)
   end
 
   def test_hours_render_the_template_once_per_event_with_the_template_locals

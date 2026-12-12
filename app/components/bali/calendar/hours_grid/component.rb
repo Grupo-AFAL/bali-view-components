@@ -56,13 +56,14 @@ module Bali
 
         # Events with no time of day (a Date) and events that run past their own day: a
         # column of hours has nowhere honest to put either, so they go in the row above it.
+        # Without a template only the ones with a span to print: a date's block would be empty.
         def all_day_events_on(day)
           events_on(day).reject { timed?(it) }.select { last_day(it) >= day }
+                        .select { template.present? || all_day_range(it) }
         end
 
-        # Only with a template: a date has no time to show, so without one its block is empty.
         def all_day?
-          template.present? && days.any? { all_day_events_on(it).any? }
+          days.any? { all_day_events_on(it).any? }
         end
 
         # @return [Array<Block>] The day's timed events in the order they start, each with
@@ -95,19 +96,20 @@ module Bali
           event_start(event).iso8601
         end
 
-        # The span of an event in the all-day row that has one: «22:00 → 01:00», with the
-        # weekdays when it ends past the next day — «mar 09:00 → jue 12:00». nil for a date and
-        # for midnight to midnight, which have no time of day to show.
+        # The span of an event in the all-day row that has one. Bare only for a night that ends
+        # before its start time came round again — «22:00 → 01:00»; anything longer carries the
+        # weekdays, «lun 09:00 → mar 17:00», which bare would read as eight hours. nil for a
+        # date and for midnight to midnight, which have no time of day to show.
         def all_day_range(event)
           start = event_start(event)
           finish = event_end(event)
           return unless start.acts_like?(:time) && finish.acts_like?(:time)
           return if start == start.beginning_of_day && finish == finish.beginning_of_day
 
-          if finish.to_date > start.to_date + 1
-            "#{weekday_time(start)} → #{weekday_time(finish)}"
-          else
+          if finish.to_date == start.to_date + 1 && finish.seconds_since_midnight < start.seconds_since_midnight
             "#{start.strftime('%H:%M')} → #{finish.strftime('%H:%M')}"
+          else
+            "#{weekday_time(start)} → #{weekday_time(finish)}"
           end
         end
 
