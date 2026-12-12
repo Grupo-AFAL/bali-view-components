@@ -504,4 +504,54 @@ describe('DrawerController', () => {
       cy.get('.drawer-open').should('exist')
     })
   })
+
+  // #1610 — flatpickr opens its calendar on focus, where the field is at that moment: in a drawer
+  // still sliding in, past the edge of the window.
+  context('a date as the first field', () => {
+    const PANEL = '#due-date-drawer [data-drawer-target="wrapper"]'
+
+    beforeEach(() => {
+      cy.viewport(1280, 800)
+      cy.visit('/bali/drawer/date_first_field')
+      // flatpickr arrives in a chunk after `load`: until it is there, a calendar that does not
+      // open proves nothing.
+      cy.get('#due-date-drawer input.flatpickr-input').should($input => expect($input[0]._flatpickr).to.exist)
+    })
+
+    it('gives the first focus to the panel, and Tab opens the calendar inside the window', () => {
+      cy.contains('button', 'Set due date').click()
+      // The class and the focus land in the same task, so the calendar had its chance by now.
+      cy.get('#due-date-drawer').should('have.class', 'drawer-open')
+
+      cy.get('.flatpickr-calendar.open').should('not.exist')
+      cy.focused().should('match', PANEL)
+
+      // The slide-in over, as a person reaching for the field would find it.
+      cy.get(PANEL).should($panel => expect($panel[0].getAnimations()).to.have.length(0))
+      cy.press(Cypress.Keyboard.Keys.TAB)
+      cy.get('.flatpickr-calendar.open').should($calendar => {
+        expect($calendar[0].getBoundingClientRect().right).to.be.at.most(1280)
+      })
+    })
+
+    // The content a 422 brings is a field before its controller mounts: what opened the calendar
+    // there was the datepicker finding the focus already on it.
+    it('leaves the calendar closed when a rejected submit puts the form back', () => {
+      cy.intercept('POST', '/fake/submit*', {
+        statusCode: 422,
+        body: '<form action="/fake/submit" method="post">' +
+              '<div data-controller="datepicker"><input type="text" name="date" value="2026-12-01"></div>' +
+              '<p id="date-error">must be today or later</p>' +
+              '<button type="button" data-action="drawer#submit">Save</button></form>'
+      }).as('submit')
+      cy.contains('button', 'Set due date').click()
+      cy.get('#due-date-drawer [data-action*="drawer#submit"]').click()
+      cy.wait('@submit')
+
+      cy.get('#date-error').should('exist')
+      cy.get('#due-date-drawer input[name="date"]').should($input => expect($input[0]._flatpickr).to.exist)
+      cy.get('.flatpickr-calendar.open').should('not.exist')
+      cy.focused().should('match', PANEL)
+    })
+  })
 })

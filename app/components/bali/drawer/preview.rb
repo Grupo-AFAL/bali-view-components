@@ -92,6 +92,16 @@ module Bali
         render_with_template(locals: { model: form_record })
       end
 
+      # Date as the First Field
+      # ---
+      # A drawer whose first field is a date. Opening it must not open the calendar:
+      # flatpickr opens on focus and places the calendar where the field is at that
+      # moment, which is still off screen while the panel slides in (#1610). Used by
+      # the Cypress suite.
+      def date_first_field
+        render_with_template(locals: { model: form_record })
+      end
+
       # Skeleton Placeholder
       # ---
       # A named drawer (`shared: false`) whose only content is the `Bali::Skeleton` a

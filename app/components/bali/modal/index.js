@@ -13,6 +13,11 @@ const FOCUSABLE = [
   'iframe:not([tabindex="-1"])', '[tabindex]:not([tabindex="-1"])'
 ].join(', ')
 
+// A field that opens a popup when it takes the focus: flatpickr's, before it mounts (the
+// controller sits on the input or on a box around it) and after (its altInput follows the
+// original). See `_setInitialFocus`.
+const OPENS_ON_FOCUS = '[data-controller~="datepicker"], .flatpickr-input + input'
+
 // What an <input type="submit"> without `data-turbo-submits-with` reads while it sends.
 const SUBMITTING_VALUE = '…'
 
@@ -480,9 +485,16 @@ export class ModalController extends Controller {
   // With neither — the skeleton phase — focus goes to the panel itself, which
   // is what keeps Escape and Tab inside the overlay while the fetch is in
   // flight. `wrapperTarget` carries tabindex="-1" so it can receive it.
+  //
+  // The panel too when the first control opens a popup on focus. A date field opened its
+  // calendar where the field was at that moment, which in a drawer still sliding in is past
+  // the edge of the window: x ≈ 1460 at 1280 px, and at 390 px the page grew to 698 px and
+  // took the footer's buttons with it. After a 422 the calendar covered the field's error
+  // (#1610). Tab from the panel reaches the field once it is in place.
   _setInitialFocus () {
     const autofocusNode = this.hasContentTarget && this.contentTarget.querySelector('[autofocus]')
-    const target = autofocusNode || this.focusableElements[0] || this.wrapperTarget
+    const first = this.focusableElements[0]
+    const target = autofocusNode || (first?.closest(OPENS_ON_FOCUS) ? null : first) || this.wrapperTarget
 
     target.focus()
   }

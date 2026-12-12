@@ -48,6 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   modal o un cajón ahora llega al servidor con sus `required` vacíos y pinta los errores del
   modelo; el rodeo que quitaba `required` antes de `drawer#submit` (gobierno-corporativo,
   `form-outcome#choose`) ya no hace falta.
+- **`Modal`/`Drawer`: abrir uno cuyo primer campo es una fecha ya no abre el calendario**
+  (#1610). El panel enfocaba ese campo y flatpickr abría el calendario donde estaba el campo en ese
+  momento: con el cajón todavía entrando, fuera de la ventana (x ≈ 1460 a 1280 px), y a 390 px la
+  página se ensanchaba a 698 px y sacaba los botones del pie; tras un 422 tapaba el error. Ahora,
+  si el primer control abre un popup al enfocarse, el foco va al panel y Tab llega al campo; un
+  `autofocus` sigue mandando. **Qué hacer:** nada; el `tabindex="-1" autofocus` que desviaba el
+  foco (afal-apps, `td_flow/initiatives/interview_invitations/new`) puede quitarse.
 - **`ConfirmDialog`: un refresh por morph ya no quita el diálogo abierto ni deja la página sin
   confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
   `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
