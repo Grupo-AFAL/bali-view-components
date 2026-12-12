@@ -1,0 +1,11 @@
+<div class="min-h-[480px]">
+  <%= render Bali::Button::Component.new(name: "Filter", icon: "filter", size: :sm, style: :outline, responsive: false,
+                                         aria: { controls: "filter-form", haspopup: "dialog", expanded: false }) %>
+
+  <%= render Bali::Popover::Component.new(id: "filter-form", class: "w-96", role: "dialog", aria: { label: "Filter" }) do %>
+    <%= form_with(model: model, url: "/fake/submit", builder: Bali::FormBuilder) do |form| %>
+      <%= form.slim_select_group :select, [ [ "Action", 1 ], [ "Comedy", 2 ], [ "Drama", 3 ] ], multiple: true %>
+      <%= form.date_group :date %>
+    <% end %>
+  <% end %>
+</div>

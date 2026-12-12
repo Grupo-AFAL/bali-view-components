@@ -1,0 +1,20 @@
+<% content_for(:toast_position) { "top_center" } %>
+
+<% content_for :toasts do %>
+  <%= render Bali::Toast::Component.new(color: :info, duration: nil, id: "names-toast") do %>
+    <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>Update the names in the minute?</span>
+      <%= render Bali::Button::Component.new(name: "Update", size: :xs, variant: :ghost) %>
+    </span>
+  <% end %>
+<% end %>
+
+<%= render Bali::PageHeader::Component.new(title: "Board meeting", subtitle: "Minute") %>
+
+<%= render Bali::Card::Component.new(style: :bordered) do %>
+  <p class="text-base-content/70">The agreements of the session go here.</p>
+<% end %>
+
+<footer class="flex justify-end pt-4">
+  <%= render Bali::Button::Component.new(name: "Finalize minute", variant: :success, id: "finalize-minute") %>
+</footer>

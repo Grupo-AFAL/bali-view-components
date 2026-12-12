@@ -30,6 +30,15 @@ const CAPTURE_RESULT_TYPE = 'bali:feedback:capture'
 // frame's document: this page sees neither the key nor the `<dialog>`'s `cancel`.
 const CLOSE_REQUEST_TYPE = 'bali:feedback:close-request'
 
+// A host's script opens the panel with this on `document`: `detail: { report }` opens it on
+// that report, and no `report` on the list, as the button does.
+const OPEN_EVENT = 'bali:feedback:open'
+
+// A report id becomes one path segment after the embed's list URL, so nothing that could
+// leave that segment gets through: the URL parser resolves a `..`, and its `%2e%2e`
+// spelling, out of `feedback_posts` to anywhere on the embed's origin.
+const REPORT_ID = /^[\w-]+$/
+
 // Frames of the capture stream to let go by after the panel is hidden, before the
 // picture is taken. See `freshFrames`.
 const FRAMES_AFTER_HIDING = 3
@@ -56,25 +65,75 @@ export class FeedbackWidgetController extends Controller {
     unreadLabel: String,
     // Without the attribute (a gem older than this file) there is no cap, rather than "0+".
     maxCount: { type: Number, default: Infinity },
-    interval: { type: Number, default: 300000 }
+    interval: { type: Number, default: 300000 },
+    reportParam: String
   }
 
   connect () {
     this.checkBadge()
     this.startPolling()
     window.addEventListener('message', this.handleMessage)
+    document.addEventListener(OPEN_EVENT, this.openFromEvent)
+    document.addEventListener('turbo:load', this.openReportFromAddress)
   }
 
   disconnect () {
     this.badgeRequest?.abort()
     this.stopPolling()
     window.removeEventListener('message', this.handleMessage)
+    document.removeEventListener(OPEN_EVENT, this.openFromEvent)
+    document.removeEventListener('turbo:load', this.openReportFromAddress)
   }
 
   // The button never closes the panel: while the drawer is open the rest of the
   // page is inert, so it is not clickable. The drawer's own ✕, its overlay, Escape
   // and the embed's close request are the ways out.
   open () {
+    this.openAt(this.embedUrl)
+  }
+
+  openFromEvent = ({ detail }) => {
+    if (detail?.report == null) return this.open()
+
+    this.openReport(detail.report)
+  }
+
+  // `?<reportParam>=<id>` in the page's address, which then leaves it, so neither a reload
+  // nor a back opens the report again.
+  //
+  // On `turbo:load` and not in `connect`, which comes too early three ways: the drawer is
+  // inside this element, so its controller connects after this one and is not listening yet;
+  // a visit Turbo follows through a redirect (an inbox row's `open_item`) connects at the URL
+  // it asked for and only then puts the one it landed on in the address; and a second visit
+  // to an address connects first on Turbo's cached preview, which the response then replaces,
+  // panel and all. A full page load fires it at readyState `complete`, after this connects,
+  // as long as the bundle loads as a module or `defer`: a blocking script lets Turbo fire it
+  // at `interactive`, before Stimulus has connected anything.
+  //
+  // Not from a widget already out of the page: a drawer or modal whose response is a whole
+  // page swaps the body and fires `turbo:load` before Stimulus has disconnected this one or
+  // connected its replacement. Left alone, the parameter is there for a reload.
+  openReportFromAddress = () => {
+    if (!this.reportParamValue || !this.element.isConnected) return
+
+    const address = new URL(window.location.href)
+    const report = address.searchParams.get(this.reportParamValue)
+    if (report === null) return
+
+    address.searchParams.delete(this.reportParamValue)
+    replaceAddress(address)
+    this.openReport(report)
+  }
+
+  openReport (report) {
+    if (!REPORT_ID.test(String(report))) return
+
+    const url = new URL(this.embedUrl)
+    url.pathname += `/${report}`
+    this.openAt(url.toString())
+  }
+
+  openAt (url) {
     // The drawer restores its markup on close, so the frame is a fresh one on
     // every open and the embed reloads instead of showing whatever it held the
     // last time it was on screen.
@@ -85,7 +144,9 @@ export class FeedbackWidgetController extends Controller {
     // keeps that part to itself.
     this.pendingToken = this.hasTokenValue
     this.iframeTarget.addEventListener('load', this.handshake)
-    this.iframeTarget.src = this.embedUrl
+    // Synchronously, inside the trigger's click: a host may click the `trigger` target and
+    // rewrite this `src` on the next line (feedback-widget-report.cy.js pins it).
+    this.iframeTarget.src = url
 
     this.dispatch('open', {
       prefix: 'bali:drawer',
@@ -340,6 +401,16 @@ export class FeedbackWidgetController extends Controller {
     this.badgeTarget.classList.toggle('hidden', !unread)
     this.unreadTarget.textContent = unread ? this.unreadLabelValue.replace('%{count}', count) : ''
   }
+}
+
+// Through Turbo when it is there: a bare `replaceState` leaves `Turbo.session.history.location`
+// on the old address, which the next visit sends as its `Referer` (a `redirect_back` comes back
+// to it, parameter and all) and against which Turbo tells a same-page form redirect, a `replace`,
+// from an `advance`. The current restoration id keeps the entry's scroll position.
+function replaceAddress (url) {
+  const history = window.Turbo?.session?.history
+  if (history) history.replace(url, history.restorationIdentifier)
+  else window.history.replaceState(window.history.state, '', url)
 }
 
 // Told apart so the embed can say something true about why there is no picture:

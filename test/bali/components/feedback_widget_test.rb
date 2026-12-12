@@ -286,6 +286,31 @@ class BaliFeedbackWidgetComponentTest < ComponentTestCase
     assert_equal "Ana López", payload["name"]
   end
 
+  def test_threads_the_acting_user_into_generated_token
+    render_inline(Bali::FeedbackWidget::Component.new(
+      project_slug: "test-project",
+      opina_url: "https://opina.example.com",
+      secret: "test-secret",
+      user_id: "idp-42",
+      email: "user@example.com",
+      acting_user_id: "idp-7"
+    ))
+
+    token = page.find("[data-feedback-widget-token-value]")[:"data-feedback-widget-token-value"]
+    payload = JSON.parse(Base64.urlsafe_decode64(token.split(".")[1]))
+
+    assert_equal({ "sub" => "idp-7" }, payload["act"])
+  end
+
+  # The controller reads `reportParam` off the page's address on `turbo:load`.
+  def test_hands_the_controller_the_report_param_only_when_given
+    render_inline(widget(report_param: "report"))
+    assert_selector("[data-feedback-widget-report-param-value='report']")
+
+    render_inline(widget)
+    assert_no_selector("[data-feedback-widget-report-param-value]")
+  end
+
   private
 
   def widget(**options)

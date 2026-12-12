@@ -596,7 +596,7 @@ every code a rule covers:
 | ID | Rule | Criteria | Severity |
 |---|---|---|---|
 | COM-19 | A merge closes its split with the matching gateway: Yes/No → XOR, XOR → XOR, OR → OR, AND → AND (the opening is the merge's immediate dominator) | COM-15…COM-19 | error |
-| COM-20 | Nested splits close from the inside out: each branch of the outer split reaches its merge through one connection. The message names the inner split (`%{inner}`); `rule_COM-20_implicit` when the branch splits without a gateway | COM-20 | error |
+| COM-20 | Nested splits close from the inside out: each branch of the outer split reaches its merge through one connection. The message names the inner split (`%{inner}`), the nearest element every path of that branch goes through; `rule_COM-20_parallel` when the inner split is parallel and the merge exclusive (what follows the merge would run once per path); `rule_COM-20_implicit` when the branch splits without a gateway | COM-20 | error |
 | COM-12 | A parallel split's outgoing flows carry no labels | COM-12 | error |
 | COM-02 | The Yes/No decision has exactly two ways out (R03 asks for their labels) | COM-02, COM-07 | error |
 | DEC-03 | The Yes/No decision's ways out answer its question (Yes / No) | DEC-03 | warning |
