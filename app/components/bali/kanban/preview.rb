@@ -59,14 +59,21 @@ module Bali
       # @label Full Height
       # `height: :full` fills what the page leaves of a bounded ancestor, here a box of 600px
       # holding a ShowPage with `height: :full`: the board ends where the page body ends, each
-      # column scrolls its own cards and the page does not scroll. No offset to guess, unlike
+      # column scrolls its own cards and the box does not scroll. No offset to guess, unlike
       # `:viewport`'s `--bali-kanban-offset`. It is `height: 100%` and a flex chain, so there
       # has to be a bounded ancestor: with none the board grows with its cards. The `div`s
       # between the page body and the board belong to the app, and the board reaches
       # through them. From `lg` up; below it the board caps like `:viewport`.
+      #
+      # `box: short` is a short screen: what the box leaves the board is less than a card. The
+      # board keeps a floor of 22rem instead, and the box, which scrolls like an AppLayout's
+      # `<main>`, scrolls to it. `floor: none` passes `class: "lg:min-h-0"` to the board, and a
+      # host utility like that one replaces the floor.
       # @param layout select { choices: [grid, flow] }
-      def full_height(layout: :grid)
-        render_with_template(locals: { layout: layout.to_sym })
+      # @param box select { choices: [tall, short] }
+      # @param floor select { choices: [default, none] }
+      def full_height(layout: :grid, box: :tall, floor: :default)
+        render_with_template(locals: { layout: layout.to_sym, box: box.to_sym, floor: floor.to_sym })
       end
 
       # @label Rejecting Board

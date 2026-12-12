@@ -4604,7 +4604,25 @@ has to be there, from `lg` (1024px) up:
    a descendant `:has()` rule in `@layer components`, so a plain `div` of yours needs nothing.
 4. The board: `.kanban-component--full` and its `.kanban-board` container fill the body, every
    column fills the board, and **each column's card list scrolls on its own**; the page does
-   not.
+   not, as long as the screen leaves the board 22rem.
+
+**The board does not shrink below 22rem.** Every link of the chain gives up height, so on a short
+screen the board would get only what the page above it leaves: under 400px of header, tabs and
+filters, a laptop at 125% (1093×526) left it 84px, less than a card, with nothing to scroll. From
+`lg` up the `.kanban-board` has `min-height: 22rem` instead, and when the screen leaves less, the
+board keeps it and `<main>` scrolls to it; scrolled to the end, the board's bottom edge meets
+`<main>`'s, without the body container's bottom padding under it. A board the screen leaves more
+room (458px at 1440×900 under the same page) is untouched. The floor is in `@layer components` on
+the element `class:` reaches, so a utility of yours replaces it without `!`:
+
+```erb
+<%= render Bali::Kanban::Component.new(layout: :flow, height: :full, class: "lg:min-h-[28rem]") do |k| %>
+  <%# … %>
+<% end %>
+```
+
+`lg:min-h-0` takes it away. `box: short` in the `bali/kanban/full_height` scenario is that short
+screen.
 
 Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
 17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with

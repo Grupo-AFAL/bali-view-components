@@ -520,6 +520,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   de cada atributo. **Qué hacer:** nada; un atributo que se dejó sin tipo sólo para que su atajo
   se marcara (afal-apps, `with_overdue_interviews` en `TDFlow::InitiativesFilterForm`) ya puede
   tiparse.
+- **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). La
+  cadena flex le daba al tablero sólo lo que dejaba la página: a 1093×526 (una laptop al 125 %),
+  bajo 400 px de encabezado, pestañas y filtros, 84 px, menos que una tarjeta, y `<main>` no se
+  desplazaba. Desde `lg` el `.kanban-board` tiene ahora `min-height: 22rem`: si la pantalla deja
+  menos, `<main>` se desplaza hasta el tablero; si deja más (1440×900), nada cambia. **Qué
+  hacer:** quitar el `lg:min-h-[22rem]` que se haya puesto en la `class:` del tablero; una
+  utilidad `lg:min-h-*` ahí sigue reemplazando el piso sin `!`, y `lg:min-h-0` lo quita.
 
 ### Dependencies
 
