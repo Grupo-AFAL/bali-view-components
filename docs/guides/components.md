@@ -6044,10 +6044,17 @@ While the host impersonates someone, pass whoever is really acting as `acting_us
 generated token then carries `act: { sub: <acting_user_id> }` (RFC 8693) beside the
 impersonated person's `sub`, so the embed can refuse to write in that person's name. It only
 reaches a token the widget generates from `secret:`. Without it, the token is unchanged. With
-bali-auth:
+bali-auth, whose `impersonating?` and `true_user` are view helpers:
 
 ```erb
-acting_user_id: (true_user&.idp_id if impersonating?)
+<%= render Bali::FeedbackWidget::Component.new(
+  project_slug: 'my-project',
+  opina_url: 'https://opina.example.com',
+  secret: Rails.application.credentials.opina_secret,
+  user_id: current_user.idp_id,
+  email: current_user.email,
+  acting_user_id: (true_user&.idp_id if impersonating?)
+) %>
 ```
 
 ```erb
