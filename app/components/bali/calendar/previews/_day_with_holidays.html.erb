@@ -1,0 +1,5 @@
+<%# locals: (events:, period:, day:, holidays:) %>
+<% if holidays.include?(day) %>
+  <%= render Bali::Tag::Component.new(text: 'Holiday', color: :warning, size: :sm, class: 'mb-1') %>
+<% end %>
+<%= render 'bali/calendar/previews/template', events: events, period: period, day: day %>

@@ -1,2 +1,50 @@
-/* Stepper component - using DaisyUI steps */
-/* Custom styles removed - now using native DaisyUI steps component */
+/* A step with `href:` is a link from its circle to its last line. The circle
+   is the step's own ::after, positioned with z-index 1, so the link's ::after
+   reaches it only by letting the click through the circle: raising the link
+   above z-index 1 instead would also lift it over whatever sits on the page
+   at z-index 1 or 2. The ::before is the connector: in a vertical stepper
+   daisyUI moves it up half its height, over the previous step's circle, and
+   positioned like this step it took the click on that circle. */
+.step:has(.step-link) {
+  position: relative;
+
+  &::before,
+  &::after {
+    pointer-events: none;
+  }
+
+  /* The link's ::after is positioned, so it covers whatever a step's block
+     brings unless that is positioned too and comes later in the tree. */
+  & :is(a[href], button, input, select, textarea, summary):not(.step-link) {
+    position: relative;
+  }
+}
+
+.step-link {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-field);
+  }
+
+  &:hover,
+  &[aria-current="page"] {
+    text-decoration-line: underline;
+  }
+
+  &[aria-current="page"] {
+    font-weight: 600;
+  }
+
+  /* Around the whole step, and inset: `.steps` clips vertically
+     (`overflow: auto hidden`), so an outline outside the step is cut. */
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+  }
+}

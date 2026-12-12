@@ -4,6 +4,13 @@ module Bali
   module Tabs
     module Trigger
       class Component < ApplicationViewComponent
+        # `tab-disabled` also turns pointer events off, which would keep the
+        # reason's tooltip from opening on hover. The colour is daisyUI's resting
+        # one for an inactive tab, held on hover: daisyUI drops it on `:hover`
+        # and paints the hover colour only under `(hover: hover)`, so a disabled
+        # tab would look enabled under the pointer, and on a touch screen too.
+        DISABLED_CLASSES = "tab-disabled pointer-events-auto cursor-not-allowed text-base-content/50"
+
         # @param navigation [Boolean] true when the parent renders a `<nav>`
         #   because every tab has an `href:`. The link then carries
         #   `aria-current` instead of the tab roles, which would describe a
@@ -24,12 +31,18 @@ module Bali
           @count_color_class = tab.count_color_class
           @turbo_action = tab.turbo_action
           @tab_options = tab.options
+          @disabled = tab.disabled
+          @disabled_reason = tab.disabled_reason
         end
 
         private
 
         attr_reader :index, :href, :icon, :title, :src, :reload, :active, :explicit_active,
-                    :count, :count_color_class, :turbo_action, :tab_options
+                    :count, :count_color_class, :turbo_action, :tab_options, :disabled_reason
+
+        def disabled?
+          @disabled
+        end
 
         def navigation?
           @navigation
@@ -44,7 +57,33 @@ module Bali
         end
 
         def trigger_attributes
-          navigation? ? navigation_attributes : tab_attributes
+          attributes = navigation? ? navigation_attributes : tab_attributes
+          disabled? ? disable(attributes) : attributes
+        end
+
+        # Still focusable — a link in the tab order, a tab on the arrow keys — so the
+        # keyboard reaches the reason too: tabs/index.js#handleKeydown reads this
+        # `aria-disabled` to focus the tab without opening it. Without `href` an `<a>`
+        # has no role, so `role="link"` is what gives `aria-disabled` something to
+        # describe. Its panel is not rendered, so nothing for `aria-controls` to name.
+        def disable(attributes)
+          attributes = attributes.except(:href, :"aria-current", :"aria-controls")
+          attributes[:role] ||= "link"
+          attributes[:tabindex] ||= 0
+          attributes[:"aria-disabled"] = "true"
+          attributes[:data] = (attributes[:data] || {}).except(:action, :turbo_action)
+          return attributes if disabled_reason.blank?
+
+          attributes[:"aria-describedby"] = reason_id
+          attributes[:data][:tooltip_target] = "trigger"
+          prepend_controller(attributes, "tooltip")
+        end
+
+        # Tippy describes the tab only once its balloon has opened, after the focus
+        # was announced, and a `<template>` is inert: the description needs a node of
+        # its own.
+        def reason_id
+          @reason_id ||= "tab-reason-#{SecureRandom.hex(4)}"
         end
 
         # A link has no panel to send the tab's `**options` to, so they belong
@@ -88,7 +127,8 @@ module Bali
         def classes
           class_names(
             "tab",
-            "tab-active" => active?
+            "tab-active" => active?,
+            DISABLED_CLASSES => disabled?
           )
         end
       end

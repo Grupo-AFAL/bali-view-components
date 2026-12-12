@@ -134,6 +134,7 @@ export {
   StatusController,
   TableGroupsController,
   TabsController,
+  TagController,
   ThemeToggleController,
   TimeagoController,
   ToastContainerController,
