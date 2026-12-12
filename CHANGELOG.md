@@ -413,8 +413,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Reveal`: un refresco por morph ya no lo cierra (#1685).** Si la persona lo abrió o lo cerró,
   el morph conserva esa elección (también en los `item`); uno que nadie tocó sigue al servidor. Lo
   escrito en sus campos no lo conserva. `reveal#hide` sirve para un «Cancelar» dentro del contenido
-  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: en páginas
-  que refrescan por morph, darle `id:` (sin él, el morph reemplaza la caja del contenido); y si el
+  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: si el
   servidor debe decidir con `opened:` después de que la persona lo tocó, reemplazarlo sin morph
   (los tres `opened:` de afal-apps están en páginas sin morph). afal-apps puede volver a Reveal en
   `meetings/_origin_advanced` y `minute/_new_line`, que usan `<details>` por este issue.
@@ -445,8 +444,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   vuelve a lo que dibujó el servidor (`form.reset()`), SlimSelect y campos de texto incluidos.
   Se quedan como estaban los que guardan al cambiar (POST/PATCH), los que llenan un `turbo-frame`
   o viven dentro de uno, y los que tienen un control `data-turbo-permanent`: en ellos lo que el
-  servidor dibujó no es lo de la URL. Tampoco vuelve la fecha de un `Datepicker` (flatpickr hace
-  su campo `type="hidden"`, que `reset()` no toca). **Qué hacer:** nada; un
+  servidor dibujó no es lo de la URL. La fecha de un `Datepicker` vuelve también desde #1764.
+  **Qué hacer:** nada; un
   `turbo_exempts_page_from_cache` puesto sólo por esto en un filtro de página completa (como el
   calendario de Comunicación en afal-apps) puede quitarse.
 - **`submit-on-change` con `action`/`method` dejaba de enviar tras un refresco por morph.** El
@@ -741,8 +740,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (HTML saneado, Markdown reformateado), el editor conserva lo suyo hasta que se vuelve a visitar
   la página o el servidor lo cierra. En un editor de sólo lectura, el comentario de un lector no
   cuenta como edición. El índice y el panel de hilos se conservan si son internos o si sus
-  contenedores llevan el mismo `id` en cada dibujo; los de `DocumentEditor` no (sus `id` son
-  aleatorios). **Qué hacer:** nada; no marcar el editor
+  contenedores llevan el mismo `id` en cada dibujo, como los de `DocumentEditor`. **Qué hacer:** nada; no marcar el editor
   `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con alguien
   escribiendo le da al editor, desde el primer dibujo, un `id` que cambie con esa versión. En
   afal-apps no cambia nada: `meetings--kept` envuelve el editor y cancela el *morph* antes de que
@@ -904,6 +902,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FilterForm#state_matches_current_state?` pasa a privado; ninguna app lo llama, y para un atajo
   está `query_matches_current_state?`. **Qué hacer:** nada; con el estado del atajo aplicado, el
   botón «Vistas» dice su nombre.
+- **Bandeja: un vencimiento con hora cuenta su retraso hasta el `now` que recibe, y en español**
+  (#1764). `inbox_due_text(item, now)` lo medía contra el reloj e ignoraba `now`. Además Bali trae
+  ahora `es.datetime.distance_in_words`, copiado tal cual de rails-i18n 8.1: sin rails-i18n, un
+  vencimiento decía «venció hace 1 day». Las apps con rails-i18n leen el mismo texto, y las que
+  definen sus propias claves (gobierno-corporativo, garita) siguen ganando. **Qué hacer:** nada.
+- **`Calendar`: la vista de semana ya no apaga los días de otro mes** (#1764). Comparaba cada día
+  con el mes de `start_date`, así que la semana del 30 de noviembre dibujaba del 1 al 6 de
+  diciembre con `next-month` (`opacity-60`), y la misma semana abierta en un día de diciembre, su
+  30 de noviembre con `prev-month`. Ahora esas dos clases salen sólo en la vista de mes. Cambia la semana que cruza de mes en afal-apps (Sesiones y eventos de guardería):
+  todos sus días se ven igual. **Qué hacer:** nada; ninguna app lee esas clases.
+- **`Datepicker`: una fecha guardada fuera de `min_date`/`max_date` o en un día deshabilitado ya
+  no desaparece del campo** (#1764). flatpickr la descartaba al montar: el campo se veía vacío
+  mientras el oculto la seguía enviando, y en un teléfono el campo nativo quedaba vacío. Ahora se
+  muestra y sigue ahí cuando el campo pierde el foco; lo que la persona elige o escribe sigue
+  sujeto a los límites. Sólo en el modo de una fecha, el de omisión: un `mode: "range"` la sigue
+  perdiendo. En un teléfono, cuando la fecha guardada rebasa el `min`/`max` del campo nativo, ésta
+  pasa a ser el límite, para no bloquear el formulario. **Qué hacer:** nada; afal-apps puede quitar el
+  `min_date: (Date.current unless ….errors.include?(:due_on))` de `interview_invitations/new` e
+  `interview_invitation_batches/new`, que rodeaba esto tras un error del servidor.
+- **`RecurrentEventRuleForm`: un `UNTIL` de fecha sola (`UNTIL=20270630`) se abre en su día**
+  (#1764). rrule.js lo lee como medianoche UTC, y al oeste de UTC el campo mostraba el día
+  anterior; editar la regla y guardarla escribía ese día. Lo ve afal-apps, cuya subclase escribe
+  la fecha sola, cuando el formulario vuelve con un error o con Atrás. Lo que Bali escribe no
+  cambia. **Qué hacer:** nada.
+- **`RRule::Rule#humanize(:es)` escribe «cada año el 12 de agosto»** (#1764); decía «cada año el
+  12 augosto». Ninguna app trae hoy la gema `rrule`. **Qué hacer:** nada.
+- **`Datepicker`: con Atrás, un filtro GET ya no muestra la fecha recién elegida** (#1764).
+  flatpickr hace su campo `type="hidden"`, que el `form.reset()` de `submit-on-change` (#1602) no
+  toca, así que la página guardada en la caché de Turbo traía la fecha nueva sobre la URL
+  anterior. Ahora el controlador `datepicker` devuelve la fecha con que se dibujó cuando su
+  formulario se reinicia, también con un botón `type="reset"`; una fecha que un host escriba justo
+  después de su propio `reset()` queda reemplazada un instante después. **Qué hacer:** nada;
+  ninguna app llama `reset()` desde su JS.
+- **`BlockEditor` movido en el DOM conserva lo escrito** (#1764). Cuando el elemento se mueve
+  (Stimulus desconecta y vuelve a conectar el controlador), el editor se volvía a montar con lo que
+  dibujó el servidor: lo escrito desde entonces desaparecía de la pantalla, y si el movimiento caía
+  dentro de los 500 ms del *debounce*, también del input oculto. Ahora se monta con lo escrito y lo
+  escribe en el input (con su `input`, como lo habría hecho el *debounce*), también si se vuelve a
+  mover antes de terminar ese montaje. Un editor que nadie tocó sigue montándose con lo del
+  servidor. **Qué hacer:** nada.
+- **Las islas de React (`BlockEditor`, `BpmnEditor`, `Gantt`) movidas mientras cargan montan una
+  sola raíz** (#1764). Si el elemento se movía en el DOM mientras el primer montaje esperaba sus
+  `import()`, la segunda conexión le quitaba la marca de desconectada a la primera y montaban las
+  dos (medido en `BlockEditor`: dos editores). **Qué hacer:** nada.
+- **`SlimSelect` movido mientras se arma ya no le quita el widget al `<select>`** (#1764). Si el
+  elemento se mueve en el DOM mientras el primer montaje espera su `import()`, Stimulus lo
+  desconecta y lo vuelve a conectar, y Chromium puede resolver primero el `import()` de la conexión
+  nueva. La vieja construía entonces su instancia y la destruía, y al destruirse le quitaba `slim` y
+  `aria-hidden` al `<select>` de la instancia viva (medido: 5 de 14 cargas con el *chunk* retenido).
+  Ahora una conexión vieja no construye nada. **Qué hacer:** nada.
+- **`Reveal` sin `id:`: un refresco por *morph* actualiza la caja del contenido en vez de
+  reemplazarla** (#1764). Sin `id:`, la caja lleva un `id` al azar en cada dibujo e idiomorph
+  reemplazaba el nodo y, con él, todo lo que tenía dentro sin `id`. Ahora el controlador le pone al
+  dibujo nuevo el `id` que ya tiene la página, también en el `aria-controls` del disparador, y la
+  caja se actualiza. **Qué hacer:** nada; ya no hace falta darle `id:` para esto.
+- **`DocumentEditor` conserva su editor en un refresco por *morph*** (#1764). Los contenedores del
+  índice y de los hilos llevaban un `id` al azar en cada dibujo, y el editor, que los compara para
+  saber si es otro documento, se volvía a montar en cada refresco (y mientras se conservaba, sus
+  paneles quedaban vacíos). Ahora se llaman como el `id:` del componente o, sin él, como su
+  `document_url:` (`document-editor-documents-42-toc`). Un panel abierto se sigue cerrando en el
+  refresco. **Qué hacer:** nada; quien abra el mismo documento en dos `DocumentEditor` de una
+  página les da un `id:` a cada uno. Ninguna app lee esos `id` (gobierno-corporativo dibuja un solo
+  editor por página).
+- **`BlockEditor`: una subida que falla sin un rechazo del servidor también avisa** (#1764). Un
+  error de red, o una respuesta 2xx sin una URL utilizable (un cuerpo que no es JSON, como una página
+  de inicio de sesión), no pasaban por el aviso: sólo quedaba el bloque de BlockNote. Ahora sale el
+  aviso, una sola vez, con la cadena nueva `bali_view.block_editor.upload_failed_without_status`
+  («Error al subir el archivo»). **Qué hacer:** nada.
+- **`Gantt`: el zoom ya no deja desfasada la dirección que guarda Turbo** (#1764). El
+  `gantt_zoom` se escribía con un `history.replaceState` suelto, así que
+  `Turbo.session.history.location` seguía en la dirección anterior: es el `Referer` de la visita
+  siguiente (un `redirect_back` volvía al zoom de antes). Ahora pasa por el historial de Turbo, como
+  el `report_param:` de `FeedbackWidget` (#1754), y por `replaceState` sólo sin Turbo. **Qué
+  hacer:** nada.
 - **`Breadcrumb`: las opciones de `with_item` llegan al `<li>` de la miga** (#1764). Salvo
   `class:` y `title:`, se perdían en silencio (`id:`, `data:`, `aria:`). `url:` y `path:` no son
   opciones de la miga: avisan por `Bali.deprecator` («use `href:`») y no llegan al `<li>`; la miga
@@ -927,6 +999,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reglas del `join`; con daisyUI 5.8 ya no hace falta, y el paso de anfitrión de v3.24.0 («no
   aceptar `tailwindcss-ruby` 4.3.4») queda sin efecto con daisyUI ≥ 5.8.0. La hoja compilada de la
   dummy sale igual con 4.3.4 y 4.3.5 salvo el número de versión del encabezado.
+
+### Changed (breaking)
+
+- **`Bali::Calendar::Component.new` levanta `ArgumentError` con una palabra clave que no
+  declara** (#1764). Desde v3.0 aceptaba cualquiera y la descartaba, así que un error de dedo
+  (`slot_urls:` por `slot_url:`) o un `all_week:` de v2 sin migrar se perdían sin aviso. Ruby
+  dice ahora cuál sobra (`unknown keyword: :slot_urls`). Las siete llamadas de afal-apps y
+  gobierno-corporativo pasan sólo palabras declaradas. **Qué hacer:** nada, salvo quitar la palabra
+  que señale el error si aparece una.
 
 ## [v3.32.0] - 2026-12-11
 

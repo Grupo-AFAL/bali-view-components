@@ -5,6 +5,47 @@ es:
         reason: "Motivo"
         successor_id: "Sucesor"
         note: "Nota"
+  # Word for word rails-i18n 8.1's `es`: an engine's locales load after rails-i18n's, so in an app
+  # that has it these are the ones read. An app's own config/locales still load last and win.
+  datetime:
+    distance_in_words:
+      half_a_minute: "medio minuto"
+      less_than_x_seconds:
+        one: "menos de %{count} segundo"
+        other: "menos de %{count} segundos"
+      x_seconds:
+        one: "%{count} segundo"
+        other: "%{count} segundos"
+      less_than_x_minutes:
+        one: "menos de %{count} minuto"
+        other: "menos de %{count} minutos"
+      x_minutes:
+        one: "%{count} minuto"
+        other: "%{count} minutos"
+      about_x_hours:
+        one: "alrededor de %{count} hora"
+        other: "alrededor de %{count} horas"
+      x_days:
+        one: "%{count} día"
+        other: "%{count} días"
+      about_x_months:
+        one: "alrededor de %{count} mes"
+        other: "alrededor de %{count} meses"
+      x_months:
+        one: "%{count} mes"
+        other: "%{count} meses"
+      about_x_years:
+        one: "alrededor de %{count} año"
+        other: "alrededor de %{count} años"
+      over_x_years:
+        one: "más de %{count} año"
+        other: "más de %{count} años"
+      almost_x_years:
+        one: "casi %{count} año"
+        other: "casi %{count} años"
+      x_years:
+        one: "%{count} año"
+        other: "%{count} años"
   bali_view:
     filters:
       close_panel: "Cerrar filtros"
@@ -1348,6 +1389,7 @@ es:
       upload_not_configured: "La carga de archivos no está configurada"
       upload_too_large: "El archivo es demasiado grande (%{size} MB). El máximo permitido es %{max} MB."
       upload_failed: "Error al subir el archivo (%{status})"
+      upload_failed_without_status: "Error al subir el archivo"
       # Se muestra en un hilo de comentarios cuando un id de usuario no resuelve
       # a ningún nombre.
       user_fallback: "Usuario %{id}"

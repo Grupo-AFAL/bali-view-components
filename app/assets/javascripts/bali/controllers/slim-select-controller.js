@@ -110,12 +110,18 @@ export class SlimSelectController extends Controller {
     // written. So the two instances coexist, each with its own MutationObserver on the same
     // <select>, and the orphan reverts what the live one writes: the user picks an option,
     // the widget shows it, and the <select> that FormData serializes stays empty.
+    //
+    // So a stale connect stops before it builds anything. Building and then destroying its
+    // instance is not enough: the connect that followed can resume first — Chromium resolves
+    // each `import()` on its own, measured 5 in 14 loads with the element moved while the chunk
+    // was in flight — and destroying an instance takes `slim` and `aria-hidden` off the <select>
+    // the live one already owns.
     const generation = (this.generation = (this.generation || 0) + 1)
     let optionObserver
 
     try {
       const slimSelect = await import('slim-select').catch(optionalPeer('slim-select'))
-      if (!slimSelect) return
+      if (!slimSelect || generation !== this.generation) return
       const { default: SlimSelect } = slimSelect
       const texts = this.texts
 
@@ -178,18 +184,7 @@ export class SlimSelectController extends Controller {
         options.events.afterChange = this.fetchAfterChange
       }
 
-      const instance = new SlimSelect(options)
-
-      // The controller disconnected while the import was in flight: this instance belongs to
-      // nobody, and leaving it alive is what corrupts the <select>. Destroying it here is the
-      // only chance to — `teardown()` already ran, and it only ever looks at `this.select`.
-      if (generation !== this.generation) {
-        optionObserver.disconnect()
-        instance.destroy()
-        return
-      }
-
-      this.select = instance
+      this.select = new SlimSelect(options)
       this.optionObserver = optionObserver
 
       // After the import, not before it: `teardown()` only ever looks at
@@ -249,9 +244,7 @@ export class SlimSelectController extends Controller {
   }
 
   disconnect () {
-    // Bumped before `teardown()` so an in-flight `connect()` sees a stale generation and
-    // destroys the instance it is about to build, instead of leaving it observing the
-    // <select> forever.
+    // An in-flight `connect()` reads it after its import and builds nothing.
     this.generation = (this.generation || 0) + 1
 
     if (this.beforeCacheHandler) {

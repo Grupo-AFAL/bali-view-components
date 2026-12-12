@@ -5540,9 +5540,7 @@ Reveal, a morph (`turbo_refreshes_with method: :morph`, a `refresh` stream, a `r
 `method: :morph`) keeps that choice; one nobody has touched follows what the server draws. So
 once the reader has acted, a morph no longer applies the server's `opened:` — for the server to
 decide, replace the Reveal without `method: :morph`. What is typed in its fields is not the
-Reveal's to keep: a morph rewrites those like any other on the page. Give it an `id:` on such a
-page — without one the content box gets a random id on every render, and the morph replaces it
-instead of updating it.
+Reveal's to keep: a morph rewrites those like any other on the page.
 
 #### Overflow
 
@@ -6904,6 +6902,7 @@ neither feature enabled and no warning.
 - `editable` - Read-only when false (default: true)
 - `auto_save` - Save automatically while editing (default: true)
 - `auto_save_delay` - Auto-save debounce in ms (default: 30000)
+- `id` - The overlay's `id`, and the prefix of its panel containers' ids (default: none, and the containers are named after `document_url`). Pass one when the same document is open in two editors on one page
 
 See the component class for the full list (`comments`, `export`, `input_name`, `ai_url`, `mentions_url`, `references_url`, ...).
 
