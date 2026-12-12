@@ -149,7 +149,7 @@ module Bali
         end
 
         def filter_params_fields
-          Filters::PreservedParams.hidden_fields(helpers, @filter_params) if @filter_params.present?
+          Bali::Filters::ActiveFilterParams.hidden_fields(helpers, @filter_params) if @filter_params.present?
         end
 
         # A GET action has no hidden fields to put the filters in, so they travel in its
