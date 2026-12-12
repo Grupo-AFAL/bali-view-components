@@ -1,0 +1,33 @@
+/* Overflow Component
+ * The box's maximum height, the fade and the button's display are defaults a
+ * host has to be able to beat, so they sit here in @layer components: a
+ * `max-h-96` in `content_class:` wins without `!`.
+ *
+ * The fade is the box's `::after`, sticky: pinned to the box's bottom while
+ * there is more below it, and under the last line, over nothing, once the end
+ * is reached. It paints `base-100`, a card's ground; on another ground the
+ * host names it in `content_class:` (`after:from-base-200`). */
+.overflow-content {
+  @apply relative max-h-80 overflow-y-auto;
+}
+
+.overflow-content::after {
+  content: "";
+  @apply pointer-events-none sticky bottom-0 hidden h-10 bg-linear-to-t from-base-100;
+}
+
+.overflow-actions {
+  @apply hidden pt-1 text-center;
+}
+
+.overflow-component[data-overflowing] > .overflow-content::after,
+.overflow-component[data-overflowing] > .overflow-actions {
+  @apply block;
+}
+
+/* Important on purpose: inside a layer it outranks every utility, the host's
+ * `max-h-*` in `content_class:` too, which would otherwise keep the box cut
+ * once it is opened. */
+.overflow-component.is-open > .overflow-content {
+  max-height: none !important;
+}

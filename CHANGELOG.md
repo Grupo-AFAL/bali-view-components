@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`Bali::Overflow`: una caja con alto máximo que avisa que tiene más** (#1676). El contenido
+  se desplaza dentro de la caja (20rem por omisión; `content_class: "max-h-96"` lo cambia sin `!`);
+  mientras esconde algo abajo, el fondo se desvanece y un botón «Ver todo» (`show_all:` cambia el
+  texto) la abre completa, con `aria-controls` hacia la caja. Con contenido que cabe no hay
+  desvanecido ni botón. **Qué hacer:** nada; para usarlo, reconstruir el CSS de la app.
 - **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra
   a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite

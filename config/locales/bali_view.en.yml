@@ -427,6 +427,8 @@ en:
     clipboard:
       copied: Copied!
       copy_label: Copy to clipboard
+    overflow:
+      show_all: Show all
     drawer:
       close_drawer: Close drawer
       confirm_close: You have unsaved changes. Discard them?

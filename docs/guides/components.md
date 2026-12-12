@@ -5125,6 +5125,34 @@ Reveal's to keep: a morph rewrites those like any other on the page. Give it an 
 page — without one the content box gets a random id on every render, and the morph replaces it
 instead of updating it.
 
+#### Overflow
+
+A box with a maximum height whose content scrolls inside it. While it hides content below, its
+bottom fades and a «Show all» button under it shows the box whole; with content that fits there
+is neither.
+
+```erb
+<%= render Bali::Overflow::Component.new(show_all: t('.show_whole_transcript')) do %>
+  <ol>
+    <% @lines.each do |line| %><li><%= line.text %></li><% end %>
+  </ol>
+<% end %>
+```
+
+**Options:**
+- `show_all` - Text of the button (default: translated «Show all» / «Ver todo»)
+- `content_class` - Extra classes for the box (default: `nil`). Its maximum height, 20rem, is
+  `.overflow-content` in `overflow/index.css` (`@layer components`), so a `max-h-*` here sets
+  it without `!` — a breakpoint one such as `lg:max-h-96` too — and «Show all» still takes it away
+- `**options` - HTML attributes for the root `<div>`; an `id:` also names the box `"#{id}-content"`
+
+The button carries `aria-controls` towards the box and `aria-expanded`, and once pressed it
+hides with the cut, so the focus moves to the box. The `overflow` controller measures the box
+and its content with a `ResizeObserver`, so a search that hides rows, a turned phone or new
+content updates the fade and the button. The fade paints `base-100`, a card's ground; on another
+one name it in `content_class:` — on AppLayout's page, `after:from-base-200` (the `custom_height`
+preview).
+
 #### SortableList
 
 Drag-and-drop sortable list using SortableJS; supports handles, nested lists, and cross-list moves — this component powers the Kanban board. Dropping an item moves it in the browser at once and sends a PATCH to that item's `update_url` with its new `position` (and `list_id` for cross-list moves). The server only confirms: a move it refuses goes back ([The server confirms the move](#the-server-confirms-the-move)).

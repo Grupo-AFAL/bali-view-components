@@ -40,6 +40,7 @@ import { KanbanController } from '../../../components/bali/kanban/index'
 import { WidgetGridController, WidgetGridEditModeController } from '../../../components/bali/widget_grid/index'
 import { WidgetRefreshController } from '../../../components/bali/widget/refresh/index'
 import { RevealController } from '../../../components/bali/reveal/index'
+import { OverflowController } from '../../../components/bali/overflow/index'
 import { SortableListController } from '../../../components/bali/sortable_list/index'
 import { TooltipController } from '../../../components/bali/tooltip/index'
 import { ImageFieldController } from '../../../components/bali/image_field/index'
@@ -106,6 +107,7 @@ export {
   ModalController,
   MultiSelectController,
   NavbarController,
+  OverflowController,
   QrScannerController,
   RateController,
   RecurrentEventRuleController,
@@ -178,6 +180,7 @@ export const CONTROLLERS = /* @__PURE__ */ Object.freeze({
   hovercard: HovercardController,
   kanban: KanbanController,
   reveal: RevealController,
+  overflow: OverflowController,
   'bali-widget-refresh': WidgetRefreshController,
   'bali-widget-grid': WidgetGridController,
   'bali-widget-grid-edit-mode': WidgetGridEditModeController,

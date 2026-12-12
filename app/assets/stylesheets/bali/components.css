@@ -44,6 +44,7 @@
 
 /* Disclosure Components */
 @import "../../../components/bali/reveal/index.css" layer(components);
+@import "../../../components/bali/overflow/index.css" layer(components);
 @import "../../../components/bali/chat/composer/index.css" layer(components);
 
 /* Form Components */
