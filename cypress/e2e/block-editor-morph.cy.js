@@ -132,6 +132,23 @@ describe('BlockEditor: a page refresh by morph', () => {
     heading().should('have.text', 'Closed Showcase')
   })
 
+  // Closing is what redraws at once, not being read-only: someone replying in a thread of a
+  // read-only document keeps the reply.
+  it('keeps a read-only editor while someone works in its threads', () => {
+    cy.visit('/bali/block_editor/with_comments?editable=false')
+    cy.get('.bn-thread').first().click()
+    // Focused, not clicked: in Chromium a click on the reply box left the focus outside it.
+    cy.get('.bn-thread.selected [contenteditable="true"]').last().focus().type('A reply', { delay: 0 })
+    drawOnRefresh('/bali/block_editor/with_comments', body =>
+      body.replace('The export formats follow the spec.', 'Redrawn formats.'))
+
+    refreshByMorph()
+
+    servedTheChange('Redrawn formats.')
+    cy.get('.bn-thread.selected [contenteditable="true"]').last().should('contain.text', 'A reply')
+    editor().first().should('contain.text', 'The export formats follow the spec.')
+  })
+
   // Hosts sign the upload URL with a GlobalID that differs on every render.
   it('does not mount again for a value that does not define the document', () => {
     drawOnRefresh(PREVIEW, body => body.replace(

@@ -132,10 +132,15 @@ export class BlockEditorController extends ReactIslandController {
   _redraws (newElement) {
     if (documentOf(newElement) === this._drawn) return false
     // The server closed the document: what was not sent cannot be sent any more.
-    if (newElement.getAttribute('data-block-editor-editable-value') === 'false') return true
+    if (this._closes(newElement)) return true
 
     if (this._edited && this._holds(newElement)) this._edited = false
     return !this._edited && !this._holdsFocus()
+  }
+
+  // A cancelled morph skips the attributes, so `editableValue` is still what the editor mounted with.
+  _closes (newElement) {
+    return this.editableValue && newElement.getAttribute('data-block-editor-editable-value') === 'false'
   }
 
   // Whether the server drew back what the editor holds: the echo of its own save.

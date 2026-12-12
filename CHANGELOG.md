@@ -498,13 +498,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   resto de los valores, como un `upload_url:` firmado, se ignora hasta el siguiente montaje) y el
   editor no tiene nada propio que perder: ni el foco, ni ediciones que el servidor no le haya
   devuelto en el input oculto. Lo que dibuja mientras tanto se aplica en el primer refresco
-  después de eso. Con `editable: false` se vuelve a montar de inmediato. El índice y el panel de
-  hilos se conservan si son internos o si sus contenedores llevan el mismo `id` en cada dibujo; los
-  de `DocumentEditor` no (sus `id` son aleatorios). **Qué hacer:** nada; no marcar el editor
+  después de eso. Un editor que el servidor cierra (`editable: false`) se vuelve a montar de
+  inmediato. «Devuelto» quiere decir idéntico carácter por carácter: si el servidor guarda el
+  contenido re-serializado (una columna `jsonb`), el editor conserva lo suyo hasta que se vuelve a
+  visitar la página. El índice y el panel de hilos se conservan si son internos o si sus
+  contenedores llevan el mismo `id` en cada dibujo; los de `DocumentEditor` no (sus `id` son
+  aleatorios). **Qué hacer:** nada; no marcar el editor
   `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con alguien
   escribiendo le da al editor, desde el primer dibujo, un `id` que cambie con esa versión. En
   afal-apps no cambia nada: `meetings--kept` envuelve el editor y cancela el *morph* antes de que
   llegue a él.
+- **Islas de React (`BlockEditor`, `Gantt`, `BpmnEditor`): la página sigue fuera de la caché de
+  Turbo después de un refresco por *morph*** (#1649). La fusión del `<head>` quitaba el
+  `<meta name="turbo-cache-control" content="no-cache">` que la isla agrega, con la isla todavía
+  montada, y Atrás restauraba la página de la caché. Ahora la isla lo vuelve a poner tras cada
+  render. **Qué hacer:** nada.
 - **`BlockEditor`: subir un archivo en una página sin `<meta name="csrf-token">` ya no se queda en
   «Loading...» sin aviso** (#1599). Con la protección CSRF apagada (el entorno de pruebas de Rails)
   `csrf_meta_tags` no dibuja nada, y la subida fallaba antes de mandar la petición. Ahora sale sin

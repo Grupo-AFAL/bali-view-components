@@ -1356,11 +1356,11 @@ A page refresh by morph (`turbo_refreshes_with method: :morph`, a `broadcast_ref
 The editor mounts again from what the server drew only when the server drew a **different document** and the editor has **nothing of its own to lose**:
 
 - *A different document* compares only what defines it: `initial_content:`, `html_content:`, `markdown_content:`, `format:`, `editable:`, `input_name:`, and the ids of the containers the table of contents and the threads panel are portaled into. Every other value -- `upload_url:` (a signed GlobalID in it differs on every render), mentions, comment threads, translations, `size:`, plain HTML attributes -- is ignored while the editor is kept, and takes effect the next time it mounts.
-- *Nothing of its own to lose* means the focus is not in the editor, and every edit made in it has come back from the server: a refresh drew the hidden input with the `value` the editor holds, which is the echo of the host's own save. An editor without a hidden input (no `input_name:`) never sees its edits come back, so once edited it keeps its content until the page is visited again.
+- *Nothing of its own to lose* means the focus is not in the editor or its panels, and every edit made in it has come back from the server: a refresh drew the hidden input with a `value` equal, character for character, to what the editor holds -- the echo of the host's own save. A server that stores the content re-serialised (a `jsonb` column reorders keys) never draws that echo, and neither can an editor without a hidden input (no `input_name:`): once edited, such an editor keeps its content until the page is visited again or the server closes it.
 
 A draw the editor keeps out is not lost: it applies at the first refresh after the focus leaves and the edits have come back. Leaving the editor does not apply it by itself; the next refresh does.
 
-A read-only draw is the exception: when the server draws `editable: false`, the editor mounts again at once with the server's content, focus and unsent words included -- what was not sent cannot be sent any more.
+Closing the document is the exception: when the server draws an editable editor `editable: false`, it mounts again at once with the server's content, focus and unsent words included -- what was not sent cannot be sent any more. An editor that was already read-only follows the general rule, so a reply being written in one of its threads is kept.
 
 A host that wants the server's version even while the person is typing renders the editor with an `id` that changes with that version, from the first render on: the morph then replaces the editor instead of updating it. An editor drawn without an `id` is matched to the new one whatever its `id`.
 
