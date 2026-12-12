@@ -6862,6 +6862,7 @@ neither feature enabled and no warning.
 - `editable` - Read-only when false (default: true)
 - `auto_save` - Save automatically while editing (default: true)
 - `auto_save_delay` - Auto-save debounce in ms (default: 30000)
+- `id` - The overlay's `id`, and the prefix of its panel containers' ids (default: none, and the containers are named after `document_url`). Pass one when the same document is open in two editors on one page
 
 See the component class for the full list (`comments`, `export`, `input_name`, `ai_url`, `mentions_url`, `references_url`, ...).
 

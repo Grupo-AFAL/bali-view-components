@@ -1366,7 +1366,7 @@ A host that wants the server's version even while the person is typing renders t
 
 Do not mark the editor `data-turbo-permanent`: Turbo never removes a permanent element, so an editor drawn again under a new `id` stays on the page next to the new one.
 
-`Bali::DocumentEditor` draws its panel containers under new random ids on every render, so under a refresh by morph it mounts again on every refresh where it has nothing of its own to lose, and while it is kept its table of contents and threads panel are left empty.
+`Bali::DocumentEditor` names its panel containers after its `id:`, or else after `document_url:`, so they keep their ids from one render to the next and a refresh by morph keeps the editor with its table of contents and threads panel. Two editors of the same document on one page need an `id:` each.
 
 ### Version compatibility
 

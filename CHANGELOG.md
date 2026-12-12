@@ -292,6 +292,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`DocumentEditor` conserva su editor en un refresco por *morph*** (#1764). Los contenedores del
+  índice y de los hilos llevaban un `id` al azar en cada dibujo, y el editor, que los compara para
+  saber si es otro documento, se volvía a montar en cada refresco (y mientras se conservaba, sus
+  paneles quedaban vacíos). Ahora se llaman como el `id:` del componente o, sin él, como su
+  `document_url:` (`document-editor-documents-42-toc`). **Qué hacer:** nada; quien abra el mismo
+  documento en dos `DocumentEditor` de una página les da un `id:` a cada uno. Ninguna app lee esos
+  `id` (gobierno-corporativo dibuja un solo editor por página).
 - **`BlockEditor`: una subida que falla sin un rechazo del servidor también avisa** (#1764). Un
   error de red, o una respuesta 2xx sin una URL utilizable (un cuerpo que no es JSON, como una página
   de inicio de sesión), no pasaban por el aviso: sólo quedaba el bloque de BlockNote. Ahora sale el
@@ -653,8 +660,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (HTML saneado, Markdown reformateado), el editor conserva lo suyo hasta que se vuelve a visitar
   la página o el servidor lo cierra. En un editor de sólo lectura, el comentario de un lector no
   cuenta como edición. El índice y el panel de hilos se conservan si son internos o si sus
-  contenedores llevan el mismo `id` en cada dibujo; los de `DocumentEditor` no (sus `id` son
-  aleatorios). **Qué hacer:** nada; no marcar el editor
+  contenedores llevan el mismo `id` en cada dibujo, como los de `DocumentEditor`. **Qué hacer:** nada; no marcar el editor
   `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con alguien
   escribiendo le da al editor, desde el primer dibujo, un `id` que cambie con esa versión. En
   afal-apps no cambia nada: `meetings--kept` envuelve el editor y cancela el *morph* antes de que

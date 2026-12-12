@@ -72,7 +72,6 @@ module Bali
         Bali::BlockEditor::Config.warn_stray_keywords(options, component: self.class.name)
 
         @options = options
-        @instance_id = SecureRandom.hex(4)
       end
 
       # Engine route helpers need a view context, which does not exist in `initialize`.
@@ -144,7 +143,7 @@ module Bali
       attr_reader :title, :initial_content, :document_url, :close_url,
                   :versions_url, :restore_version_url, :param_key,
                   :auto_save, :auto_save_delay, :input_name,
-                  :config, :editor_format, :options, :instance_id
+                  :config, :editor_format, :options
 
       # Without a record there is nothing to name in the query string, so `:auto` resolves
       # to nothing and the history panel simply does not render: an off switch beats a
@@ -172,12 +171,19 @@ module Bali
         nil
       end
 
+      # The editor compares these ids at each morph, and a different one reads as a different
+      # document: drawn at random, every refresh remounted it. `document_url:` already names the
+      # document; two editors of the same one on a page tell themselves apart with `id:`.
+      def container_id_prefix
+        @container_id_prefix ||= options[:id].presence || "document-editor-#{document_url.to_s.parameterize}"
+      end
+
       def toc_container_id
-        "document-editor-toc-#{instance_id}"
+        "#{container_id_prefix}-toc"
       end
 
       def comments_container_id
-        "document-editor-comments-#{instance_id}"
+        "#{container_id_prefix}-comments"
       end
 
       def container_attributes
