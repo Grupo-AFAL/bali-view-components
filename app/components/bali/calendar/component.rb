@@ -7,8 +7,11 @@ module Bali
 
       PERIODS = %i[month week day year].freeze
 
+      # The locals every render of `template` gets from the calendar itself.
+      TEMPLATE_LOCALS = %w[events period day].freeze
+
       # Public readers for template access
-      attr_reader :start_date, :period, :start_attribute, :show_date, :template
+      attr_reader :start_date, :period, :start_attribute, :show_date, :template, :template_locals
 
       renders_one :footer
       renders_one :header, ->(route_path: nil, period_switch: true, **options) do
@@ -24,6 +27,8 @@ module Bali
       end
 
       # @param template [String] Path to an HTML template with the content of each day.
+      # @param template_locals [Hash] More locals for every render of `template`, beside
+      #   `events:`, `period:` and `day:`. Naming one of those three raises ArgumentError.
       # @param start_date [Date, String] The date to start the calendar from.
       # @param period [Symbol] The period of the calendar: :month, :week, :day or :year.
       # @param events [Array] Events to display, must respond to `start_attribute`.
@@ -42,6 +47,12 @@ module Bali
       #   drawn beside the month name. Receives the first day of the month and that
       #   month's events. Inside any of the three lambdas `t('.x')` resolves against
       #   the year grid's i18n scope, not the host view's: write the full key.
+      # @param hours [Range, nil] Week view only. `8..18` draws an hour column and every timed
+      #   event at its time, from 8:00 to 18:00 at least — an earlier or later event widens it.
+      #   `template` is then rendered once per event, with `events: [event]`. nil (default)
+      #   keeps the week of day cells.
+      # @param slot_url [Proc, nil] With `hours:` only. `->(time) { url }` turns each empty half
+      #   hour into a link to create an event there; nil, or a nil return, leaves it plain.
       # @param month_size [Symbol] Year view only. Size of one miniature month: :xs,
       #   :sm, :md (default), :lg, :xl — :xs fits many per row, :xl few. The container
       #   decides the count. An unknown level raises ArgumentError.
@@ -49,6 +60,7 @@ module Bali
       # a stray keyword through is what the previous signature did.
       # rubocop:disable Metrics/ParameterLists
       def initialize(template: nil,
+                     template_locals: {},
                      start_date: nil,
                      period: :month,
                      events: [],
@@ -61,9 +73,12 @@ module Bali
                      day_variant: nil,
                      month_summary: nil,
                      month_size: :md,
+                     hours: nil,
+                     slot_url: nil,
                      **_options)
         # rubocop:enable Metrics/ParameterLists
         @template = template
+        @template_locals = template_locals!(template_locals)
         @start_date = normalize_date(start_date)
         @period = normalize_period(period)
         @events = events
@@ -76,6 +91,8 @@ module Bali
         @day_variant = day_variant
         @month_summary = month_summary
         @month_size = month_size
+        @hours = hours!(hours)
+        @slot_url = slot_url
       end
 
       # @return [Array<Date>] All dates to display in the calendar
@@ -151,11 +168,31 @@ module Bali
           start_date: start_date,
           events_by_date: sorted_events,
           template: template,
+          template_locals: template_locals,
           show_date: show_date,
           day_url: @day_url,
           day_variant: @day_variant,
           month_summary: @month_summary,
           month_size: @month_size
+        )
+      end
+
+      def hours?
+        !@hours.nil? && week_view?
+      end
+
+      def hours_grid_component
+        HoursGrid::Component.new(
+          days: filter_week(date_range),
+          events_by_date: sorted_events,
+          hours: @hours,
+          start_attribute: @start_attribute,
+          end_attribute: @end_attribute,
+          template: template,
+          template_locals: template_locals,
+          slot_url: @slot_url,
+          show_date: show_date,
+          date_classes: date_display_classes
         )
       end
 
@@ -185,11 +222,31 @@ module Bali
         case period
         when :year then "year-view"
         when :month then "month-view"
-        else "week-view"
+        else hours? ? "week-view hours-view" : "week-view"
         end
       end
 
       private
+
+      # Raises, like `month_size:`: written in code, and a host's own `period:` would
+      # otherwise lose without a word to the calendar's `:week`.
+      def template_locals!(locals)
+        taken = locals.keys.map(&:to_s) & TEMPLATE_LOCALS
+        return locals if taken.empty?
+
+        raise ArgumentError,
+              "#{self.class}: template_locals cannot name #{taken.join(', ')}; the calendar passes them itself."
+      end
+
+      # Raises, like `month_size:`: written in code, never read off a query string.
+      def hours!(value)
+        return if value.nil?
+        return value if value.is_a?(Range) && value.begin.is_a?(Integer) && value.end.is_a?(Integer) &&
+                        value.begin >= 0 && value.end <= 24 && value.begin < value.end
+
+        raise ArgumentError, "#{self.class}: hours must be a range of whole hours within 0..24, like 8..18; " \
+                             "got #{value.inspect}."
+      end
 
       def month_date_range
         (start_date.beginning_of_month.beginning_of_week..start_date.end_of_month.end_of_week).to_a

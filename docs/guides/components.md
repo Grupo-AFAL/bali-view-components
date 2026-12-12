@@ -537,8 +537,10 @@ that is not `class:` is passed through to the tag.
 
 Dialog overlay for focused interactions. Renders a native `<dialog>` and opens it with
 `showModal()`, so the panel is painted in the top layer, the page behind it is inert, and
-Escape comes from the element. Closing gives the focus back to what opened it; when nothing
-did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
+Escape comes from the element. Opening gives the focus to the content's `autofocus`, else to
+its first control, or to the panel itself when that control is a date or time field (flatpickr),
+whose calendar would open by itself. Closing gives the focus back to what opened it; when
+nothing did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
 `Bali::AppLayout` needs `tabindex="-1"` to take it. See
 [Overlays and the top layer](overlays-and-the-top-layer.md) for what that means for
 anything you render over it.
@@ -586,6 +588,14 @@ open event that names no modal must never open this one alongside the layout's s
 `#main-modal` (#854) — and gives it its own controller instance so the event naming it is
 answered by this dialog and not the first one in the DOM.
 
+**On a page that refreshes by morph**, an open modal or drawer is left as it is, so what the
+reader is looking at or typing does not move under them. A `turbo-frame` with `src:` and
+`refresh: :morph` inside it still reloads, as Turbo reloads that frame anywhere else on the
+page: put there what has to stay current while the panel is open. Closing puts back the
+content of the latest refresh — a remote panel's skeleton, a local panel's server-rendered
+content — so a local panel opened again shows what the page shows, and a form left half
+typed is discarded.
+
 #### Drawer
 
 Slide-in panel from edge of screen. Like `Modal`, a native `<dialog>` opened with
@@ -620,6 +630,13 @@ the browser's own submit does: `f.submit "Approve", name: "decision", value:
 "approve", drawer: true`. `Bali::Button` sends no pair: it renders
 `type="button"` unless given `type: :submit`, and its `name:` is the label, not
 the attribute.
+
+The submit validates when the browser's own would: `novalidate` on the form, or
+`formnovalidate` on the button, sends the form as it is, so a required field left
+empty reaches the server and its errors are the ones shown. It sends the page's
+token (`meta[name="csrf-token"]`) in `X-CSRF-Token`, as Turbo does, so a button
+carrying `name: "_method"` is not refused for a form token minted for another
+method.
 
 ```erb
 <%# In the drawer content %>
@@ -4634,6 +4651,32 @@ a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a 
 carries `method:` (`Bali::Link` with `method: :delete`) is read too, off the link itself, because
 Turbo submits it through a form of its own that carries none of them.
 
+**A list under the message.** `data-bali-confirm-details` names a `<template>` on the page,
+and the dialog shows a copy of its content under the `data-turbo-confirm` text — what the
+action does not undo, say. It is read like the other `data-bali-confirm-*`. The content is
+yours: the classes on it have to be in your Tailwind build, as anything in your views is.
+
+```erb
+<template id="reopen-consequences">
+  <ul class="list-disc space-y-1 pl-5">
+    <li>The email the 12 attendees received stays sent.</li>
+    <li>The 4 tasks created from the action items stay open.</li>
+  </ul>
+</template>
+
+<%= button_to "Reopen", reopen_minute_path(minute), method: :post,
+      form: { data: {
+        turbo_confirm: "The minutes go back to draft. Reopening does not undo:",
+        bali_confirm_title: "Reopen the minutes?",
+        bali_confirm_details: "reopen-consequences"
+      } } %>
+```
+
+A refresh by morph leaves an open dialog where it is. When the form submits to the page (not
+to a `<turbo-frame>`), Turbo itself stops the submission that asked as the refresh's visit
+starts, so accepting that one question sends nothing (#1750); the confirmations after it ask
+and act as usual.
+
 A button the trigger leaves unlabelled reads **Aceptar**/**Cancelar** under
 `<html lang="es">` (or any `es-*`) and **OK**/**Cancel** under any other
 `lang`, or none — taken each time the dialog opens, so a Turbo visit that
@@ -5830,6 +5873,7 @@ Month, week, day, or year calendar that displays events grouped by date, with op
 
 **Options:**
 - `template` - Path to an HTML partial rendered for each day's events (default: nil)
+- `template_locals` - Hash of extra locals for every render of `template`, beside `events:`, `period:` and `day:`; naming one of those three raises `ArgumentError` (default: `{}`)
 - `start_date` - Date or string to center the calendar on (default: `Date.current`)
 - `period` - Calendar view, one of `:month`, `:week`, `:day`, or `:year` (default: `:month`)
 - `events` - Array of events; each must respond to `start_attribute` (default: `[]`)
@@ -5841,10 +5885,106 @@ Month, week, day, or year calendar that displays events grouped by date, with op
 - `day_url` - Year view only. `->(day, events) { url }`; `nil`, or a `nil` return, leaves that day unlinked (default: nil)
 - `day_variant` - Year view only. `->(day, events) { :success }`, a name from `Bali::Color::NAMES` (default: nil)
 - `month_summary` - Year view only. `->(month, events) { "11" }`, drawn beside the month name (default: nil)
+- `hours` - Week view only. A range of whole hours, `8..18`: draws an hour column and every timed event at its time (default: nil, the week of day cells). Not a range within 0..24 raises `ArgumentError`
+- `slot_url` - With `hours` only. `->(time) { url }`; each empty half hour links there to create an event. `nil`, or a `nil` return, leaves it plain (default: nil)
 - `month_size` - Year view only. How big one miniature month gets: `:xs`, `:sm`, `:md`, `:lg`, `:xl` (default: `:md`). Unknown levels raise `ArgumentError`
 
 **Slots:** `header` (navigation with period switch, accepts `route_path:`, `period_switch:`,
-`min_date:` / `max_date:` and `drop_params:`), `footer`.
+`min_date:` / `max_date:`, `drop_params:`, `today:` and `week_range:`, or a block that replaces
+it), `footer`.
+
+**«Today» and the week's days.** Both are off by default. `today: true` draws a «Today» link (the
+`today` key, «Hoy» in Spanish) beside the title, to the period that holds `Date.current`; like the
+arrows it needs `route_path:` and goes disabled when `min_date:` / `max_date:` leave that period
+out. `week_range: true` titles a week with the days its grid shows instead of the month of
+`start_date` — «16 – 20 de noviembre de 2026», «30 de noviembre – 4 de diciembre de 2026»,
+«28 de diciembre de 2026 – 3 de enero de 2027» — counting the weekend only when the grid draws
+it. The month names are the locale's `date.month_names` as they come, lowercase in Spanish; the
+three shapes are the `bali_view.calendar.header.week_range` keys.
+
+```erb
+<% c.with_header(route_path: events_path, today: true, week_range: true) %>
+```
+
+**Your own bar.** A block given to `with_header` replaces Bali's bar — arrows, title and switch —
+and is drawn in its place, inside the calendar's card and above the grid, so it comes first in the
+tab order. That is the way to a switch with a view that is not a calendar («Agenda»), or to links
+that follow your own routes:
+
+```erb
+<% c.with_header do %>
+  <%= render 'events/calendar_toolbar', period: @period %>
+<% end %>
+```
+
+Outside the year view, the phone template (`request.variant = :mobile`) draws neither: it has
+its own day title and arrows, which keep reading `route_path:`, `min_date:` and `max_date:` from
+`with_header`. Its year view draws the header like any other, block and «Today» included.
+
+**Template locals.** The day partial is rendered with `events:`, `period:` (the calendar's own
+— `:week`, `:month`, `:year`, or `:day` on a phone — not your page's) and `day:`. Whatever the
+page worked out once for every day goes in `template_locals:`, and reaches the month and week
+grid, the phone's day view and the year view's hover cards alike, so a partial with strict locals
+can declare it:
+
+```erb
+<%# events/_calendar_day.html.erb %>
+<%# locals: (events:, period:, day:, holidays:) %>
+
+<%= render Bali::Calendar::Component.new(
+  events: @events, template: 'events/calendar_day',
+  template_locals: { holidays: @holidays }
+) %>
+```
+
+**Week with hours.** `hours: 8..18` on `period: :week` turns the week into an agenda: an hour
+column on the left, a line every hour, and each event placed by `start_attribute` /
+`end_attribute` at its time and of its length. The range is the least the grid shows: an event at
+7:30 or until 19:00 widens it for the whole week, so the days stay aligned with the hour column.
+
+```erb
+<%= render Bali::Calendar::Component.new(
+  period: :week, start_date: params[:start_time], weekdays_only: true,
+  events: @meetings, start_attribute: :starts_at, end_attribute: :ends_at,
+  template: 'meetings/calendar_event',
+  hours: 8..18,
+  slot_url: ->(time) { new_meeting_path(starts_at: time.iso8601) }
+) do |c| %>
+  <% c.with_header(route_path: meetings_path, today: true, week_range: true) %>
+<% end %>
+```
+
+- **The template is rendered once per event**, with `events: [event]`, `period: :week`, `day:`
+  and your `template_locals:`, inside a block that already shows the event's time
+  («10:00 – 11:30», a `<time datetime>`). A day partial written for the month view works as it is.
+  Without `template:` a block shows only its time.
+- **Overlapping events** split the column into lanes, side by side; a lane is reused as soon as it
+  is free. There is no «+N»: five events at the same hour are five narrow lanes. A block narrower
+  than 5rem keeps its name in sight and its time for a screen reader only.
+- **The block's frame is Bali's** (`.calendar-event`: background, border, padding); the template
+  fills it and cannot colour it.
+- **Short events** are drawn half an hour long, so their time fits; under an hour the time and
+  the content share one line. An event with no end is a half-hour block at its start.
+- **Dates and events that run past their day** — a holiday stored as a `Date`, an off-site from
+  Tuesday to Thursday, a session from 22:00 to 01:00, an event from midnight to midnight as Outlook
+  stores an all-day one — go in an «All day» row above the hours, on every day they touch, the
+  template once per event as in the hours. A timed one says its span: «22:00 → 01:00» for a
+  night, «Mon 09:00 → Tue 17:00» for anything longer. An event ending at midnight belongs to the
+  day before. Without `template:` the row shows only those spans: a date has nothing to show.
+- **`slot_url:`** makes each half hour no event touches a link, named for a screen reader
+  «Create at 09:30, Monday 16» («Crear a las 09:30, lunes 16»). The callable receives the slot's
+  start in `Time.zone`, on the wall clock like the labels: the day the clock goes back, the 10:00
+  slot is 10:00, not 09:00.
+- **Slots are out of the tab order** (`tabindex="-1"`): the preview's week, 07:00–19:00 on five
+  days, has 102, and in the tab order a Friday event sat behind the 78 of Monday to Thursday.
+  The pointer and a screen reader's browse mode still reach them; the keyboard does not, so the
+  page must offer another way to create — a «New» button beside the calendar.
+- Today's column carries a line at the current time while it falls within the grid.
+- One hour is `--calendar-hour`, 3rem unless you set it; set it on any ancestor of the calendar
+  to make the grid taller or shorter.
+- `hours:` changes nothing on a month, a year, or the phone template, which keeps its day list.
+- Seven columns do not fit a phone: at 390px a block is 29px wide with one lane and 10–12px
+  with several, too narrow to read. A page that phones reach serves the `:mobile` variant there.
 
 **Header bounds.** `min_date:` / `max_date:` (default: nil, no limit) disable the arrow whose
 destination period no longer contains the bound — inclusive on the period, so `min_date:
@@ -5861,8 +6001,8 @@ stale next to the new one — `?year=2026&date=2027-01-01` — so name it in `dr
 events is dimmed; a day with events takes the colour `day_variant` returns, and a day holding
 more than one gets a `has-multiple` dot in the corner — one colour per day, because only the
 host knows which of its own states outranks the others. The `template:` partial is rendered
-inside a hover card on the days that have events, with the same three locals as the month view
-(`events:`, `period:`, `day:`), so one partial serves both. All three lambdas are optional.
+inside a hover card on the days that have events, with the same locals as the month view
+(`events:`, `period:`, `day:` and your `template_locals:`), so one partial serves both. All three lambdas are optional.
 
 ```erb
 <%= render Bali::Calendar::Component.new(
