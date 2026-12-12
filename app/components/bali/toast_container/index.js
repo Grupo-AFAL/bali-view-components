@@ -79,7 +79,11 @@ export class ToastContainerController extends Controller {
   // `.drawer-header` is the row `drawer/component.html.erb` renders for a title.
   clearHeader (host) {
     const header = host.querySelector('.drawer-header')
-    if (!header) return
+    if (!header) {
+      // The stack can move on from a drawer to a dialog opened over it.
+      this.element.style.removeProperty(HEADER_BOTTOM)
+      return
+    }
 
     this.element.style.setProperty(HEADER_BOTTOM, `${Math.max(0, header.getBoundingClientRect().bottom)}px`)
   }

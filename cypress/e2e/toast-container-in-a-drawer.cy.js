@@ -42,6 +42,27 @@ describe('ToastContainer in an open drawer', () => {
     })
   })
 
+  it('drops the offset when it moves on to a dialog opened over the drawer', () => {
+    cy.visit(`${PREVIEW}?position=top_end`)
+    inTheDrawer()
+
+    cy.document().then(doc => {
+      const dialog = doc.createElement('dialog')
+      dialog.id = 'over-the-drawer'
+      dialog.innerHTML = '<p>Discard the changes?</p><button type="button">Discard</button>'
+      doc.body.appendChild(dialog)
+      dialog.showModal()
+
+      const stack = doc.getElementById('drawer-toasts')
+      stack.appendChild(stack.querySelector('.toast-component').cloneNode(true))
+    })
+
+    cy.get('#drawer-toasts').should($stack => {
+      expect($stack[0].parentElement.id, 'moved into the dialog on top').to.equal('over-the-drawer')
+      expect(getComputedStyle($stack[0]).marginTop).to.equal('0px')
+    })
+  })
+
   it('leaves the bottom stack and a drawer without a header where they were', () => {
     cy.visit(`${PREVIEW}?position=bottom_end`)
     inTheDrawer()
