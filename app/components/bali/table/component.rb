@@ -5,6 +5,11 @@ module Bali
     class Component < ApplicationViewComponent
       TABLE_CLASSES = "table table-zebra min-w-full"
       CONTAINER_CLASSES = "overflow-x-auto table-component"
+
+      # Only while the table is empty, for the empty state's `100cqw` (#1696). A container's
+      # width stops depending on its content: in a parent that sizes to it (a flex row, `w-fit`)
+      # the box of an empty table measured 170px without it and 0px with it.
+      EMPTY_CONTAINER_CLASSES = "@container"
       STICKY_CLASSES = "overflow-visible [&_table]:overflow-x-auto " \
                        "[&_thead_tr]:sticky [&_thead_tr]:bg-base-100 [&_thead_tr]:top-[3.75rem]"
 
@@ -108,7 +113,8 @@ module Bali
       #   keys and `with_row(group:)` keeps carrying the raw value.
       # @param group_label [Proc, nil] The escape hatch, for when the label does not come from
       #   a key per value (a date, a range, an id that has to be resolved). It receives the
-      #   raw value and returns the label. Wins over `group_i18n_scope:`.
+      #   raw value and returns the label. Wins over `group_i18n_scope:`. It is asked about the
+      #   NULL band too, with `nil`: a blank answer leaves that band on `.ungrouped`.
       # @param collapsible_groups [Boolean] Each group band becomes a button that folds and
       #   unfolds its rows (`table-groups` controller). Without JS everything stays visible:
       #   the server never hides a row, it only marks the state on the button.
@@ -174,6 +180,7 @@ module Bali
       # as one. `detach_data` because `prepend_controller` writes into `options[:data]` in
       # place.
       def table_container_options
+        return prepend_class_name(@table_container_options.dup, EMPTY_CONTAINER_CLASSES) if rows.empty?
         return @table_container_options unless collapsible_groups? && grouped?
 
         prepend_controller(detach_data(@table_container_options), "table-groups")
@@ -191,8 +198,13 @@ module Bali
         headers.reject(&:hidden)
       end
 
+      # The form is asked too: grouped by an optional column, a page whose rows are all NULL
+      # carries no other trace of the grouping, and came out as a flat table (#1614). Asked only
+      # if it answers: `form:` is duck-typed, and the empty state needs nothing but
+      # `active_filters?` and `id` from it.
       def grouped?
-        rows.any? { |row| !row.group.nil? }
+        rows.any? { |row| !row.group.nil? } ||
+          (@form.respond_to?(:group_by_applied?) && @form.group_by_applied?)
       end
 
       # Consecutive rows sharing the same `group:` value collapse into one
@@ -241,10 +253,12 @@ module Bali
       # `group_token` (the group's select-all) also keeps being derived from the value and not
       # from its translation.
       #
-      # `nil` is SQL NULL's band and goes through neither of the two: it already has its own
-      # translatable key, `.ungrouped`.
+      # `nil` is SQL NULL's band, and `.ungrouped` is one key for every table: only the host
+      # knows it is "No program" here (#1614). `group_label:` is asked first, and a blank answer
+      # —what a callable written before it was asked returns for `nil`— keeps that key.
+      # `group_i18n_scope:` is not asked: `"scope."` would look up the whole scope.
       def group_label(value)
-        return t(".ungrouped") if value.nil?
+        return @group_label&.call(nil).to_s.presence || t(".ungrouped") if value.nil?
         return @group_label.call(value).to_s if @group_label
         return I18n.t("#{@group_i18n_scope}.#{value}") if @group_i18n_scope
 

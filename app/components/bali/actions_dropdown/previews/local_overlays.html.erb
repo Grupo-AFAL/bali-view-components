@@ -1,7 +1,8 @@
 <div class="flex justify-center items-start min-h-[320px] p-8">
   <%= render Bali::ActionsDropdown::Component.new do |c|
     c.with_item(name: 'Edit', icon: 'edit', href: '#')
-    c.with_item(name: 'Approve', icon: 'check', href: '/approve', method: :post)
+    c.with_item(name: 'Approve', icon: 'check', href: '/approve', method: :post,
+                confirm: 'Approve this request?')
     c.with_item(name: 'Edit health', icon: 'heart-pulse',
                 modal: { id: 'health-modal', local: true })
     c.with_item(name: 'Notes', icon: 'file', drawer: { id: 'notes-drawer', local: true })

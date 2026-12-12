@@ -337,9 +337,11 @@ describe('FiltersController: portaled widgets inside the panel', () => {
     cy.get(panel).should('not.have.class', 'hidden')
   })
 
-  // The control: a real click outside still closes the panel.
+  // The control: a real click outside still closes the panel. On the body's top-left, its
+  // 1rem padding above the toolbar the panel hangs from: its bottom-right is wherever the
+  // page ends, and once that falls past the viewport Cypress refuses the click.
   it('still closes on a real outside click', () => {
-    cy.get('body').click('bottomRight')
+    cy.get('body').click('topLeft')
 
     cy.get(panel).should('have.class', 'hidden')
   })

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "input_name_option_test"
 
 # The accessibility contract every `*_group` owes its caller:
 #
@@ -85,6 +86,30 @@ class BaliFormBuilderAccessibleNameContractTest < FormBuilderTestCase
     "radio_group" => ->(b, o) { b.radio_group(:name, [ %w[One 1] ], **o) },
     "range_group" => ->(b, o) { b.range_group(:name, **o) }
   }.freeze
+
+  # The families that take `input_id:`.
+  LISTABLE = BaliFormBuilderInputNameOptionTest::RENAMES
+             .except(*BaliFormBuilderInputNameOptionTest::IGNORES_INPUT_ID.keys).freeze
+
+  # A list of rows that repeats one attribute with no `fields_for` index tells its
+  # rows apart by `input_id:` alone. The fieldset, the caption and the two messages
+  # took their ids from the attribute, so every row repeated them, and the second
+  # row's `aria-describedby` named the first row's error (#1627).
+  def test_rows_told_apart_by_input_id_share_no_id_and_point_at_their_own
+    broken = LISTABLE.filter_map do |name, render|
+      rows = %w[0 1].map do |n|
+        render.call(errored_on_every_attribute_builder,
+                    { input_id: "row_#{n}", input_name: "rows[#{n}][value]", label: "Value", help: "Help" }).to_s
+      end
+      repeated = rows.flat_map { |html| element_ids(html) }.tally.select { |_, count| count > 1 }.keys
+      next "#{name}: repeats #{repeated.inspect}" if repeated.any?
+
+      dangling = rows.flat_map { |html| dangling_references(fragment(html)) }
+      "#{name}: points outside its own row at #{dangling.inspect}" if dangling.any?
+    end
+
+    assert_empty broken, "Rows of a list that are not told apart:\n#{broken.join("\n")}"
+  end
 
   def test_every_group_caption_reaches_the_control_it_names
     unnamed = GROUPS.filter_map do |name, (render, expectation)|
@@ -238,6 +263,22 @@ class BaliFormBuilderAccessibleNameContractTest < FormBuilderTestCase
     return "#{name}: the wrapping <label> contributes no text" if label.text.strip.empty?
 
     nil
+  end
+
+  def dangling_references(document)
+    references = document.css("label[for]").map { |node| node["for"] } +
+                 document.css("[aria-labelledby], [aria-describedby]").flat_map do |node|
+                   "#{node["aria-labelledby"]} #{node["aria-describedby"]}".split
+                 end
+    references.reject { |id| document.at_css("##{CSS.escape_id(id)}") }
+  end
+
+  def errored_on_every_attribute_builder
+    movie = Movie.new
+    %i[name budget release_date synopsis duration rating indie status].each do |attribute|
+      movie.errors.add(attribute, "is wrong")
+    end
+    Bali::FormBuilder.new("movie", movie, view_context, {})
   end
 
   def fragment(html)

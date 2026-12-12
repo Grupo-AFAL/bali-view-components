@@ -4,6 +4,7 @@ module Bali
   module DeleteLink
     class Component < ApplicationViewComponent
       include Bali::DeprecatedIconName
+      include Bali::DetachedForm
 
       class MissingURL < StandardError; end
 
@@ -149,10 +150,6 @@ module Bali
         @in_form
       end
 
-      def form_id
-        @form_id ||= "delete-link-form-#{SecureRandom.hex(4)}"
-      end
-
       def button_classes
         if @plain
           # The default's `<form>` is `inline-block`, which keeps a `flex` button inline.
@@ -178,15 +175,6 @@ module Bali
 
       def button_options
         @options.except(:class)
-      end
-
-      # Turbo reads `data-turbo` off the submitter's ancestors too, and this button sits in the
-      # outer form: an outer `data-turbo="false"`, usual on an upload form, would send the DELETE
-      # without Turbo, and so without the confirm.
-      def in_form_button_options
-        options = prepend_controller(detach_data(button_options), "delete-link")
-        options[:data][:turbo] = true unless options[:data].key?(:turbo)
-        prepend_action(options, "delete-link#placeForm")
       end
 
       private
