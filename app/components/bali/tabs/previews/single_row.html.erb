@@ -1,0 +1,15 @@
+<div class="max-w-xs space-y-8">
+  <%= render Bali::Tabs::Component.new(style: style, wrap: false, label: "Administration", id: "single-row-links") do |tabs| %>
+    <% tabs.with_tab(title: "Who can organize", href: "/tab1") %>
+    <% tabs.with_tab(title: "Cost of minutes", count: 3, href: "/tab2") %>
+    <% tabs.with_tab(title: "App releases", href: "/tab3") %>
+    <% tabs.with_tab(title: "Devices", count: 0, href: "/tab4", active: true) %>
+  <% end %>
+
+  <%= render Bali::Tabs::Component.new(style: style, wrap: false, id_prefix: "single-row", id: "single-row-panels") do |tabs| %>
+    <% tabs.with_tab(title: "Who can organize") { tag.p("Organizers") } %>
+    <% tabs.with_tab(title: "Cost of minutes") { tag.p("Costs") } %>
+    <% tabs.with_tab(title: "App releases") { tag.p("Releases") } %>
+    <% tabs.with_tab(title: "Devices", active: true) { tag.p("Devices") } %>
+  <% end %>
+</div>

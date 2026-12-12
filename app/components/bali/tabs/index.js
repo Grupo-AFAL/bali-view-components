@@ -8,15 +8,32 @@ import { get } from '@rails/request.js'
   Supports keyboard navigation with arrow keys.
 */
 export class TabsController extends Controller {
-  static targets = ['tab', 'tabContent']
+  // `strip`: component.rb#strip_data, present only with `wrap: false`.
+  static targets = ['tab', 'tabContent', 'strip']
   // component.rb#translations_json
   static values = { translations: Object }
 
   connect () {
+    this.revealActiveTab()
     if (!this.hasTabTarget) return
 
     this._loadActiveTabContent()
     this.element.addEventListener('keydown', this.handleKeydown)
+  }
+
+  // A row that scrolls sideways can open with the active tab past its edge.
+  // `scrollLeft` and not `scrollIntoView`, which would scroll the page as well.
+  // `.tab-active` is what Trigger::Component#classes marks the active tab with.
+  revealActiveTab () {
+    if (!this.hasStripTarget) return
+
+    const strip = this.stripTarget
+    const active = strip.querySelector(':scope > .tab-active')
+    if (!active || strip.scrollWidth <= strip.clientWidth) return
+
+    const stripBox = strip.getBoundingClientRect()
+    const tabBox = active.getBoundingClientRect()
+    strip.scrollLeft += tabBox.left - stripBox.left - (strip.clientWidth - tabBox.width) / 2
   }
 
   disconnect () {
@@ -50,6 +67,9 @@ export class TabsController extends Controller {
 
     const newTab = this.tabTargets[newIndex]
     newTab.focus()
+    // trigger/component.rb#disable: focused, so its reason is read, but the open panel stays.
+    if (newTab.getAttribute('aria-disabled') === 'true') return
+
     this._hideAllTabs()
     this._openTab({ index: newIndex }, newTab)
   }

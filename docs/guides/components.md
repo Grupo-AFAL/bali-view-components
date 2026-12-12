@@ -537,8 +537,10 @@ that is not `class:` is passed through to the tag.
 
 Dialog overlay for focused interactions. Renders a native `<dialog>` and opens it with
 `showModal()`, so the panel is painted in the top layer, the page behind it is inert, and
-Escape comes from the element. Closing gives the focus back to what opened it; when nothing
-did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
+Escape comes from the element. Opening gives the focus to the content's `autofocus`, else to
+its first control, or to the panel itself when that control is a date or time field (flatpickr),
+whose calendar would open by itself. Closing gives the focus back to what opened it; when
+nothing did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
 `Bali::AppLayout` needs `tabindex="-1"` to take it. See
 [Overlays and the top layer](overlays-and-the-top-layer.md) for what that means for
 anything you render over it.
@@ -586,6 +588,14 @@ open event that names no modal must never open this one alongside the layout's s
 `#main-modal` (#854) — and gives it its own controller instance so the event naming it is
 answered by this dialog and not the first one in the DOM.
 
+**On a page that refreshes by morph**, an open modal or drawer is left as it is, so what the
+reader is looking at or typing does not move under them. A `turbo-frame` with `src:` and
+`refresh: :morph` inside it still reloads, as Turbo reloads that frame anywhere else on the
+page: put there what has to stay current while the panel is open. Closing puts back the
+content of the latest refresh — a remote panel's skeleton, a local panel's server-rendered
+content — so a local panel opened again shows what the page shows, and a form left half
+typed is discarded.
+
 #### Drawer
 
 Slide-in panel from edge of screen. Like `Modal`, a native `<dialog>` opened with
@@ -620,6 +630,13 @@ the browser's own submit does: `f.submit "Approve", name: "decision", value:
 "approve", drawer: true`. `Bali::Button` sends no pair: it renders
 `type="button"` unless given `type: :submit`, and its `name:` is the label, not
 the attribute.
+
+The submit validates when the browser's own would: `novalidate` on the form, or
+`formnovalidate` on the button, sends the form as it is, so a required field left
+empty reaches the server and its errors are the ones shown. It sends the page's
+token (`meta[name="csrf-token"]`) in `X-CSRF-Token`, as Turbo does, so a button
+carrying `name: "_method"` is not refused for a form token minted for another
+method.
 
 ```erb
 <%# In the drawer content %>
@@ -1127,7 +1144,8 @@ second set's `aria-controls` names the first set's panels.
 
 **Tabs that navigate** — every trigger has an `href:`, so the click leaves the page. There is
 no panel to control, so this renders `<nav aria-label>` with plain links and
-`aria-current="page"` on the active one, and no Stimulus controller.
+`aria-current="page"` on the active one, and no Stimulus controller (except with
+`wrap: false`, below).
 
 ```erb
 <%= render Bali::Tabs::Component.new(style: :border, label: "Project sections") do |tabs| %>
@@ -1173,6 +1191,35 @@ same semantic table every other `color:` takes (`:neutral :primary :secondary :a
 <% tabs.with_tab(title: "Discovery", count: 3, count_color: :warning, href: discovery_path) %>
 ```
 
+**Disabled tabs.** A bar that always shows the same tabs disables the ones that do not apply
+yet, with the reason. `disabled: true` renders no link and no panel (its block is never
+rendered), and says so with `aria-disabled`; it is never active, whatever `active:` or the URL
+say, and among panel tabs an `active: true` on it opens the first enabled tab. The tab stays reachable
+from the keyboard (Tab among links, the arrows among panel tabs), because `disabled_reason:`
+is a tooltip on hover and focus and the tab's accessible description. A disabled tab needs no
+`href:`.
+
+```erb
+<%= render Bali::Tabs::Component.new(label: "Initiative") do |tabs| %>
+  <% tabs.with_tab(title: "Summary", href: initiative_path(@initiative)) %>
+  <% tabs.with_tab(title: "Approval", disabled: true,
+                   disabled_reason: "Opens once the business case is complete") %>
+<% end %>
+```
+
+**One row on a phone.** daisyUI's tabs wrap: the ones that do not fit drop to the next row,
+and on a phone two long tabs stacked one per row read as a list of links. `wrap: false` keeps
+them in one row that scrolls sideways, each tab at its natural width, and opens the row scrolled
+to the active tab (the `tabs` controller comes along for that, in navigation mode too). It works
+with panels as well.
+
+```erb
+<%= render Bali::Tabs::Component.new(label: "Administration", wrap: false) do |tabs| %>
+  <% tabs.with_tab(title: "Who can organize", href: organizers_path) %>
+  <% tabs.with_tab(title: "Cost of minutes and items", href: costs_path) %>
+<% end %>
+```
+
 **Mixing the two raises `ArgumentError`.** A `role="tablist"` where half the children are
 links leaving the page and half own a panel is not a widget ARIA describes, and it used to
 render in silence. Split it into two components, or drop `href:` from all of them.
@@ -1181,9 +1228,10 @@ render in silence. Split it into two components, or drop `href:` from all of the
 - `style` - `:default`, `:border` (default), `:box`, `:lift`
 - `size` - `:xs`, `:sm`, `:md` (default), `:lg`, `:xl`
 - `label` - Accessible name for the `<nav>` in navigation mode. Pass it whenever a page has more than one; defaults to `bali_view.tabs.navigation`. Ignored when the tabs have panels (default: nil)
+- `wrap` - `false` keeps the tabs in one row that scrolls sideways, opened on the active tab, instead of wrapping onto more rows (default: `true`)
 - `**options` - Additional HTML attributes for the wrapper
 
-**Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, **options)`.
+**Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, disabled:, disabled_reason:, **options)`.
 In panel mode the tab's `**options` go to its `role="tabpanel"` div; in navigation mode they
 go to the `<a>`. `turbo_action:` only applies in navigation mode (default `:advance`,
 `false` omits it).
@@ -1216,11 +1264,29 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 <% end %>
 ```
 
+**A value that is saved** — "Room / Remote" stored on a record, saved on the click — is not
+a link: a GET must not change data. `with_option` renders each choice as a submit button of
+*your* form, named after the switch's `param:` and carrying its `value:`; the saved one gets
+`aria-pressed="true"`, the rest `"false"`. Same look, no JavaScript. `value: ""` is a value
+too ("automatic", "none"). A switch holds either views or options, never both, and options
+without `param:` raise.
+
+```erb
+<%= form_with url: participant_place_path(participant), method: :patch do %>
+  <%= render Bali::ViewSwitch::Component.new(aria_label: "Where Ana will be", param: :place) do |switch| %>
+    <% switch.with_option(name: "Automatic", value: "", active: participant.place.nil?) %>
+    <% switch.with_option(name: "Room", value: "room", active: participant.place == "room") %>
+    <% switch.with_option(name: "Remote", value: "remote", active: participant.place == "remote") %>
+  <% end %>
+<% end %>
+```
+
 **Options:**
 - `aria_label` - Accessible label for the button group (required)
 - `size` - Button size: `:xs`, `:sm`, `:md`, `:lg`, `:xl` (default: `:sm`)
 - `icon_only` - `true` for square icon-only buttons at every size, or `:responsive` to collapse only the label below `sm` (what `DataTable` uses: above `sm` the switch shrinks instead of folding into the `⋯` menu; below, it sits in the `⋯`, icons only). Either way each view's `name:` becomes the native tooltip (`title`) and the accessible label, so the buttons never lose their accessible name (default: `false`)
 - `mode` - `:navigation` for sibling views of the same content — the active view gets `aria-current="page"`. `:selector` for a control that slices the data shown (year, scenario, months window) — the active view gets `aria-current="true"` ("the current item of a set"). The links navigate either way; only the announced semantics change. Never `aria-pressed`: browsers discard it on links (default: `:navigation`)
+- `param` - Name of the form field the `with_option` buttons submit, e.g. `"participant[place]"`. Required with `with_option` (default: `nil`)
 - `**options` - Additional HTML attributes for the container `div`
 
 **Each `with_view`:**
@@ -1229,6 +1295,13 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 - `href` - Path this view links to
 - `active` - Explicit active state; when omitted it is autodetected by matching the request path against `href` (query strings ignored)
 - `**options` - Additional HTML attributes for the link, e.g. `data: { turbo_action: "replace" }`
+
+**Each `with_option`:**
+- `name` - Label of the option (visible text, or tooltip + `aria-label` when `icon_only`)
+- `value` - Submitted as the value of `param`
+- `icon` - Icon name rendered before the label (default: `nil`)
+- `active` - Whether this is the value saved now; there is no path to detect it from (default: `false`)
+- `**options` - Additional HTML attributes for the `<button>`, e.g. `form: "place_form"`
 
 #### Dropdown
 
@@ -1361,10 +1434,34 @@ title, or a free content block for arbitrary markup.
 <% end %>
 ```
 
+**In a narrow strip.** A label wider than its share of the strip widens its own column and the
+others give it room, so it is never cut at the strip's edge. Each step keeps `--step-gutter`
+(`.25rem`) either side so labels do not touch; change it through that variable, not with
+`px-*`, which the line does not follow. `class: "min-w-16"` on a step brings back daisyUI's
+4rem floor.
+
+**Steps that link.** A step with `href:` is a link over the whole step, circle included,
+and the list is wrapped in a `<nav>` named by `label:`. `current_page:` marks the step whose
+page is open with `aria-current="page"`; it is independent of `current:`, which says how far
+the flow got (a meeting on its third stage can show its first). There is no detection from the
+URL: stages told apart by the query string (`?tab=`) would all match. Steps with and without
+`href:` can share a stepper.
+
+```erb
+<%= render Bali::Stepper::Component.new(current: 2, label: "Meeting stages") do |s| %>
+  <% Meetings::Stages::NAMES.each do |name| %>
+    <% s.with_step(title: t(".stages.#{name}"), href: meeting_path(@meeting, tab: name),
+                   current_page: name == @tab,
+                   link_options: { data: { turbo_frame: "meeting_tab", turbo_action: "advance" } }) %>
+  <% end %>
+<% end %>
+```
+
 **Options:**
 - `current` - Zero-based index of the active step
 - `orientation` - `:horizontal` (default) or `:vertical`
 - `color` - DaisyUI step color for completed/active steps
+- `label` - Accessible name of the `<nav>` once any step has `href:` (default: `bali_view.stepper.navigation`, "Steps")
 
 **Step options:**
 - `title` - The step's name (required)
@@ -1374,6 +1471,9 @@ title, or a free content block for arbitrary markup.
   leaves the step exactly as one declared with no block at all. Blank is read off
   the rendered string, so markup that shows no text (a Stimulus mount, a hidden
   field) does keep the wrapper.
+- `href` - Makes the whole step a link. Controls inside its block stay clickable
+- `current_page` - `aria-current="page"` on that step's link (default: `false`)
+- `link_options` - HTML attributes for the `<a>`, e.g. `data: { turbo_frame: }`
 - HTML attributes for the `li` pass through
 
 #### WorkflowSteps
@@ -4550,6 +4650,32 @@ The `data-bali-confirm-*` are read off the button that submits, then off its for
 a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link that already
 carries `method:` (`Bali::Link` with `method: :delete`) is read too, off the link itself, because
 Turbo submits it through a form of its own that carries none of them.
+
+**A list under the message.** `data-bali-confirm-details` names a `<template>` on the page,
+and the dialog shows a copy of its content under the `data-turbo-confirm` text — what the
+action does not undo, say. It is read like the other `data-bali-confirm-*`. The content is
+yours: the classes on it have to be in your Tailwind build, as anything in your views is.
+
+```erb
+<template id="reopen-consequences">
+  <ul class="list-disc space-y-1 pl-5">
+    <li>The email the 12 attendees received stays sent.</li>
+    <li>The 4 tasks created from the action items stay open.</li>
+  </ul>
+</template>
+
+<%= button_to "Reopen", reopen_minute_path(minute), method: :post,
+      form: { data: {
+        turbo_confirm: "The minutes go back to draft. Reopening does not undo:",
+        bali_confirm_title: "Reopen the minutes?",
+        bali_confirm_details: "reopen-consequences"
+      } } %>
+```
+
+A refresh by morph leaves an open dialog where it is. When the form submits to the page (not
+to a `<turbo-frame>`), Turbo itself stops the submission that asked as the refresh's visit
+starts, so accepting that one question sends nothing (#1750); the confirmations after it ask
+and act as usual.
 
 A button the trigger leaves unlabelled reads **Aceptar**/**Cancelar** under
 `<html lang="es">` (or any `es-*`) and **OK**/**Cancel** under any other
