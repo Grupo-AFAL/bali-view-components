@@ -28,6 +28,7 @@ export class PopoverController extends Controller {
   connect () {
     this.panel = this.panelTarget
     document.addEventListener('click', this.onDocumentClick, true)
+    document.addEventListener('keydown', this.onDocumentKeydown)
     this.element.addEventListener('keydown', this.onKeydown)
     this.element.addEventListener('focusout', this.onFocusOut)
     this.element.addEventListener('mousedown', this.onMousedown)
@@ -67,6 +68,7 @@ export class PopoverController extends Controller {
 
   disconnect () {
     document.removeEventListener('click', this.onDocumentClick, true)
+    document.removeEventListener('keydown', this.onDocumentKeydown)
     this.element.removeEventListener('keydown', this.onKeydown)
     this.element.removeEventListener('focusout', this.onFocusOut)
     this.element.removeEventListener('mousedown', this.onMousedown)
@@ -75,6 +77,7 @@ export class PopoverController extends Controller {
     this.release(this.anchor)
     this.anchor = null
     if (this.panel.parentElement !== this.element) this.element.append(this.panel)
+    this.panel.hidden = true
   }
 
   get isOpen () {
@@ -122,6 +125,7 @@ export class PopoverController extends Controller {
   }
 
   onShow = () => {
+    this.panel.hidden = false
     this.tippy.popper.append(this.panel)
   }
 
@@ -136,6 +140,7 @@ export class PopoverController extends Controller {
   // Unmounting took the popper, and the panel in it, out of the page.
   onHidden = () => {
     const { anchor, reason } = this
+    this.panel.hidden = true
     this.element.append(this.panel)
     this.release(anchor)
     if (this.focusWasInside && anchor instanceof window.Element && anchor.isConnected) anchor.focus()
@@ -207,6 +212,20 @@ export class PopoverController extends Controller {
       // No preventDefault: closing puts the focus on the trigger, and the browser's Tab goes on.
       this.close('focusout')
     }
+  }
+
+  // Over a selection nothing has the focus, or the box the words were pressed in does, and Tab
+  // went from the words to the next control in the page — a transcript line's own buttons —
+  // instead of into the panel.
+  onDocumentKeydown = event => {
+    if (event.key !== 'Tab' || event.shiftKey || !this.isOpen || this.anchor instanceof window.Element) return
+
+    const active = document.activeElement
+    const around = this.anchor.commonAncestorContainer
+    if (active && active !== document.body && !(around && active.contains(around))) return
+
+    event.preventDefault()
+    this.focusPanel()
   }
 
   // `relatedTarget` is null when the window loses the focus or the focused control hides. Another

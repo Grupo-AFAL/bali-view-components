@@ -9,7 +9,7 @@ class BaliPopoverComponentTest < ComponentTestCase
     render_inline(Bali::Popover::Component.new(id: "line-people")) { "Menu" }
 
     assert_selector('div#line-people.popover-component[data-controller="popover"]')
-    assert_selector('#line-people > .popover-panel[data-popover-target="panel"][tabindex="-1"]', text: "Menu")
+    assert_selector('#line-people > .popover-panel[data-popover-target="panel"][tabindex="-1"][hidden]', text: "Menu", visible: :all)
   end
 
   def test_without_an_id_no_trigger_could_name_it
@@ -20,7 +20,7 @@ class BaliPopoverComponentTest < ComponentTestCase
     render_inline(Bali::Popover::Component.new(id: "picker", class: "w-[32rem]", role: "dialog",
                                                aria: { label: "Pick values" })) { "Panel" }
 
-    assert_selector('.popover-panel.w-\[32rem\][role="dialog"][aria-label="Pick values"]')
+    assert_selector('.popover-panel.w-\[32rem\][role="dialog"][aria-label="Pick values"]', visible: :all)
     assert_no_selector(".popover-component.w-\\[32rem\\]")
   end
 

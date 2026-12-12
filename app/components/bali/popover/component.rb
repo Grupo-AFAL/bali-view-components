@@ -30,9 +30,12 @@ module Bali
         options.merge(id: @id, class: "popover-component")
       end
 
+      # `hidden`, not a rule in the component's sheet: a host's `class: "flex"` on the panel would
+      # beat that and show it parked; preflight's `[hidden]` is `!important`.
       def panel_attributes
         @options.except(:data).merge(
           class: class_names("popover-panel", @options[:class]),
+          hidden: true,
           tabindex: -1,
           data: { popover_target: "panel" }
         )

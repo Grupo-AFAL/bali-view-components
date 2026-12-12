@@ -9,12 +9,14 @@
       "Cerramos con asuntos generales y la fecha de la próxima sesión.",
       "La secretaria lee el acta y se aprueba por unanimidad.",
       "Se levanta la sesión a las doce con quince minutos."
-    ].each do |line| %>
-      <p class="text-sm" data-text-selection-demo-target="line"><%= line %></p>
+    ].each_with_index do |line, index| %>
+      <div class="flex items-start gap-2">
+        <%= render Bali::Button::Component.new(icon: "play", size: :xs, variant: :ghost, aria: { label: "Listen to line #{index + 1}" }) %>
+        <p class="text-sm" data-text-selection-demo-target="line"><%= line %></p>
+      </div>
     <% end %>
   </div>
 
-  <%# Right after the text, so Tab from a selection reaches the action. %>
   <%= render Bali::Popover::Component.new(id: "spelling-action", class: "w-auto p-1") do %>
     <%= render Bali::Button::Component.new(name: "Spelled as…", icon: "spell-check", size: :sm, variant: :primary,
                                            responsive: false, data: { action: "text-selection-demo#spell" }) %>

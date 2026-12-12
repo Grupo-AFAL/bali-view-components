@@ -1,11 +1,7 @@
-/* The wrapper holds the controller and never moves; while closed, the panel is parked in it
- * (index.js), and while open, it sits in tippy's positioner, which is also appended here. */
+/* The wrapper holds the controller and never moves; while closed, the panel is parked in it,
+ * hidden (index.js), and while open, it sits in tippy's positioner, also appended here. */
 .popover-component {
   display: contents;
-}
-
-.popover-component > .popover-panel {
-  display: none;
 }
 
 .popover-panel {

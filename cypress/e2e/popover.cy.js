@@ -223,6 +223,7 @@ describe('Popover', () => {
       })
     })
 
+    // The line's own buttons follow the words in the page, as in a transcript.
     it('is the next Tab stop while the selection is there', () => {
       cy.then(() => pressKey('Tab'))
       cy.focused().should('contain.text', 'Spelled as')

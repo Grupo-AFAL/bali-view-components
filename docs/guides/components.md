@@ -4980,7 +4980,7 @@ with Tippy.js (an optional peer, as for Tooltip and HoverCard).
 - `id` - what the triggers name in `aria-controls` (required)
 - `class:`, `role:`, `aria:` and any other attribute land on the panel. Its width defaults to
   `w-80` in the component's stylesheet, so a host's `class: "w-96"` or `"w-[32rem]"` wins
-  without `!`.
+  without `!`; a `display` class (`flex flex-col`) is fine too, the closed panel is `hidden`.
 - `data:` lands on the element that holds the controller. That element stays where it was
   rendered; the panel moves into the positioner while open and back while closed, so a host
   controller goes on this element or above it, and finds its targets in the panel either way.
@@ -5009,9 +5009,9 @@ trigger.
 **Anchored to a text selection.** From a host controller with a `popover` outlet, `open(range)`
 takes a `Range` (anything with `getBoundingClientRect()`): the panel floats under the selected
 words and follows them, and `close()` takes it away. Which selections get it is the host's to
-decide, usually on `selectionchange@document`. A press on the panel keeps the selection; Tab
-reaches it while the selection is there when the popover is rendered right after the text. Over a
-selection a press outside does not close it — the selection changes, and the host decides.
+decide, usually on `selectionchange@document`. A press on the panel keeps the selection, and Tab
+from the selected words goes into the panel, wherever the popover is rendered. Over a selection a
+press outside does not close it — the selection changes, and the host decides.
 
 ```js
 static outlets = ['popover']

@@ -8,9 +8,9 @@
                                            aria: { controls: "condition-picker", haspopup: "dialog", expanded: false }) %>
   </div>
 
-  <%= render Bali::Popover::Component.new(id: "condition-picker", class: width, role: "dialog", aria: { label: "Pick values" },
+  <%= render Bali::Popover::Component.new(id: "condition-picker", class: "#{width} flex flex-col gap-2", role: "dialog", aria: { label: "Pick values" },
                                           data: { action: "bali:popover:opened->popover-demo#log bali:popover:closed->popover-demo#log" }) do %>
-    <input type="search" class="input input-sm w-full mb-2" placeholder="Search a value" aria-label="Search a value" autofocus>
+    <input type="search" class="input input-sm w-full" placeholder="Search a value" aria-label="Search a value" autofocus>
     <fieldset class="space-y-1">
       <% { "Ventas" => 12, "Operaciones" => 7, "Finanzas" => 3 }.each do |value, count| %>
         <label class="flex items-center gap-2 text-sm">
