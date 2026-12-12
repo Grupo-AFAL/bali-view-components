@@ -323,7 +323,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a poner el panel del servidor en el envoltorio, visible por `:focus-within` junto al popper (o
   al enfocar el disparador de uno cerrado), y dejaba `aria-expanded="false"` con el menú abierto.
   Un refresco por morph se llevaba además el popper abierto. Ahora uno abierto conserva su panel y
-  el foco, también a través de un refresco; uno cerrado toma el del servidor. **Qué hacer:** nada.
+  el foco, también a través de un refresco, y toma el último panel del servidor la próxima vez que
+  se abre; uno cerrado lo toma al abrirse. **Qué hacer:** nada.
 - **`Dropdown` con `close_on_click: false`: el foco que sale de un `slim_select_group` del panel
   lo cierra** (#1764). Con el foco en la lista de SlimSelect, un clic afuera dejaba el panel
   abierto y fuera del alcance de Escape. **Qué hacer:** nada (sólo identity usa la opción, con un

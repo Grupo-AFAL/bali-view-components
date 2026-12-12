@@ -68,8 +68,8 @@ export class DropdownController extends Controller {
     // back where the server rendered it. Without this, a Turbo Frame re-render that
     // disconnects and reconnects the controller comes back with no panel at all.
     if (this.tippy) {
-      const menu = this.menu
-      this.tippy.popper.removeEventListener('turbo:before-morph-element', this.keepPopper)
+      const menu = this.servedPanel ?? this.menu
+      this.servedPanel = null
       this.tippy.destroy()
       if (menu && !this.element.contains(menu)) {
         menu.classList.add('dropdown-content')
@@ -129,16 +129,13 @@ export class DropdownController extends Controller {
       onHide: this.onPopoverHide
     })
 
-    this.tippy.popper.addEventListener('turbo:before-morph-element', this.keepPopper)
+    // A refresh morphs `<body>`, and the server's page has no popper in it: the open menu went
+    // with it, leaving `dropdown-open` and `aria-expanded="true"` over nothing. Turbo's morph
+    // neither removes nor morphs a permanent node, and the popper carries the `id` Turbo also
+    // asks of one. A closed popper is not in the page to remove.
+    this.tippy.popper.setAttribute('data-turbo-permanent', '')
     this.element.addEventListener('mousedown', this.holdTriggerFocus)
     if (this.openOnMount) this.open()
-  }
-
-  // A refresh morphs `<body>`, and the server's page has no popper in it: the open menu went with
-  // it, leaving `dropdown-open` and `aria-expanded="true"` over nothing. The Modal's way: the
-  // morph's removal of the popper is cancelled. A closed popper is not in the page to remove.
-  keepPopper = (event) => {
-    if (event.target === this.tippy?.popper) event.preventDefault()
   }
 
   // daisyUI's CSS dropdown opens from `:focus-within`, so Tab alone unfolded the menu and the
@@ -196,6 +193,7 @@ export class DropdownController extends Controller {
   }
 
   onPopoverShow = () => {
+    this.adoptServedPanel()
     this.element.classList.add('dropdown-open')
     this.syncExpanded()
   }
@@ -258,21 +256,25 @@ export class DropdownController extends Controller {
 
   // In popover mode the morph puts the server's panel back in the wrapper, where tippy took the
   // first from: shown by `:focus-within` beside the popper, with `aria-expanded="false"`, and
-  // with a closed menu the copy came up on the next focus of the trigger. A closed menu takes
-  // the server's panel in place of its own; an open one keeps its own, and the focus in it.
+  // with a closed menu the copy came up on the next focus of the trigger. The server's panel
+  // waits out of the page for the next show, the last one served winning: an open menu keeps its
+  // own, and the focus in it, until then. On show and not on hidden, because a show can cancel
+  // the fade-out, and hidden never comes.
   restorePopoverAfterMorph () {
     this.marks = null
-    const served = this.hasMenuTarget ? this.menuTarget : null
-    if (served && this.tippy.state.isVisible) {
-      served.remove()
-    } else if (served) {
-      this.adoptPanel(served)
+    if (this.hasMenuTarget) {
+      this.servedPanel = this.menuTarget
+      this.servedPanel.remove()
     }
     this.element.classList.toggle('dropdown-open', this.tippy.state.isVisible)
     this.syncExpanded()
   }
 
-  adoptPanel (panel) {
+  adoptServedPanel () {
+    const panel = this.servedPanel
+    if (!panel) return
+
+    this.servedPanel = null
     this.stopListeningOn(this.menu)
     this.menu.removeEventListener('click', this.closeOnItem)
     panel.classList.remove('dropdown-content')

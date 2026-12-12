@@ -436,6 +436,31 @@ describe('DropdownController', () => {
       cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit (served)')
     })
 
+    // The panel a morph brings while the menu is open waits for it to close; two morphs, the
+    // last one wins.
+    it('open through two morphs, takes the last panel they brought once it closes', () => {
+      const serve = (round) => (fresh) => {
+        fresh.dataset.round = round
+        fresh.querySelector('[role="menuitem"]').lastChild.textContent = `Edit (served ${round})`
+      }
+      cy.get(popoverDropdown).find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit')
+
+      morphFromServer(popoverDropdown, serve(1))
+      morphFromServer(popoverDropdown, serve(2))
+      cy.get(`${popoverDropdown}[data-round="2"]`)
+
+      cy.focused().should('have.attr', 'role', 'menuitem').and('not.contain', 'served')
+      press('Escape')
+      cy.get(popoverDropdown).find(trigger).should('have.focus')
+      press('Enter')
+
+      cy.focused().should('have.attr', 'role', 'menuitem').and('contain', 'Edit (served 2)')
+      cy.contains('Edit (served 1)').should('not.exist')
+      cy.get(menu).filter((_, el) => getComputedStyle(el).display !== 'none').should('have.length', 1)
+    })
+
     it('keeps the menu semantics it was rendered with', () => {
       cy.get(popoverDropdown).find(trigger).click()
 
@@ -811,8 +836,8 @@ describe('DropdownController', () => {
     })
   })
 
-  // A refresh morphs `<body>`, and the server's page has no popper in it: on main the morph took
-  // the open menu away and left `aria-expanded="true"` over nothing.
+  // A refresh morphs `<body>`, and the server's page has no popper in it: unless Turbo is told to
+  // keep it, the morph takes the open menu away and leaves `aria-expanded="true"` over nothing.
   context('popover mode, through a refresh by morph', () => {
     beforeEach(() => {
       cy.intercept({ method: 'GET', pathname: '/lookbook/preview/bali/dropdown/basic' }, (req) => {
