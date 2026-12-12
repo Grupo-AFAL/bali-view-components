@@ -14,7 +14,7 @@ class BaliFormBuilderSubmitButtonsTest < FormBuilderTestCase
   end
 
   def test_submitfields_constants_defines_submit_actions_class
-    assert_equal "submit-actions flex items-center justify-end gap-2 mt-6",
+    assert_equal "submit-actions flex flex-wrap items-center justify-end gap-2 mt-6",
                  Bali::FormBuilder::SubmitFields::SUBMIT_ACTIONS_CLASS
   end
 
@@ -195,6 +195,13 @@ class BaliFormBuilderSubmitButtonsTest < FormBuilderTestCase
   def test_submit_group_with_cancel_path_and_cancel_options_renders_buttons_within_a_wrapper
     result = builder.submit_group("Save", cancel_path: "/", cancel_options: { label: "Back" })
     assert_html(result, "div.submit-actions.flex.items-center.justify-end.gap-2")
+  end
+
+  # At 390px a long submit label beside Cancel broke onto two lines inside the
+  # button instead of moving the button to a row of its own (#1703).
+  def test_submit_group_actions_row_wraps_when_the_buttons_do_not_fit
+    result = builder.submit_group("Delete this session for good", cancel_path: "/")
+    assert_html(result, "div.submit-actions.flex-wrap")
   end
 
   def test_submit_group_with_cancel_path_and_cancel_options_renders_a_cancel_button

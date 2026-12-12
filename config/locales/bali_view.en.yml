@@ -193,6 +193,10 @@ en:
     breadcrumb:
       aria_label: "Breadcrumb"
 
+    # Tag
+    tag:
+      remove: "Remove %{name}"
+
     # Direct upload
     direct_upload:
       drop_zone:
@@ -237,6 +241,18 @@ en:
         # name, then day, then year) rather than a conventional Spanish date order,
         # since that's the literal text the field will parse.
         allow_input_placeholder: "e.g., December 31, 2026"
+        # The placeholder a date field derives from its format, one flatpickr
+        # token at a time: `d/m/Y` reads «dd/mm/yyyy».
+        placeholder_tokens:
+          "d": "dd"
+          "j": "d"
+          "m": "mm"
+          "Y": "yyyy"
+          "H": "HH"
+          "h": "hh"
+          "i": "MM"
+          "S": "ss"
+          "K": "AM/PM"
         clear: "Clear date"
         previous: "Previous date"
         next: "Next date"

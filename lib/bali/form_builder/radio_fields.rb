@@ -5,6 +5,15 @@ module Bali
     module RadioFields
       RADIO_CLASS = "radio"
       LABEL_CLASS = "label cursor-pointer justify-start gap-3"
+      META_CLASS = "radio-meta"
+
+      # The row each option is drawn as, by `html: { variant: }`. The card's look
+      # is in bali/radio.css, in @layer components, so `radio_label_class:` beats
+      # it; on daisyUI's `.label` it could not, from there.
+      VARIANTS = {
+        default: LABEL_CLASS,
+        card: "radio-card"
+      }.freeze
       TOGGLERS_CLASS = "join"
       TOGGLER_CLASS = "join-item btn btn-sm"
       TOGGLER_ACTIVE_CLASS = "btn-primary"
@@ -15,7 +24,7 @@ module Bali
 
       # Read while building the radio list, and not attributes of the radio input:
       # `size` and `color` are daisyUI variants here.
-      RADIO_OPTIONS = %i[radio_label_class size color orientation].freeze
+      RADIO_OPTIONS = %i[radio_label_class size color orientation variant].freeze
 
       ORIENTATIONS = {
         vertical: "flex flex-col gap-1",
@@ -102,8 +111,12 @@ module Bali
       private
 
       def build_radio_label_class(html_options)
-        custom_class = html_options[:radio_label_class]
-        [ LABEL_CLASS, custom_class ].compact.join(" ")
+        variant = html_options[:variant] || :default
+        label_class = VARIANTS.fetch(variant.to_sym) do
+          raise ArgumentError, "radio variant must be one of #{VARIANTS.keys.inspect}, got #{variant.inspect}"
+        end
+
+        [ label_class, html_options[:radio_label_class] ].compact.join(" ")
       end
 
       # `help:` travels in the group's `options`, not in the radio's own
@@ -164,12 +177,14 @@ module Bali
           display, value, item_options = display_value
           item_opts = item_options || {}
           merged_data = shared_data.merge(item_opts[:data] || {})
-          merged_options = radio_options.merge(item_opts.except(:data)).merge(data: merged_data)
+          merged_options = radio_options.merge(item_opts.except(:data, :meta)).merge(data: merged_data)
+          meta = content_tag(:span, item_opts[:meta], class: META_CLASS) if item_opts[:meta].present?
 
           label(method, class: label_class, value: value) do
             safe_join(
               [ radio_button(method, value, merged_options),
-               content_tag(:span, display) ]
+               content_tag(:span, display),
+               meta ].compact
             )
           end
         end
