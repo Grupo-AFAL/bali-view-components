@@ -4763,9 +4763,9 @@ delete items). Auto-installed via `registerAll` — no per-app code needed.
 ```
 
 The `data-bali-confirm-*` are read off the button that submits, then off its form. An action is
-a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link that already
-carries `method:` (`Bali::Link` with `method: :delete`) is read too, off the link itself, because
-Turbo submits it through a form of its own that carries none of them.
+a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link with
+`data-turbo-method` is read too, off the link itself, because Turbo submits it through a form of
+its own that carries none of them.
 
 **A list under the message.** `data-bali-confirm-details` names a `<template>` on the page,
 and the dialog shows a copy of its content under the `data-turbo-confirm` text — what the
