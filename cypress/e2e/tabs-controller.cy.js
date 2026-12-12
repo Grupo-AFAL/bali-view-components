@@ -106,7 +106,7 @@ describe('TabsController', () => {
 
       cy.focused().should('have.attr', 'aria-disabled', 'true')
       cy.get('#disabled-panels-tabpanel-0').should('not.have.class', 'hidden')
-      cy.get('#disabled-panels-tabpanel-1').should('have.class', 'hidden')
+      cy.get('#disabled-panels-tabpanel-1').should('not.exist')
       cy.get('#disabled-panels [role="tab"]').first().should('have.attr', 'aria-selected', 'true')
     })
   })

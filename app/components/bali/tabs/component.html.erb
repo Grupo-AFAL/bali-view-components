@@ -14,6 +14,7 @@
     <% if tabs.any? %>
       <div class="tabs-content pt-4">
         <% tabs.each_with_index do |tab, index| %>
+          <% next if tab.disabled %>
           <%= tag.div(**tab.panel_options,
                 id: panel_id(index),
                 role: 'tabpanel',

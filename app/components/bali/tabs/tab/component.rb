@@ -20,7 +20,7 @@ module Bali
 
         # Public accessors needed by Trigger::Component
         attr_reader :active, :icon, :title, :src, :reload, :href, :count, :turbo_action,
-                    :options, :explicit_active, :disabled, :disabled_reason
+                    :options, :explicit_active, :disabled, :disabled_reason, :active_while_disabled
 
         # @param active [Boolean] Whether the tab is active
         # @param icon [String] The name of the icon to use
@@ -41,8 +41,10 @@ module Bali
         #   navigate inside a turbo frame still update the URL. Pass `false` to
         #   omit the attribute.
         # @param disabled [Boolean] Shown but not openable: `aria-disabled`, no
-        #   link and no panel, still reachable from the keyboard. Never active,
-        #   whatever `active:` or the URL say. Its `href:`, if any, is not rendered
+        #   link, and no panel (its block is never rendered), still reachable
+        #   from the keyboard. Never active, whatever `active:` or the URL say;
+        #   among panel tabs, `active: true` on it opens the first enabled tab
+        #   instead. Its `href:`, if any, is not rendered
         # @param disabled_reason [String, nil] Why it is disabled: a tooltip on
         #   hover and focus, and the tab's accessible description. Only read
         #   when `disabled: true`
@@ -54,6 +56,7 @@ module Bali
           @disabled_reason = disabled_reason if disabled
           @explicit_active = active != NOT_PROVIDED || disabled
           @active = @explicit_active && !disabled ? active : false
+          @active_while_disabled = disabled && active != NOT_PROVIDED && active.present?
           @icon = icon
           @title = title
           @src = src
@@ -69,6 +72,11 @@ module Bali
 
         NOT_PROVIDED = Object.new.freeze
         private_constant :NOT_PROVIDED
+
+        # Tabs#open_first_enabled_tab, standing in for a disabled tab given `active: true`.
+        def activate
+          @active = true
+        end
 
         def count_color_class
           COUNT_COLORS[@count_color]

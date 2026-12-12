@@ -593,13 +593,59 @@ class BaliTabsComponentTest < ComponentTestCase
 
   def test_a_disabled_panel_tab_is_announced_and_never_opens
     render_inline(Bali::Tabs::Component.new) do |c|
-      c.with_tab(title: "Open") { "Open items" }
+      c.with_tab(title: "Open", active: true) { "Open items" }
       c.with_tab(title: "Archived", active: true, disabled: true) { "Archived items" }
     end
 
     assert_selector('[role="tab"]#tab-1[aria-disabled="true"][aria-selected="false"][tabindex="-1"]')
-    assert_no_selector("#tab-1[data-action], #tab-1.tab-active")
-    assert_selector('#tabpanel-1.hidden[role="tabpanel"]', visible: :all)
+    assert_no_selector("#tab-1[data-action], #tab-1[aria-controls], #tab-1.tab-active")
+  end
+
+  # Its block is never rendered: no panel to hide, and nothing in it runs.
+  def test_a_disabled_panel_tab_renders_no_panel
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Open", active: true) { "Open items" }
+      c.with_tab(title: "Archived", disabled: true) { "Archived items" }
+    end
+
+    assert_selector('[role="tabpanel"]', count: 1, visible: :all)
+    assert_no_selector("#tabpanel-1", visible: :all)
+    refute_includes rendered_content, "Archived items"
+  end
+
+  # With no tab selected every tab is `tabindex="-1"` and the keyboard cannot enter the list.
+  def test_active_on_a_disabled_panel_tab_opens_the_first_enabled_one
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Archived", active: true, disabled: true) { "Archived items" }
+      c.with_tab(title: "Open") { "Open items" }
+      c.with_tab(title: "Closed") { "Closed items" }
+    end
+
+    assert_selector('[role="tab"][aria-selected="true"][tabindex="0"]', count: 1)
+    assert_selector('#tab-1[aria-selected="true"][tabindex="0"].tab-active', text: "Open")
+    assert_selector('#tabpanel-1[role="tabpanel"]:not(.hidden)', text: "Open items")
+  end
+
+  # The stand-in is for a disabled tab given `active: true` only. A set where no tab has
+  # `active:` opens none, disabled tab or not: that is older than `disabled:` and has its own
+  # follow-up, so `disabled:` must not change it on the way.
+  def test_a_disabled_tab_leaves_a_set_without_active_as_it_was
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Archived", disabled: true) { "Archived items" }
+      c.with_tab(title: "Open") { "Open items" }
+    end
+
+    assert_no_selector('[aria-selected="true"]')
+  end
+
+  # In a set of links that would mark another page as the current one.
+  def test_active_on_a_disabled_link_marks_no_other_page_current
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Approval", href: "/approval", active: true, disabled: true)
+      c.with_tab(title: "Summary", href: "/summary", active: false)
+    end
+
+    assert_no_selector("[aria-current], .tab-active")
   end
 
   private

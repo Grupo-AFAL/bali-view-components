@@ -65,6 +65,7 @@ module Bali
 
       def before_render
         reject_mixed_triggers!
+        open_first_enabled_tab
       end
 
       # Empty is not navigation: with no tabs there is nothing to navigate, and
@@ -96,14 +97,25 @@ module Bali
               "panel load its content on demand without leaving the page."
       end
 
-      # A set of links has no panels to swap; the controller only comes along when the
-      # row scrolls, to open it on the active tab.
+      # A disabled tab never opens. When it was the one given `active: true`, the
+      # first enabled tab opens instead: with none selected every tab is
+      # `tabindex="-1"` and the keyboard cannot enter the list. A set of links
+      # is left alone, where that would mark another page as the current one.
+      def open_first_enabled_tab
+        return if navigation? || tabs.any?(&:active)
+        return unless tabs.any?(&:active_while_disabled)
+
+        tabs.find { |tab| !tab.disabled }&.activate
+      end
+
       # A disabled tab renders no link, so having an `href:` or not says nothing
       # about which of the two widgets the set is.
       def mode_tabs
         tabs.reject(&:disabled).presence || tabs
       end
 
+      # A set of links has no panels to swap: the controller comes along only with
+      # `wrap: false`, to open the single row scrolled to the active tab.
       def container_attributes
         if navigation?
           @wrap ? options : prepend_controller(detach_data(options), "tabs")

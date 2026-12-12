@@ -62,10 +62,12 @@ module Bali
         end
 
         # Still focusable — a link in the tab order, a tab on the arrow keys — so the
-        # keyboard reaches the reason too. Without `href` an `<a>` has no role, so
-        # `role="link"` is what gives `aria-disabled` something to describe.
+        # keyboard reaches the reason too: tabs/index.js#handleKeydown reads this
+        # `aria-disabled` to focus the tab without opening it. Without `href` an `<a>`
+        # has no role, so `role="link"` is what gives `aria-disabled` something to
+        # describe. Its panel is not rendered, so nothing for `aria-controls` to name.
         def disable(attributes)
-          attributes = attributes.except(:href, :"aria-current")
+          attributes = attributes.except(:href, :"aria-current", :"aria-controls")
           attributes[:role] ||= "link"
           attributes[:tabindex] ||= 0
           attributes[:"aria-disabled"] = "true"

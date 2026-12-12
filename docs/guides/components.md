@@ -1172,8 +1172,9 @@ same semantic table every other `color:` takes (`:neutral :primary :secondary :a
 ```
 
 **Disabled tabs.** A bar that always shows the same tabs disables the ones that do not apply
-yet, with the reason. `disabled: true` renders no link and opens no panel, and says so with
-`aria-disabled`; it is never active, whatever `active:` or the URL say. The tab stays reachable
+yet, with the reason. `disabled: true` renders no link and no panel (its block is never
+rendered), and says so with `aria-disabled`; it is never active, whatever `active:` or the URL
+say, and among panel tabs an `active: true` on it opens the first enabled tab. The tab stays reachable
 from the keyboard (Tab among links, the arrows among panel tabs), because `disabled_reason:`
 is a tooltip on hover and focus and the tab's accessible description. A disabled tab needs no
 `href:`.
