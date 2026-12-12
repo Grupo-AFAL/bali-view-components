@@ -1,0 +1,14 @@
+<%= tag.div(**options) do %>
+  <%= tag.div(id: content_id, class: content_classes, tabindex: 0, role: "region", aria: { label: aria_label },
+              data: { overflow_target: "box" }) do %>
+    <%# Observed on its own: content that shrinks inside a box still at its maximum height leaves
+        the box's size, and so its observer, where they were. %>
+    <%= tag.div(content, data: { overflow_target: "content" }) %>
+  <% end %>
+  <%= tag.div(class: actions_classes) do %>
+    <%= render Bali::Button::Component.new(name: show_all, variant: :ghost, size: :xs, icon: "chevrons-down",
+                                           responsive: false,
+                                           aria: { controls: content_id, expanded: false },
+                                           data: { overflow_target: "button", action: "overflow#open" }) %>
+  <% end %>
+<% end %>

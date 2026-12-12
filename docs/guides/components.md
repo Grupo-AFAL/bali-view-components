@@ -2689,8 +2689,16 @@ which is why hosts read it through the accessor instead of copying it.
 Progress bar indicator.
 
 ```erb
-<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary) %>
+<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary,
+                                         "aria-label": "Coverage of Supplier One") %>
 ```
+
+`**options` land on the wrapping `<div>`, except the ARIA that names the bar: `aria-label`,
+`aria-labelledby` and `aria-describedby`, in either spelling (`"aria-label":` or
+`aria: { label: }`), go on the `<progress>` itself. With none of them, the bar is labelled by its
+visible percentage; with `show_percentage: false` as well it has no name, so give it one, or hide
+a purely decorative bar with `aria: { hidden: true }`, which stays on the wrapper and hides the
+percentage too.
 
 #### ImageGrid
 
@@ -5393,6 +5401,52 @@ decide, replace the Reveal without `method: :morph`. What is typed in its fields
 Reveal's to keep: a morph rewrites those like any other on the page. Give it an `id:` on such a
 page — without one the content box gets a random id on every render, and the morph replaces it
 instead of updating it.
+
+#### Overflow
+
+A box with a maximum height whose content scrolls inside it. While it hides content below, its
+bottom fades and a «Show all» button under it shows the box whole; with content that fits there
+is neither.
+
+```erb
+<%= render Bali::Overflow::Component.new(show_all: t('.show_whole_transcript')) do %>
+  <ol>
+    <% @lines.each do |line| %><li><%= line.text %></li><% end %>
+  </ol>
+<% end %>
+```
+
+**Options:**
+- `show_all` - Text of the button (default: translated «Show all» / «Ver todo»)
+- `content_class` - Extra classes for the box (default: `nil`). Its maximum height, 20rem, is
+  `.overflow-content` in `overflow/index.css` (`@layer components`), so a `max-h-*` here sets
+  it without `!` — a breakpoint one such as `lg:max-h-96` too — and «Show all» still takes it
+  away (`overflow/utility-overrides.css`, unlayered). A height written with `!` holds even then
+- `actions_class` - Extra classes for the row under the box that holds the button (default:
+  `nil`). `lg:hidden` beats its display without `!`: from `lg` the box stays cut, scrolling on
+  its own, with no button
+- `aria_label` - Accessible name of the box (default: translated «Scrollable content» /
+  «Contenido desplazable»)
+- `**options` - HTML attributes for the root `<div>`; an `id:` also names the box `"#{id}-content"`
+
+The box scrolls, so it is a named `region` with a tab stop (`tabindex="0"`) and a focus ring.
+The button carries `aria-controls` towards the box and `aria-expanded`; once pressed it hides
+with the cut, and the focus moves to the box. The `overflow` controller measures the box and
+its content with a `ResizeObserver`, so a search that hides rows, a turned phone or new content
+updates the fade and the button, and it follows the new nodes after a Turbo morph: no `id:` is
+needed. The fade paints `base-100`, a card's ground; on another one name it in
+`content_class:` — on AppLayout's page, `after:from-base-200` (the `custom_height` preview).
+
+A column that scrolls beside other content from `lg`, and opens whole only on a phone:
+
+```erb
+<%= render Bali::Overflow::Component.new(class: "lg:sticky lg:top-12",
+      content_class: "max-h-80 lg:max-h-[calc(100vh-8rem)]",
+      actions_class: "border-t border-base-300 lg:hidden",
+      show_all: t('.show_whole_transcript')) do %>
+  …
+<% end %>
+```
 
 #### SortableList
 

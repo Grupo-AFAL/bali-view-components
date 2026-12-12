@@ -1,0 +1,19 @@
+/* Overflow — opening the box has to outrank the host's own `max-h-*`.
+ *
+ * WHY THIS FILE IS UNLAYERED
+ * --------------------------
+ * The height a host gives the box through `content_class:` (`max-h-40`,
+ * `lg:max-h-96`) is a Tailwind utility in @layer utilities, which beats
+ * @layer components whatever the specificity: from ./index.css this rule left
+ * an opened box cut. Measured on /lookbook/preview/bali/overflow/custom_height
+ * at 390px, after «Show all»:
+ *
+ *   in @layer components   max-height: 160px   (the host's max-h-40)
+ *   unlayered              max-height: none
+ *
+ * No `!important`: inside a layer it would outrank even a host's own `!`.
+ * Unlayered and plain, a host that wants a height on the opened box still has
+ * one, `max-h-[70vh]!` (590.8px at an 844px viewport). */
+.overflow-component.is-open > .overflow-content {
+  max-height: none;
+}

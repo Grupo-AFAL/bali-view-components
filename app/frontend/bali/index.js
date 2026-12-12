@@ -118,6 +118,7 @@ export {
   MultiSelectController,
   NavbarController,
   PopoverController,
+  OverflowController,
   QrScannerController,
   RateController,
   RecurrentEventRuleController,
