@@ -25,6 +25,37 @@ const placeholderStyles = new MutationObserver((mutations) => {
   for (const { addedNodes } of mutations) addedNodes.forEach(namePlaceholderStyle)
 })
 
+// What a draw says about the document: its content, how it is stored, whether it can be edited,
+// the input it is sent in, and the containers its panels are portaled into, which only a remount
+// moves them to. Nothing else is compared, and the rest waits for the next remount: an upload URL
+// with a signed id differs on every render, and comparing it remounted the editor on every refresh.
+const DOCUMENT_VALUES = ['initial-content', 'html-content', 'markdown-content', 'format', 'editable',
+  'table-of-contents-container-id', 'comments-container-id']
+
+const outputOf = (element) => element.querySelector('input[data-block-editor-target="output"]')
+
+const documentOf = (element) => [
+  ...DOCUMENT_VALUES.map(name => element.getAttribute(`data-block-editor-${name}-value`)),
+  outputOf(element)?.getAttribute('name')
+].join('\n')
+
+// The server does not draw back the editor's own string: ActiveSupport's `to_json` escapes
+// `< > &` as `\u003c \u003e \u0026`, a `jsonb` column reorders keys, and a form sends line
+// breaks as CRLF. So JSON is compared parsed, key order aside, and text with LF breaks.
+const canonical = (value) => {
+  const text = (value ?? '').replace(/\r\n/g, '\n')
+  try { return JSON.parse(text) } catch { return text }
+}
+
+const sameValue = (a, b) => {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(key => sameValue(a[key], b[key]))
+}
+
 // The block editor is the island the react-island base was extracted FROM
 // (#703), so it is also the proof the base carries its weight: everything this
 // controller used to spell out — the `_disconnected` guard, createRoot over an
@@ -77,6 +108,101 @@ export class BlockEditorController extends ReactIslandController {
     translations: { type: Object, default: {} }
   }
 
+  connect () {
+    this._drawn = documentOf(this.element)
+    this._edited = false
+    this._redrawing = false
+    // On `document`: the portaled table of contents and threads panel are outside the element.
+    document.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
+    this.element.addEventListener('turbo:morph-element', this._remountAfterMorph)
+    return super.connect()
+  }
+
+  disconnect () {
+    document.removeEventListener('turbo:before-morph-element', this._keepThroughMorph)
+    this.element.removeEventListener('turbo:morph-element', this._remountAfterMorph)
+    super.disconnect()
+  }
+
+  // The server draws the editor target, the portal containers and the hidden input empty or as
+  // they were stored, and idiomorph would write that over what React and the person put there,
+  // with the controller still connected (#1649). The editor is kept as it is unless the server
+  // drew a different document and the editor has nothing of its own to lose: no focus in it, and
+  // no edit the server has not drawn back yet. Then the morph goes through and
+  // `_remountAfterMorph` mounts what the server drew.
+  //
+  // A draw the editor keeps out is not taken as seen, so it applies at the first refresh after
+  // the editor lets go. A host that saves as the person types is refreshed by its own saves,
+  // each one drawing words already behind what is on the screen.
+  _keepThroughMorph = (event) => {
+    const { target, detail: { newElement } } = event
+    if (!newElement) return
+
+    if (target === this.element) {
+      this._redrawing = this._redraws(newElement)
+      if (!this._redrawing) event.preventDefault()
+    } else if (this._reactOwns(target) || (this._isOutput(target) && !this._redrawing)) {
+      event.preventDefault()
+    }
+  }
+
+  // The echo is looked for before the draw is compared with the mounted one: an edit undone
+  // back to what the server already drew comes back as the same draw.
+  _redraws (newElement) {
+    if (this._edited && this._holds(newElement)) this._edited = false
+    if (documentOf(newElement) === this._drawn) return false
+    // The server closed the document: what was not sent cannot be sent any more.
+    if (this._closes(newElement)) return true
+
+    return !this._edited && !this._holdsFocus()
+  }
+
+  // A cancelled morph skips the attributes, so `editableValue` is still what the editor mounted with.
+  _closes (newElement) {
+    return this.editableValue && newElement.getAttribute('data-block-editor-editable-value') === 'false'
+  }
+
+  // Whether the server drew back what the editor holds: the echo of its own save.
+  _holds (newElement) {
+    if (!this.hasOutputTarget) return false
+
+    this._flush?.()
+    return sameValue(canonical(outputOf(newElement)?.getAttribute('value')), canonical(this.outputTarget.value))
+  }
+
+  // Still loading, there is nothing to remount: the connect in flight reads the values after
+  // its imports, so it mounts what the morph drew.
+  _remountAfterMorph = ({ target }) => {
+    if (target !== this.element) return
+
+    this._redrawing = false
+    if (!this.root) return
+
+    this.disconnect()
+    this.connect()
+  }
+
+  _portalIds () {
+    return [this.tableOfContentsContainerIdValue, this.commentsContainerIdValue].filter(Boolean)
+  }
+
+  _reactOwns (element) {
+    if (this.hasEditorTarget && element === this.editorTarget) return true
+
+    const id = element.getAttribute?.('id')
+    return !!id && this._portalIds().includes(id)
+  }
+
+  _isOutput (element) {
+    return this.hasOutputTarget && element === this.outputTarget
+  }
+
+  _holdsFocus () {
+    const focused = document.activeElement
+    return this.element.contains(focused) ||
+      this._portalIds().some(id => document.getElementById(id)?.contains(focused))
+  }
+
   // The island mounts inside the editor target, not on the controller element:
   // the element also carries the hidden input the surrounding form reads, and
   // replacing its children would take that input with it.
@@ -125,6 +251,9 @@ export class BlockEditorController extends ReactIslandController {
       containerElement: this.element,
       onEditorReady: (editor) => { this.blockNoteEditor = editor },
       onSyncReady: (flush) => this._bindSubmitFlush(flush),
+      // A reader's comment marks the document too, and a read-only editor has no input to see
+      // it echoed in: it would stop following the server for good.
+      onEdit: () => { if (this.editableValue) this._edited = true },
       aiUrl: this.aiUrlValue || undefined,
       mentionsUrl: this.mentionsUrlValue || undefined,
       mentions: this.mentionsValue.length > 0 ? this.mentionsValue : undefined,
@@ -233,8 +362,8 @@ export class BlockEditorController extends ReactIslandController {
     this.blockNoteEditor = null
   }
 
-  // Writes the content to the hidden input now, without waiting out the debounce: what
-  // a form submit does, for a host (DocumentEditor's save) that sends it over fetch.
+  // Public API (docs/api/block-editor.md, "Sending the form yourself"): hosts that send the
+  // form over fetch call it and read the input on the next line, so it stays synchronous.
   flush () {
     this._flush?.()
   }

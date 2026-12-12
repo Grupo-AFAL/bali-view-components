@@ -233,6 +233,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `integrations/event_failures/index.html.erb`, que además recupera el orden por columna en el
   teléfono. `stages/_live.html.erb` apila por el ancho de su tarjeta (`@max-3xl`), no de la
   pantalla, y se queda como está.
+- **`BlockEditor`: `flush()` del controlador es API pública y está documentado** (#1651). Escribe
+  el contenido en el input oculto sin esperar los 500 ms del *debounce*; lo necesita quien manda el
+  formulario por `fetch`, sin evento `submit`. Contrato en `docs/api/block-editor.md`, «Sending the
+  form yourself»: síncrono, cancela la escritura pendiente y dispara `input` sólo si el valor cambió.
+  **Qué hacer:** nada; afal-apps ya lo llama en el autoguardado de la minuta.
 
 ### Changed
 
@@ -609,6 +614,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   el toast propio de un rechazo se ve con cualquiera de los dos. Sólo `:turbo_stream` regresa la
   tarjeta ante un 2xx que llegó por redirección y corre la rama `format.turbo_stream` de un
   `respond_to`. Los ejemplos de `SortableList` y de la guía de migración usan el recurso de posición.
+- **`BlockEditor`: el *flush* de cada envío ya no dispara `input` si no hay nada nuevo que
+  escribir** (#1648). Un formulario que se guarda solo al recibir `input` (`requestSubmit()` tras
+  una pausa) se enviaba cada segundo, indefinidamente, con el mismo texto. Ahora el input oculto
+  sólo dispara `input` cuando su valor cambia. **Qué hacer:** nada; el primer envío de un editor
+  sin tocar todavía puede disparar uno (el editor serializa a su manera, no byte a byte como el
+  servidor).
+- **`BlockEditor` sobrevive un refresco por *morph*** (#1649). El *morph* vaciaba el editor y nada
+  lo volvía a montar: se perdía lo escrito sin enviar. Ahora el editor se conserva tal cual, con lo
+  no enviado, y se vuelve a montar con lo que dibujó el servidor sólo si éste dibujó otro documento
+  (contenido, `format:`, `editable:`, `input_name:` o los contenedores del índice y los hilos; el
+  resto de los valores, como un `upload_url:` firmado, se ignora hasta el siguiente montaje) y el
+  editor no tiene nada propio que perder: ni el foco, ni ediciones que el servidor no le haya
+  devuelto en el input oculto. Al soltar se aplica el último dibujo del servidor, no el retenido:
+  en un host que guarda mientras se escribe, el siguiente guardado de esta persona pisa en el
+  servidor el cambio ajeno antes de que vuelva el eco (el editor no fusiona). Un editor que el
+  servidor cierra (`editable: false`) se vuelve a montar de inmediato. «Devuelto» se compara como
+  contenido: JSON con cualquier orden de claves y escapes (`to_json` escribe `&` como `\u0026`,
+  `jsonb` reordena claves) y texto con saltos CRLF leídos como LF. Si el servidor guarda otra cosa
+  (HTML saneado, Markdown reformateado), el editor conserva lo suyo hasta que se vuelve a visitar
+  la página o el servidor lo cierra. En un editor de sólo lectura, el comentario de un lector no
+  cuenta como edición. El índice y el panel de hilos se conservan si son internos o si sus
+  contenedores llevan el mismo `id` en cada dibujo; los de `DocumentEditor` no (sus `id` son
+  aleatorios). **Qué hacer:** nada; no marcar el editor
+  `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con alguien
+  escribiendo le da al editor, desde el primer dibujo, un `id` que cambie con esa versión. En
+  afal-apps no cambia nada: `meetings--kept` envuelve el editor y cancela el *morph* antes de que
+  llegue a él.
+- **Islas de React (`BlockEditor`, `Gantt`, `BpmnEditor`): la página sigue fuera de la caché de
+  Turbo después de un refresco por *morph*** (#1649). La fusión del `<head>` quitaba el
+  `<meta name="turbo-cache-control" content="no-cache">` que la isla agrega, con la isla todavía
+  montada, y Atrás restauraba la página de la caché. Ahora la isla lo vuelve a poner tras cada
+  render. **Qué hacer:** nada.
+- **`BlockEditor`: subir un archivo en una página sin `<meta name="csrf-token">` ya no se queda en
+  «Loading...» sin aviso** (#1599). Con la protección CSRF apagada (el entorno de pruebas de Rails)
+  `csrf_meta_tags` no dibuja nada, y la subida fallaba antes de mandar la petición. Ahora sale sin
+  la cabecera `X-CSRF-Token`; un servidor que la exige responde 422 y el editor lo muestra como
+  error de subida. **Qué hacer:** nada; las pruebas de sistema pueden quitar el meta que inyectaban.
+- **`Command`: Ctrl+K (⌘K) dentro de un `BlockEditor` con texto seleccionado abre el recuadro de la
+  liga, no la paleta** (#1596). La paleta ya no responde a un atajo que otro componente atendió
+  antes (`preventDefault()`); en el resto de la página, y en el editor sin selección, Ctrl+K la
+  sigue abriendo. Con celdas de una tabla o una imagen seleccionadas BlockNote también toma el
+  atajo, pero no tiene liga que ofrecer: Ctrl+K no abre nada. **Qué hacer:** nada.
 
 ### Dependencies
 

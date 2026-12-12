@@ -307,7 +307,11 @@ export class ReactIslandController extends Controller {
   // Turbo's cache -> preview -> replace cycle: the revisited page shows a
   // broken island. Added on connect, removed on disconnect; an existing
   // host-provided meta is respected and left alone.
+  //
+  // A refresh by morph merges the <head>, which removes a meta the server did not draw, and can
+  // keep the island mounted: so it goes back after every render.
   _addTurboCacheMeta () {
+    document.addEventListener('turbo:render', this._restoreTurboCacheMeta)
     if (document.querySelector('meta[name="turbo-cache-control"]')) return
 
     this._turboMeta = document.createElement('meta')
@@ -316,7 +320,15 @@ export class ReactIslandController extends Controller {
     document.head.appendChild(this._turboMeta)
   }
 
+  _restoreTurboCacheMeta = () => {
+    if (this._turboMeta?.isConnected) return
+
+    this._turboMeta = null
+    this._addTurboCacheMeta()
+  }
+
   _removeTurboCacheMeta () {
+    document.removeEventListener('turbo:render', this._restoreTurboCacheMeta)
     if (!this._turboMeta) return
 
     this._turboMeta.remove()
