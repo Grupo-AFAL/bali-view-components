@@ -298,6 +298,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **La ayuda, el error y el contador de un `*_field` suelto miden 12 px, como en un grupo**
+  (#1764). Fuera de un `.fieldset` nada les daba tamaño, y heredaban el de la página (16 px, en
+  renglones de 24). Ahora llevan `text-[0.75rem]`, que fija sólo el tamaño: dentro de un grupo no
+  cambia nada (12 px en renglones de 18, medido antes y después). **Qué hacer:** nada. En las
+  apps cambia el error de los campos sueltos de un modelo con errores; ninguna llamada suelta
+  pasa `help:` en el mismo renglón.
 - **Fechas: el botón de `clear: true` queda junto al campo** (#1764). Sin `manual:` la envoltura
   no era un `join`, y el botón caía debajo del campo, en una caja con borde del ancho del campo.
   Con `manual:` quedaba al lado, pero con un borde en el color del texto y 2 px más alto que el

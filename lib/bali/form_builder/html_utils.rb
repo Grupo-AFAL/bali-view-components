@@ -49,8 +49,14 @@ module Bali
       # wants 4.5), hence the soft red, for the message and the required asterisk.
       # textarea-controller.js paints the character counter past its maximum in the
       # same red.
-      MESSAGE_CLASS = "fieldset-label"
-      ERROR_MESSAGE_CLASS = "fieldset-label text-soft-error"
+      #
+      # The size is the `.fieldset`'s, so the messages of a bare `*_field` read
+      # 12px as they do inside a group instead of the page's 16px. Only the size:
+      # `text-xs` brings a 16px line height as well, and every grouped message,
+      # which inherits 1.5 (18px) today, would shrink 2px a line.
+      MESSAGE_SIZE_CLASS = "text-[0.75rem]"
+      MESSAGE_CLASS = "fieldset-label #{MESSAGE_SIZE_CLASS}".freeze
+      ERROR_MESSAGE_CLASS = "fieldset-label text-soft-error #{MESSAGE_SIZE_CLASS}".freeze
 
       # The character counter's own class. It lives here rather than next to the
       # textarea because the counter is no longer a textarea feature: `<input>`
@@ -58,7 +64,7 @@ module Bali
       # `value.length` (#723). Its grey is a contract with
       # app/assets/javascripts/bali/controllers/textarea-controller.js#updateCounter, which takes it
       # off past the maximum.
-      COUNTER_CLASS = "text-base-content/70 text-end w-full"
+      COUNTER_CLASS = "text-base-content/70 text-end w-full #{MESSAGE_SIZE_CLASS}".freeze
 
       # `number_with_commas` keeps its old name — it is the value hosts already
       # pass — but it no longer means "commas". Both separators are read from the
@@ -920,7 +926,7 @@ module Bali
 
       # Not `fieldset-label` like the help and error messages: that class is a
       # flex container, and the counter needs `text-end` on a block to sit on the
-      # right. It inherits the fieldset's small type the way it always did.
+      # right.
       def counter_element(options)
         return unless char_counter?(options)
 
