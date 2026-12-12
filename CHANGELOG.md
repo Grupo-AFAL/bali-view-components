@@ -292,6 +292,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`Gantt`: el zoom ya no deja desfasada la dirección que guarda Turbo** (#1764). El
+  `gantt_zoom` se escribía con un `history.replaceState` suelto, así que
+  `Turbo.session.history.location` seguía en la dirección anterior: es el `Referer` de la visita
+  siguiente (un `redirect_back` volvía al zoom de antes). Ahora pasa por el historial de Turbo, como
+  el `report_param:` de `FeedbackWidget` (#1754), y por `replaceState` sólo sin Turbo. **Qué
+  hacer:** nada.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

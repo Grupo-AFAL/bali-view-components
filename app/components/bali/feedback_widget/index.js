@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
 import { hostColorScheme } from '../../../assets/javascripts/bali/utils/color-scheme.js'
+import { replaceAddress } from '../../../assets/javascripts/bali/utils/address.js'
 
 // The Opina embed reads its credential from a message, not from its URL.
 const TOKEN_MESSAGE_TYPE = 'bali:feedback:token'
@@ -401,16 +402,6 @@ export class FeedbackWidgetController extends Controller {
     this.badgeTarget.classList.toggle('hidden', !unread)
     this.unreadTarget.textContent = unread ? this.unreadLabelValue.replace('%{count}', count) : ''
   }
-}
-
-// Through Turbo when it is there: a bare `replaceState` leaves `Turbo.session.history.location`
-// on the old address, which the next visit sends as its `Referer` (a `redirect_back` comes back
-// to it, parameter and all) and against which Turbo tells a same-page form redirect, a `replace`,
-// from an `advance`. The current restoration id keeps the entry's scroll position.
-function replaceAddress (url) {
-  const history = window.Turbo?.session?.history
-  if (history) history.replace(url, history.restorationIdentifier)
-  else window.history.replaceState(window.history.state, '', url)
 }
 
 // Told apart so the embed can say something true about why there is no picture:
