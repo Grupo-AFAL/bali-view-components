@@ -17,6 +17,13 @@ module Bali
       TYPE_REMOVED_MESSAGE = "Bali::Link::Component no longer accepts `type:`. " \
                              "Use `variant:` for the colour (`type:` was deprecated in v2.0)."
 
+      # A GET link sends nothing Turbo could hold for a question: `confirm:` was painted as a
+      # `confirm` attribute nobody reads, and the click went ahead.
+      CONFIRM_ON_GET_MESSAGE = "Bali::Link::Component asks `confirm:` on no GET link. Ask before a " \
+                               "request that changes something: Bali::DeleteLink, Bali::Button with " \
+                               "`method:`, or a Dropdown item with `method: :post`, `:patch`, `:put` " \
+                               "or `:delete`."
+
       attr_reader :name, :href
 
       # The slot and the `icon:` keyword are the same concept written two ways, and now
@@ -55,6 +62,7 @@ module Bali
       )
         # rubocop:enable Metrics/ParameterLists
         reject_type!(options)
+        reject_confirm_on_get!(options, method)
 
         @name = name
         @href = href
@@ -120,6 +128,12 @@ module Bali
         return unless options.key?(:type)
 
         raise ArgumentError, TYPE_REMOVED_MESSAGE
+      end
+
+      # A blank one asks nothing, as on Dropdown::ButtonToItem, and is not painted either.
+      def reject_confirm_on_get!(options, method)
+        return unless method.nil? || method.to_sym == :get
+        raise ArgumentError, CONFIRM_ON_GET_MESSAGE if options.delete(:confirm).present?
       end
 
       def base_class

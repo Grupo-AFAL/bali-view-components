@@ -4384,6 +4384,10 @@ Navigation links, optionally styled as buttons.
 - Use `Button` for **actions** (submit, click handlers, and a change of state sent to a URL with `href:` + `method:`)
 - Use `Link` for **navigation** (goes to a URL)
 
+A GET link raises on `confirm:`: it sends nothing a question could hold, so the attribute
+was painted and the click went ahead. Ask before the request that changes something
+(`DeleteLink`, `Button` with `method:`). A blank `confirm:` asks nothing and is dropped.
+
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;
 `modal: { id: }` addresses the modal with that id; `modal: { id:, local: true }` opens a
 modal already rendered on the page as it is — no fetch, and the `id:` is mandatory.

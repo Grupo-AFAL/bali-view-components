@@ -248,11 +248,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cierra; Shift+Tab desde el primero vuelve al disparador. Un menú (`menu: true`) sigue cerrando con
   Tab. **Qué hacer:** nada; los paneles de triaje de afal-apps (`td_flow/feedback_items/index`,
   `td_flow/quality/_bugs`) ahora se alcanzan con teclado.
-- **`Dropdown`: `confirm:` en un ítem GET o `tag: :button` lanza `ArgumentError`** (#1764). Se
-  pintaba como un atributo `confirm` que nadie lee y el clic seguía sin preguntar. Sólo preguntan
-  los ítems con `method: :post`, `:patch`, `:put` o `:delete`; un `confirm:` vacío no lanza.
-  **Qué hacer:** nada en la flota
-  (ninguna app lo usa); si aparece, quitar `confirm:` o preguntar en la acción de JavaScript.
+- **`Link` GET y los ítems GET o `tag: :button` de `Dropdown`: `confirm:` lanza `ArgumentError`**
+  (#1764). Se pintaba como un atributo `confirm` que nadie lee y el clic seguía sin preguntar. Sólo
+  preguntan `DeleteLink` y los ítems con `method: :post`, `:patch`, `:put` o `:delete`, también
+  desde `with_secondary_action` y `sign_out:`; un `confirm:` vacío no lanza ni se pinta.
+  **Qué hacer:** nada en la flota (ninguna app lo usa en un GET ni en un botón); si aparece, quitar
+  `confirm:` o preguntar en la acción de JavaScript.
 - **`HoverCard`: la caja ya no es `role="tooltip"` y `aria-expanded` sale del `<div>` del
   disparador** (#1764). tippy lo ponía en el `<div>` del slot, que no tiene rol y nadie lee, y
   envolvía en `tooltip` contenido con ligas. La caja pasa a `role="presentation"`, como en
