@@ -1,0 +1,29 @@
+<div class="space-y-3" data-controller="text-selection-demo" data-text-selection-demo-popover-outlet="#spelling-action"
+     data-action="selectionchange@document->text-selection-demo#check">
+  <div class="max-h-32 overflow-y-auto rounded-box border border-base-300 p-3 space-y-3" data-testid="transcript">
+    <% [
+      "Buenos días a todos, empezamos con la revisión del presupuesto de Ixtapan de la Sal.",
+      "La licenciada Xóchitl Huerta presentará el avance de la obra en Tlalnepantla.",
+      "Después revisamos los pendientes de la junta anterior y los acuerdos con el proveedor.",
+      "Por último, el ingeniero Cuauhtémoc Ríos comenta el calendario de entregas.",
+      "Cerramos con asuntos generales y la fecha de la próxima sesión.",
+      "La secretaria lee el acta y se aprueba por unanimidad.",
+      "Se levanta la sesión a las doce con quince minutos."
+    ].each_with_index do |line, index| %>
+      <div class="flex items-start gap-2">
+        <%= render Bali::Button::Component.new(icon: "play", size: :xs, variant: :ghost, aria: { label: "Listen to line #{index + 1}" }) %>
+        <p class="text-sm" data-text-selection-demo-target="line"><%= line %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <%= render Bali::Popover::Component.new(id: "spelling-action", class: "w-auto p-1") do %>
+    <%= render Bali::Button::Component.new(name: "Spelled as…", icon: "spell-check", size: :sm, variant: :primary,
+                                           responsive: false, data: { action: "text-selection-demo#spell" }) %>
+  <% end %>
+
+  <div class="flex items-center gap-3">
+    <%= render Bali::Button::Component.new(name: "Clear", size: :sm, variant: :ghost, data: { action: "text-selection-demo#clear" }) %>
+    <p class="text-sm" aria-live="polite" data-text-selection-demo-target="result"></p>
+  </div>
+</div>

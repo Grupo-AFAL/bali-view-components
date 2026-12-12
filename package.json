@@ -101,7 +101,7 @@
     "  optional peer is listed next to the entry that reaches for it.",
     "  Root entry, per controller: @glidejs/glide (carousel), @googlemaps/markerclusterer",
     "  (locations map), flatpickr (datepicker), qr-scanner (qr scanner), slim-select,",
-    "  sortablejs (kanban, sortable list), tippy.js (tooltip, dropdown, hover card).",
+    "  sortablejs (kanban, sortable list), tippy.js (tooltip, dropdown, hover card, popover).",
     "  ./charts: chart.js -- optional, and the entry point still registers without it.",
     "  ./block-editor: @blocknote/core + /react + /mantine, @mantine/core, @mantine/hooks,",
     "    react, react-dom -- all MPL-2.0 or MIT. `shiki` is only needed for syntax-highlighted",
