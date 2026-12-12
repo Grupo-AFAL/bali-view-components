@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { MAX_UPLOAD_SIZE } from './constants'
 import { interpolate } from '../../../assets/javascripts/bali/utils/interpolate.js'
+import { csrfToken } from '../../../assets/javascripts/bali/utils/csrf.js'
 
 // The toast belongs to the editor whose upload failed, so it is appended INSIDE
 // that editor's container (`.block-editor-component`, already `position: relative`)
@@ -61,14 +62,14 @@ export function useFileUpload (uploadUrl, container = null, translations = {}) {
     // test.rb. Throwing there sent no request and showed no error: the block sat on
     // "Loading..." for good (#1599). A server that does want the token answers 422, which
     // reaches the toast below.
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+    const token = csrfToken()
 
     let response
     try {
       response = await fetch(uploadUrl, {
         method: 'POST',
         body: formData,
-        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
+        headers: token ? { 'X-CSRF-Token': token } : {}
       })
     } catch {
       throw fail(t('upload_failed_without_status'))

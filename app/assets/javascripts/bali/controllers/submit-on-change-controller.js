@@ -1,5 +1,8 @@
 import { Controller } from '@hotwired/stimulus'
 import debounce from 'lodash.debounce'
+import { csrfParam } from '../utils/csrf.js'
+import { visitReplacesPage } from '../utils/turbo-visit.js'
+import { onMorph } from '../utils/morph.js'
 
 /**
  * SubmitOnChange Controller
@@ -23,8 +26,6 @@ import debounce from 'lodash.debounce'
 /** Debounce applied to `debouncedSubmit` when the form declares no `delay` of its own. */
 const DEFAULT_DELAY = 300
 
-const csrfParam = () => document.querySelector('meta[name="csrf-param"]')?.content ?? 'authenticity_token'
-
 export class SubmitOnChangeController extends Controller {
   static targets = ['submitter']
   static values = {
@@ -46,13 +47,13 @@ export class SubmitOnChangeController extends Controller {
     this.submitAfterDelay = debounce(() => this.submitNow(), this.delay)
 
     this.placeSubmitter()
-    this.element.addEventListener('turbo:morph-element', this.afterMorph)
+    this.stopMorphing = onMorph(this, { after: () => this.placeSubmitter() })
     document.addEventListener('turbo:before-cache', this.resetBeforeCache)
   }
 
   disconnect () {
     document.removeEventListener('turbo:before-cache', this.resetBeforeCache)
-    this.element.removeEventListener('turbo:morph-element', this.afterMorph)
+    this.stopMorphing()
     window.cancelAnimationFrame(this.readyFrame)
     clearTimeout(this.readyTimer)
     this.submitAfterDelay.cancel()
@@ -93,7 +94,7 @@ export class SubmitOnChangeController extends Controller {
   }
 
   submitNow () {
-    if (!this.hasActionValue && !this.hasMethodValue) return this.element.requestSubmit()
+    if (!this.redirectsForm) return this.element.requestSubmit()
 
     this.placeSubmitter()
 
@@ -111,15 +112,9 @@ export class SubmitOnChangeController extends Controller {
   // since the server never renders it — the next change threw NotFoundError and sent nothing.
   // The one in a snapshot Back restores is a target already, so it is not added twice.
   placeSubmitter () {
-    if (!this.hasActionValue && !this.hasMethodValue) return
-    if (this.hasSubmitterTarget) return
+    if (!this.redirectsForm || this.hasSubmitterTarget) return
 
     this.element.append(this.createSubmitterNode())
-  }
-
-  // Bubbles from every node the morph touched; the form's own comes after its children.
-  afterMorph = ({ target }) => {
-    if (target === this.element) this.placeSubmitter()
   }
 
   // Turbo's snapshot keeps each control's CURRENT value (`PageSnapshot#clone`), and on a GET form
@@ -127,16 +122,9 @@ export class SubmitOnChangeController extends Controller {
   // results (#1602).
   //
   // Not on a form that saves as it changes: its value is persisted, and what it was rendered
-  // with is the stale one. And only for a visit that replaces the page — `_closeBeforeCache`'s
-  // guard in `modal/index.js`: a frame navigation promoted to a visit and a history entry with
-  // no visit behind it fire this too and leave the form on screen.
+  // with is the stale one. Nor before a visit that leaves the form on screen.
   resetBeforeCache = () => {
-    if (!this.submitsWithGet || !this.rendersWithPage) return
-
-    const visit = window.Turbo?.navigator?.currentVisit
-    if (!visit?.willRender || visit.isPageRefresh) return
-
-    this.element.reset()
+    if (this.submitsWithGet && this.rendersWithPage && visitReplacesPage()) this.element.reset()
   }
 
   get delay () {
@@ -166,6 +154,10 @@ export class SubmitOnChangeController extends Controller {
     }
 
     return input
+  }
+
+  get redirectsForm () {
+    return this.hasActionValue || this.hasMethodValue
   }
 
   get formAction () {

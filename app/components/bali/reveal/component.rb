@@ -40,23 +40,13 @@ module Bali
       def initialize(opened: false, content_class: nil, open_from: nil, **options)
         @opened = opened
         @content_class = content_class
-        @open_from_class = open_from_class_for(open_from)
+        @open_from_class = option_class!(:open_from, open_from, OPEN_FROM_CLASSES) if open_from.present?
         @options = options
       end
 
       private
 
       attr_reader :opened, :content_class, :open_from_class, :options
-
-      def open_from_class_for(breakpoint)
-        return if breakpoint.blank?
-
-        OPEN_FROM_CLASSES.fetch(breakpoint.to_sym) do
-          raise ArgumentError,
-                "#{self.class.name}: unknown open_from #{breakpoint.inspect}. " \
-                "Use one of #{OPEN_FROM_CLASSES.keys.map(&:inspect).join(', ')}."
-        end
-      end
 
       def content_id
         @content_id ||=

@@ -50,17 +50,13 @@ module Bali
         uri.to_s
       end
 
-      # Render hidden fields for preserved params (call from template).
-      # `id: nil` because these fields can be painted in more than one form of the same
-      # document (in popover mode they go in the quick-search one AND in the panel one), and
-      # with an id derived from the name they left duplicate ids behind.
       def preserved_params_hidden_fields
-        safe_join(
-          preserved_query_params.map { |name, value| helpers.hidden_field_tag(name, value, id: nil) }
-        )
+        hidden_fields(preserved_query_params)
       end
 
       private
+
+      def hidden_fields(pairs) = ActiveFilterParams.hidden_fields(helpers, pairs)
 
       # Nested params hash into [name, value] pairs.
       # e.g., {"sort" => {"column" => "name"}} becomes [["sort[column]", "name"]]

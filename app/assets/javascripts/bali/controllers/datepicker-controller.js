@@ -239,17 +239,20 @@ export class DatepickerController extends Controller {
   // it would let any typed date past `minDate`/`maxDate`. So each `setDate` gets it only for the
   // date the field was rendered with. Copied: flatpickr sets the hours of its own Date in place.
   keepRenderedDate () {
-    const selected = this.modeValue === 'single' && this.flatpickr.selectedDates[0]
-    const rendered = selected && new Date(selected)
-    const setDate = this.flatpickr.setDate
+    const instance = this.flatpickr
+    const selected = this.modeValue === 'single' && instance.selectedDates[0]
+    instance.config.allowInvalidPreload = false
+    if (!selected) return
 
-    this.flatpickr.setDate = (date, triggerChange, format = this.flatpickr.config.dateFormat) => {
-      this.flatpickr.config.allowInvalidPreload = Boolean(rendered) &&
-        (date instanceof Date ? date.getTime() === rendered.getTime() : date === this.flatpickr.formatDate(rendered, format))
+    const rendered = new Date(selected)
+    const setDate = instance.setDate
+    instance.setDate = (date, triggerChange, format = instance.config.dateFormat) => {
+      instance.config.allowInvalidPreload =
+        date instanceof Date ? date.getTime() === rendered.getTime() : date === instance.formatDate(rendered, format)
       try {
         return setDate(date, triggerChange, format)
       } finally {
-        this.flatpickr.config.allowInvalidPreload = false
+        instance.config.allowInvalidPreload = false
       }
     }
   }

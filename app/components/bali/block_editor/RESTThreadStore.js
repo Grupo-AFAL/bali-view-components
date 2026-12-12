@@ -1,4 +1,5 @@
 import { ThreadStore, DefaultThreadStoreAuth } from '@blocknote/core/comments'
+import { csrfToken } from '../../../assets/javascripts/bali/utils/csrf.js'
 
 /**
  * REST-based ThreadStore for BlockNote comments.
@@ -315,16 +316,11 @@ export class RESTThreadStore extends ThreadStore {
     return url.toString()
   }
 
-  _csrfToken () {
-    const meta = document.querySelector('meta[name="csrf-token"]')
-    return meta ? meta.content : ''
-  }
-
   _headers () {
     const headers = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
-      'X-CSRF-Token': this._csrfToken()
+      'X-CSRF-Token': csrfToken() ?? ''
     }
     if (this._userId) {
       headers['X-User-Id'] = this._userId

@@ -2,8 +2,9 @@ import { Controller } from '@hotwired/stimulus'
 import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
-import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
-import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { inPortaledPopup } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
+import { focusableIn, tabExit, claimEscape } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { onMorph, keepThroughRefresh } from '../../../assets/javascripts/bali/utils/morph.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
 const VIEWPORT_PADDING = 5
@@ -47,8 +48,7 @@ export class DropdownController extends Controller {
       for (const end of PRESS_ENDS) document.addEventListener(end, this.forgetPress, true)
     }
     this.listenOn(this.element)
-    this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
-    this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
+    this.stopMorphing = onMorph(this, { before: this.rememberMarks, after: this.restoreAfterMorph })
     if (this.popoverValue) {
       this.openOnMount = false
       // Ahead of setupPopover's `await`: tippy.js can be a chunk away, and a click in the
@@ -73,8 +73,7 @@ export class DropdownController extends Controller {
     this.stopListeningOn(this.element)
     if (this.menu) this.stopListeningOn(this.menu)
     this.menu?.removeEventListener('click', this.closeOnItem)
-    this.element.removeEventListener('turbo:before-morph-element', this.rememberMarks)
-    this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
+    this.stopMorphing()
     this.element.removeEventListener('mousedown', this.holdTriggerFocus)
     this.element.removeEventListener('click', this.handleTriggerClick, true)
     document.removeEventListener('turbo:before-render', this.keepOpenPanelOutOfMorph)
@@ -144,17 +143,13 @@ export class DropdownController extends Controller {
       onHide: this.onPopoverHide
     })
 
-    // A refresh morphs `<body>`, and the server's page has no popper in it: the open menu went
-    // with it, leaving `dropdown-open` and `aria-expanded="true"` over nothing. Turbo's morph
-    // neither removes nor morphs a permanent node, and the popper carries the `id` Turbo also
-    // asks of one. A closed popper is not in the page to remove.
-    this.tippy.popper.setAttribute('data-turbo-permanent', '')
+    keepThroughRefresh(this.tippy.popper)
     document.addEventListener('turbo:before-render', this.keepOpenPanelOutOfMorph)
     this.element.addEventListener('mousedown', this.holdTriggerFocus)
     if (this.openOnMount) this.open()
   }
 
-  // `data-turbo-permanent` is not enough when the open panel has controls with an `id`: a refresh
+  // `keepThroughRefresh` is not enough when the open panel has controls with an `id`: a refresh
   // matches ids across all of `<body>`, pulled them into the server's copy of the panel, and
   // dropped the popper they left through Idiomorph's pantry, which asks no node whether it is
   // permanent (Turbo 8.0.23). With that copy out of the page to come, the ids match nothing.
@@ -256,16 +251,13 @@ export class DropdownController extends Controller {
   // showed again through `:focus-within` with `aria-expanded="false"` (#1663); an open one
   // went back to where daisyUI hangs it, past the edge (#1697). The marks are read before the
   // wrapper is morphed, because after it they are gone.
-  rememberMarks = (event) => {
-    if (event.target !== this.element) return
-
+  rememberMarks = () => {
     this.marks = MARKS.filter((mark) => this.element.classList.contains(mark))
   }
 
   // A morph that replaces the focused item leaves the focus on `<body>`, where Escape no longer
   // reaches this menu: that is the focus leaving, and it closes like it.
-  restoreAfterMorph = (event) => {
-    if (event.target !== this.element) return
+  restoreAfterMorph = () => {
     if (this.tippy) {
       this.restorePopoverAfterMorph()
       return
@@ -332,7 +324,7 @@ export class DropdownController extends Controller {
   // A touch that scrolls ends in `pointercancel` and no click (PRESS_ENDS); a mouse drag still
   // clicks.
   handlePopupFocusOut = (event) => {
-    if (!event.target.closest?.(PORTALED_POPUPS)) return
+    if (!inPortaledPopup(event.target)) return
     const landed = event.relatedTarget ?? this.pressed
     if (landed && !this.owns(landed) && this.isOpen) this.letGo()
   }
@@ -395,16 +387,14 @@ export class DropdownController extends Controller {
   owns (node) {
     if (!node) return false
 
-    return this.element.contains(node) || Boolean(this.menu && this.menu.contains(node)) ||
-      Boolean(node.closest?.(PORTALED_POPUPS))
+    return this.element.contains(node) || Boolean(this.menu?.contains(node)) || inPortaledPopup(node)
   }
 
   // Only a dropdown that is actually open gets closed: in a hover dropdown `close()` leaves
   // `dropdown-close` behind, which outranks `:hover`, so closing one nobody had opened would
   // stop the pointer from opening it.
   handleOutsideClick = (event) => {
-    if (this.owns(event.target)) return
-    if (!this.isOpen) return
+    if (!this.isOpen || this.owns(event.target)) return
 
     this.close()
   }
@@ -442,11 +432,7 @@ export class DropdownController extends Controller {
       case 'Escape':
         if (isOpen) {
           event.preventDefault()
-          // In a modal dialog this key is the menu's, not also the dialog's:
-          // `keydown.esc->modal#close` (and `drawer#close`) cannot read `defaultPrevented`
-          // instead, because SlimSelect cancels every Escape, open or not. Outside one,
-          // ancestors still see it.
-          if (topLayerHost(this.element)) event.stopPropagation()
+          claimEscape(event, this.element)
           this.close()
           // `?.` cannot guard a Stimulus target: the getter throws rather than returning
           // undefined. This file already asks `hasTriggerTarget` at setupPopover and
@@ -502,17 +488,19 @@ export class DropdownController extends Controller {
   // right after its trigger, which is where the CSS mode has it. Closing on any Tab, a form in
   // the panel could not be filled from the keyboard, and Tab from the trigger went past it.
   tabThroughPanel (event) {
-    const controls = focusableIn(this.menu)
-    const [first, last] = [controls[0], controls.at(-1)]
-
     if (event.target === this.triggerTarget) {
+      const controls = focusableIn(this.menu)
       if (event.shiftKey || !this.isOpen || controls.length === 0) return
       event.preventDefault()
-      ;(controls.find((control) => control.checked && sameStop(control, first)) ?? first).focus()
-    } else if (event.shiftKey && (event.target === this.menu || sameStop(event.target, first))) {
+      ;(controls.find((control) => control.checked && sameStop(control, controls[0])) ?? controls[0]).focus()
+      return
+    }
+
+    const exit = tabExit(event, this.menu, { same: sameStop })
+    if (exit === 'back') {
       event.preventDefault()
       this.triggerTarget.focus()
-    } else if (!event.shiftKey && sameStop(event.target, last)) {
+    } else if (exit === 'forward') {
       this.tabOut()
     }
   }

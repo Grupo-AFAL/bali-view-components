@@ -76,6 +76,15 @@ module Bali
 
     private
 
+    # The class `table` names for an option's value. A value it does not name raises, where it
+    # would otherwise render nothing and say nothing.
+    def option_class!(param, value, table)
+      key = value.to_sym
+      table.fetch(key) do
+        raise ArgumentError, "#{self.class}: unknown #{param} #{key.inspect}. Valid: #{table.keys.map(&:inspect).join(', ')}."
+      end
+    end
+
     def identifier
       @identifier ||= self.class.name.sub("::Component", "").underscore.split("/").join("--")
     end

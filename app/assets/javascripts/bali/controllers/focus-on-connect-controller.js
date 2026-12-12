@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
+import { onMorph } from '../utils/morph.js'
 
 // `focus: true` gives the element the focus instead of scrolling to it, and again
 // each time a morph keeps it in place. That is for `error_summary` (#1626): Turbo's
@@ -15,15 +16,10 @@ export class FocusOnConnectController extends Controller {
     }
 
     this.element.focus()
-    this.element.addEventListener('turbo:morph-element', this.refocus)
+    this.stopMorphing = onMorph(this, { after: () => this.element.focus() })
   }
 
   disconnect () {
-    this.element.removeEventListener('turbo:morph-element', this.refocus)
-  }
-
-  // A morph inside the element bubbles here too; the element's own is enough.
-  refocus = (event) => {
-    if (event.target === this.element) this.element.focus()
+    this.stopMorphing?.()
   }
 }

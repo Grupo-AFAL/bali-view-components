@@ -17,12 +17,9 @@ dialog.drawer-component {
   background: transparent;
   color: inherit;
   overflow: visible;
-}
-
-/* Written by `index.js` for a drawer with a header and read by
-   `toast_container/index.css`. Declared on every drawer so a nested one without a
-   header does not inherit the height of the drawer around it. */
-dialog.drawer-component {
+  /* Written by `index.js` for a drawer with a header and read by
+     `toast_container/index.css`. Declared on every drawer so a nested one without a
+     header does not inherit the height of the drawer around it. */
   --bali-drawer-header-height: 0px;
 }
 

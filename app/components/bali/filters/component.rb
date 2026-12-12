@@ -201,12 +201,6 @@ module Bali
         hidden_fields(active_filter_params + flat_filter_params)
       end
 
-      # The flat filters the panel does not draw (`q[without_manager]=1` from a link), so that
-      # Apply keeps them: the GET submit sends only this form's fields (#1699).
-      def flat_filter_hidden_fields
-        hidden_fields(flat_filter_params)
-      end
-
       # Lazy: DataTable's `drawn_elsewhere:` knows its simple filters' row only at render.
       def filter_groups
         @filter_groups ||= @explicit_filter_groups.presence || panel_groups_of(@filter_form).presence ||
@@ -220,11 +214,17 @@ module Bali
       end
 
       def flat_filter_params
-        ActiveFilterParams.flatten("q" => flat_filters_of(@filter_form))
+        @flat_filter_params ||= ActiveFilterParams.flatten("q" => flat_filters_of(@filter_form))
       end
 
-      def hidden_fields(pairs)
-        safe_join(pairs.map { |name, value| helpers.hidden_field_tag(name, value, id: nil) })
+      # The listing's state, and the flat filters the panel does not draw (`q[without_manager]=1`
+      # from a link), so that Apply keeps them: the GET submit sends only this form's fields (#1699).
+      def panel_hidden_fields
+        hidden_fields(preserved_query_params + flat_filter_params)
+      end
+
+      def host_locked_reason
+        tag.p(t("bali_view.filters.host_condition_and_only"), class: "#{HOST_LOCKED_REASON} text-xs text-base-content/70")
       end
 
       def panel_groups_of(filter_form)

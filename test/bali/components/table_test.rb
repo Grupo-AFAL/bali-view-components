@@ -1288,6 +1288,6 @@ class BaliTableComponentTest < ComponentTestCase
   def test_stack_below_rejects_an_unknown_breakpoint
     error = assert_raises(ArgumentError) { Bali::Table::Component.new(stack_below: :md) }
 
-    assert_includes(error.message, "unknown stack_below :md. Use :sm.")
+    assert_includes(error.message, "unknown stack_below :md. Valid: :sm.")
   end
 end

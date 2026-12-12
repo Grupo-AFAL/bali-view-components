@@ -54,10 +54,7 @@ module Bali
           text.blank? && strip_tags(content.to_s).blank?
         end
 
-        def host_label?
-          aria = options[:aria] || {}
-          [ options[:'aria-label'], options["aria-label"], aria[:label], aria["label"] ].any?(&:present?)
-        end
+        def host_label? = split_aria(options).last["label"].present?
 
         def default_aria_label
           I18n.t("bali_view.clipboard.copy_label")

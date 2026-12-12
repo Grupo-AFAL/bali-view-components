@@ -56,4 +56,11 @@ describe('matchesEveryWord', () => {
   test('reads the text, never the markup', () => {
     assert.equal(matchesEveryWord(juan, 'strong'), false)
   })
+
+  test('reads an option again when its text changes', () => {
+    const renamed = option('Juan Pérez')
+    assert.equal(matchesEveryWord(renamed, 'juan'), true)
+    renamed.text = 'María López'
+    assert.equal(matchesEveryWord(renamed, 'juan'), false)
+  })
 })

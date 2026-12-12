@@ -58,8 +58,8 @@ module Bali
         # column of hours has nowhere honest to put either, so they go in the row above it.
         # Without a template only the ones with a span to print: a date's block would be empty.
         def all_day_events_on(day)
-          events_on(day).reject { timed?(it) }.select { last_day(it) >= day }
-                        .select { template.present? || all_day_range(it) }
+          (@all_day_events ||= {})[day] ||= events_on(day).reject { timed?(it) }.select { last_day(it) >= day }
+                                                          .select { template.present? || all_day_range(it) }
         end
 
         def all_day?
@@ -69,8 +69,10 @@ module Bali
         # @return [Array<Block>] The day's timed events in the order they start, each with
         #   its lane and the lane count of the group of events it overlaps.
         def blocks_on(day)
-          spans = timed_events_on(day).map { [ it, from_hour(it), to_hour(it) ] }
-          overlapping(spans.sort_by { |_, from, to| [ from, -to ] }).flat_map { lanes_for(it) }
+          (@blocks ||= {})[day] ||= begin
+            spans = timed_events_on(day).map { [ it, from_hour(it), to_hour(it) ] }
+            overlapping(spans.sort_by { |_, from, to| [ from, -to ] }).flat_map { lanes_for(it) }
+          end
         end
 
         # Under an hour a block has room for one line (measured with the preview's `Bali::Tag`:
@@ -87,9 +89,9 @@ module Bali
         def time_range(block)
           start = event_start(block.event)
           finish = event_end(block.event)
-          return start.strftime("%H:%M") if finish.nil? || finish <= start
+          return clock(start) if finish.nil? || finish <= start
 
-          "#{start.strftime('%H:%M')} – #{finish.strftime('%H:%M')}"
+          "#{clock(start)} – #{clock(finish)}"
         end
 
         def datetime(event)
@@ -107,7 +109,7 @@ module Bali
           return if start == start.beginning_of_day && finish == finish.beginning_of_day
 
           if finish.to_date == start.to_date + 1 && finish.seconds_since_midnight < start.seconds_since_midnight
-            "#{start.strftime('%H:%M')} → #{finish.strftime('%H:%M')}"
+            "#{clock(start)} → #{clock(finish)}"
           else
             "#{weekday_time(start)} → #{weekday_time(finish)}"
           end
@@ -120,17 +122,19 @@ module Bali
           return [] unless @slot_url
 
           blocks = blocks_on(day)
+          midnight = day.in_time_zone
+          weekday = I18n.t("date.day_names")[day.wday]
           (0...(hour_count * 60 / SLOT_MINUTES)).filter_map do |index|
             minutes = (hours.begin * 60) + (index * SLOT_MINUTES)
             from = minutes / 60.0
             next if blocks.any? { it.from < from + (SLOT_MINUTES / 60.0) && it.to > from }
 
-            time = day.in_time_zone.change(hour: minutes / 60, min: minutes % 60)
+            time = midnight.change(hour: minutes / 60, min: minutes % 60)
             href = @slot_url.call(time)
             next if href.blank?
 
-            Slot.new(href:, style: css_vars(at: index * SLOT_MINUTES / 60.0), text: "+ #{time.strftime('%H:%M')}",
-                     label: slot_label(day, time))
+            Slot.new(href:, style: css_vars(at: index * SLOT_MINUTES / 60.0), text: "+ #{clock(time)}",
+                     label: I18n.t("bali_view.calendar.hours.slot", time: clock(time), weekday:, day: day.day))
           end
         end
 
@@ -233,13 +237,10 @@ module Bali
         end
 
         def weekday_time(time)
-          "#{I18n.t('date.abbr_day_names')[time.wday]} #{time.strftime('%H:%M')}"
+          "#{I18n.t('date.abbr_day_names')[time.wday]} #{clock(time)}"
         end
 
-        def slot_label(day, time)
-          I18n.t("bali_view.calendar.hours.slot", time: time.strftime("%H:%M"),
-                                                  weekday: I18n.t("date.day_names")[day.wday], day: day.day)
-        end
+        def clock(time) = time.strftime("%H:%M")
 
         def css_vars(**vars)
           vars.map { |name, value| "--#{name}:#{value.is_a?(Float) ? value.round(4) : value}" }.join(";")

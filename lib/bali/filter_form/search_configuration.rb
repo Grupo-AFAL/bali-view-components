@@ -82,9 +82,10 @@ module Bali
           @defined_search_width = width
           @defined_search_fields = fields.flatten.map(&:to_sym)
           @defined_search_ransack = ransack != false
-          return if ransack || !%w[s g m].include?(@defined_search_fields.join("_or_"))
+          box = SearchConfig.new(fields: @defined_search_fields, ransack: false).predicate
+          return if ransack || !EnumCasting::RESERVED_KEYS.include?(box)
 
-          raise ArgumentError, "#{name}.search_fields: q[#{@defined_search_fields.join('_or_')}] is Ransack's own; name the box otherwise"
+          raise ArgumentError, "#{name}.search_fields: q[#{box}] is Ransack's own; name the box otherwise"
         end
 
         # Inherit search_fields from parent class
@@ -247,15 +248,14 @@ module Bali
       # `search_fields:` and `simple_filters:` and every declaration, in any order, are known.
       # The old predicate the box is still read from (`search_param_names`) collides only with a
       # simple filter, which goes to Ransack apart from `attributes`; a declared attribute under
-      # it is dropped instead ({FilterForm#attributes_without_search_field}). Ransack's `s` is an
-      # attribute here (`attribute :s`).
+      # it is dropped instead ({FilterForm#attributes_without_search_field}).
       #
       # @raise [ArgumentError]
       def ensure_search_box_name_is_free
         return if search_ransack? || !search_enabled?
 
         name = search_field_name
-        key = name if %w[g m].include?(name) || self.class.attribute_names.include?(name)
+        key = name if EnumCasting::RESERVED_KEYS.include?(name) || self.class.attribute_names.include?(name)
         key ||= (search_param_names & simple_filter_param_names).first
         return unless key
 

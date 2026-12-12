@@ -117,6 +117,13 @@ module Bali
         end
       end
 
+      # `id: nil` because these fields can be painted in more than one form of the same document
+      # (the quick-search form and the panel's in popover mode, every form of a BulkActions bar),
+      # and with an id derived from the name they left duplicate ids behind.
+      def hidden_fields(view, pairs)
+        view.safe_join(pairs.map { |name, value| view.hidden_field_tag(name, value, id: nil) })
+      end
+
       def condition_pairs(condition, group_index)
         base = "q[g][#{group_index}][#{condition[:attribute]}"
 

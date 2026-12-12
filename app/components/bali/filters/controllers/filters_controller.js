@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
-import { PORTALED_POPUPS } from '../../../../assets/javascripts/bali/utils/portaled-popups.js'
+import { inPortaledPopup } from '../../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // Read by the panel's `sm:left-[…]` in component.html.erb.
 const PANEL_SHIFT_PROPERTY = '--bali-filters-panel-shift'
@@ -217,9 +217,7 @@ export class FiltersController extends Controller {
     }
 
     // Don't close on a widget whose popup renders outside the dropdown
-    if (target.closest && target.closest(PORTALED_POPUPS)) {
-      return
-    }
+    if (inPortaledPopup(target)) return
 
     // Don't close if target was removed from DOM (e.g., condition removed)
     // But allow clicks on html/body which are outside our component

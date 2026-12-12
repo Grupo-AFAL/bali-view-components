@@ -1,5 +1,6 @@
 import { ReactIslandController } from '../../../frontend/bali/react-island'
 import { EXPORT_COLORS } from './constants'
+import { onMorph } from '../../../assets/javascripts/bali/utils/morph.js'
 
 // BlockNote appends an EMPTY <style> per editor to the head (its rules go in
 // through insertRule) and takes it out with `head.removeChild`. Turbo's head
@@ -109,21 +110,26 @@ export class BlockEditorController extends ReactIslandController {
   }
 
   connect () {
-    const unsent = this._unsent?.drawn === documentOf(this.element) ? this._unsent : null
+    this._drawn = documentOf(this.element)
+    const unsent = this._unsent?.drawn === this._drawn ? this._unsent : null
     this._unsent = null
     this._mountFrom = unsent?.content
-    this._drawn = documentOf(this.element)
     this._edited = !!unsent
     this._redrawing = false
+    // Read once: `_keepThroughMorph` compares them with every element a refresh morphs. A redraw
+    // that changes them remounts, and the remount reads them again.
+    this._editor = this.hasEditorTarget ? this.editorTarget : null
+    this._output = this.hasOutputTarget ? this.outputTarget : null
+    this._portals = new Set([this.tableOfContentsContainerIdValue, this.commentsContainerIdValue].filter(Boolean))
     // On `document`: the portaled table of contents and threads panel are outside the element.
     document.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
-    this.element.addEventListener('turbo:morph-element', this._remountAfterMorph)
+    this._stopMorphing = onMorph(this, { after: this._remountAfterMorph })
     return super.connect()
   }
 
   disconnect () {
     document.removeEventListener('turbo:before-morph-element', this._keepThroughMorph)
-    this.element.removeEventListener('turbo:morph-element', this._remountAfterMorph)
+    this._stopMorphing()
     super.disconnect()
   }
 
@@ -144,7 +150,7 @@ export class BlockEditorController extends ReactIslandController {
     if (target === this.element) {
       this._redrawing = this._redraws(newElement)
       if (!this._redrawing) event.preventDefault()
-    } else if (this._reactOwns(target) || (this._isOutput(target) && !this._redrawing)) {
+    } else if (this._reactOwns(target) || (target === this._output && !this._redrawing)) {
       event.preventDefault()
     }
   }
@@ -167,17 +173,15 @@ export class BlockEditorController extends ReactIslandController {
 
   // Whether the server drew back what the editor holds: the echo of its own save.
   _holds (newElement) {
-    if (!this.hasOutputTarget) return false
+    if (!this._output) return false
 
     this._flush?.()
-    return sameValue(canonical(outputOf(newElement)?.getAttribute('value')), canonical(this.outputTarget.value))
+    return sameValue(canonical(outputOf(newElement)?.getAttribute('value')), canonical(this._output.value))
   }
 
   // Still loading, there is nothing to remount: the connect in flight reads the values after
   // its imports, so it mounts what the morph drew.
-  _remountAfterMorph = ({ target }) => {
-    if (target !== this.element) return
-
+  _remountAfterMorph = () => {
     this._redrawing = false
     if (!this.root) return
 
@@ -185,25 +189,14 @@ export class BlockEditorController extends ReactIslandController {
     this.connect()
   }
 
-  _portalIds () {
-    return [this.tableOfContentsContainerIdValue, this.commentsContainerIdValue].filter(Boolean)
-  }
-
   _reactOwns (element) {
-    if (this.hasEditorTarget && element === this.editorTarget) return true
-
-    const id = element.getAttribute?.('id')
-    return !!id && this._portalIds().includes(id)
-  }
-
-  _isOutput (element) {
-    return this.hasOutputTarget && element === this.outputTarget
+    return element === this._editor || this._portals.has(element.getAttribute?.('id'))
   }
 
   _holdsFocus () {
     const focused = document.activeElement
     return this.element.contains(focused) ||
-      this._portalIds().some(id => document.getElementById(id)?.contains(focused))
+      [...this._portals].some(id => document.getElementById(id)?.contains(focused))
   }
 
   // The island mounts inside the editor target, not on the controller element:
@@ -358,11 +351,8 @@ export class BlockEditorController extends ReactIslandController {
     // and reuses it. Mounted from its attributes, the editor would show the server's draw, older
     // than what was typed since. As ProseMirror JSON, which keeps the comment marks.
     // Disconnected again before that mount finished, what it was mounting is carried forward.
-    if (this.blockNoteEditor) {
-      this._unsent = this._edited ? { drawn: this._drawn, content: this.blockNoteEditor._tiptapEditor.getJSON() } : null
-    } else {
-      this._unsent = this._mountFrom ? { drawn: this._drawn, content: this._mountFrom } : null
-    }
+    const content = this.blockNoteEditor ? this._edited && this.blockNoteEditor._tiptapEditor.getJSON() : this._mountFrom
+    this._unsent = content ? { drawn: this._drawn, content } : null
 
     if (this._boundForm && this._submitFlushBound) {
       this._boundForm.removeEventListener('submit', this._submitFlushBound, { capture: true })

@@ -3,7 +3,8 @@ import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
-import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { focusableIn, tabExit, claimEscape } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { onMorph, keepThroughRefresh } from '../../../assets/javascripts/bali/utils/morph.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -80,10 +81,8 @@ export class HovercardController extends Controller {
       onHide: this.onHide
     })
 
-    // A refresh morphs `<body>`, whose server copy has no popper: the open card went, and tippy
-    // still had it up. Turbo's morph neither removes nor morphs a permanent node (it has an `id`).
-    this.tippy.popper.setAttribute('data-turbo-permanent', '')
-    this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
+    keepThroughRefresh(this.tippy.popper)
+    this.stopMorphing = onMorph(this, { after: this.restoreAfterMorph })
     this.triggerTarget.addEventListener('pointerdown', this.onPointerDown)
     this.triggerTarget.addEventListener('click', this.onClick)
     if (this.opensOnClick) {
@@ -139,7 +138,7 @@ export class HovercardController extends Controller {
   }
 
   disconnect () {
-    this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
+    this.stopMorphing?.()
     this.tippy?.reference.removeEventListener('pointerdown', this.onPointerDown)
     this.tippy?.reference.removeEventListener('click', this.onClick)
     if (this.tippy) this.stopListeningForKeyboard(this.tippy.reference, this.tippy.popper)
@@ -167,9 +166,7 @@ export class HovercardController extends Controller {
 
   // The morph writes the server's attributes back, and the server renders neither `is-active`
   // nor `aria-expanded`.
-  restoreAfterMorph = (event) => {
-    if (event.target !== this.element) return
-
+  restoreAfterMorph = () => {
     this.element.classList.toggle('is-active', this.tippy.state.isVisible)
     if (this.opensOnClick) this.opener?.setAttribute('aria-expanded', String(this.tippy.state.isVisible))
   }
@@ -200,25 +197,19 @@ export class HovercardController extends Controller {
 
     if (event.key === 'Escape') {
       event.preventDefault()
-      // In a modal dialog the key is the card's, not also the dialog's:
-      // `keydown.esc->modal#close` sits on an ancestor of the card. Same as Dropdown.
-      if (topLayerHost(this.element)) event.stopPropagation()
+      claimEscape(event, this.element)
       this.opensOnClick ? this.close() : this.tippy.hide()
       return
     }
     if (!this.opensOnClick || event.key !== 'Tab' || !this.tippy.popper.contains(event.target)) return
 
-    const focusable = focusableIn(this.tippy.popper)
     // A press on the card's text leaves the focus on tippy's box (`tabindex="-1"`), and from
     // there Shift+Tab went to whatever comes before the card at the end of <body>: the box
     // counts as the card's first stop, as Topbar::Inbox counts its panel.
-    if (event.shiftKey && [this.tippy.popper.firstElementChild, focusable[0]].includes(event.target)) {
-      event.preventDefault()
-      this.close()
-    } else if (!event.shiftKey && event.target === focusable.at(-1)) {
-      // No preventDefault: the browser's Tab moves on from the trigger, once focus is there.
-      this.close()
-    }
+    const exit = tabExit(event, this.tippy.popper, { firstStop: this.tippy.popper.firstElementChild })
+    // Forward, no preventDefault: the browser's Tab moves on from the trigger, once focus is there.
+    if (exit === 'back') event.preventDefault()
+    if (exit) this.close()
   }
 
   // `relatedTarget` is null when the window loses the focus, and the card is still there when

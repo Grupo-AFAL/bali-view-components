@@ -381,6 +381,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   envolvía en `tooltip` contenido con ligas. La caja pasa a `role="presentation"`, como en
   `Dropdown`; con `open_on_click` el botón o liga del disparador lleva `aria-expanded`, y una
   tarjeta de hover no lleva ninguno. **Qué hacer:** nada; ninguna app lee esos atributos.
+- **Menos trabajo en refrescos y búsquedas, sin cambio visible** (#1774). Un `Popover` cerrado ya no
+  atiende cada nodo de un refresco por morph (unas 190 llamadas por refresco antes, ninguna ahora); el
+  buscador local de `SlimSelect` pliega el término una vez por tecla y cada opción una vez (90 → 9
+  normalizaciones al teclear «juan perez»), y la semana con horas de `Calendar` calcula los eventos de
+  cada día una vez. **Qué hacer:** nada.
 
 ### Deprecated
 
