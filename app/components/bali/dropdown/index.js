@@ -298,7 +298,9 @@ export class DropdownController extends Controller {
   // them apart.
   handlePopupFocusOut = (event) => {
     if (!event.target.closest?.(PORTALED_POPUPS)) return
-    if (this.owns(event.relatedTarget ?? this.pressed)) return
+    const pressed = this.pressed
+    this.pressed = null
+    if (this.owns(event.relatedTarget ?? pressed)) return
     if (this.isOpen) this.letGo()
   }
 
