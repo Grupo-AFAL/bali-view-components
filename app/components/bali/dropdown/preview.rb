@@ -135,7 +135,8 @@ module Bali
       # ---------------
       # `menu: false` for a panel that holds a form rather than menu items. SlimSelect hangs
       # its list off `<body>` and flatpickr its calendar, both outside the panel; picking in
-      # either still counts as inside the dropdown (#1609).
+      # either still counts as inside the dropdown (#1609). Tab walks the panel's fields in both
+      # modes, as if the panel sat right after its trigger.
       # @param popover toggle
       def with_form(popover: false)
         render_with_template(locals: { popover: popover, model: form_record })

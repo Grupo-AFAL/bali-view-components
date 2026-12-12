@@ -26,10 +26,10 @@ describe('DropdownController', () => {
     // `keyDown` with its text, not `rawKeyDown`: a link activates on the character.
     Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r' }
   }
-  const sendKey = (name) => {
+  const sendKey = (name, { shift = false } = {}) => {
     const send = (type) => Cypress.automation('remote:debugger:protocol', {
       command: 'Input.dispatchKeyEvent',
-      params: { type, ...KEYS[name] }
+      params: { type, ...KEYS[name], modifiers: shift ? 8 : 0 }
     })
 
     return cy.then(() => send(KEYS[name].text ? 'keyDown' : 'rawKeyDown').then(() => send('keyUp')))
@@ -814,6 +814,63 @@ describe('DropdownController', () => {
 
         cy.get('#form_record_date').should('not.have.value', '')
         cy.get('#form-panel').should('have.class', 'dropdown-open')
+      })
+    })
+
+    // A panel of fields is no menu, where Tab leaves: in popover mode any Tab inside the popper
+    // closed it, and Tab from the trigger went on past the panel, which hangs at the end of
+    // <body>. Walked as the CSS mode walks it, right after its trigger.
+    context('walked with Tab in popover mode', () => {
+      const focusedIn = (selector) => cy.focused().should(($el) => expect($el[0].closest(selector), selector).to.exist)
+
+      beforeEach(() => {
+        cy.visit('/bali/dropdown/with_form?popover=true')
+        cy.get('#form-panel').find(menu).should('not.exist')
+        cy.get(`#form-panel ${trigger}`).click()
+        cy.get(select).should(($s) => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+        cy.get(`#form-panel ${trigger}`).should('have.focus')
+      })
+
+      it('goes from its trigger through its fields and on after the trigger', () => {
+        sendKey('Tab')
+        focusedIn('[data-tippy-root] .ss-main')
+
+        sendKey('Tab')
+        cy.focused().should('have.attr', 'placeholder').and('not.be.empty')
+        focusedIn('[data-tippy-root]')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+
+        sendKey('Tab')
+        cy.focused().should('contain.text', 'Next link on the page')
+        cy.get('[data-tippy-root]').should('not.exist')
+        cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'false')
+      })
+
+      it('goes back to its trigger from its first field and stays open', () => {
+        sendKey('Tab')
+        focusedIn('[data-tippy-root] .ss-main')
+
+        sendKey('Tab', { shift: true })
+
+        cy.get(`#form-panel ${trigger}`).should('have.focus')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+      })
+
+      // With nothing after it, the next stop after the trigger is the popper itself, which a fade
+      // leaves `visibility: visible` for its 0.2s: the browser's Tab walked back into it.
+      it('closes at once on Tab past its last field when the popper is the next stop', () => {
+        cy.contains('a', 'Next link on the page').invoke('remove')
+        sendKey('Tab')
+        sendKey('Tab')
+        focusedIn('[data-tippy-root]')
+
+        sendKey('Tab')
+
+        // Read once, not retried: the fade ends in 0.2s and takes the focus with it.
+        cy.document().then((doc) => {
+          expect(doc.activeElement.closest('[data-tippy-root]'), 'focus in the closing popper').to.equal(null)
+        })
+        cy.get('[data-tippy-root]').should('not.exist')
       })
     })
   })

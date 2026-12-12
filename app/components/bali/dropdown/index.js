@@ -3,6 +3,7 @@ import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
+import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
 const VIEWPORT_PADDING = 5
@@ -390,12 +391,40 @@ export class DropdownController extends Controller {
         // trigger: Tab from its last item left the document and Shift+Tab from its first
         // landed on whatever comes before it there. From the trigger, the browser's own Tab
         // carries on in the trigger's place.
-        if (this.tippy && this.menu.contains(event.target)) {
-          this.close()
-          this.triggerTarget.focus()
+        if (!this.tippy) break
+        if (this.menu.getAttribute('role') !== 'menu') {
+          this.tabThroughPanel(event)
+        } else if (this.menu.contains(event.target)) {
+          this.tabOut()
         }
         break
     }
+  }
+
+  // A panel of controls (`menu: false`) is no menu, where Tab leaves: Tab walks it as if it sat
+  // right after its trigger, which is where the CSS mode has it. Closing on any Tab, a form in
+  // the panel could not be filled from the keyboard, and Tab from the trigger went past it.
+  tabThroughPanel (event) {
+    const controls = focusableIn(this.menu)
+
+    if (event.target === this.triggerTarget) {
+      if (event.shiftKey || !this.isOpen || controls.length === 0) return
+      event.preventDefault()
+      controls[0].focus()
+    } else if (event.shiftKey && [this.menu, controls[0]].includes(event.target)) {
+      event.preventDefault()
+      this.triggerTarget.focus()
+    } else if (!event.shiftKey && event.target === controls.at(-1)) {
+      this.tabOut()
+    }
+  }
+
+  // `unmount()` and not the fade: the box stays `visibility: visible` until the fade ends, and
+  // the browser's Tab from the trigger walked into the closing panel wherever it is the next
+  // stop — a panel ends `<body>` — and on to `<body>` when it hid. Measured in Chromium.
+  tabOut () {
+    this.tippy.unmount()
+    this.triggerTarget.focus()
   }
 
   get triggerFocused () {
