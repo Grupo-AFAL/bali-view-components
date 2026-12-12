@@ -33,6 +33,24 @@ describe('Datepicker with min_date', () => {
     })
   })
 
+  it('shows the saved date again when its form is reset', () => {
+    cy.visit('/bali/form/date/min_date')
+    mounted()
+
+    cy.get(saved).invoke('val').then((iso) => {
+      cy.get(saved).then(($input) => {
+        const flatpickr = $input[0]._flatpickr
+        const later = new Date(flatpickr.config.minDate)
+        later.setDate(later.getDate() + 3)
+        flatpickr.setDate(later, true)
+        $input[0].form.reset()
+      })
+
+      cy.get(saved).should('have.value', iso)
+      cy.get(`${saved} + input`).should('have.value', shown(iso))
+    })
+  })
+
   it('still refuses a date typed before the minimum', () => {
     cy.visit('/bali/form/date/min_date')
     mounted()
