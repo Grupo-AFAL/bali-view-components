@@ -533,9 +533,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
   `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
   diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
-  `<body>`) la siguiente confirmación pregunta de nuevo. Si el formulario se envía a la página
-  (no a un `<turbo-frame>`), aceptar la pregunta que estaba abierta durante el refresh no envía
-  nada: Turbo detiene ese envío al empezar la visita (#1750).
+  `<body>`) la siguiente confirmación pregunta de nuevo.
   **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
 - **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
   pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
@@ -656,24 +654,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   antes (`preventDefault()`); en el resto de la página, y en el editor sin selección, Ctrl+K la
   sigue abriendo. Con celdas de una tabla o una imagen seleccionadas BlockNote también toma el
   atajo, pero no tiene liga que ofrecer: Ctrl+K no abre nada. **Qué hacer:** nada.
-- **`ConfirmDialog`: un refresh por morph ya no quita el diálogo abierto ni deja la página sin
-  confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
-  `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
-  diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
-  `<body>`) la siguiente confirmación pregunta de nuevo.
-  **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
 - **`ConfirmDialog`: un refresco de la página ya no cancela el envío a la página que pregunta con
   `turbo_confirm` ni el que ya va en camino** (#1750). La visita del refresco lo detenía, y
   «Aceptar» no mandaba nada (un formulario a la página, también desde un marco con
   `data-turbo-frame="_top"`, o una liga con `data-turbo-method`). Ahora, de la pregunta al fin del
-  envío, el refresco espera: llega al cancelar, tras un envío que salió bien y no trajo una página
-  propia (una redirección ya la trae), y nunca tras un 422; varios llegan como uno. Espera toda
+  envío, el refresco espera, y llega cuando ya no hay nada que proteger: al cancelar, o tras un
+  envío que salió bien o se quedó sin respuesta; varios llegan como uno. Se descarta tras un 422,
+  tras una respuesta que es una página (una redirección ya la trae) y si otro envío a la página va
+  en camino, porque lo detendría. Espera toda
   visita a la misma URL, también el `Turbo.visit(location.href, { action: "replace" })` de
   centinela-web (`auto_refresh_controller`), costa-norte (`refresh_controller`) y
   gobierno-corporativo (`flow_edit_controller`, `lib/page_sections.js`), y vuelve como
   `Turbo.session.refresh`: el mismo render sin entrada en el historial, 150 ms después. Un
   formulario que se envía a un `<turbo-frame>` no cambia. **Qué hacer:** nada. Lo ven afal-apps
-  (`meetings/meetings/show`) y gobierno-corporativo (`processes/package_imports`).
+  (`meetings/meetings/show`) y gobierno-corporativo (`processes/package_imports`). En afal-apps,
+  tras un guardado fallido, `holdForSaves` no reanuda el envío pausado, y Turbo nunca lo termina:
+  los refrescos de la reunión esperan hasta que la persona envíe otra vez o salga de la página.
 
 ### Dependencies
 

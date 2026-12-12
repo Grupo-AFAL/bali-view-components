@@ -4780,10 +4780,11 @@ yours: the classes on it have to be in your Tailwind build, as anything in your 
 ```
 
 A visit to the page stops a submission to the page that is asking or on its way, so from the
-question until that submission ends a refresh of the page waits: it comes right after a cancel,
-after the submission once it succeeds, and never after a 422, whose errors it would erase. An
-answer that is a page of its own (a redirect) needs no refresh after it. Several refreshes in
-that time come as one. Any visit to the same URL waits, a `Turbo.visit(location.href, { action:
+question until that submission ends a refresh of the page waits. It comes once nothing is left
+to protect: right after a cancel, or after a submission that succeeded or got no answer. It is
+dropped after a 422, whose errors it would erase, after an answer that is a page of its own (a
+redirect brings the page), and while another submission to the page is on its way, which it
+would stop. Several refreshes in that time come as one. Any visit to the same URL waits, a `Turbo.visit(location.href, { action:
 "replace" })` included, and comes back as `Turbo.session.refresh`. A form that submits to a
 `<turbo-frame>` is not stopped by a visit, so its refresh is not held: the page morphs under the
 open dialog, which stays, and accepting sends the form as it was when Turbo asked. A form inside
