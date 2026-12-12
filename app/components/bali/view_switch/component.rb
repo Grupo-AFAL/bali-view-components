@@ -22,11 +22,13 @@ module Bali
     # `<button>` the browser keeps it.
     class Component < ApplicationViewComponent
       renders_many :views, ->(name:, icon: nil, href:, active: nil, **options) do
+        view_hrefs << href
         View::Component.new(
           name: name,
           icon: icon,
           href: href,
           active: active,
+          among: view_hrefs,
           icon_only: @icon_only,
           size: @size,
           mode: @mode,
@@ -81,6 +83,12 @@ module Bali
       private
 
       attr_reader :aria_label, :html_options
+
+      # The same array goes to every view and fills as each is declared, so by the
+      # time they render it holds the whole set.
+      def view_hrefs
+        @view_hrefs ||= []
+      end
 
       def container_attributes
         { role: "group", "aria-label": aria_label }.merge(html_options)

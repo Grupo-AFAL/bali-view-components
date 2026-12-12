@@ -80,12 +80,13 @@ module Bali
         end
 
         # The circle says done or not in colour and a ✓, and active and pending
-        # alike show a number: none of that is a state a screen reader names.
+        # alike show a number: none of that is a state a screen reader names. A
+        # linked step says it on the link, which is what tabbing lands on.
         def step_options
           options.except(:class).merge(
             class: step_classes,
             data: step_data,
-            "aria-current": ("step" if active?)
+            "aria-current": (aria_current if href.blank?)
           )
         end
 
@@ -102,11 +103,15 @@ module Bali
 
           link_to(label, href, @link_options.merge(
             class: class_names("step-link", @link_options[:class]),
-            "aria-current": ("page" if @current_page)
+            "aria-current": (@current_page ? "page" : aria_current)
           ))
         end
 
-        # The active step says it with `aria-current="step"` on the `<li>`.
+        def aria_current
+          "step" if active?
+        end
+
+        # The active step says it with `aria-current="step"` instead.
         def state_label
           return if active?
 

@@ -13,6 +13,8 @@ function paintedText (step) {
     range.selectNodeContents(node)
     rects.push(...range.getClientRects())
   }
+  // Math.min of nothing is Infinity, which every comparison below lets through.
+  expect(rects, `painted text of ${step.textContent.trim()}`).to.have.length.above(0)
   return { left: Math.min(...rects.map(r => r.left)), right: Math.max(...rects.map(r => r.right)) }
 }
 

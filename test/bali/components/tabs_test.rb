@@ -578,6 +578,19 @@ class BaliTabsComponentTest < ComponentTestCase
     assert_equal [ "Failures" ], current_tabs
   end
 
+  # A filter only "Mine" carries, on a link to another listing, is not one the
+  # requests listing has to match.
+  def test_a_parameter_named_only_by_a_link_to_another_path_does_not_count
+    with_request_url("/showcase?q%5Bowner_id_eq%5D=7") do
+      render_inline(Bali::Tabs::Component.new) do |c|
+        c.with_tab(title: "Requests", href: "/showcase")
+        c.with_tab(title: "Mine", href: "/workspace?q[owner_id_eq]=5")
+      end
+    end
+
+    assert_equal [ "Requests" ], current_tabs
+  end
+
   def test_the_reason_describes_the_tab_and_feeds_its_tooltip
     render_inline(Bali::Tabs::Component.new) do |c|
       c.with_tab(title: "Summary", href: "/summary")
@@ -684,7 +697,8 @@ class BaliTabsComponentTest < ComponentTestCase
 
     assert_selector('[role="tab"][aria-selected="true"][tabindex="0"]', count: 1)
     assert_selector('#tab-0[aria-selected="true"][tabindex="0"].tab-active', text: "Open")
-    assert_selector('[role="tabpanel"]:not(.hidden)', count: 1, text: "Open items")
+    assert_selector('[role="tabpanel"]:not(.hidden)', count: 1)
+    assert_selector("#tabpanel-0:not(.hidden)", text: "Open items")
   end
 
   def test_a_panel_set_without_active_skips_a_disabled_first_tab

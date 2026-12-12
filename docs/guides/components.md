@@ -1199,11 +1199,12 @@ no panel to control, so this renders `<nav aria-label>` with plain links and
 <% end %>
 ```
 
-Without `active:`, an `href:` tab decides for itself: it is the current page when the URL has
-its path and the same value for every query parameter the set's links name, so tabs told apart by
-`?scope=` mark only the one in the URL, and a tab with no query is current until a sibling's
-parameter is in it. A parameter no tab names, such as `page`, does not count. Pass `active:` to
-override that.
+Without `active:`, an `href:` tab decides for itself (`PathHelper#current_link?`): it is the
+current page when the URL has its path and the same value for every query parameter that the
+set's links to that path name. Tabs told apart by `?scope=` mark only the one in the URL, and a
+tab with no query is current until a sibling's parameter is in it; at the bare path, a set whose
+every link carries `?scope=` marks none. A parameter no tab names, such as `page`, does not
+count, nor does one named only by a link to another path. Pass `active:` to override that.
 
 In navigation mode each link carries `data-turbo-action="advance"` by default. On a full-page
 visit that is a no-op (advance is already Turbo's default); the value shows when the tabs
@@ -1220,11 +1221,14 @@ renders — an empty scope is information. The count stays in the link's accessi
 
 ```erb
 <%= render Bali::Tabs::Component.new(label: "Inbox scopes") do |tabs| %>
-  <% tabs.with_tab(title: "Mine", count: @counts[:mine], href: inbox_path(scope: :mine)) %>
+  <% tabs.with_tab(title: "Mine", count: @counts[:mine], href: inbox_path) %>
   <% tabs.with_tab(title: "Team", count: @counts[:team], href: inbox_path(scope: :team)) %>
   <% tabs.with_tab(title: "Done", count: @counts[:done], href: inbox_path(scope: :done)) %>
 <% end %>
 ```
+
+«Mine» links to the bare `inbox_path` because it is the scope the page opens on: a tab with no
+query is the current one until the URL names a `scope`.
 
 `count:` also takes a string (`"99+"`), and renders in panel mode too. When a page has two of
 these navs (a hub page plus a sub-navigation), give each its own `label:` — it is the only
@@ -1307,7 +1311,7 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 <%# Selector mode: slicing the data shown, not switching sibling views.
     No icons (a data-slice selector should not dress up as tabs), usually :xs. %>
 <%= render Bali::ViewSwitch::Component.new(aria_label: "Months window", mode: :selector, size: :xs) do |switch| %>
-  <% switch.with_view(name: "12 months", href: plan_path(months: 12)) %>
+  <% switch.with_view(name: "12 months", href: plan_path) %>
   <% switch.with_view(name: "24 months", href: plan_path(months: 24)) %>
 <% end %>
 ```
@@ -1341,7 +1345,7 @@ without `param:` raise.
 - `name` - Label of the view (visible text, or tooltip + `aria-label` when `icon_only`)
 - `icon` - Icon name rendered before the label; omit it for text-only views, the norm in `mode: :selector` (default: `nil`)
 - `href` - Path this view links to
-- `active` - Explicit active state; when omitted it is autodetected by matching the request path against `href` (query strings ignored)
+- `active` - Explicit active state; when omitted it is autodetected as in `Tabs`: the request has `href`'s path and the same value for every query parameter the switch's views to that path name, so the default view links to the bare path (default: `nil`)
 - `**options` - Additional HTML attributes for the link, e.g. `data: { turbo_action: "replace" }`
 
 **Each `with_option`:**
@@ -1485,7 +1489,8 @@ title, or a free content block for arbitrary markup.
 **What a screen reader hears.** The circle says a step's state in colour, a ✓ or a number, so
 each step also says it in words: the active step is `aria-current="step"`, and the others carry a
 visually hidden «Completed» or «Pending» after the title (`bali_view.stepper.states.done` and
-`.pending`), inside the link when the step has `href:`.
+`.pending`). When the step has `href:` both go on the link, where tabbing lands, and
+`current_page: true` makes it `aria-current="page"` instead.
 
 **In a narrow strip.** A label wider than its share of the strip widens its own column and the
 others give it room, so it is never cut at the strip's edge. Each step keeps `--step-gutter`

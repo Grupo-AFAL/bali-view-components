@@ -78,14 +78,13 @@ module Bali
         @label || I18n.t("bali_view.tabs.navigation")
       end
 
-      # Trigger::Component#current_page? compares these besides the path.
-      def query_keys
-        @query_keys ||= mode_tabs.flat_map { |tab| Trigger::Component.query(tab.href).keys }.uniq
-      end
-
       private
 
       attr_reader :options
+
+      def hrefs
+        @hrefs ||= mode_tabs.map(&:href)
+      end
 
       # The two modes cannot be interleaved: half the triggers would be links
       # leaving the page and half would be tabs controlling panels, inside one

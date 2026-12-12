@@ -181,8 +181,9 @@ module Bali
       # Scopes in the query string
       # --------------------------
       # Without `active:`, a tab is the current page when the URL has its path
-      # and the value of every query parameter the set's links name: here
-      # `?scope=`. A parameter no tab names, such as `page`, does not count.
+      # and the value of every query parameter the set's links to that path
+      # name: here `?scope=`. «Mine» links to the bare path, the scope the page
+      # opens on. A parameter no tab names, such as `page`, does not count.
       def query_scopes
         render_with_template
       end

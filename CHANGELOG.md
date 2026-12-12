@@ -249,11 +249,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   conjuntos de paneles.
 - **`Tabs` de ligas: sin `active:`, la pestaña actual se decide también por la query string**
   (#1764). Antes sólo contaba la ruta, así que todas las pestañas que se distinguen por `?tab=`
-  quedaban marcadas como actuales a la vez. Ahora cuenta cada parámetro que nombra alguna liga del
-  conjunto: una pestaña sin query es la actual mientras la URL no traiga esos parámetros, y uno
-  que ninguna liga nombra (`page`) no cuenta. **Qué hacer:** nada; costa-norte
-  (`_queue_tabs`) sigue marcando la misma pestaña, y quien pasaba `active:` sólo por esto puede
-  quitarlo.
+  quedaban marcadas como actuales a la vez. Ahora cuenta cada parámetro que nombran las ligas del
+  conjunto a esa misma ruta: una pestaña sin query es la actual mientras la URL no traiga esos
+  parámetros, y uno que ninguna de ellas nombra (`page`) no cuenta. En la ruta sola, un conjunto
+  en el que todas las ligas llevan `?tab=` ya no tiene pestaña actual. **Qué hacer:** si ese
+  conjunto también se visita en la ruta sola, que la pestaña por omisión apunte a la ruta sola, o
+  pasar `active:`. costa-norte (`_queue_tabs`) sigue marcando la misma pestaña, y quien pasaba
+  `active:` sólo por esto puede quitarlo.
+- **`ViewSwitch`: sin `active:`, la vista actual se decide igual que en `Tabs`** (#1764), con
+  `PathHelper#current_link?`. Antes sólo contaba la ruta, así que un selector de `?months=12` y
+  `?months=24` marcaba las dos opciones. **Qué hacer:** nada; las seis apps pasan `active:` en
+  cada vista.
 
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
@@ -308,12 +314,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`Stepper`: un lector de pantalla oye el estado de cada paso** (#1764). Sólo el color, la ✓
   y el número lo decían. Ahora el paso activo lleva `aria-current="step"` y los demás un texto
-  oculto, «Completado» o «Pendiente» (`bali_view.stepper.states.*`), tras el título y dentro de
-  la liga si el paso la tiene. **Qué hacer:** reconstruir el CSS: sin la regla nueva de
+  oculto, «Completado» o «Pendiente» (`bali_view.stepper.states.*`), tras el título; si el paso
+  tiene liga, ambos van en la liga, que es donde cae el foco (`aria-current="page"` gana si es
+  además la página abierta). **Qué hacer:** reconstruir el CSS: sin la regla nueva de
   `stepper/index.css`, ese texto se sale de una tira que se desplaza de lado y ensancha la página.
   Una prueba que lea el `textContent` del paso, o mida la etiqueta con un `Range` sobre todo el
   paso, cuenta también ese texto; la de afal-apps (`user_story_progress_test.rb`, vertical a
   390 px) no marca cortes con este marcado.
+- **`Stepper` vertical: la mitad inferior del círculo de un paso con liga abre la liga** (#1764).
+  Si el paso siguiente no tenía liga, su línea se tomaba ese clic. **Qué hacer:** reconstruir el
+  CSS.
 - **`WorkflowSteps`: la barra N/M tiene nombre accesible** (#1764): «Pasos resueltos»
   (`bali_view.workflow_steps.progress_label`). Era una `progressbar` sin nombre. **Qué hacer:**
   nada.
