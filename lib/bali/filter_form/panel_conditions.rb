@@ -149,8 +149,8 @@ module Bali
         predicate.present? && Ransack::Predicate.named(predicate).wants_array
       end
 
-      # A range `result` would apply as no range (#1601). Read as emptied, not as absent, so the
-      # memory does not keep it and the control does not paint it.
+      # A range `result` would apply as no range (#1601). Read as emptied, not as absent, so a
+      # simple filter's control does not paint it and the memory does not keep it.
       def readable_date_range?(value)
         value.blank? || !Bali::Types::DateRangeValue.new.cast(value).nil?
       end

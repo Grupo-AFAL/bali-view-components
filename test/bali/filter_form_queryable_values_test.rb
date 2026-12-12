@@ -156,8 +156,9 @@ class BaliFilterFormQueryableValuesTest < ActiveSupport::TestCase
     assert_equal 2, applied.result.count
   end
 
-  test "and the memory does not keep one a request brings" do
-    build_dated({ q: { release_date: "basura", created_at: "basura" } }, storage_id: "movies")
+  # The flat attribute is written raw, before the gate, like a NUL byte (#1351), and dropped when restored.
+  test "and the memory does not keep one a simple filter brings" do
+    build_dated({ q: { release_date: "basura" } }, storage_id: "movies")
 
     stored = Rails.cache.read(build_dated(storage_id: "movies").cache_key)
     assert_empty stored[:simple_filters]

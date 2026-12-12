@@ -62,8 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`FilterForm`: un rango de fechas que no se puede leer ya no da 500** (#1601). Escrito a mano en
   la URL (`?q[created_at]=basura`, un mes 13, `2026-01-01..basura`), `Bali::Types::DateRangeValue#cast`
   tronaba; ahora regresa `nil`, y el `FilterForm` lo trata como sin filtro: ni filtra, ni cuenta,
-  ni se pinta, ni se guarda en la memoria de filtros, y una memoria o vista guardada que ya lo
-  tenga abre el listado completo. Un extremo dado e ilegible ya no se lee como rango abierto.
+  ni se pinta (en un filtro simple tampoco se guarda en la memoria), y una memoria o vista guardada
+  que ya lo tenga abre el listado completo. Un extremo dado e ilegible ya no se lee como rango abierto.
   **Qué hacer:** nada; afal-apps puede retirar el `initialize` de
   `Communications::ArchiveFilterForm` que quitaba el rango antes de `super`.
 - **`SavedViews`: un atajo o una vista guardada sobre un atributo tipado del `FilterForm` ya se
