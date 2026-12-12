@@ -120,7 +120,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   el 13 a las 00:05, decía «venció hace 1 día». Ahora cuenta días del calendario en la zona de la
   app: «venció hace 2 días», «venció ayer» (clave nueva `bali_view.inbox.due.overdue_days`); un
   retraso de meses también se cuenta en días. Un `due_at` con hora sigue diciendo el tiempo
-  transcurrido. La etiqueta del detalle,
+  transcurrido. `Bali::Inbox::Item#all_day?` dice cuál de los dos es, para la app que lee
+  `due_time` por su cuenta. La etiqueta del detalle,
   `bali_view.inbox.detail.due`, pasa de «Vence» a «Plazo» («Due» → «Deadline»). **Qué hacer:**
   nada; afal-apps puede quitar su `detail.due: "Plazo"` de `config/locales/es.yml`.
 
