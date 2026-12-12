@@ -17,10 +17,11 @@
   color: inherit;
 }
 
-/* A top stack in an open drawer goes under the drawer's header instead of over
- * its close button (#1673); `index.js` publishes where the header ends. A
- * margin, not `top`: daisyUI writes `.toast-top { top: 1rem }` from
+/* A top stack that joined an open drawer starts under the drawer's header
+ * instead of over its close button (#1673). `drawer/index.js` publishes the
+ * header's height on its <dialog>; `>` because only the dialog the stack sits in
+ * counts. A margin, not `top`: daisyUI writes `.toast-top { top: 1rem }` from
  * @layer utilities, which beats this layer, and writes no margin. */
-.toast-container-component.toast-top[popover] {
-  margin-top: var(--bali-toast-overlay-header-bottom, 0px);
+.drawer-component > .toast-container-component.toast-top[popover] {
+  margin-top: var(--bali-drawer-header-height);
 }

@@ -458,12 +458,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mínimo de daisyUI; el relleno se cambia con `--step-gutter`, no con `px-*`, que la línea no
   sigue. En afal-apps, `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de
   cada paso y pasar sus `link_to` a `href:`/`current_page:` (#1639).
-- **Un `ToastContainer` arriba, dentro de un `Drawer` abierto, ya no tapa su encabezado** (#1673).
+- **Un `ToastContainer` arriba que se une a un `Drawer` abierto ya no tapa su encabezado** (#1673).
   El stack se une al top layer del cajón, y en `top_*` quedaba sobre el título y el botón de cerrar.
-  Ahora, si el cajón tiene título, empieza debajo del encabezado; las posiciones `middle_*` y
-  `bottom_*`, un cajón sin título y un `Modal` quedan como estaban. **Qué hacer:** reconstruir el
-  CSS. afal-apps quita `body:has(#meeting_subjects_drawer[open]) #subject_change_toast { top: 4rem }`
-  de `application.css`: con ella el toast baja dos veces y queda a 129 px en vez de 81.
+  Ahora, si el cajón tiene título, empieza debajo del encabezado: el `Drawer` publica la altura del
+  suyo en su `<dialog>` como `--bali-drawer-header-height`. Las posiciones `middle_*` y `bottom_*`,
+  un cajón sin título y un `Modal` quedan como estaban. **Qué hacer:** reconstruir el CSS y el JS.
+  afal-apps quita `body:has(#meeting_subjects_drawer[open]) #subject_change_toast { top: 4rem }` de
+  `tailwind/application.css`: con ella el toast baja dos veces y queda a 129 px en vez de 81. El
+  ajuste sigue a la clase `toast-top`, y en `meetings/show` el cajón de asuntos convive con
+  `#minute_footer`, cuya regla sube el stack del flash con `top` sin esa clase: un flash con el
+  cajón abierto seguiría tapando «Cerrar panel». Esa regla se va con `toast_position:` (entrada de
+  #1654 y #1650, arriba).
 - **`AppLayout` con `viewport_locked` mide la altura visible: `100dvh`** (#1721). En Safari de
   iPhone `100vh` es la ventana con las barras ocultas, y con la barra de abajo a la vista el pie de
   la página (el compositor de un chat) quedaba debajo de ella, sin scroll para alcanzarlo. El

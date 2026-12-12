@@ -16,6 +16,10 @@ const SIZE_CLASSES = {
 
 const DEFAULT_SIZE = 'md'
 
+// Read by `toast_container/index.css`: a top toast stack that joins this dialog
+// starts below the header instead of over its close button (#1673).
+const HEADER_HEIGHT = '--bali-drawer-header-height'
+
 // Everything the drawer does beyond naming its own open class, size map and
 // data attributes, and keeping its closed panel inert, is inherited: opening,
 // closing, the focus trap, the confirm-on-close guards (flatpickr included) and
@@ -54,6 +58,29 @@ export class DrawerController extends ModalController {
 
     // Store the default size class from the panel
     this._defaultSizeClass = SIZE_CLASSES[DEFAULT_SIZE]
+
+    this._publishHeaderHeight()
+  }
+
+  disconnect () {
+    super.disconnect()
+    this._headerObserver?.disconnect()
+  }
+
+  // Observed, not measured once: a title that wraps when the window narrows makes
+  // the header taller while the drawer is open. Closed, the drawer is still
+  // rendered (index.css), so the height is there before it opens.
+  _publishHeaderHeight () {
+    if (!this.hasTemplateTarget || !this.hasWrapperTarget) return
+
+    const header = this.wrapperTarget.querySelector(':scope > .drawer-header')
+    if (!header) return
+
+    const dialog = this.templateTarget
+    this._headerObserver = new window.ResizeObserver(() => {
+      dialog.style.setProperty(HEADER_HEIGHT, `${header.offsetHeight}px`)
+    })
+    this._headerObserver.observe(header)
   }
 
   // The modal is `display: none` once closed; the drawer stays rendered so it can slide,

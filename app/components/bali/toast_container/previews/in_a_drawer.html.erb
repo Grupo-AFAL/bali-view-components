@@ -1,8 +1,23 @@
 <%# The stack comes after the drawer so it connects once the drawer is open, which
-    is when a flash or a Turbo Stream toast reaches a page with one open. %>
+    is when a flash or a Turbo Stream toast reaches a page with one open. The two
+    drawers inside are components that ship their own: one with a header, one
+    without. Neither is the open drawer, so neither moves its stack. %>
 <%= render Bali::Drawer::Component.new(drawer_id: "toast-drawer", active: true, title: ("Meeting subjects" if title)) do %>
   <p>Budget review</p>
   <p>Hiring plan</p>
+
+  <div class="mt-4 flex gap-2">
+    <%= render Bali::Button::Component.new(name: "Show history", size: :sm, drawer: { id: "subject-history", local: true }) %>
+    <%= render Bali::Button::Component.new(name: "Show notes", size: :sm, drawer: { id: "subject-notes", local: true }) %>
+  </div>
+
+  <%= render Bali::Drawer::Component.new(drawer_id: "subject-history", shared: false, size: :sm, title: "History") do %>
+    <p>Created three days ago.</p>
+  <% end %>
+
+  <%= render Bali::Drawer::Component.new(drawer_id: "subject-notes", shared: false, size: :sm) do %>
+    <p>No notes yet.</p>
+  <% end %>
 <% end %>
 
 <%= render Bali::ToastContainer::Component.new(id: "drawer-toasts", position: position) do |container| %>

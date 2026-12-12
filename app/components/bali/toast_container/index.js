@@ -5,8 +5,6 @@ import {
   leaveTopLayer
 } from '../../../assets/javascripts/bali/utils/top-layer.js'
 
-const HEADER_BOTTOM = '--bali-toast-overlay-header-bottom'
-
 /**
  * Keeps the toast stack readable over an overlay that lives in the top layer.
  *
@@ -58,13 +56,11 @@ export class ToastContainerController extends Controller {
 
     if (!enterTopLayer(this.element, host)) return
 
-    this.clearHeader(host)
     host.addEventListener('close', () => this.release(parent, next), { once: true })
   }
 
   release (parent, next) {
     leaveTopLayer(this.element)
-    this.element.style.removeProperty(HEADER_BOTTOM)
 
     if (!parent || !parent.isConnected) {
       document.body.appendChild(this.element)
@@ -72,20 +68,6 @@ export class ToastContainerController extends Controller {
     }
 
     parent.insertBefore(this.element, next && next.parentElement === parent ? next : null)
-  }
-
-  // A top stack in a drawer covered its header and close button (#1673). Only the
-  // header's edge is measured here; ./index.css turns it into the offset.
-  // `.drawer-header` is the row `drawer/component.html.erb` renders for a title.
-  clearHeader (host) {
-    const header = host.querySelector('.drawer-header')
-    if (!header) {
-      // The stack can move on from a drawer to a dialog opened over it.
-      this.element.style.removeProperty(HEADER_BOTTOM)
-      return
-    }
-
-    this.element.style.setProperty(HEADER_BOTTOM, `${Math.max(0, header.getBoundingClientRect().bottom)}px`)
   }
 
   // The overlay the toast has to clear is the one the user is inside, and a modal
