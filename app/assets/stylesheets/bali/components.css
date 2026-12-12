@@ -35,6 +35,7 @@
 @import "../../../components/bali/tooltip/index.css" layer(components);
 @import "../../../components/bali/status/index.css" layer(components);
 @import "../../../components/bali/hover_card/index.css" layer(components);
+@import "../../../components/bali/popover/index.css" layer(components);
 @import "../../../components/bali/tag/index.css" layer(components);
 @import "../../../components/bali/legend/index.css" layer(components);
 @import "../../../components/bali/alert/index.css" layer(components);
@@ -45,6 +46,7 @@
 
 /* Disclosure Components */
 @import "../../../components/bali/reveal/index.css" layer(components);
+@import "../../../components/bali/overflow/index.css" layer(components);
 @import "../../../components/bali/chat/composer/index.css" layer(components);
 
 /* Form Components */
@@ -97,3 +99,5 @@
 /* daisyUI's `.menu` drops the focus ring of its items, and `.btn` rings in its own colour. */
 @import "../../../components/bali/dropdown/daisyui-overrides.css";
 @import "../../../components/bali/navbar/daisyui-overrides.css";
+/* An opened Overflow box beats the host's `max-h-*` utility in `content_class:`. */
+@import "../../../components/bali/overflow/utility-overrides.css";

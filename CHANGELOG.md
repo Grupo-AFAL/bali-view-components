@@ -9,17 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`Table`: `stack_below: :sm` apila cada renglón en un teléfono** (#1645). Debajo de 640 px
-  cada renglón es un bloque y cada celda lleva arriba el nombre de su columna, tomado del
-  encabezado; la fila de encabezados conserva sólo los enlaces de orden, el «seleccionar todo» y
-  los `HelpTip`. Arriba la tabla no cambia, y sin la opción el HTML es el mismo.
-  **Qué hacer:** nada. Quien la adopte borra su arreglo a mano, porque le gana a la opción: un
-  renglón `max-sm:flex` sigue poniendo las celdas lado a lado, ahora cada una con su rótulo
-  encima, y un rótulo `sm:hidden` dentro de la celda sale dos veces. afal-apps puede retirar el primero de
-  `meetings/meetings/stages/_prepare.html.erb`, y costa-norte el segundo de
-  `integrations/event_failures/index.html.erb`, que además recupera el orden por columna en el
-  teléfono. `stages/_live.html.erb` apila por el ancho de su tarjeta (`@max-3xl`), no de la
-  pantalla, y se queda como está.
 - **`SlimSelect` avisa cuando terminó de armarse: `bali:slim-select:ready`** (#1612). El
   controlador arma el widget después de un `import()`, así que en el turno en que un select entra
   a la página todavía no hay `.ss-main` que enfocar. Ahora el elemento del controlador emite
@@ -110,6 +99,113 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carriles, pinta el bloque mismo con el color del estado, corta en la medianoche la sesión que la
   cruza y abre el cajón desde cada media hora, y Bali no hace ninguna de las cuatro.
   `week_grid.rb`, `_week_day`, `_overflow` y `week_grid_test.rb` se quedan.
+- **`ConfirmDialog`: una lista bajo el mensaje con `data-bali-confirm-details`** (#1644). El
+  atributo nombra un `<template>` de la página y el diálogo muestra una copia de su contenido
+  debajo del texto de `data-turbo-confirm`. Se lee como los demás `data-bali-confirm-*`: del
+  botón, del formulario o de la liga con `method:`. Sin él, la confirmación es la de siempre.
+  **Qué hacer:** nada.
+- **`ViewSwitch`: `with_option` para elegir un valor que se guarda** (#1640). Cada opción es un
+  botón de envío del formulario del anfitrión (`name` = el `param:` del switch, `value` = el de la
+  opción), con el mismo aspecto que `with_view`; la elegida lleva `aria-pressed="true"` y las demás
+  `"false"`. Sin Stimulus. `param:` es obligatorio con `with_option`, y un switch no mezcla vistas
+  y opciones (ambos casos levantan `ArgumentError`). Reemplaza el `join` de botones escrito a mano,
+  como el de «Sala o remoto» en afal-apps (`meetings/meetings/_place.html.erb`).
+- **`Stepper`: un paso puede ser liga** (#1639). `with_step(href:)` vuelve liga el paso entero,
+  círculo incluido (antes `href:` caía como atributo suelto del `<li>`); `current_page: true` pone
+  `aria-current="page"` en el paso abierto, aparte de `current:`, que sigue diciendo hasta dónde
+  llegó el flujo; `link_options:` lleva los atributos del `<a>` (`data-turbo-frame`,
+  `data-turbo-action`). Con algún paso ligado la lista va dentro de un `<nav>` que nombra el nuevo
+  `label:` del Stepper («Pasos» por omisión). Sin `href:` nada cambia. **Qué hacer:** en
+  afal-apps, el `link_to` de `meetings/meetings/_tab.html.erb` puede pasar a `href:` y
+  `current_page:`.
+- **`Tabs`: `wrap: false` para un solo renglón** (#1674). Las pestañas que no caben ya no bajan a
+  otro renglón (en un teléfono se leían como una lista de ligas): quedan en uno que se desplaza de
+  lado, cada una a su ancho, y abre desplazado hasta la pestaña activa. Sirve con `href:` y con
+  paneles; en navegación trae consigo el controlador `tabs`, que sin `wrap: false` sigue sin
+  montarse. Las variantes `[&_.tabs]:flex-nowrap [&_.tabs]:overflow-x-auto [&_.tab]:shrink-0` de
+  afal-apps se pueden cambiar por `wrap: false`.
+- **`Tabs`: pestaña deshabilitada con motivo** (#1726). `with_tab(disabled: true,
+  disabled_reason: "…")`: sin liga ni panel (su bloque no se pinta), con `aria-disabled`, nunca
+  activa, y alcanzable con el teclado (Tab entre ligas, flechas entre pestañas de panel; la flecha
+  no cierra el panel abierto). Si era la pestaña con `active: true`, se abre la primera
+  habilitada. El motivo sale en un `Bali::Tooltip` al pasar el cursor o enfocar, y es la descripción
+  accesible de la pestaña. Una pestaña deshabilitada no necesita `href:`. Antes `disabled:` caía
+  como atributo `disabled` del `<a>`, que no significa nada en una liga (ninguna app lo pasa hoy).
+  En afal-apps, `td_flow/initiatives/_tabs.html.erb` puede cambiar sus clases, `aria-*`,
+  `"title"` y el `span` oculto por `disabled: true, disabled_reason:`.
+- **`FilterForm`: `formerly:` declara las llaves anteriores de un filtro renombrado** (#1608). Una
+  vista guardada, la memoria de filtros o una liga con la llave vieja listaban todo, en silencio y
+  con el nombre de la vista en «Vistas». Con `filter_attribute :owner_id, formerly: :assignee_id`
+  (o `formerly:` en un hash de `available_attributes` o de `simple_filters:`), las condiciones del
+  panel y las llaves de un filtro simple escritas con la llave vieja se aplican, se pintan y se
+  comparan con la nueva. Va donde el panel lee el atributo: en un form que sobrescribe
+  `available_attributes`, en ese hash. Guía: «Renaming a filter's key». **Qué hacer:** nada; las
+  apps que renombraron llaves pueden cambiar sus sobrescrituras de métodos privados por
+  `formerly:`. En afal-apps, `TDFlow::InitiativesFilterForm` lo pone en el hash de
+  `effective_program_id` de su `available_attributes` (no en su `filter_attribute`, que es
+  `advanced: false`) y borra su `normalize_groupings`; su `status_chosen?` sigue funcionando con
+  el de Bali, que conserva las llaves de estado. `Finance::Terminals::RestaurantsFilterForm`
+  cambia sus tres métodos por `formerly: :vigencia` en `filter_attribute :register_status`.
+- **`Bali::Popover`: un panel que se dibuja una vez y abren muchos disparadores** (#1616, #1688).
+  Lo abre junto a sí todo elemento con `aria-controls` igual a su `id:`; otro disparador lo mueve
+  sin cerrarlo. Emite `bali:popover:opened` (`detail.anchor`) y `bali:popover:closed`
+  (`detail.reason`): `focusout` si el foco sale, también al pulsar un botón o campo de fuera;
+  `outside` si se pulsa fuera algo que no toma el foco; `escape`, `trigger` o `close`. El panel se
+  queda en el árbol del anfitrión, `class:` le da el ancho (`w-80` por omisión) y `open(range)` lo
+  ancla a una selección de texto. Usa `tippy.js`, como Tooltip. **Qué hacer** (sin probar en
+  afal-apps): `meetings/spelling_controller.js` puede soltar `place()`, `hide()` y su caja `fixed`
+  y llamar `open(range)` / `close()`. `_line_people` es candidato a cambiar su `Bali::Modal` local
+  por un `Bali::Popover`; lo que hoy hace `named` tras `bali:modal:success` pasaría a
+  `turbo:submit-end` del formulario. `communications/picker_controller.js` es candidato sin
+  probar: usa la capa superior y `visualViewport`, que Popover no tiene.
+- **`FeedbackWidget` se abre directo en un reporte: `report_param:` y `bali:feedback:open`**
+  (#1618). Con `report_param: "retroalimentacion"`, una página cuya dirección trae
+  `?retroalimentacion=42` abre el panel en `{opina_url}/embed/feedback_posts/42` y quita el
+  parámetro de la dirección, también del registro de Turbo. Se lee en cada `turbo:load`, así que
+  funciona desde el `open_item` y el `open_notice` de la bandeja, que redirigen. En una carga
+  completa el panel se abre en el `load` de la página, no en el primer cuadro, y eso pide el
+  bundle como `type: "module"` (o `defer`), como lo cargan todas las apps. Un formulario en un
+  drawer o modal cuya respuesta es una página entera no lo abre: el parámetro se queda en la
+  dirección y al recargar sí abre. El id sólo admite letras, números, `_` y `-`. Desde
+  JavaScript, `bali:feedback:open` en `document` con `detail: { report: 42 }` hace lo mismo; sin
+  `report`, abre la lista. Sin la opción nada cambia, y el `src` del `iframe` se sigue asignando
+  dentro del clic del `trigger`. **Qué hacer:** nada; afal-apps puede pasar
+  `report_param: TDFlow::FeedbackItem::PANEL_PARAM` en `shared/_feedback_widget` y retirar
+  `feedback_widget_opener_controller.js`, su registro (`controllers/index.js:78-79`), el `div` que
+  lo envuelve y los comentarios que lo nombran (`td_flow/feedback_item/askable.rb:10` y
+  `shared/_feedback_widget.html.erb:9`).
+- **`FeedbackWidget` dice quién actúa cuando el anfitrión suplanta: `acting_user_id:`** (#1617).
+  `Component` y `TokenGenerator` lo firman como el claim `act: { sub: }` de RFC 8693, junto al
+  `sub` de la persona suplantada, para que el panel pueda negarse a escribir en su nombre. Es el
+  mismo tipo de id que `user_id` (las apps pasan `idp_id`). No se firma si viene en blanco ni si
+  es el mismo `user_id`, así que se puede pasar el `acting_user` de bali-auth, que es
+  `current_user` cuando nadie suplanta. Sin la opción, el token sale idéntico byte por byte.
+  **Qué hacer:** las siete apps con bali-auth (afal-apps, centinela-web, costa-norte, garita,
+  gobierno-corporativo y pos-bridge en v0.21.0; talento en v0.8.5; todas tienen el helper
+  `acting_user`) agregan `acting_user_id: acting_user&.idp_id` en `shared/_feedback_widget`;
+  identity no suplanta y no cambia. El token sólo informa: queda un seguimiento en afal-apps
+  (TDFlow), sin issue todavía, para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
+  rechazar con él las escrituras del panel y el `POST …/badge/read`.
+- **`Bali::Overflow`: una caja con alto máximo que avisa que tiene más** (#1676). El contenido
+  se desplaza dentro de la caja (20rem por omisión; `content_class: "max-h-96"` lo cambia sin `!`);
+  mientras esconde algo abajo, el fondo se desvanece y un botón «Ver todo» (`show_all:` cambia el
+  texto) la abre completa, con `aria-controls` hacia la caja. Con contenido que cabe no hay
+  desvanecido ni botón. La caja es una región con nombre (`aria_label:`) y parada de tabulador;
+  `actions_class: "lg:hidden"` la deja cortada y sin botón desde `lg`. **Qué hacer:** para usarlo,
+  reconstruir el CSS de la app. afal-apps puede cambiar `meetings--overflow` de la transcripción
+  por este componente: sus clases `lg:` de la columna van en `class:`, el `lg:max-h-[…]` en
+  `content_class:` y el `border-t … lg:hidden` de la fila del botón en `actions_class:`, ya sin `!`.
+- **`Table`: `stack_below: :sm` apila cada renglón en un teléfono** (#1645). Debajo de 640 px
+  cada renglón es un bloque y cada celda lleva arriba el nombre de su columna, tomado del
+  encabezado; la fila de encabezados conserva sólo los enlaces de orden, el «seleccionar todo» y
+  los `HelpTip`. Arriba la tabla no cambia, y sin la opción el HTML es el mismo.
+  **Qué hacer:** nada. Quien la adopte borra su arreglo a mano, porque le gana a la opción: un
+  renglón `max-sm:flex` sigue poniendo las celdas lado a lado, ahora cada una con su rótulo
+  encima, y un rótulo `sm:hidden` dentro de la celda sale dos veces. afal-apps puede retirar el primero de
+  `meetings/meetings/stages/_prepare.html.erb`, y costa-norte el segundo de
+  `integrations/event_failures/index.html.erb`, que además recupera el orden por columna en el
+  teléfono. `stages/_live.html.erb` apila por el ancho de su tarjeta (`@max-3xl`), no de la
+  pantalla, y se queda como está.
 
 ### Changed
 
@@ -371,6 +467,94 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `due_time` por su cuenta. La etiqueta del detalle,
   `bali_view.inbox.detail.due`, pasa de «Vence» a «Plazo» («Due» → «Deadline»). **Qué hacer:**
   nada; afal-apps puede quitar su `detail.due: "Plazo"` de `config/locales/es.yml`.
+- **`Modal`/`Drawer`: `submit` manda el token de la página en `X-CSRF-Token`** (#1687). Sólo iba
+  el `authenticity_token` del formulario, que Rails liga a su acción y su método, así que un botón
+  con `name="_method"` que cambia el método recibía 422 (`InvalidAuthenticityToken`). Ahora va
+  también el de `meta[name="csrf-token"]`, como lo manda Turbo. **Qué hacer:** nada; un
+  formulario que firmaba su token para otro método (afal-apps, `meetings/terms/_form`) puede
+  quitar ese `authenticity_token:`.
+- **`Modal`/`Drawer`: el envío respeta `novalidate` y `formnovalidate`** (#1603). `submit` llamaba
+  a `form.reportValidity()` siempre, así que un formulario con `novalidate` o un botón con
+  `formnovalidate` no llegaba al servidor con un campo `required` vacío. Ahora valida sólo cuando
+  validaría el envío del navegador. **Qué hacer:** nada. Un formulario con `novalidate` en un
+  modal o un cajón ahora llega al servidor con sus `required` vacíos y pinta los errores del
+  modelo; el rodeo que quitaba `required` antes de `drawer#submit` (gobierno-corporativo,
+  `form-outcome#choose`) ya no hace falta.
+- **`Modal`/`Drawer`: abrir uno cuyo primer campo es una fecha ya no abre el calendario**
+  (#1610). El panel enfocaba ese campo y flatpickr abría el calendario donde estaba el campo en ese
+  momento: con el cajón todavía entrando, fuera de la ventana (x ≈ 1460 a 1280 px), y a 390 px la
+  página se ensanchaba a 698 px y sacaba los botones del pie; tras un 422 tapaba el error. Ahora,
+  si el primer control es un campo de fecha u hora (flatpickr), el foco va al panel y Tab llega
+  al campo; un `autofocus` sigue mandando. **Qué hacer:** nada; el `tabindex="-1" autofocus` que
+  desviaba el foco (afal-apps, `td_flow/initiatives/interview_invitations/new`) puede quitarse.
+- **`Modal`/`Drawer` locales: cerrar ya no regresa el contenido de la carga inicial, y un
+  `turbo-frame` con `refresh: :morph` adentro se recarga aunque el panel esté abierto** (#1643).
+  Cerrar ponía el contenido que el panel tenía cuando se conectó el controlador, así que deshacía
+  cada refresco por morph que hubo después. Ahora pone el del refresco más reciente (en uno remoto
+  sigue siendo el esqueleto), y un formulario a medio escribir se sigue descartando. Abierto, el
+  panel sigue fuera del morph, salvo sus `turbo-frame[src][refresh=morph]`, que se recargan como
+  en el resto de la página. **Qué hacer:** nada; la acción que recargaba en `turbo:morph` un
+  marco dentro de un cajón abierto (afal-apps, `meetings--drawer-frame#reload`) ya no hace falta.
+  El marco de asuntos de la sesión que recarga tiene un buscador y el campo de un asunto nuevo:
+  lo tecleado ahí se pierde en un refresco, igual que hoy con esa acción.
+- **`ConfirmDialog`: un refresh por morph ya no quita el diálogo abierto ni deja la página sin
+  confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
+  `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
+  diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
+  `<body>`) la siguiente confirmación pregunta de nuevo. Si el formulario se envía a la página
+  (no a un `<turbo-frame>`), aceptar la pregunta que estaba abierta durante el refresh no envía
+  nada: Turbo detiene ese envío al empezar la visita (#1750).
+  **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
+- **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
+  pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
+  se salía de su columna y el borde la recortaba («Seguimientc» a 326 px). Ahora esa columna crece
+  y las demás le ceden espacio, y la línea se dibuja por mitades a cada lado del círculo para que
+  siga uniendo círculos con columnas desiguales; cada paso lleva `.25rem` de relleno a cada lado
+  para que las etiquetas no se toquen. Cambia también lo que ya cabía: en un Stepper que no ocupa
+  todo el ancho las columnas pasan de 64 a 55 px con etiquetas cortas y de 120 a 128 px con
+  largas, y con más pasos de los que caben a 4rem los pasos se angostan en vez de desplazarse
+  (ocho a 320 px: de 64 a 40 px). Aplica también al `.steps-horizontal` escrito a mano, salvo si
+  lleva además un `*:steps-vertical`, que queda como lo pinta daisyUI. Un `--step-bg` propio en un
+  paso ahora pinta sólo la mitad de la línea que llega a él; la otra mitad la pinta el paso
+  anterior con `--step-next-bg`. **Qué hacer:** `class: "min-w-16"` en el paso conserva el
+  mínimo de daisyUI; el relleno se cambia con `--step-gutter`, no con `px-*`, que la línea no
+  sigue. En afal-apps, `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de
+  cada paso y pasar sus `link_to` a `href:`/`current_page:` (#1639).
+- **`FilterForm`: un atributo plano que el form ya no declara, guardado en la memoria de filtros,
+  ya no da 500** (#1701). Con la memoria prendida, abrir el listado sin parámetros daba
+  `ActiveModel::UnknownAttributeError` en cada navegador que la tuviera guardada, sin salida desde
+  la página. Ahora esa llave no es filtro, igual que en una vista guardada. **Qué hacer:** nada;
+  afal-apps puede retirar el `attribute :without_responsible` con su writer vacío de
+  `Finance::Terminals::DistrictsFilterForm`.
+- **`FilterForm`: un rango de fechas que no se puede leer ya no da 500** (#1601). Escritos a mano en
+  la URL, `?q[created_at]=basura` y un mes 13 hacían tronar `Bali::Types::DateRangeValue#cast`, y
+  `2026-01-01..basura` filtraba desde enero; ahora los tres regresan `nil`, y el `FilterForm` los
+  trata como sin filtro: ni filtra, ni cuenta, ni se pinta (en un filtro simple tampoco se guarda
+  en la memoria), y una memoria o vista guardada que ya lo tenga abre el listado completo.
+  **Qué hacer:** nada; afal-apps puede retirar el `initialize` de
+  `Communications::ArchiveFilterForm` que quitaba el rango antes de `super`.
+- **`SavedViews`: un atajo o una vista guardada sobre un atributo tipado del `FilterForm` ya se
+  marca activo** (#1607). Con `attribute :x, :boolean` (o `:integer`, `:date`), la URL del atajo
+  traía `"1"` y el form tenía `true`, así que «Vistas» nunca lo nombraba; una vista guardada con una
+  fecha tampoco, porque el jsonb la regresa como texto. Ahora los dos lados se comparan con el tipo
+  de cada atributo. **Qué hacer:** nada; un atributo que se dejó sin tipo sólo para que su atajo
+  se marcara (afal-apps, `with_overdue_interviews` en `TDFlow::InitiativesFilterForm`) ya puede
+  tiparse.
+- **`BpmnEditor`: COM-20 nombra el gateway interior aunque otra rama de la apertura entre a sus
+  caminos** (#1704). Si el «No» de la decisión exterior llegaba a un cierre por el que pasaba uno
+  de los caminos del gateway interior, el aviso decía «un camino se divide sin gateway» y no
+  nombraba al gateway. Ahora el interior se busca dentro de la rama, no desde el inicio del flujo.
+  Cuando el interior es paralelo y el cierre exclusivo, el aviso dice además que todo lo que sigue
+  al cierre se haría una vez por cada camino (llave nueva `rule_COM-20_parallel`). **Qué hacer:**
+  nada. Una app que reescriba COM-20 con `messages:` (ninguna de la flota lo hace) sigue viendo su
+  texto también en el caso paralelo, sin esa frase.
+- **`Progress`: el nombre accesible va en la `<progress>`, no en el `<div>` que la envuelve**
+  (#1728). `aria-label`, `aria-labelledby` y `aria-describedby` (también dentro de `aria: {}`)
+  llegaban al `<div>`, que no tiene rol, y nadie los anunciaba. Sin ninguno, la barra toma por
+  nombre el porcentaje visible; con `show_percentage: false` sigue sin nombre. `aria-hidden`, `id`,
+  `data` y `title` se quedan en el `<div>`. **Qué hacer:** nada; el `aria-label` que
+  gobierno-corporativo ya pasa en la ocupación de salas empieza a anunciarse. Una barra informativa
+  sin porcentaje visible necesita `"aria-label":`.
 
 ### Dependencies
 

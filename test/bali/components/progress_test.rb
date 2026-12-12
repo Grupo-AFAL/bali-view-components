@@ -93,4 +93,47 @@ class BaliProgressComponentTest < ComponentTestCase
     render_inline(Bali::Progress::Component.new(value: 50, id: "upload-progress"))
     assert_selector("div#upload-progress")
   end
+
+  def test_accessible_name_aria_label_names_the_progress_element_not_the_wrapper
+    render_inline(Bali::Progress::Component.new(value: 40, "aria-label": "Coverage of Supplier One"))
+
+    assert_selector('progress[aria-label="Coverage of Supplier One"]')
+    assert_no_selector("div[aria-label]")
+  end
+
+  def test_accessible_name_nested_aria_label_names_the_progress_element
+    render_inline(Bali::Progress::Component.new(value: 40, aria: { label: "Coverage of Supplier One" }))
+
+    assert_selector('progress[aria-label="Coverage of Supplier One"]')
+    assert_no_selector("div[aria-label]")
+  end
+
+  def test_accessible_name_aria_labelledby_and_describedby_reach_the_progress_element
+    render_inline(Bali::Progress::Component.new(value: 40, "aria-labelledby": "row-title",
+                                                aria: { describedby: "row-hint" }))
+
+    assert_selector('progress[aria-labelledby="row-title"][aria-describedby="row-hint"]')
+    assert_no_selector("div[aria-labelledby], div[aria-describedby]")
+  end
+
+  def test_accessible_name_aria_hidden_stays_on_the_wrapper_in_both_spellings
+    render_inline(Bali::Progress::Component.new(value: 40, aria: { hidden: true }))
+    assert_selector('div[aria-hidden="true"] > progress:not([aria-hidden])')
+
+    render_inline(Bali::Progress::Component.new(value: 40, "aria-hidden": true))
+    assert_selector('div[aria-hidden="true"] > progress:not([aria-hidden])')
+  end
+
+  def test_accessible_name_falls_back_to_the_visible_percentage
+    render_inline(Bali::Progress::Component.new(value: 40, id: "upload"))
+
+    assert_selector('progress[aria-labelledby="upload-percentage"]')
+    assert_selector("span#upload-percentage", text: "40%")
+  end
+
+  def test_accessible_name_has_no_fallback_without_the_percentage
+    render_inline(Bali::Progress::Component.new(value: 40, show_percentage: false))
+
+    assert_no_selector("progress[aria-labelledby]")
+  end
 end

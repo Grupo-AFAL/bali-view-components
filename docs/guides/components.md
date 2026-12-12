@@ -537,8 +537,10 @@ that is not `class:` is passed through to the tag.
 
 Dialog overlay for focused interactions. Renders a native `<dialog>` and opens it with
 `showModal()`, so the panel is painted in the top layer, the page behind it is inert, and
-Escape comes from the element. Closing gives the focus back to what opened it; when nothing
-did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
+Escape comes from the element. Opening gives the focus to the content's `autofocus`, else to
+its first control, or to the panel itself when that control is a date or time field (flatpickr),
+whose calendar would open by itself. Closing gives the focus back to what opened it; when
+nothing did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
 `Bali::AppLayout` needs `tabindex="-1"` to take it. See
 [Overlays and the top layer](overlays-and-the-top-layer.md) for what that means for
 anything you render over it.
@@ -586,6 +588,14 @@ open event that names no modal must never open this one alongside the layout's s
 `#main-modal` (#854) — and gives it its own controller instance so the event naming it is
 answered by this dialog and not the first one in the DOM.
 
+**On a page that refreshes by morph**, an open modal or drawer is left as it is, so what the
+reader is looking at or typing does not move under them. A `turbo-frame` with `src:` and
+`refresh: :morph` inside it still reloads, as Turbo reloads that frame anywhere else on the
+page: put there what has to stay current while the panel is open. Closing puts back the
+content of the latest refresh — a remote panel's skeleton, a local panel's server-rendered
+content — so a local panel opened again shows what the page shows, and a form left half
+typed is discarded.
+
 #### Drawer
 
 Slide-in panel from edge of screen. Like `Modal`, a native `<dialog>` opened with
@@ -620,6 +630,13 @@ the browser's own submit does: `f.submit "Approve", name: "decision", value:
 "approve", drawer: true`. `Bali::Button` sends no pair: it renders
 `type="button"` unless given `type: :submit`, and its `name:` is the label, not
 the attribute.
+
+The submit validates when the browser's own would: `novalidate` on the form, or
+`formnovalidate` on the button, sends the form as it is, so a required field left
+empty reaches the server and its errors are the ones shown. It sends the page's
+token (`meta[name="csrf-token"]`) in `X-CSRF-Token`, as Turbo does, so a button
+carrying `name: "_method"` is not refused for a form token minted for another
+method.
 
 ```erb
 <%# In the drawer content %>
@@ -1127,7 +1144,8 @@ second set's `aria-controls` names the first set's panels.
 
 **Tabs that navigate** — every trigger has an `href:`, so the click leaves the page. There is
 no panel to control, so this renders `<nav aria-label>` with plain links and
-`aria-current="page"` on the active one, and no Stimulus controller.
+`aria-current="page"` on the active one, and no Stimulus controller (except with
+`wrap: false`, below).
 
 ```erb
 <%= render Bali::Tabs::Component.new(style: :border, label: "Project sections") do |tabs| %>
@@ -1173,6 +1191,35 @@ same semantic table every other `color:` takes (`:neutral :primary :secondary :a
 <% tabs.with_tab(title: "Discovery", count: 3, count_color: :warning, href: discovery_path) %>
 ```
 
+**Disabled tabs.** A bar that always shows the same tabs disables the ones that do not apply
+yet, with the reason. `disabled: true` renders no link and no panel (its block is never
+rendered), and says so with `aria-disabled`; it is never active, whatever `active:` or the URL
+say, and among panel tabs an `active: true` on it opens the first enabled tab. The tab stays reachable
+from the keyboard (Tab among links, the arrows among panel tabs), because `disabled_reason:`
+is a tooltip on hover and focus and the tab's accessible description. A disabled tab needs no
+`href:`.
+
+```erb
+<%= render Bali::Tabs::Component.new(label: "Initiative") do |tabs| %>
+  <% tabs.with_tab(title: "Summary", href: initiative_path(@initiative)) %>
+  <% tabs.with_tab(title: "Approval", disabled: true,
+                   disabled_reason: "Opens once the business case is complete") %>
+<% end %>
+```
+
+**One row on a phone.** daisyUI's tabs wrap: the ones that do not fit drop to the next row,
+and on a phone two long tabs stacked one per row read as a list of links. `wrap: false` keeps
+them in one row that scrolls sideways, each tab at its natural width, and opens the row scrolled
+to the active tab (the `tabs` controller comes along for that, in navigation mode too). It works
+with panels as well.
+
+```erb
+<%= render Bali::Tabs::Component.new(label: "Administration", wrap: false) do |tabs| %>
+  <% tabs.with_tab(title: "Who can organize", href: organizers_path) %>
+  <% tabs.with_tab(title: "Cost of minutes and items", href: costs_path) %>
+<% end %>
+```
+
 **Mixing the two raises `ArgumentError`.** A `role="tablist"` where half the children are
 links leaving the page and half own a panel is not a widget ARIA describes, and it used to
 render in silence. Split it into two components, or drop `href:` from all of them.
@@ -1181,9 +1228,10 @@ render in silence. Split it into two components, or drop `href:` from all of the
 - `style` - `:default`, `:border` (default), `:box`, `:lift`
 - `size` - `:xs`, `:sm`, `:md` (default), `:lg`, `:xl`
 - `label` - Accessible name for the `<nav>` in navigation mode. Pass it whenever a page has more than one; defaults to `bali_view.tabs.navigation`. Ignored when the tabs have panels (default: nil)
+- `wrap` - `false` keeps the tabs in one row that scrolls sideways, opened on the active tab, instead of wrapping onto more rows (default: `true`)
 - `**options` - Additional HTML attributes for the wrapper
 
-**Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, **options)`.
+**Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, disabled:, disabled_reason:, **options)`.
 In panel mode the tab's `**options` go to its `role="tabpanel"` div; in navigation mode they
 go to the `<a>`. `turbo_action:` only applies in navigation mode (default `:advance`,
 `false` omits it).
@@ -1216,11 +1264,29 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 <% end %>
 ```
 
+**A value that is saved** — "Room / Remote" stored on a record, saved on the click — is not
+a link: a GET must not change data. `with_option` renders each choice as a submit button of
+*your* form, named after the switch's `param:` and carrying its `value:`; the saved one gets
+`aria-pressed="true"`, the rest `"false"`. Same look, no JavaScript. `value: ""` is a value
+too ("automatic", "none"). A switch holds either views or options, never both, and options
+without `param:` raise.
+
+```erb
+<%= form_with url: participant_place_path(participant), method: :patch do %>
+  <%= render Bali::ViewSwitch::Component.new(aria_label: "Where Ana will be", param: :place) do |switch| %>
+    <% switch.with_option(name: "Automatic", value: "", active: participant.place.nil?) %>
+    <% switch.with_option(name: "Room", value: "room", active: participant.place == "room") %>
+    <% switch.with_option(name: "Remote", value: "remote", active: participant.place == "remote") %>
+  <% end %>
+<% end %>
+```
+
 **Options:**
 - `aria_label` - Accessible label for the button group (required)
 - `size` - Button size: `:xs`, `:sm`, `:md`, `:lg`, `:xl` (default: `:sm`)
 - `icon_only` - `true` for square icon-only buttons at every size, or `:responsive` to collapse only the label below `sm` (what `DataTable` uses: above `sm` the switch shrinks instead of folding into the `⋯` menu; below, it sits in the `⋯`, icons only). Either way each view's `name:` becomes the native tooltip (`title`) and the accessible label, so the buttons never lose their accessible name (default: `false`)
 - `mode` - `:navigation` for sibling views of the same content — the active view gets `aria-current="page"`. `:selector` for a control that slices the data shown (year, scenario, months window) — the active view gets `aria-current="true"` ("the current item of a set"). The links navigate either way; only the announced semantics change. Never `aria-pressed`: browsers discard it on links (default: `:navigation`)
+- `param` - Name of the form field the `with_option` buttons submit, e.g. `"participant[place]"`. Required with `with_option` (default: `nil`)
 - `**options` - Additional HTML attributes for the container `div`
 
 **Each `with_view`:**
@@ -1229,6 +1295,13 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 - `href` - Path this view links to
 - `active` - Explicit active state; when omitted it is autodetected by matching the request path against `href` (query strings ignored)
 - `**options` - Additional HTML attributes for the link, e.g. `data: { turbo_action: "replace" }`
+
+**Each `with_option`:**
+- `name` - Label of the option (visible text, or tooltip + `aria-label` when `icon_only`)
+- `value` - Submitted as the value of `param`
+- `icon` - Icon name rendered before the label (default: `nil`)
+- `active` - Whether this is the value saved now; there is no path to detect it from (default: `false`)
+- `**options` - Additional HTML attributes for the `<button>`, e.g. `form: "place_form"`
 
 #### Dropdown
 
@@ -1361,10 +1434,34 @@ title, or a free content block for arbitrary markup.
 <% end %>
 ```
 
+**In a narrow strip.** A label wider than its share of the strip widens its own column and the
+others give it room, so it is never cut at the strip's edge. Each step keeps `--step-gutter`
+(`.25rem`) either side so labels do not touch; change it through that variable, not with
+`px-*`, which the line does not follow. `class: "min-w-16"` on a step brings back daisyUI's
+4rem floor.
+
+**Steps that link.** A step with `href:` is a link over the whole step, circle included,
+and the list is wrapped in a `<nav>` named by `label:`. `current_page:` marks the step whose
+page is open with `aria-current="page"`; it is independent of `current:`, which says how far
+the flow got (a meeting on its third stage can show its first). There is no detection from the
+URL: stages told apart by the query string (`?tab=`) would all match. Steps with and without
+`href:` can share a stepper.
+
+```erb
+<%= render Bali::Stepper::Component.new(current: 2, label: "Meeting stages") do |s| %>
+  <% Meetings::Stages::NAMES.each do |name| %>
+    <% s.with_step(title: t(".stages.#{name}"), href: meeting_path(@meeting, tab: name),
+                   current_page: name == @tab,
+                   link_options: { data: { turbo_frame: "meeting_tab", turbo_action: "advance" } }) %>
+  <% end %>
+<% end %>
+```
+
 **Options:**
 - `current` - Zero-based index of the active step
 - `orientation` - `:horizontal` (default) or `:vertical`
 - `color` - DaisyUI step color for completed/active steps
+- `label` - Accessible name of the `<nav>` once any step has `href:` (default: `bali_view.stepper.navigation`, "Steps")
 
 **Step options:**
 - `title` - The step's name (required)
@@ -1374,6 +1471,9 @@ title, or a free content block for arbitrary markup.
   leaves the step exactly as one declared with no block at all. Blank is read off
   the rendered string, so markup that shows no text (a Stimulus mount, a hidden
   field) does keep the wrapper.
+- `href` - Makes the whole step a link. Controls inside its block stay clickable
+- `current_page` - `aria-current="page"` on that step's link (default: `false`)
+- `link_options` - HTML attributes for the `<a>`, e.g. `data: { turbo_frame: }`
 - HTML attributes for the `li` pass through
 
 #### WorkflowSteps
@@ -2623,8 +2723,16 @@ which is why hosts read it through the accessor instead of copying it.
 Progress bar indicator.
 
 ```erb
-<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary) %>
+<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary,
+                                         "aria-label": "Coverage of Supplier One") %>
 ```
+
+`**options` land on the wrapping `<div>`, except the ARIA that names the bar: `aria-label`,
+`aria-labelledby` and `aria-describedby`, in either spelling (`"aria-label":` or
+`aria: { label: }`), go on the `<progress>` itself. With none of them, the bar is labelled by its
+visible percentage; with `show_percentage: false` as well it has no name, so give it one, or hide
+a purely decorative bar with `aria: { hidden: true }`, which stays on the wrapper and hides the
+percentage too.
 
 #### ImageGrid
 
@@ -4585,6 +4693,32 @@ a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a 
 carries `method:` (`Bali::Link` with `method: :delete`) is read too, off the link itself, because
 Turbo submits it through a form of its own that carries none of them.
 
+**A list under the message.** `data-bali-confirm-details` names a `<template>` on the page,
+and the dialog shows a copy of its content under the `data-turbo-confirm` text — what the
+action does not undo, say. It is read like the other `data-bali-confirm-*`. The content is
+yours: the classes on it have to be in your Tailwind build, as anything in your views is.
+
+```erb
+<template id="reopen-consequences">
+  <ul class="list-disc space-y-1 pl-5">
+    <li>The email the 12 attendees received stays sent.</li>
+    <li>The 4 tasks created from the action items stay open.</li>
+  </ul>
+</template>
+
+<%= button_to "Reopen", reopen_minute_path(minute), method: :post,
+      form: { data: {
+        turbo_confirm: "The minutes go back to draft. Reopening does not undo:",
+        bali_confirm_title: "Reopen the minutes?",
+        bali_confirm_details: "reopen-consequences"
+      } } %>
+```
+
+A refresh by morph leaves an open dialog where it is. When the form submits to the page (not
+to a `<turbo-frame>`), Turbo itself stops the submission that asked as the refresh's visit
+starts, so accepting that one question sends nothing (#1750); the confirmations after it ask
+and act as usual.
+
 A button the trigger leaves unlabelled reads **Aceptar**/**Cancelar** under
 `<html lang="es">` (or any `es-*`) and **OK**/**Cancel** under any other
 `lang`, or none — taken each time the dialog opens, so a Turbo visit that
@@ -5096,6 +5230,109 @@ the last one up. A pointer opening the card leaves the focus where it was.
 following a link, submitting a form — until the second tap. A tap outside closes the card, and
 links inside it work on the first tap.
 
+#### Popover
+
+One panel, rendered once, that any number of triggers open next to themselves — the menu every
+row of a list shares, or a picker every chip of a sentence opens. A trigger is any element whose
+`aria-controls` names the popover's `id:`; Bali::Button passes the attribute through. Positioned
+with Tippy.js (an optional peer, as for Tooltip and HoverCard).
+
+```erb
+<% @lines.each do |line| %>
+  <%= render Bali::Button::Component.new(name: "Choose person", size: :sm,
+                                         aria: { controls: "line-people", expanded: false },
+                                         data: { line_id: line.id }) %>
+<% end %>
+
+<%= render Bali::Popover::Component.new(id: "line-people", class: "w-96",
+                                        data: { controller: "lines", action: "bali:popover:opened->lines#point" }) do %>
+  <p data-lines-target="line"></p>
+  <%# the panel's content, once for the whole list %>
+<% end %>
+```
+
+```js
+// lines_controller.js: the host's own, told which row the panel acts for
+static targets = ['line']
+
+point ({ detail: { anchor } }) {
+  this.lineTarget.textContent = `Line ${anchor.dataset.lineId}`
+}
+```
+
+**Options:**
+- `id` - what the triggers name in `aria-controls` (required)
+- `class:`, `role:`, `aria:` and any other attribute land on the panel. Its width defaults to
+  `w-80` in the component's stylesheet, so a host's `class: "w-96"` or `"w-[32rem]"` wins
+  without `!`; a `display` class (`flex flex-col`) is fine too, the closed panel is `hidden`.
+- `data:` lands on the element that holds the controller. That element stays where it was
+  rendered; the panel moves into the positioner while open and back while closed, so a host
+  controller goes on this element or above it, and finds its targets in the panel either way.
+
+**Where the panel lives.** Inside the popover's own element, in the host's tree, open or closed:
+a `data-action` in the panel reaches the host's controllers above it. Open, it is positioned
+`fixed` against its anchor, so an ancestor's `overflow` does not clip it, and it follows the
+anchor when a box around it scrolls. Inside a `Modal` it is positioned against the modal's box
+instead, whose scroll applies, as for Dropdown's popper. Outside a dialog, an ancestor with
+`transform`, `translate`, `scale`, `filter`, `will-change` or `contain` becomes the box `fixed`
+is placed in: the panel stays inside that ancestor's `overflow`, and under `translate`, `scale`,
+`filter` or `contain: layout` it lands away from its anchor too (Chromium, measured).
+
+A Turbo morph (`turbo_refreshes_with method: :morph`, `turbo_stream.refresh`) leaves an open
+popover, and its trigger's `aria-expanded`, as they are; the next refresh after it closes brings
+them in line with the server.
+
+**Events**, on the popover's element:
+- `bali:popover:opened` — `detail.anchor` is the trigger (or what was handed to `open()`).
+  Pressing another trigger while it is open moves it there and says `opened` again, with no
+  `closed` in between: point the panel's form at the row in this handler.
+- `bali:popover:closed` — `detail.anchor`, and `detail.reason`: `escape`; `focusout`, the focus
+  leaving the panel, by Tab or by a press on a control outside it, which takes the focus before
+  the click; `outside`, a press outside the panel and its trigger on something that does not
+  take the focus (text, the page); `trigger`, its trigger pressed again; or `close`
+  (`popover#close`, `close()`, or Turbo caching the page). With the focus in the panel — an
+  `autofocus` field — a press on an outside button or field says `focusout`, not `outside`.
+
+**Keyboard.** As HoverCard's: Enter or Space on a trigger opens it and moves the focus to the
+first control in the panel; a control with `autofocus` takes the focus whichever way it opens.
+Tab past the last control carries on after the trigger, Shift+Tab before the first goes back to
+it, Escape closes it and hands the focus back to the trigger — inside a Modal, only the panel.
+A button in the panel with `data-action="popover#close"` closes it and puts the focus back on the
+trigger.
+
+**Anchored to a text selection.** From a host controller with a `popover` outlet, `open(range)`
+takes a `Range` (anything with `getBoundingClientRect()`): the panel floats under the selected
+words and follows them, and `close()` takes it away. Which selections get it is the host's to
+decide, usually on `selectionchange@document`. A press on the panel keeps the selection, and Tab
+from the selected words goes into the panel, wherever the popover is rendered. Over a selection a
+press outside does not close it — the selection changes, and the host decides.
+
+The browser hands out a new `Range` on every `selectionchange`, so dragging out a selection says
+`opened` several times, one per `Range`: a host that fetches on `opened` debounces it, or
+compares the selected text with the last one.
+
+```erb
+<div data-controller="transcript" data-transcript-popover-outlet="#spelling-action"
+     data-action="selectionchange@document->transcript#check">
+  <p>La licenciada Xóchitl Huerta presentará el avance de la obra.</p>
+
+  <%= render Bali::Popover::Component.new(id: "spelling-action", class: "w-auto p-1") do %>
+    <%= render Bali::Button::Component.new(name: "Spelled as…", size: :sm, variant: :primary) %>
+  <% end %>
+</div>
+```
+
+```js
+// transcript_controller.js
+static outlets = ['popover']
+
+check () {
+  const selection = document.getSelection()
+  if (selection.isCollapsed || !this.element.contains(selection.anchorNode)) return this.popoverOutlet.close()
+  this.popoverOutlet.open(selection.getRangeAt(0))
+}
+```
+
 #### Reveal
 
 Collapsible content section toggled by a trigger with a rotating chevron indicator.
@@ -5198,6 +5435,52 @@ decide, replace the Reveal without `method: :morph`. What is typed in its fields
 Reveal's to keep: a morph rewrites those like any other on the page. Give it an `id:` on such a
 page — without one the content box gets a random id on every render, and the morph replaces it
 instead of updating it.
+
+#### Overflow
+
+A box with a maximum height whose content scrolls inside it. While it hides content below, its
+bottom fades and a «Show all» button under it shows the box whole; with content that fits there
+is neither.
+
+```erb
+<%= render Bali::Overflow::Component.new(show_all: t('.show_whole_transcript')) do %>
+  <ol>
+    <% @lines.each do |line| %><li><%= line.text %></li><% end %>
+  </ol>
+<% end %>
+```
+
+**Options:**
+- `show_all` - Text of the button (default: translated «Show all» / «Ver todo»)
+- `content_class` - Extra classes for the box (default: `nil`). Its maximum height, 20rem, is
+  `.overflow-content` in `overflow/index.css` (`@layer components`), so a `max-h-*` here sets
+  it without `!` — a breakpoint one such as `lg:max-h-96` too — and «Show all» still takes it
+  away (`overflow/utility-overrides.css`, unlayered). A height written with `!` holds even then
+- `actions_class` - Extra classes for the row under the box that holds the button (default:
+  `nil`). `lg:hidden` beats its display without `!`: from `lg` the box stays cut, scrolling on
+  its own, with no button
+- `aria_label` - Accessible name of the box (default: translated «Scrollable content» /
+  «Contenido desplazable»)
+- `**options` - HTML attributes for the root `<div>`; an `id:` also names the box `"#{id}-content"`
+
+The box scrolls, so it is a named `region` with a tab stop (`tabindex="0"`) and a focus ring.
+The button carries `aria-controls` towards the box and `aria-expanded`; once pressed it hides
+with the cut, and the focus moves to the box. The `overflow` controller measures the box and
+its content with a `ResizeObserver`, so a search that hides rows, a turned phone or new content
+updates the fade and the button, and it follows the new nodes after a Turbo morph: no `id:` is
+needed. The fade paints `base-100`, a card's ground; on another one name it in
+`content_class:` — on AppLayout's page, `after:from-base-200` (the `custom_height` preview).
+
+A column that scrolls beside other content from `lg`, and opens whole only on a phone:
+
+```erb
+<%= render Bali::Overflow::Component.new(class: "lg:sticky lg:top-12",
+      content_class: "max-h-80 lg:max-h-[calc(100vh-8rem)]",
+      actions_class: "border-t border-base-300 lg:hidden",
+      show_all: t('.show_whole_transcript')) do %>
+  …
+<% end %>
+```
 
 #### SortableList
 
@@ -5619,6 +5902,37 @@ What evaluates the panel's operators by name (an in-memory filter that switches 
 `"not_eq"`…) has to learn the four before an attribute declares `nullable:`. On a form that
 declares no attributes, a link with `q[g][0][name_null]=1` now reaches `filter_groups` as
 `null`.
+
+#### Renaming a filter's key (`formerly:`)
+
+A saved view, the filter memory and a bookmark keep the key they were written with. Rename the
+attribute and every condition under the old key is no filter: the listing comes out whole,
+under the view's name, with no error. `formerly:` names the keys it had before (#1608):
+
+```ruby
+class TasksFilterForm < Bali::FilterForm
+  filter_attribute :owner_id, type: :select, formerly: :assignee_id,
+                   options: -> { User.order(:name).pluck(:name, :id) }
+end
+```
+
+`q[g][0][assignee_id_eq]=3` then applies, is painted and counts as `owner_id_eq`, from a URL,
+a saved view or the filter memory, and a saved view written under the old key still reads as
+unmodified. On `simple: true` it covers the row's keys too (`q[assignee_id_eq]`, the
+`_gteq`/`_lteq` of a range, the bare key of a date range). It takes an array for an attribute
+renamed more than once. Where a request carries both keys, the current one wins.
+
+**Declare it where the panel reads the attribute.** A form that overrides
+`available_attributes` builds its panel from those hashes, not from the `filter_attribute`
+lines: there `formerly:` goes in the attribute's hash. On a `filter_attribute` with
+`advanced: false` it renames only the simple row's keys. An instance-level `simple_filters:`
+hash takes it too.
+
+`groupings` keeps the key as it arrived; read `filter_groups`, which speaks the current one.
+
+It covers the keys of `filter_attribute`, not a flat `attribute :old_eq`: a flat attribute the
+form no longer declares is no filter, and the filter memory that still holds one restores the
+rest (#1701).
 
 #### A filter with no caption (`label: false` + `aria_label:`)
 
@@ -6214,10 +6528,13 @@ navigations; an Opina that does not read it ignores it, and the panel stays ligh
   project_slug: 'my-project',
   opina_url: 'https://opina.example.com',
   secret: Rails.application.credentials.opina_secret,
-  user_id: current_user.id,
+  user_id: current_user.idp_id,
   email: current_user.email
 ) %>
 ```
+
+`user_id` is the person's account in the identity provider (`idp_id` in the bali-auth apps):
+the embed looks the person up by the token's `sub`.
 
 In the Topbar, as one of its actions:
 
@@ -6227,11 +6544,47 @@ In the Topbar, as one of its actions:
     project_slug: 'my-project',
     opina_url: 'https://opina.example.com',
     secret: Rails.application.credentials.opina_secret,
-    user_id: current_user.id,
+    user_id: current_user.idp_id,
     email: current_user.email,
     trigger: :labeled
   ) %>
 <% end %>
+```
+
+To open the panel on one report instead of the list (the link in a notice, an email or an
+inbox row), give the widget `report_param:`. A page whose address carries
+`?<report_param>=<id>` opens the panel on `{opina_url}/embed/feedback_posts/<id>` and takes the
+parameter out of the address, so neither a reload nor a back opens it again. An id is letters,
+digits, `_` and `-`; any other value is dropped without opening anything.
+
+The address is read on every `turbo:load`, which is when a Turbo visit that follows a redirect,
+like the inbox's `open_item`, shows its final address. On a full page load that is the page's
+`load`, not its first frame, and it requires the bundle to load as `type: "module"` (or
+`defer`), as every fleet app does: with a blocking script Turbo fires it before Stimulus has
+connected the widget. A form in a drawer or modal whose response is a whole page at such an
+address does not open the panel: Bali swaps the body and fires `turbo:load` before the new
+widget has connected, so the parameter stays in the address and a reload opens the report.
+
+From script, the same is
+`document.dispatchEvent(new CustomEvent('bali:feedback:open', { detail: { report: 42 } }))`;
+without `report` it opens the list, as the button does.
+
+While the host impersonates someone, pass whoever is really acting as `acting_user_id:`, the
+same kind of id as `user_id`. The generated token then carries `act: { sub: <acting_user_id> }`
+(RFC 8693) beside the impersonated person's `sub`, so the embed can refuse to write in that
+person's name. It is not signed when it names `user_id` itself, so bali-auth's `acting_user`
+view helper, which is `current_user` while nobody is impersonated, can be passed as it is. It
+only reaches a token the widget generates from `secret:`; without it, the token is unchanged.
+
+```erb
+<%= render Bali::FeedbackWidget::Component.new(
+  project_slug: 'my-project',
+  opina_url: 'https://opina.example.com',
+  secret: Rails.application.credentials.opina_secret,
+  user_id: current_user.idp_id,
+  email: current_user.email,
+  acting_user_id: acting_user&.idp_id
+) %>
 ```
 
 The badge asks `GET {opina_url}/api/v1/projects/{slug}/badge` with the token as
@@ -6252,10 +6605,12 @@ screen readers is the real one.
 - `user_id` - User ID for token generation, required when using `secret` (default: `nil`)
 - `email` - User email for token generation, required when using `secret` (default: `nil`)
 - `user_name` - User display name for token generation (default: `nil`)
+- `acting_user_id` - Who is really acting while the host impersonates `user_id`, signed into the generated token as `act: { sub: }`; ignored with `token:` (default: `nil`)
 - `title` - Drawer header title (default: `nil`, falls back to `bali_view.feedback_widget.title`)
 - `token_expires_in` - Token expiry in seconds (default: `3600`)
 - `badge_interval` - Polling interval in ms for the badge count (default: `300000`)
 - `trigger` - The button that opens the panel: `:floating` (fixed to the bottom-right corner), `:icon` (a round button the height of `Bali::Topbar::IconAction`) or `:labeled` (the icon and `bali_view.feedback_widget.trigger_label`, icon alone below `sm`); any other value raises (default: `:floating`)
+- `report_param` - The query parameter of the page's address that opens the panel on a report, `?<report_param>=<id>` (default: `nil`, off)
 - `**options` - HTML attributes for the wrapper `div` (e.g. `id:`); `class:` and `data:` are added to the component's own, and a `data: { controller: }` joins `feedback-widget`
 
 ---

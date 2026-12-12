@@ -182,7 +182,7 @@ one and it either loses to daisyUI or becomes impossible for a host to override.
 | `@layer components` | Bali's own look — nearly every `index.css` and global sheet, and any default the caller is meant to be able to override | Host utility classes beat it, which is the point. `lg:hidden` just works; **no `!` variant needed**. Written on the template instead, that same default stays in `@layer utilities` and the caller needs `!` — see below. |
 | unlayered | Only rules whose job is to outrank daisyUI (or Tailwind itself) | daisyUI 5 emits its components inside `@layer utilities`, and layers beat specificity — so a rule in `components` loses to daisyUI no matter how specific. |
 | `@layer utilities`, through `@utility` | `bali/utilities.css` only — a class templates and hosts write like any Tailwind one (`text-soft-<colour>`) | Tailwind refuses an `@utility` inside a layer and emits it among the utilities itself. A component's sheet reaches it with `@apply`. |
-| `@layer utilities` itself, under `:where()` | The `@layer utilities` block at the end of `bali/utilities.css` only — a declaration daisyUI makes in its sublayers that Bali changes on markup hosts also write by hand: a colour (a `.table`'s thead and tfoot, `.fieldset-label`, a `.btn`'s outline), or the padding and rules a stacked table's cells shed | A rule directly in `utilities` beats daisyUI's `daisyui.*` sublayers of it at any specificity, which is what lifts their `/60`. It is emitted after Tailwind's utilities, so only zero specificity lets a class on the element — a host's, or the FormBuilder's error red — keep winning. |
+| `@layer utilities` itself, under `:where()` | The `@layer utilities` block at the end of `bali/utilities.css` only — a colour or layout default Bali sets on daisyUI markup that hosts also write by hand (a `.table`'s thead and tfoot, `.fieldset-label`, a horizontal `.step`'s minimum width and connector, the padding and rules a stacked table's cells shed) | A rule directly in `utilities` beats daisyUI's `daisyui.*` sublayers of it at any specificity, which is what lifts their `/60`. It is emitted after Tailwind's utilities, so only zero specificity lets a class on the element — a host's colour or `min-w-*`, or the FormBuilder's error red — keep winning. |
 
 Unlayered today: `bali/forms.css`, `bali/datepicker.css`, `bali/slim_select.css`,
 `bali/container-overrides.css`, `bali/prose-invert.css`, `breadcrumb/daisyui-overrides.css`, `data_table/index.css`,
@@ -190,7 +190,7 @@ Unlayered today: `bali/forms.css`, `bali/datepicker.css`, `bali/slim_select.css`
 `calendar/daisyui-overrides.css`, `rich_text_editor/daisyui-overrides.css`,
 `gauge/daisyui-overrides.css`, `alert/daisyui-overrides.css`, `tag/daisyui-overrides.css`,
 `button/daisyui-overrides.css`, `drawer/daisyui-overrides.css`, `dropdown/daisyui-overrides.css`,
-`navbar/daisyui-overrides.css`.
+`navbar/daisyui-overrides.css`, `overflow/utility-overrides.css`.
 Each file's header names the rule it has to beat and the measurement that put it there —
 read it before adding to one.
 

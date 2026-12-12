@@ -1,0 +1,11 @@
+<%# `request.base_url`: the dummy's stand-ins for Opina, as in `default.html.erb`. %>
+<%= render Bali::Link::Component.new(name: 'Open report 42', href: "#{request.path}?report=42") %>
+
+<%= render Bali::FeedbackWidget::Component.new(
+  project_slug: 'demo-project',
+  opina_url: request.base_url,
+  secret: 'preview-secret',
+  user_id: 'preview-user',
+  email: 'preview@example.com',
+  report_param: 'report'
+) %>
