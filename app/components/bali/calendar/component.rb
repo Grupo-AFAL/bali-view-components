@@ -56,8 +56,6 @@ module Bali
       # @param month_size [Symbol] Year view only. Size of one miniature month: :xs,
       #   :sm, :md (default), :lg, :xl — :xs fits many per row, :xl few. The container
       #   decides the count. An unknown level raises ArgumentError.
-      # `**options` is accepted and ignored: it has never reached the markup, and letting
-      # a stray keyword through is what the previous signature did.
       # rubocop:disable Metrics/ParameterLists
       def initialize(template: nil,
                      template_locals: {},
@@ -74,8 +72,7 @@ module Bali
                      month_summary: nil,
                      month_size: :md,
                      hours: nil,
-                     slot_url: nil,
-                     **_options)
+                     slot_url: nil)
         # rubocop:enable Metrics/ParameterLists
         @template = template
         @template_locals = template_locals!(template_locals)
@@ -257,11 +254,11 @@ module Bali
       end
 
       def previous_month?(day)
-        start_date.month != day.month && day < start_date
+        month_view? && start_date.month != day.month && day < start_date
       end
 
       def next_month?(day)
-        start_date.month != day.month && day > start_date
+        month_view? && start_date.month != day.month && day > start_date
       end
     end
 
