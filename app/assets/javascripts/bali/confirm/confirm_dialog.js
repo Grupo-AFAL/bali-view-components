@@ -183,36 +183,45 @@ export function confirmDialog (message, formElement, submitter) {
   })
 }
 
-// A visit to the page while Turbo waits on the answer stops the page submission that asked
-// (`Navigator#stop`, @hotwired/turbo 8.0.23), and a refresh is such a visit (#1750). So it waits for
-// the answer: back at once on a cancel, after the submission when that succeeds, and never after one
-// that failed, whose errors the morph would erase. A frame's submission is not the navigator's, and
-// no visit stops it.
+// A visit to the page stops the page submission that is asking or in flight (`Navigator#stop`,
+// @hotwired/turbo 8.0.23), and a refresh is such a visit (#1750). So from the question until that
+// submission ends, a refresh of the page waits: it comes back at once on a cancel, after a
+// submission that succeeded, and never after one that failed, whose errors the morph would erase.
+// A frame's submission is not the navigator's, and no visit stops it.
 async function confirmSubmission (message, formElement, submitter) {
-  const pageSubmission = formElement && window.Turbo.navigator?.formSubmission?.formElement === formElement
-  if (!pageSubmission) return confirmDialog(message, formElement, submitter)
+  const submission = window.Turbo.navigator?.formSubmission
+  const asking = formElement && submission?.formElement === formElement && submission.submitter === submitter
+  if (!asking) return confirmDialog(message, formElement, submitter)
 
   let heldRefresh = null
-  const holdRefresh = event => {
+  const hold = event => {
     // A dialog that left with the body leaves its question pending until the next confirm.
     if (event.detail.url !== document.baseURI || !dialog?.isConnected) return
     event.preventDefault()
     heldRefresh = event.detail.url
   }
-
-  document.addEventListener('turbo:before-visit', holdRefresh)
-  const confirmed = await confirmDialog(message, formElement, submitter)
-  document.removeEventListener('turbo:before-visit', holdRefresh)
-
-  if (heldRefresh && !confirmed) {
-    window.Turbo.session.refresh(heldRefresh)
-  } else if (heldRefresh) {
-    formElement.addEventListener('turbo:submit-end', ({ detail: { success, fetchResponse } }) => {
-      if (success && !answeredWithPage(fetchResponse)) window.Turbo.session.refresh(heldRefresh)
-    }, { once: true })
+  const release = replay => {
+    document.removeEventListener('turbo:before-visit', hold, true)
+    document.removeEventListener('turbo:submit-end', settle)
+    if (replay && heldRefresh) window.Turbo.session.refresh(heldRefresh)
+  }
+  // On the document: once the form has left the page, Turbo dispatches it on <html>. A redirect's
+  // visit comes after it, once Turbo has read the answer, so that one is never held.
+  const settle = ({ detail }) => {
+    if (detail.formSubmission === submission) release(detail.success && !answeredWithPage(detail.fetchResponse))
   }
 
-  return confirmed
+  // In the capture phase, so the page's own listeners see the visit already cancelled.
+  document.addEventListener('turbo:before-visit', hold, true)
+  const accepted = await confirmDialog(message, formElement, submitter)
+
+  // Stopped while it asked, by another submission or a visit: it sends nothing, and a refresh now
+  // would stop whatever stopped it.
+  if (window.Turbo.navigator.formSubmission !== submission) release(false)
+  else if (!accepted) release(true)
+  else document.addEventListener('turbo:submit-end', settle)
+
+  return accepted
 }
 
 // Turbo renders such an answer (a redirect) as a visit to it, which brings the page from the server.

@@ -1,6 +1,6 @@
-// #1750 — a refresh of the page while Turbo waits on the confirm's answer starts a visit, and the
-// visit stops the page submission that asked (`Navigator#stop` in @hotwired/turbo 8): «OK» sent
-// nothing. /confirm_refresh refreshes by morph, as afal-apps' meeting page does.
+// #1750 — a refresh of the page starts a visit, and the visit stops the page submission that is
+// asking or in flight (`Navigator#stop` in @hotwired/turbo 8): «OK» sent nothing. /confirm_refresh
+// refreshes by morph, as afal-apps' meeting page does.
 
 // `baseUrl` points at the Lookbook preview mount; this is a real app page.
 const appOrigin = new URL(Cypress.config('baseUrl')).origin
@@ -25,10 +25,13 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   // A broadcast's refresh. Turbo proposes its visit 150 ms after the stream, so the test waits
   // for the proposal: answering before it would answer before there was anything to hold. A
   // second stream inside those 150 ms would be merged into the first by Turbo itself.
-  const refreshWhileAsking = (times = 1) => {
-    for (let proposal = 1; proposal <= times; proposal++) {
-      cy.window().then(win => win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>'))
-      cy.window().its('__proposals').should('equal', proposal)
+  const refreshThePage = (times = 1) => {
+    for (let i = 0; i < times; i++) {
+      cy.window().then(win => {
+        const proposals = win.__proposals
+        win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>')
+        cy.window().its('__proposals').should('equal', proposals + 1)
+      })
     }
   }
 
@@ -46,7 +49,7 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   it('sends the submission on accept, and refreshes the page after it', () => {
     cy.get('[data-test="page-token"]').invoke('text').as('token', { type: 'static' })
     ask('Archive the meeting')
-    refreshWhileAsking()
+    refreshThePage()
     expectNoPageRequest()
 
     cy.get('#bali-confirm-accept-btn').click()
@@ -58,7 +61,7 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
 
   it('refreshes the page once on cancel, however many refreshes arrived while it asked', () => {
     ask('Archive the meeting')
-    refreshWhileAsking(3)
+    refreshThePage(3)
     expectNoPageRequest()
 
     cy.get('#bali-confirm-cancel-btn').click()
@@ -70,7 +73,7 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   it('keeps the errors of a 422: the refresh would morph them away', () => {
     cy.intercept('POST', '**/confirm_refresh/close').as('close')
     ask('Close the capture')
-    refreshWhileAsking()
+    refreshThePage()
 
     cy.get('#bali-confirm-accept-btn').click()
     cy.wait('@close').its('response.statusCode').should('equal', 422)
@@ -82,7 +85,7 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   it('keeps the errors a 422 Turbo Stream drew', () => {
     cy.intercept('POST', '**/confirm_refresh/lock').as('lock')
     ask('Lock the minutes')
-    refreshWhileAsking()
+    refreshThePage()
 
     cy.get('#bali-confirm-accept-btn').click()
     cy.wait('@lock').its('response.statusCode').should('equal', 422)
@@ -96,7 +99,7 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   it('leaves a redirect to the visit Turbo makes of it', () => {
     cy.intercept('POST', '**/confirm_refresh/reopen').as('reopen')
     ask('Reopen the meeting')
-    refreshWhileAsking()
+    refreshThePage()
 
     cy.get('#bali-confirm-accept-btn').click()
     cy.wait('@reopen')
@@ -111,7 +114,7 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   it('folds into a refresh the answer brings', () => {
     cy.intercept('POST', '**/confirm_refresh/review').as('review')
     ask('Mark as reviewed')
-    refreshWhileAsking()
+    refreshThePage()
 
     cy.get('#bali-confirm-accept-btn').click()
     cy.wait('@review')
@@ -121,12 +124,78 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   })
 
   // Turbo submits it through a <form> of its own, appended to <body>, which the morph removed.
-  it('sends a link with data-turbo-method on accept', () => {
+  it('sends a link with data-turbo-method on accept, and refreshes the page after it', () => {
     ask('Return the role')
-    refreshWhileAsking()
+    refreshThePage()
 
     cy.get('#bali-confirm-accept-btn').click()
     cy.wait('@noop')
+    cy.wait('@page')
+    expectPageRequests(1)
+  })
+
+  // Turbo then dispatches the submission's end on <html>.
+  it('refreshes the page after a submission whose form left the page while it asked', () => {
+    ask('Archive the meeting')
+    cy.window().then(win => win.Turbo.renderStreamMessage(
+      '<turbo-stream action="remove" targets="form[action=\'/lookbook/noop\']"></turbo-stream>'))
+    cy.get('form[action="/lookbook/noop"]').should('not.exist')
+    refreshThePage()
+
+    cy.get('#bali-confirm-accept-btn').click()
+    cy.wait('@noop')
+    cy.wait('@page')
+    expectPageRequests(1)
+  })
+
+  describe('while the accepted submission is on its way', () => {
+    const slow = (route, alias) => cy.intercept('POST', route, req => {
+      req.on('response', res => { res.setDelay(2500) })
+    }).as(alias)
+
+    it('holds a refresh until it succeeds', () => {
+      slow('**/lookbook/noop', 'delayed')
+      ask('Archive the meeting')
+      cy.get('#bali-confirm-accept-btn').click()
+      refreshThePage()
+      expectNoPageRequest()
+
+      cy.wait('@delayed')
+      cy.wait('@page')
+      expectPageRequests(1)
+    })
+
+    it('drops a refresh when it answers 422', () => {
+      slow('**/confirm_refresh/close', 'delayed')
+      ask('Close the capture')
+      cy.get('#bali-confirm-accept-btn').click()
+      refreshThePage()
+      expectNoPageRequest()
+
+      cy.wait('@delayed').its('response.statusCode').should('equal', 422)
+      cy.get('[data-test="capture-error"]').should('contain', 'could not close')
+      expectPageRequests(0)
+      cy.get('[data-test="capture-error"]').should('contain', 'could not close')
+    })
+  })
+
+  // Another submission to the page (an autosave) stops the one that asked, which then sends nothing
+  // and never ends: its held refresh is dropped rather than stop the autosave, and the page's
+  // refreshes after it are not held.
+  it('stops holding once another submission stopped the one that asked', () => {
+    ask('Archive the meeting')
+    refreshThePage()
+    cy.document().then(doc => {
+      doc.body.insertAdjacentHTML('beforeend', '<form id="autosave" method="post" action="/lookbook/noop"></form>')
+      doc.getElementById('autosave').requestSubmit()
+    })
+    cy.wait('@noop')
+
+    cy.get('#bali-confirm-accept-btn').click()
+    expectPageRequests(0)
+    refreshThePage()
+    cy.wait('@page')
+    cy.get('@noop.all').should('have.length', 1)
   })
 
   // A visit that replaces the body takes the open dialog with it, and its question stays pending
@@ -134,7 +203,7 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   it('lets refreshes through once the open dialog left the page', () => {
     ask('Archive the meeting')
     cy.get('dialog[data-bali-confirm][open]').then($dialog => $dialog[0].remove())
-    refreshWhileAsking()
+    refreshThePage()
     cy.wait('@page')
   })
 
@@ -143,7 +212,7 @@ describe('Confirm dialog and a refresh of the page while it asks', () => {
   it('lets the refresh through for a form in a frame, which still sends on accept', () => {
     cy.intercept('GET', '**/lookbook/token_frame').as('frame')
     ask('Draw a token')
-    refreshWhileAsking()
+    refreshThePage()
     cy.wait('@page')
     cy.get('dialog[data-bali-confirm][open]').should('exist')
 

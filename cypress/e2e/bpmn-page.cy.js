@@ -97,6 +97,31 @@ describe('BPMN editor full page', () => {
     cy.get('@confirm').should('have.been.calledOnce')
   })
 
+  // A refresh of the page while a turbo_confirm asks comes in cancelled, and comes back on the
+  // answer (#1750): the guard asks about the second, not about both.
+  it('asks once about a refresh the confirm dialog held', () => {
+    visitPage('?autosave=false')
+    edit('Unsaved procedure')
+    cy.get('[data-testid="bpmn-save-status"]').should('contain', 'Cambios sin guardar')
+    cy.document().then((doc) => {
+      doc.body.insertAdjacentHTML('beforeend',
+        '<form id="send" method="post" action="/lookbook/noop" data-turbo-confirm="Send it?"></form>')
+      doc.getElementById('send').requestSubmit()
+    })
+    cy.get('dialog[data-bali-confirm][open]').should('exist')
+    cy.window().then((win) => {
+      win.proposals = 0
+      win.addEventListener('turbo:before-visit', () => { win.proposals += 1 })
+      win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>')
+    })
+    cy.window().its('proposals').should('equal', 1)
+    cy.get('@confirm').should('not.have.been.called')
+
+    cy.get('#bali-confirm-cancel-btn').click()
+    cy.window().its('proposals').should('equal', 2)
+    cy.get('@confirm').should('have.been.calledOnce')
+  })
+
   it('«Exit» waits for the pending save, then leaves', () => {
     let answeredAt = null
     cy.intercept(SAVE, (request) => {

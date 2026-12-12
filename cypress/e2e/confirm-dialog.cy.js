@@ -215,8 +215,7 @@ describe('Confirm dialog and the page changing under it', () => {
   })
 
   // Asked with no form, as Modal's confirm-on-close asks: a question for a page submission holds
-  // the refresh until it is answered (#1750, confirm-dialog-refresh.cy.js), so no morph would reach
-  // the dialog.
+  // the refresh (#1750, confirm-dialog-refresh.cy.js), so no morph would reach the dialog.
   it('keeps an open dialog through a refresh by morph, and the confirmations after it ask and act', () => {
     cy.window().then(win => { win.Turbo.config.forms.confirm('Archive this meeting?') })
     cy.get('dialog[data-bali-confirm][open]').should('exist')
