@@ -146,21 +146,21 @@ describe('SideMenuComponent', () => {
     })
   })
 
-  // #1606 — a fixed sidebar leaves the page nothing to scroll, so the open list has to end inside
-  // the window and scroll within itself. 600 px is shorter than the 24rem cap leaves room for under
-  // the second level, which is what the measured room is for.
+  // #1606 — a fixed sidebar leaves the page nothing to scroll, so an open list longer than the room
+  // under it has to end inside the window and scroll within itself; one that fits keeps its height.
   ;[false, true].forEach((collapsed) => {
-    context(`a switcher with more options than fit under it${collapsed ? ', on the collapsed rail' : ''}`, () => {
-      const details = () => cy.get('.menu-switcher > details').last()
-      const list = () => details().find('.dropdown-content')
+    const details = () => cy.get('.menu-switcher > details').last()
+    const list = () => details().find('.dropdown-content')
+    const open = (height, extraOptions) => {
+      cy.viewport(1280, height)
+      cy.visit(`/bali/side_menu/with_stacked_switchers?fixed=true&extra_options=${extraOptions}`)
+      if (collapsed) cy.get('.side-menu-component').then($el => $el.addClass('is-collapsed'))
+      details().find('summary').click()
+      details().should('have.attr', 'open')
+    }
 
-      beforeEach(() => {
-        cy.viewport(1280, 600)
-        cy.visit('/bali/side_menu/with_stacked_switchers?fixed=true&extra_options=12')
-        if (collapsed) cy.get('.side-menu-component').then($el => $el.addClass('is-collapsed'))
-        details().find('summary').click()
-        details().should('have.attr', 'open')
-      })
+    context(`a switcher with more options than fit under it${collapsed ? ', on the collapsed rail' : ''}`, () => {
+      beforeEach(() => open(450, 12))
 
       it('ends inside the window, in one column', () => {
         list().should(($list) => {
@@ -181,6 +181,19 @@ describe('SideMenuComponent', () => {
           const { left, right, top, bottom } = last.getBoundingClientRect()
           const hit = panel.ownerDocument.elementFromPoint((left + right) / 2, (top + bottom) / 2)
           expect(hit?.closest('li'), 'what is under the last option').to.equal(last)
+        })
+      })
+    })
+
+    context(`a switcher whose options fit under it${collapsed ? ', on the collapsed rail' : ''}`, () => {
+      beforeEach(() => open(1080, 6))
+
+      it('shows them all without scrolling', () => {
+        list().should(($list) => {
+          const panel = $list[0]
+          expect(panel.getAnimations(), 'transitions settled').to.have.length(0)
+          expect(panel.getBoundingClientRect().bottom, 'bottom of the list').to.be.at.most(panel.ownerDocument.defaultView.innerHeight)
+          expect(panel.scrollHeight, 'height it scrolls').to.be.at.most(panel.clientHeight)
         })
       })
     })

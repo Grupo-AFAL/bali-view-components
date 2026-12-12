@@ -102,11 +102,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`SideMenu`: la lista de un selector que no cabe en la pantalla se desplaza dentro de sí
   misma** (#1606). En un menú lateral `fixed: true` la página no tiene nada que desplazar, y las
   opciones que quedaban bajo el borde de la ventana no se alcanzaban (costa-norte, el selector
-  «Integración» con 8 opciones). Ahora la lista mide a lo más 24rem o lo que queda de ventana bajo
-  ella, lo que sea menor, y se desplaza; vale para el selector de módulos y para cada
-  `with_switcher`, también en el riel colapsado. **Qué hacer:** costa-norte puede quitar su regla
-  `.menu-switcher .dropdown-content` de `app/assets/tailwind/application.css`; mientras siga, su
-  tope de `min(60vh, 24rem)` gana sobre el de Bali.
+  «Integración» con 8 opciones). Ahora, al abrirla, la lista mide a lo más lo que queda de ventana
+  bajo ella y se desplaza dentro de sí misma; una lista que cabe no cambia. Vale para el selector de
+  módulos y para cada `with_switcher`, en el menú fijo, en línea y en el riel colapsado. **Qué
+  hacer:** costa-norte debe quitar su regla `.menu-switcher .dropdown-content` de
+  `app/assets/tailwind/application.css`: está fuera de capa, así que mientras siga su tope de
+  `min(60vh, 24rem)` gana sobre la medida de Bali.
 - **`Topbar::Inbox`: el ícono vuelve a abrir después de un refresco por morph que lo dibuja de
   nuevo** (#1605). Cuando el morph no puede conservar el elemento del ícono, arma uno nuevo y le
   pasa el panel por su id; el controlador del elemento viejo, al desconectarse, se lo llevaba de
@@ -117,8 +118,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   repite «Vence»** (#1611). Con un `due_at` que es un `Date` o el fin de un día
   (`due_on.end_of_day`), «venció hace…» contaba las horas desde que terminó ese día: el 11, leído
   el 13 a las 00:05, decía «venció hace 1 día». Ahora cuenta días del calendario en la zona de la
-  app: «venció hace 2 días», «venció ayer» (clave nueva `bali_view.inbox.due.overdue_days`). Un
-  `due_at` con hora sigue diciendo el tiempo transcurrido. La etiqueta del detalle,
+  app: «venció hace 2 días», «venció ayer» (clave nueva `bali_view.inbox.due.overdue_days`); un
+  retraso de meses también se cuenta en días. Un `due_at` con hora sigue diciendo el tiempo
+  transcurrido. La etiqueta del detalle,
   `bali_view.inbox.detail.due`, pasa de «Vence» a «Plazo» («Due» → «Deadline»). **Qué hacer:**
   nada; afal-apps puede quitar su `detail.due: "Plazo"` de `config/locales/es.yml`.
 

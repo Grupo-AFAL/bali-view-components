@@ -100,9 +100,9 @@ module Bali
       # level under it (here, the integration the module's pages follow). An option with
       # `method:` other than `:get` is a form, so Turbo's hover prefetch cannot change it.
       #
-      # Turn `fixed` on and add a dozen `extra_options` in a window about 800 px tall: a
-      # list longer than the screen scrolls within itself, since a fixed sidebar leaves the
-      # page nothing to scroll.
+      # Add a dozen `extra_options` in a window about 800 px tall: a list longer than the
+      # room under it scrolls within itself, which a `fixed` sidebar needs because it leaves
+      # the page nothing to scroll. A list that fits keeps its height.
       def with_stacked_switchers(fixed: false, extra_options: 0)
         render_with_template(
           template: "bali/side_menu/previews/with_stacked_switchers",

@@ -133,12 +133,10 @@ export class SideMenuController extends Controller {
     })
   }
 
-  // A fixed sidebar leaves the page nothing to scroll, so the panel may only be as tall as
-  // what is left of the viewport under its top edge (#1606). Measured on every open: the
-  // level, the collapsed rail and the window move that edge.
+  // The panel may only be as tall as what is left of the viewport under its top edge: a fixed
+  // sidebar leaves the page nothing to scroll (#1606). Measured on every open: the level, the
+  // collapsed rail, the page's scroll and the window move that edge.
   fitSwitcherPanel (details) {
-    if (!this.fixedValue) return
-
     const panel = details.querySelector('.dropdown-content')
     const room = window.innerHeight - panel.getBoundingClientRect().top - SWITCHER_ROOM_GUTTER
     panel.style.setProperty(SWITCHER_ROOM_PROPERTY, `${Math.max(room, 0)}px`)
