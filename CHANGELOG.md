@@ -222,6 +222,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `content_for :toasts`. identity dibuja su propio `#toast-notifications` dentro de `with_body`
   (`layouts/admin.html.erb:60`): antes de agregar `with_toasts`, pasa `flash: flash` a `AppLayout`
   y borra ese contenedor, o la página queda con dos elementos con el mismo id.
+- **`Table`: `stack_below: :sm` apila cada renglón en un teléfono** (#1645). Debajo de 640 px
+  cada renglón es un bloque y cada celda lleva arriba el nombre de su columna, tomado del
+  encabezado; la fila de encabezados conserva sólo los enlaces de orden, el «seleccionar todo» y
+  los `HelpTip`. Arriba la tabla no cambia, y sin la opción el HTML es el mismo.
+  **Qué hacer:** nada. Quien la adopte borra su arreglo a mano, porque le gana a la opción: un
+  renglón `max-sm:flex` sigue poniendo las celdas lado a lado, ahora cada una con su rótulo
+  encima, y un rótulo `sm:hidden` dentro de la celda sale dos veces. afal-apps puede retirar el primero de
+  `meetings/meetings/stages/_prepare.html.erb`, y costa-norte el segundo de
+  `integrations/event_failures/index.html.erb`, que además recupera el orden por columna en el
+  teléfono. `stages/_live.html.erb` apila por el ancho de su tarjeta (`@max-3xl`), no de la
+  pantalla, y se queda como está.
 - **`BlockEditor`: `flush()` del controlador es API pública y está documentado** (#1651). Escribe
   el contenido en el input oculto sin esperar los 500 ms del *debounce*; lo necesita quien manda el
   formulario por `fetch`, sin evento `submit`. Contrato en `docs/api/block-editor.md`, «Sending the

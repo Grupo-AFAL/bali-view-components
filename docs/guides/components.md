@@ -2025,6 +2025,40 @@ takes `class: "whitespace-normal"`, with no `!`: a value set on the cell beats a
 <% table.with_header(name: "With the ones below", class: "whitespace-normal") %>
 ```
 
+**Stacked on a phone (`stack_below: :sm`)** — below the `sm` breakpoint (640px) every
+row becomes a block and each cell carries its column's header above it, so a table of five or
+six columns fits a phone instead of scrolling sideways. Above it the table is unchanged, and
+without the option the markup is exactly what it was.
+
+```erb
+<%= render Bali::Table::Component.new(form: @filter_form, selectable: true, stack_below: :sm) do |table| %>
+  <% table.with_header(name: "Name", sort: :name) %>
+  <% table.with_header(name: "Email") %>
+  <% table.with_header(name: tag.span("Actions", class: "sr-only")) %>
+  <%# rows as usual %>
+<% end %>
+```
+
+- The label is the header's text as it shows: an `sr-only` name (the actions column above) and
+  a `HelpTip`'s guidance label nothing. CSS prints it from the cell's position, so a row a Turbo
+  Stream appends is labelled too. The first twenty cells of a row are labelled — nineteen
+  columns with `selectable:`, whose checkbox is the first — and a cell past them stacks
+  without one.
+- The header row keeps the cells that hold a control — the sort links, the select-all, a
+  `HelpTip` — as a wrapping line above the records. The others are hidden from sight, not from
+  screen readers.
+- A row with a cell that spans columns gets no labels: from that cell on, the position is no
+  longer the column. The group band and the empty state are such rows and stay one block; so
+  does a totals row in `with_footer` written with `colspan`.
+- What hides a cell keeps it hidden: the column selector, a `hidden` or `max-sm:hidden` on the
+  cell, a folded group. An empty `<td></td>` is not drawn.
+- A cell's own classes still apply when stacked, and beat the stacking. Alignment: write
+  `sm:text-right` for a column that should only align as a table. Display: `hidden
+  sm:table-cell` is right, but a cell that is `flex` puts the label beside its content rather
+  than above it — wrap the content in a `<div class="flex …">` instead.
+- The breakpoint is the viewport's, not the table's box: in a narrow side column at laptop
+  width the table does not stack.
+
 **Identity (`id:`)** — a `Bali::Table` emits **one** id, on the
 `<div class="table-component">` that wraps the `<table>`: the id names the whole component,
 and the wrapper is the component's root (the
