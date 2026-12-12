@@ -113,6 +113,7 @@ export default function BlockNoteEditorWrapper ({
   containerElement,
   onEditorReady,
   onSyncReady,
+  onEdit,
   aiUrl,
   ai,
   multiColumn,
@@ -303,7 +304,7 @@ export default function BlockNoteEditorWrapper ({
     referencesConfig,
     typeLabels: translations.entity_types
   })
-  const { handleChange, flush } = useContentSync(editor, outputElement, format, ready)
+  const { handleChange, flush } = useContentSync(editor, outputElement, format, ready, onEdit)
 
   // Hand the synchronous flush to the Stimulus controller so it can write the
   // pending content on form submit. Without it, submitting inside the debounce

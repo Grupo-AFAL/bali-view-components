@@ -1122,7 +1122,7 @@ Picking between the last three is about what should happen to the group *as the 
 **Triggers:**
 - Default — a search-well button the component renders on its own (icon + `trigger_label` + `kbd` hint). Deliberately not a `.btn`: a bordered button under the focus-visible ring reads as a double border when Escape returns focus to it. Inside any size container narrower than 7rem (Topbar's search zone is one) it folds to a 32px square with the magnifier; the label stays the button's accessible name and its `title`. 7rem fits "Search…" whole below `sm`, where the `kbd` hint is hidden; from `sm` up the hint takes its own width, so in a container just above 7rem the label can still truncate
 - `with_trigger` slot — REPLACES the default for shapes it cannot be (icon-only toolbar button, etc.). The slot content is the whole trigger: bring your own accessible name. A hand-rolled trigger that wants the same platform-aware hint puts `data-command-target="shortcut"` on its own `kbd` — the controller fills it in
-- Global keyboard: ⌘K (Mac) / Ctrl+K (Windows/Linux)
+- Global keyboard: ⌘K (Mac) / Ctrl+K (Windows/Linux), unless something closer to the focus already took the chord (`preventDefault()`). A `BlockEditor` takes it whenever its formatting toolbar is up: with text selected it opens the link dialog, and with table cells or an image selected it opens nothing
 - Window events: `bali:command:open` / `bali:command:close` / `bali:command:toggle`
 
 **Keyboard:** ↑/↓ to navigate, ⏎ to activate, Esc to close. As you type, the first row that
@@ -2024,6 +2024,40 @@ takes `class: "whitespace-normal"`, with no `!`: a value set on the cell beats a
 ```erb
 <% table.with_header(name: "With the ones below", class: "whitespace-normal") %>
 ```
+
+**Stacked on a phone (`stack_below: :sm`)** — below the `sm` breakpoint (640px) every
+row becomes a block and each cell carries its column's header above it, so a table of five or
+six columns fits a phone instead of scrolling sideways. Above it the table is unchanged, and
+without the option the markup is exactly what it was.
+
+```erb
+<%= render Bali::Table::Component.new(form: @filter_form, selectable: true, stack_below: :sm) do |table| %>
+  <% table.with_header(name: "Name", sort: :name) %>
+  <% table.with_header(name: "Email") %>
+  <% table.with_header(name: tag.span("Actions", class: "sr-only")) %>
+  <%# rows as usual %>
+<% end %>
+```
+
+- The label is the header's text as it shows: an `sr-only` name (the actions column above) and
+  a `HelpTip`'s guidance label nothing. CSS prints it from the cell's position, so a row a Turbo
+  Stream appends is labelled too. The first twenty cells of a row are labelled — nineteen
+  columns with `selectable:`, whose checkbox is the first — and a cell past them stacks
+  without one.
+- The header row keeps the cells that hold a control — the sort links, the select-all, a
+  `HelpTip` — as a wrapping line above the records. The others are hidden from sight, not from
+  screen readers.
+- A row with a cell that spans columns gets no labels: from that cell on, the position is no
+  longer the column. The group band and the empty state are such rows and stay one block; so
+  does a totals row in `with_footer` written with `colspan`.
+- What hides a cell keeps it hidden: the column selector, a `hidden` or `max-sm:hidden` on the
+  cell, a folded group. An empty `<td></td>` is not drawn.
+- A cell's own classes still apply when stacked, and beat the stacking. Alignment: write
+  `sm:text-right` for a column that should only align as a table. Display: `hidden
+  sm:table-cell` is right, but a cell that is `flex` puts the label beside its content rather
+  than above it — wrap the content in a `<div class="flex …">` instead.
+- The breakpoint is the viewport's, not the table's box: in a narrow side column at laptop
+  width the table does not stack.
 
 **Identity (`id:`)** — a `Bali::Table` emits **one** id, on the
 `<div class="table-component">` that wraps the `<table>`: the id names the whole component,
@@ -4534,8 +4568,12 @@ end
 
 **The card moves first and the server confirms.** `response_kind:` is
 `:turbo_stream` here (SortableList's own default is `:html`), on the board and on
-a standalone `Column`: the request asks for a turbo-stream, so a `respond_to`
+a standalone `Column`, for two reasons: a 2xx that reached the page through a
+redirect — a session that expired mid-drag answering with the sign-in page —
+puts the card back, and the request asks for a turbo-stream, so a `respond_to`
 that declares `format.html` first still runs its `format.turbo_stream` branch.
+A refusal's own toast shows under either: `@rails/request.js` renders a stream by
+the content type of the answer, not by what the request asked for.
 What counts as a confirmation, what happens to a refused move, the toast and
 the `bali:sortable-list:revert` event are written once, under
 [SortableList → The server confirms the move](#the-server-confirms-the-move).
@@ -4654,11 +4692,30 @@ has to be there, from `lg` (1024px) up:
    a descendant `:has()` rule in `@layer components`, so a plain `div` of yours needs nothing.
 4. The board: `.kanban-component--full` and its `.kanban-board` container fill the body, every
    column fills the board, and **each column's card list scrolls on its own**; the page does
-   not.
+   not, as long as the screen leaves the board 22rem.
+
+**The board does not shrink below 22rem.** Every link of the chain gives up height, so on a short
+screen the board would get only what the page above it leaves: under 400px of header, tabs and
+filters, a laptop at 125% (1093×526) left it 84px, less than a card, with nothing to scroll. From
+`lg` up the `.kanban-board` has `min-height: 22rem` instead, and when the screen leaves less, the
+board keeps it and `<main>` scrolls to it; scrolled to the end, the board's bottom edge meets
+`<main>`'s, without the body container's bottom padding under it. A board the screen leaves more
+room (458px at 1440×900 under the same page) is untouched. The floor is in `@layer components` on
+the element `class:` reaches, so a utility of yours replaces it without `!`:
+
+```erb
+<%= render Bali::Kanban::Component.new(layout: :flow, height: :full, class: "lg:min-h-[28rem]") do |k| %>
+  <%# … %>
+<% end %>
+```
+
+`lg:min-h-0` takes it away. `box: short` in the `bali/kanban/full_height` scenario is that short
+screen.
 
 Below `lg` the board is capped like `:viewport` (`calc(100vh - var(--bali-kanban-offset,
 17rem))`) and the page scrolls as it always did. With no bounded ancestor the board grows with
-its cards. The `bali/kanban/full_height` scenario in Lookbook is the whole pairing.
+its cards, from the floor up. The `bali/kanban/full_height` scenario in Lookbook is the whole
+pairing.
 
 **What an element between the body and the board can be** (measured on that scenario, 1280×800):
 
@@ -5507,14 +5564,24 @@ The keyboard is a first-class alternative to the drag: every item is focusable, 
 - Arrows only act when the item element itself has the focus, so a select or an input inside it keeps its own.
 
 ```erb
-<%= render Bali::SortableList::Component.new(group_name: 'tasks', list_id: list.id) do |s| %>
+<%= render Bali::SortableList::Component.new(group_name: 'tasks', list_id: list.id, resource_name: 'task') do |s| %>
   <% @tasks.each do |task| %>
-    <% s.with_item(update_url: task_path(task), record_id: task.id) do %>
+    <% s.with_item(update_url: task_position_path(task), record_id: task.id) do %>
       <%= task.name %>
     <% end %>
   <% end %>
 <% end %>
 ```
+
+`update_url:` is a resource of its own for the move, `resource :position, only: :update,
+module: :tasks` nested in your task routes, and it answers `head :no_content`, or a 422 with its
+own toast. The model and the controller are the Kanban's
+([Wiring the drop PATCH](#wiring-the-drop-patch)) with `list_id` where the board has `status`:
+`positioned on: :list_id` in the model, and
+`task.update!(list_id: move[:list_id], position: { after: move[:after_id] })` in the action.
+Not the record's own `update`, which answers its form with a redirect: the list follows it and
+fetches a whole page only to throw it away, and under `response_kind: :turbo_stream` a redirect
+puts every move back.
 
 **Options:**
 - `resource_name` - Resource name to namespace params, e.g. `'task'` sends `task[position]` (default: `nil`)

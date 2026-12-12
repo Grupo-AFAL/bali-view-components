@@ -50,9 +50,10 @@ module Bali
       #   Two boards on one page each take their own: with one name, the drag, the arrow keys and
       #   the save queue treat them as one board.
       # @param list_param_name [String] Param name sent for the target column (default: "status")
-      # @param response_kind [Symbol] :turbo_stream (default) or :html. A server that refuses a
-      #   move says why with a turbo-stream of its own toast, which only renders when the request
-      #   asks for one.
+      # @param response_kind [Symbol] :turbo_stream (default) or :html. Only :turbo_stream puts
+      #   back a card whose 2xx came through a redirect (an expired session's sign-in page), and
+      #   only it runs a `respond_to`'s `format.turbo_stream` branch. A refusal's own toast shows
+      #   under either: request.js renders a stream by the answer's content type.
       # @param layout [Symbol] :grid (default) caps at 4 columns side by side;
       #   :flow lays every column on one horizontally scrolling row (w-72 each)
       # @param height [Symbol, String, nil] nil (default: the board grows with its cards),

@@ -646,8 +646,8 @@ describe('Kanban board, height: :full', () => {
   })
 
   // The two tests above run the default `:grid`. A `:flow` board is a flex row, which stretches
-  // its columns another way and, being a scroll container, does not need the board's
-  // `min-height: 0` the grid does.
+  // its columns another way and, being a scroll container, has no content minimum for the floor
+  // to replace.
   it('fills the same when the columns lie on one row', () => {
     cy.visit(`${PREVIEW}?layout=flow`)
     cy.get('.kanban-board').should('have.css', 'display', 'flex')
@@ -669,6 +669,44 @@ describe('Kanban board, height: :full', () => {
     cy.contains('.kanban-column', 'Backlog').find('.kanban-column-list').should(($list) => {
       expect($list[0].scrollHeight, 'the Backlog list shows every card').to.be.at.most($list[0].clientHeight + 1)
     })
+  })
+
+  // `box=short`: what the box leaves under the page header is less than a card, as a laptop at
+  // 125% leaves a board under its page's tabs and filters (#1755). The board keeps its floor and
+  // overflows the chain, and the box, which scrolls like an AppLayout's `<main>`, scrolls to it.
+  // Relations and no pixels, so the floor's value can move without this test.
+  const shortestList = () => Math.min(...Cypress.$('.kanban-column-list').toArray().map((list) => rect(Cypress.$(list)).height))
+
+  ;['grid', 'flow'].forEach((layout) => {
+    it(`keeps a floor on a short screen and the box scrolls to it (${layout})`, () => {
+      cy.visit(`${PREVIEW}?box=short&layout=${layout}`)
+
+      cy.get('.kanban-card').first().should(($card) => {
+        expect(shortestList(), 'every list is at least one card tall').to.be.at.least(rect($card).height)
+      })
+      cy.get('#full-height-box').should(($box) => {
+        expect($box[0].scrollHeight, 'the box scrolls').to.be.greaterThan($box[0].clientHeight + 1)
+      }).then(($box) => {
+        $box[0].scrollTop = $box[0].scrollHeight
+        cy.get('.kanban-board').should(($board) => {
+          expect(rect($board).bottom, 'scrolled to the end, the board ends inside the box')
+            .to.be.at.most(rect($box).bottom + 1)
+        })
+      })
+    })
+  })
+
+  // The floor is in @layer components and the board is where `class:` lands, so a host utility
+  // replaces it without `!`. `floor=none` passes `lg:min-h-0`: the board is what the chain gives.
+  it('lets a host utility on the board replace the floor', () => {
+    cy.visit(`${PREVIEW}?box=short&floor=none&layout=flow`)
+
+    cy.get('.kanban-card').first().should(($card) => {
+      expect(shortestList(), 'the lists are shorter than a card').to.be.lessThan(rect($card).height)
+    })
+    cy.get('.show-page-body--full').then(($body) => cy.get('.kanban-board').should(($board) => {
+      expect(rect($board).height, 'the board is as tall as the page body').to.be.closeTo(rect($body).height, 1)
+    }))
   })
 
   // Below `lg` the chain is not applied and the board caps as `:viewport` does: the viewport less

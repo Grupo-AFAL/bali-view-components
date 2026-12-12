@@ -222,6 +222,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `content_for :toasts`. identity dibuja su propio `#toast-notifications` dentro de `with_body`
   (`layouts/admin.html.erb:60`): antes de agregar `with_toasts`, pasa `flash: flash` a `AppLayout`
   y borra ese contenedor, o la página queda con dos elementos con el mismo id.
+- **`Table`: `stack_below: :sm` apila cada renglón en un teléfono** (#1645). Debajo de 640 px
+  cada renglón es un bloque y cada celda lleva arriba el nombre de su columna, tomado del
+  encabezado; la fila de encabezados conserva sólo los enlaces de orden, el «seleccionar todo» y
+  los `HelpTip`. Arriba la tabla no cambia, y sin la opción el HTML es el mismo.
+  **Qué hacer:** nada. Quien la adopte borra su arreglo a mano, porque le gana a la opción: un
+  renglón `max-sm:flex` sigue poniendo las celdas lado a lado, ahora cada una con su rótulo
+  encima, y un rótulo `sm:hidden` dentro de la celda sale dos veces. afal-apps puede retirar el primero de
+  `meetings/meetings/stages/_prepare.html.erb`, y costa-norte el segundo de
+  `integrations/event_failures/index.html.erb`, que además recupera el orden por columna en el
+  teléfono. `stages/_live.html.erb` apila por el ancho de su tarjeta (`@max-3xl`), no de la
+  pantalla, y se queda como está.
+- **`BlockEditor`: `flush()` del controlador es API pública y está documentado** (#1651). Escribe
+  el contenido en el input oculto sin esperar los 500 ms del *debounce*; lo necesita quien manda el
+  formulario por `fetch`, sin evento `submit`. Contrato en `docs/api/block-editor.md`, «Sending the
+  form yourself»: síncrono, cancela la escritura pendiente y dispara `input` sólo si el valor cambió.
+  **Qué hacer:** nada; afal-apps ya lo llama en el autoguardado de la minuta.
 
 ### Changed
 
@@ -517,7 +533,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
   `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
   diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
-  `<body>`) la siguiente confirmación pregunta de nuevo.
+  `<body>`) la siguiente confirmación pregunta de nuevo. Si el formulario se envía a la página
+  (no a un `<turbo-frame>`), aceptar la pregunta que estaba abierta durante el refresh no envía
+  nada: Turbo detiene ese envío al empezar la visita (#1750).
   **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
 - **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
   pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
@@ -587,6 +605,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   en `100vh` aunque la regla dijera `100dvh`. **Qué hacer:** reconstruir el CSS. afal-apps quita su
   `.app-layout--viewport-locked { height: 100dvh }` de `application.css`: sin quitar el
   `min-h-screen` no alcanzaba.
+- **`Kanban` con `height: :full` ya no se encoge a casi nada en una pantalla baja** (#1755). Desde
+  `lg` el `.kanban-board` tiene `min-height: 22rem`: en una pantalla que le deja menos, `<main>` se
+  desplaza hasta el tablero. Un tablero `:full` sin caja acotada mide ahora al menos 22rem. **Qué
+  hacer:** quitar el `lg:min-h-[22rem]` que se haya puesto en la `class:` del tablero; una
+  utilidad `lg:min-h-*` ahí sigue reemplazando el piso sin `!`, y `lg:min-h-0` lo quita.
+- **Docs (#1756):** corrige el motivo de `response_kind: :turbo_stream` que dio v3.32.0 en `Kanban`:
+  el toast propio de un rechazo se ve con cualquiera de los dos. Sólo `:turbo_stream` regresa la
+  tarjeta ante un 2xx que llegó por redirección y corre la rama `format.turbo_stream` de un
+  `respond_to`. Los ejemplos de `SortableList` y de la guía de migración usan el recurso de posición.
+- **`BlockEditor`: el *flush* de cada envío ya no dispara `input` si no hay nada nuevo que
+  escribir** (#1648). Un formulario que se guarda solo al recibir `input` (`requestSubmit()` tras
+  una pausa) se enviaba cada segundo, indefinidamente, con el mismo texto. Ahora el input oculto
+  sólo dispara `input` cuando su valor cambia. **Qué hacer:** nada; el primer envío de un editor
+  sin tocar todavía puede disparar uno (el editor serializa a su manera, no byte a byte como el
+  servidor).
+- **`BlockEditor` sobrevive un refresco por *morph*** (#1649). El *morph* vaciaba el editor y nada
+  lo volvía a montar: se perdía lo escrito sin enviar. Ahora el editor se conserva tal cual, con lo
+  no enviado, y se vuelve a montar con lo que dibujó el servidor sólo si éste dibujó otro documento
+  (contenido, `format:`, `editable:`, `input_name:` o los contenedores del índice y los hilos; el
+  resto de los valores, como un `upload_url:` firmado, se ignora hasta el siguiente montaje) y el
+  editor no tiene nada propio que perder: ni el foco, ni ediciones que el servidor no le haya
+  devuelto en el input oculto. Al soltar se aplica el último dibujo del servidor, no el retenido:
+  en un host que guarda mientras se escribe, el siguiente guardado de esta persona pisa en el
+  servidor el cambio ajeno antes de que vuelva el eco (el editor no fusiona). Un editor que el
+  servidor cierra (`editable: false`) se vuelve a montar de inmediato. «Devuelto» se compara como
+  contenido: JSON con cualquier orden de claves y escapes (`to_json` escribe `&` como `\u0026`,
+  `jsonb` reordena claves) y texto con saltos CRLF leídos como LF. Si el servidor guarda otra cosa
+  (HTML saneado, Markdown reformateado), el editor conserva lo suyo hasta que se vuelve a visitar
+  la página o el servidor lo cierra. En un editor de sólo lectura, el comentario de un lector no
+  cuenta como edición. El índice y el panel de hilos se conservan si son internos o si sus
+  contenedores llevan el mismo `id` en cada dibujo; los de `DocumentEditor` no (sus `id` son
+  aleatorios). **Qué hacer:** nada; no marcar el editor
+  `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con alguien
+  escribiendo le da al editor, desde el primer dibujo, un `id` que cambie con esa versión. En
+  afal-apps no cambia nada: `meetings--kept` envuelve el editor y cancela el *morph* antes de que
+  llegue a él.
+- **Islas de React (`BlockEditor`, `Gantt`, `BpmnEditor`): la página sigue fuera de la caché de
+  Turbo después de un refresco por *morph*** (#1649). La fusión del `<head>` quitaba el
+  `<meta name="turbo-cache-control" content="no-cache">` que la isla agrega, con la isla todavía
+  montada, y Atrás restauraba la página de la caché. Ahora la isla lo vuelve a poner tras cada
+  render. **Qué hacer:** nada.
+- **`BlockEditor`: subir un archivo en una página sin `<meta name="csrf-token">` ya no se queda en
+  «Loading...» sin aviso** (#1599). Con la protección CSRF apagada (el entorno de pruebas de Rails)
+  `csrf_meta_tags` no dibuja nada, y la subida fallaba antes de mandar la petición. Ahora sale sin
+  la cabecera `X-CSRF-Token`; un servidor que la exige responde 422 y el editor lo muestra como
+  error de subida. **Qué hacer:** nada; las pruebas de sistema pueden quitar el meta que inyectaban.
+- **`Command`: Ctrl+K (⌘K) dentro de un `BlockEditor` con texto seleccionado abre el recuadro de la
+  liga, no la paleta** (#1596). La paleta ya no responde a un atajo que otro componente atendió
+  antes (`preventDefault()`); en el resto de la página, y en el editor sin selección, Ctrl+K la
+  sigue abriendo. Con celdas de una tabla o una imagen seleccionadas BlockNote también toma el
+  atajo, pero no tiene liga que ofrecer: Ctrl+K no abre nada. **Qué hacer:** nada.
+- **`ConfirmDialog`: un refresh por morph ya no quita el diálogo abierto ni deja la página sin
+  confirmaciones** (#1623). El morph quitaba el `<dialog>`, que el servidor no trae, sin disparar
+  `close`, y desde ahí toda confirmación de la página respondía «no» sin preguntar. Ahora el
+  diálogo abierto se queda, y si sale de la página por otro camino (una visita que cambia el
+  `<body>`) la siguiente confirmación pregunta de nuevo.
+  **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
 - **`ConfirmDialog`: un refresco de la página ya no cancela el envío a la página que pregunta con
   `turbo_confirm` ni el que ya va en camino** (#1750). La visita del refresco lo detenía, y
   «Aceptar» no mandaba nada (un formulario a la página, también desde un marco con

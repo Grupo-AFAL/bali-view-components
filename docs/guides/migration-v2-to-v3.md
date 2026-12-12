@@ -2875,7 +2875,7 @@ Two things to do in a host app:
    whose first line is a date or an avatar:
 
    ```erb
-   <% col.with_card(update_url: task_path(task), label: task.title) do %>
+   <% col.with_card(update_url: task_position_path(task), label: task.title) do %>
      …
    <% end %>
    ```
