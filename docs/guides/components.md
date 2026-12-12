@@ -1782,7 +1782,7 @@ second field. `turbo_confirm` goes on the destructive half only.
 
 #### Pagination
 
-Pagination controls (DaisyUI `join` buttons) built from a Pagy object; renders nothing when there is only one page.
+Pagination controls (DaisyUI `join` buttons) built from a Pagy object; renders nothing when there is no other page to go to. A page past the end — `?page=5` of a one-page list — still gets the way back.
 
 ```erb
 <%= render Bali::Pagination::Component.new(pagy: @pagy, size: :sm, variant: :outline) %>
@@ -1808,7 +1808,7 @@ Everything the component knows about Pagy goes through `Bali::Pagination::PagyAd
 
 #### PaginationFooter
 
-Footer row combining a "Showing X-Y of Z items" summary with `Pagination` controls. This is *the* summary-plus-controls band in the library — `Bali::DataTable` renders it instead of an inline copy, and anything else that needs a listing footer should too. Renders nothing without a Pagy object, and nothing when there is neither a summary nor controls left to draw — including `count == 0`, where "Showing 0-0 of 0 movies" said nothing worth saying.
+Footer row combining a "Showing X-Y of Z items" summary with `Pagination` controls. This is *the* summary-plus-controls band in the library — `Bali::DataTable` renders it instead of an inline copy, and anything else that needs a listing footer should too. Renders nothing without a Pagy object, and nothing when there is neither a summary nor controls left to draw — including `count == 0`, where "Showing 0-0 of 0 movies" said nothing worth saying. A page past the end has no summary either, only the way back.
 
 ```erb
 <%= render Bali::PaginationFooter::Component.new(pagy: @pagy, item_name: 'movies') %>
@@ -1893,6 +1893,11 @@ The container's own attributes go in `table_container:`, a sub-hash like `tbody:
 <%# → <div id="movies" class="overflow-x-auto table-component rounded-box border">
       <table class="table table-zebra min-w-full table-sm"> %>
 ```
+
+While the table has no rows the container is also an `@container`, so the empty-state
+message can measure the visible width; its own width then stops coming from its content, and
+inside a parent that shrinks to fit (a `flex` row without `flex-1`, `w-fit`) the empty table
+disappears whole, headers included — give the container a width (`w-full`, `flex-1`).
 
 **`table_container:` is for classes and data attributes, not for the id.** The sub-hash is
 splatted onto the `<div>` *after* the component's own id, so an `id:` inside it wins that one
@@ -2055,8 +2060,10 @@ Caveats:
   overlap.
 - Rows given `group: nil` (or with no `group:` while other rows have one) are
   collected under a localized "Ungrouped" header (i18n
-  `bali_view.table.ungrouped`). When **no** row has a `group:`, the table renders
-  exactly as it does without the feature — no header rows.
+  `bali_view.table.ungrouped`) — or under the name `group_label:` gives it (below).
+  When **no** row has a `group:`, the table renders exactly as it does without the
+  feature — no header rows — unless its `form:` is applying a grouping: then a page
+  whose rows are all `nil` still gets its NULL band, count included.
 
 **Translating the band label** — the band is labelled with the raw group value, which for
 an enum is the database's (`table`, `view`). Do **not** translate it by passing the
@@ -2075,12 +2082,15 @@ painted instead:
 
 <%# The escape hatch, for a label that is not a key-per-value lookup %>
 <%= render Bali::Table::Component.new(group_counts: counts,
-                                      group_label: ->(value) { value.to_date.strftime("%B %Y") }) %>
+                                      group_label: ->(month) { month&.to_date&.strftime("%B %Y") }) %>
 ```
 
-`group_label:` wins over `group_i18n_scope:`. Neither sees `nil`, the SQL NULL band — that
-one already has its own translatable key. And because the label never reaches the row, the
-group's select-all token keeps deriving from the value rather than from its translation.
+`group_label:` wins over `group_i18n_scope:`. Only `group_label:` is asked about `nil`, the
+SQL NULL band — so the band of a column that is optional can say "No program" instead of the
+global "Ungrouped". A blank answer (`nil`, `""`) leaves it on `bali_view.table.ungrouped`, which
+is why the example uses `&.`: a callable that calls a method on the value raises on that band.
+And because the label never reaches the row, the group's select-all token keeps deriving from
+the value rather than from its translation.
 
 **Collapsible groups** — `collapsible_groups: true` turns every band into a disclosure
 button that folds and unfolds the rows of its run, driven by the `table-groups` Stimulus
@@ -2799,7 +2809,7 @@ The avatar is hidden from screen readers, because the name is printed beside it.
 
 Complete data table wrapper with filters, quick search, summary, and pagination. Integrates with `Bali::FilterForm` — when a `filter_form` is given, `with_filters_panel` auto-configures attributes, filter groups, and search.
 
-The component owns three bands: a **bare** toolbar (identical in every display mode), the **content**, and a bare footer (summary + pagination). The surface travels with the content slot, so the host does **not** wrap the DataTable in `Bali::Card`.
+The component owns three bands: a **bare** toolbar (identical in every display mode), the **content**, and a footer (summary + pagination). The surface travels with the content slot and the footer travels with the surface — inside the table's card, under the table; bare under a grid — so the host does **not** wrap the DataTable in `Bali::Card`.
 
 The canonical composition — the seven toolbar control families, row selection and
 pagination — is the `Complete` scenario of the DataTable preview, and the same body inside
@@ -2898,8 +2908,9 @@ listing's params along and go back to the `replace` above.
 | `with_content(surface:, scroll:)` | `surface:` (default `true`) | `scroll:` (default `false`) |
 
 `with_table` and `with_grid` are sugar over `with_content`. Extra keywords go straight to
-the `Bali::Card` surface (`style:`, `class:`, `shadow:`, `body_class:`). Content that brings
-its own chrome — a calendar, a map — passes `surface: false`.
+the `Bali::Card` surface (`style:`, `class:`, `shadow:`, `body_class:`); the footer sits inside
+that card too, so its `id:` and `body_class:` reach the footer as well. Content that brings
+its own chrome — a calendar, a map — passes `surface: false`, and the footer goes bare under it.
 
 Declaring two content slots raises `Bali::DataTable::Component::DuplicateContent`: to
 alternate between modes, pick which one you declare with an `if` on `dt.display_mode`.
