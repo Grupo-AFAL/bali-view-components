@@ -91,6 +91,16 @@ class BaliFeedbackWidgetTokenGeneratorTest < ActiveSupport::TestCase
     assert_equal({ "sub" => "idp-7" }, payload["act"])
   end
 
+  # bali-auth's `acting_user` is `current_user` while nobody is impersonated: signing it would
+  # mark every token as acted, and an embed that refuses writes on `act` would refuse them all.
+  def test_an_acting_user_who_is_the_user_signs_no_act_claim
+    payload = decode_segment(generate_token(user_id: "idp-42", acting_user_id: "idp-42"), 1)
+    assert_not payload.key?("act")
+
+    payload = decode_segment(generate_token(user_id: 42, acting_user_id: "42"), 1)
+    assert_not payload.key?("act")
+  end
+
   def test_a_blank_acting_user_signs_no_act_claim
     payload = decode_segment(generate_token(acting_user_id: ""), 1)
 

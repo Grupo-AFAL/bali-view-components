@@ -29,9 +29,10 @@ module Bali
       # @param user_id [String, nil] User ID for token generation (required when using secret)
       # @param email [String, nil] User email for token generation (required when using secret)
       # @param user_name [String, nil] User display name for token generation (optional)
-      # @param acting_user_id [String, nil] The `idp_id` of whoever is really acting while the host
-      #   impersonates `user_id`; signed into the generated token as `act: { sub: }` (RFC 8693) so
-      #   the embed can refuse to write on the impersonated person's behalf. Ignored with `token:`.
+      # @param acting_user_id [String, nil] Whoever is really acting while the host impersonates
+      #   `user_id`, the same kind of id as `user_id` (the fleet passes `idp_id`); signed into the
+      #   generated token as `act: { sub: }` (RFC 8693) so the embed can refuse to write on the
+      #   impersonated person's behalf. Not signed when it is `user_id` itself. Ignored with `token:`.
       # @param title [String] Drawer header title (default: `bali_view.feedback_widget.title`)
       # @param token_expires_in [Integer] Token expiry in seconds (default: 3600 = 1 hour)
       # @param badge_interval [Integer] Polling interval in ms for badge count (default: 300000 = 5 min)

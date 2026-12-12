@@ -6,8 +6,9 @@ module Bali
     # Compatible with Opina's embed/base_controller token verification.
     class TokenGenerator
       # @param acting_user_id [String, nil] who is really acting when the host impersonates
-      #   `user_id`, signed as RFC 8693's `act: { sub: }`. Without it the token is the same,
-      #   byte for byte, as before the option existed.
+      #   `user_id`, the same kind of id as `user_id`; signed as RFC 8693's `act: { sub: }`. Not
+      #   signed when blank or when it names `user_id` itself, so a host may pass bali-auth's
+      #   `acting_user`, which is `current_user` while nobody is impersonated.
       def self.call(secret:, project_slug:, user_id:, email:, expires_in: 3600, user_name: nil, acting_user_id: nil)
         new(secret:, project_slug:, user_id:, email:, expires_in:, user_name:, acting_user_id:).call
       end
@@ -46,7 +47,7 @@ module Bali
       end
 
       def actor
-        { sub: @acting_user_id } if @acting_user_id.present?
+        { sub: @acting_user_id } if @acting_user_id.present? && @acting_user_id.to_s != @user_id.to_s
       end
 
       def encode_segment(data)
