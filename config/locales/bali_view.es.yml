@@ -43,6 +43,9 @@ es:
       almost_x_years:
         one: "casi %{count} año"
         other: "casi %{count} años"
+      x_years:
+        one: "%{count} año"
+        other: "%{count} años"
   bali_view:
     filters:
       close_panel: "Cerrar filtros"
