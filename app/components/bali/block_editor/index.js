@@ -39,6 +39,23 @@ const documentOf = (element) => [
   outputOf(element)?.getAttribute('name')
 ].join('\n')
 
+// The server does not draw back the editor's own string: ActiveSupport's `to_json` escapes
+// `< > &` as `\u003c \u003e \u0026`, a `jsonb` column reorders keys, and a form sends line
+// breaks as CRLF. So JSON is compared parsed, key order aside, and text with LF breaks.
+const canonical = (value) => {
+  const text = (value ?? '').replace(/\r\n/g, '\n')
+  try { return JSON.parse(text) } catch { return text }
+}
+
+const sameValue = (a, b) => {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every(key => sameValue(a[key], b[key]))
+}
+
 // The block editor is the island the react-island base was extracted FROM
 // (#703), so it is also the proof the base carries its weight: everything this
 // controller used to spell out — the `_disconnected` guard, createRoot over an
@@ -129,12 +146,14 @@ export class BlockEditorController extends ReactIslandController {
     }
   }
 
+  // The echo is looked for before the draw is compared with the mounted one: an edit undone
+  // back to what the server already drew comes back as the same draw.
   _redraws (newElement) {
+    if (this._edited && this._holds(newElement)) this._edited = false
     if (documentOf(newElement) === this._drawn) return false
     // The server closed the document: what was not sent cannot be sent any more.
     if (this._closes(newElement)) return true
 
-    if (this._edited && this._holds(newElement)) this._edited = false
     return !this._edited && !this._holdsFocus()
   }
 
@@ -148,7 +167,7 @@ export class BlockEditorController extends ReactIslandController {
     if (!this.hasOutputTarget) return false
 
     this._flush?.()
-    return outputOf(newElement)?.getAttribute('value') === this.outputTarget.value
+    return sameValue(canonical(outputOf(newElement)?.getAttribute('value')), canonical(this.outputTarget.value))
   }
 
   // Still loading, there is nothing to remount: the connect in flight reads the values after
@@ -232,7 +251,9 @@ export class BlockEditorController extends ReactIslandController {
       containerElement: this.element,
       onEditorReady: (editor) => { this.blockNoteEditor = editor },
       onSyncReady: (flush) => this._bindSubmitFlush(flush),
-      onEdit: () => { this._edited = true },
+      // A reader's comment marks the document too, and a read-only editor has no input to see
+      // it echoed in: it would stop following the server for good.
+      onEdit: () => { if (this.editableValue) this._edited = true },
       aiUrl: this.aiUrlValue || undefined,
       mentionsUrl: this.mentionsUrlValue || undefined,
       mentions: this.mentionsValue.length > 0 ? this.mentionsValue : undefined,

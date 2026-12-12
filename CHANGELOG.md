@@ -606,11 +606,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (contenido, `format:`, `editable:`, `input_name:` o los contenedores del índice y los hilos; el
   resto de los valores, como un `upload_url:` firmado, se ignora hasta el siguiente montaje) y el
   editor no tiene nada propio que perder: ni el foco, ni ediciones que el servidor no le haya
-  devuelto en el input oculto. Lo que dibuja mientras tanto se aplica en el primer refresco
-  después de eso. Un editor que el servidor cierra (`editable: false`) se vuelve a montar de
-  inmediato. «Devuelto» quiere decir idéntico carácter por carácter: si el servidor guarda el
-  contenido re-serializado (una columna `jsonb`), el editor conserva lo suyo hasta que se vuelve a
-  visitar la página. El índice y el panel de hilos se conservan si son internos o si sus
+  devuelto en el input oculto. Al soltar se aplica el último dibujo del servidor, no el retenido:
+  en un host que guarda mientras se escribe, el siguiente guardado de esta persona pisa en el
+  servidor el cambio ajeno antes de que vuelva el eco (el editor no fusiona). Un editor que el
+  servidor cierra (`editable: false`) se vuelve a montar de inmediato. «Devuelto» se compara como
+  contenido: JSON con cualquier orden de claves y escapes (`to_json` escribe `&` como `\u0026`,
+  `jsonb` reordena claves) y texto con saltos CRLF leídos como LF. Si el servidor guarda otra cosa
+  (HTML saneado, Markdown reformateado), el editor conserva lo suyo hasta que se vuelve a visitar
+  la página o el servidor lo cierra. En un editor de sólo lectura, el comentario de un lector no
+  cuenta como edición. El índice y el panel de hilos se conservan si son internos o si sus
   contenedores llevan el mismo `id` en cada dibujo; los de `DocumentEditor` no (sus `id` son
   aleatorios). **Qué hacer:** nada; no marcar el editor
   `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con alguien

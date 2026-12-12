@@ -48,6 +48,22 @@ const mountedAgain = () => editor().should($editor => expect($editor[0].mountedB
 const escapeAttribute = value =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
+// The form preview drawn with this content stored: in the editor's value and in its hidden input.
+const drawStoredOnRefresh = (stored) => {
+  const attribute = escapeAttribute(stored)
+  drawOnRefresh(FORM_PREVIEW, body => body
+    .replace('data-block-editor-initial-content-value=""', `data-block-editor-initial-content-value="${attribute}"`)
+    .replace(/(name="post\[content\]"\s+value=")"/, `$1${attribute}"`))
+}
+
+const selectTextOf = selector => cy.get(selector).first().then(($element) => {
+  const range = $element[0].ownerDocument.createRange()
+  range.selectNodeContents($element[0])
+  const selection = $element[0].ownerDocument.getSelection()
+  selection.removeAllRanges()
+  selection.addRange(range)
+})
+
 describe('BlockEditor: a page refresh by morph', () => {
   beforeEach(() => {
     cy.viewport(1280, 900)
@@ -149,6 +165,28 @@ describe('BlockEditor: a page refresh by morph', () => {
     editor().first().should('contain.text', 'The export formats follow the spec.')
   })
 
+  // A reader's comment marks the document as an edit would, and a read-only editor has no
+  // hidden input for that mark to come back in.
+  it('keeps following the server after a reader comments on a read-only document', () => {
+    cy.visit('/bali/block_editor/with_comments?editable=false')
+    cy.get('.bn-thread').should('have.length', 2)
+    selectTextOf('.block-editor-component .bn-editor h2')
+    cy.get('.bn-formatting-toolbar button[aria-label="Add comment"]').click()
+    // The new thread's composer is the only comment box open: no thread is selected.
+    cy.get('.bn-comment-editor .bn-editor[contenteditable="true"]').should('have.length', 1)
+      .focus().type('A reader note', { delay: 0 })
+    cy.contains('button', 'Save').click()
+    cy.get('.bn-thread').should('have.length', 3)
+    blur()
+    drawOnRefresh('/bali/block_editor/with_comments', body =>
+      body.replace('The export formats follow the spec.', 'Redrawn formats.'))
+
+    refreshByMorph()
+
+    servedTheChange('Redrawn formats.')
+    editor().first().should('contain.text', 'Redrawn formats.')
+  })
+
   // Hosts sign the upload URL with a GlobalID that differs on every render.
   it('does not mount again for a value that does not define the document', () => {
     drawOnRefresh(PREVIEW, body => body.replace(
@@ -195,12 +233,7 @@ describe('BlockEditor: a morph with a hidden input', () => {
   // The echo of the person's own save: the server draws back exactly what the editor wrote.
   // From then on the editor has nothing of its own, and follows the server again.
   it('follows the server again once it draws back what the editor holds', () => {
-    output().then(($output) => {
-      const written = escapeAttribute($output.val())
-      drawOnRefresh(FORM_PREVIEW, body => body
-        .replace('data-block-editor-initial-content-value=""', `data-block-editor-initial-content-value="${written}"`)
-        .replace(/(name="post\[content\]"\s+value=")"/, `$1${written}"`))
-    })
+    output().then($output => drawStoredOnRefresh($output.val()))
     markTheMountedEditor()
 
     refreshByMorph()
@@ -208,6 +241,45 @@ describe('BlockEditor: a morph with a hidden input', () => {
     servedTheChange('Echoed words')
     mountedAgain()
     editor().should('contain.text', 'Echoed words')
+  })
+
+  // Rails stores the same document, not the same string: `to_json` escapes `&` as `\u0026`.
+  it('takes the echo for its own when the server escapes it differently', () => {
+    editor().find('p').first().click()
+    editor().type('{end} & more', { delay: 0 })
+    output().should($output => expect($output.val()).to.include('Echoed words & more'))
+    blur()
+    output().then($output => drawStoredOnRefresh($output.val().replace(/&/g, '\\u0026')))
+    markTheMountedEditor()
+
+    refreshByMorph()
+
+    servedTheChange('\\u0026 more')
+    mountedAgain()
+    editor().should('contain.text', 'Echoed words & more')
+  })
+
+  // An edit undone back to what the server drew is the same draw coming back: nothing new to
+  // compare, but the editor holds the server's version again.
+  it('follows the server again after an edit undone back to what it drew', () => {
+    output().then($output => drawStoredOnRefresh($output.val()))
+    refreshByMorph()
+    servedTheChange('Echoed words')
+
+    editor().find('p').first().should('have.text', 'Echoed words').click()
+    editor().type('{end} more', { delay: 0 })
+    editor().find('p').first().should('have.text', 'Echoed words more')
+    editor().type('{ctrl+z}{ctrl+z}{ctrl+z}')
+    editor().find('p').first().should('have.text', 'Echoed words')
+    blur()
+    refreshByMorph()
+    servedTheChange('Echoed words')
+
+    output().then($output => drawStoredOnRefresh($output.val().replace('Echoed words', 'Words from someone else')))
+    refreshByMorph()
+
+    servedTheChange('Words from someone else')
+    editor().find('p').first().should('have.text', 'Words from someone else')
   })
 
   // `turbo_stream.update <id>, method: :morph` morphs the editor's children and never visits the
