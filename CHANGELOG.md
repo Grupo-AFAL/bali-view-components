@@ -292,6 +292,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`BlockEditor` movido en el DOM conserva lo escrito** (#1764). Cuando el elemento se mueve
+  (Stimulus desconecta y vuelve a conectar el controlador), el editor se volvía a montar con lo que
+  dibujó el servidor: lo escrito desde entonces desaparecía de la pantalla, y si el movimiento caía
+  dentro de los 500 ms del *debounce*, también del input oculto. Ahora se monta con lo escrito y lo
+  escribe en el input (con su `input`, como lo habría hecho el *debounce*). Un editor que nadie tocó
+  sigue montándose con lo del servidor. **Qué hacer:** nada.
 - **`SlimSelect` movido mientras se arma ya no le quita el widget al `<select>`** (#1764). Si el
   elemento se mueve en el DOM mientras el primer montaje espera su `import()`, Stimulus lo
   desconecta y lo vuelve a conectar, y Chromium puede resolver primero el `import()` de la conexión

@@ -109,8 +109,11 @@ export class BlockEditorController extends ReactIslandController {
   }
 
   connect () {
+    const unsent = this._unsent?.drawn === documentOf(this.element) ? this._unsent : null
+    this._unsent = null
+    this._mountFrom = unsent?.content
     this._drawn = documentOf(this.element)
-    this._edited = false
+    this._edited = !!unsent
     this._redrawing = false
     // On `document`: the portaled table of contents and threads panel are outside the element.
     document.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
@@ -237,9 +240,9 @@ export class BlockEditorController extends ReactIslandController {
 
   componentProps () {
     return {
-      initialContent: this.initialContentValue || undefined,
-      htmlContent: this.htmlContentValue || undefined,
-      markdownContent: this.markdownContentValue || undefined,
+      initialContent: this._mountFrom || this.initialContentValue || undefined,
+      htmlContent: (!this._mountFrom && this.htmlContentValue) || undefined,
+      markdownContent: (!this._mountFrom && this.markdownContentValue) || undefined,
       editable: this.editableValue,
       placeholder: this.placeholderValue || undefined,
       format: this.formatValue,
@@ -335,6 +338,9 @@ export class BlockEditorController extends ReactIslandController {
   // value is in place before the browser reads the form.
   _bindSubmitFlush (flush) {
     this._flush = flush
+    // Mounted again from what the person typed: the write its unmount cancelled is still owed.
+    // After this commit's effects, the one that loads ProseMirror JSON included.
+    if (this._mountFrom) setTimeout(() => this._flush?.())
 
     const form = this.element.closest('form')
     if (!form || this._submitFlushBound) return
@@ -348,6 +354,13 @@ export class BlockEditorController extends ReactIslandController {
   // unmounts the React root — which is exactly what the ProseMirror teardown
   // below needs.
   beforeUnmount () {
+    // Stimulus disconnects and connects the controller again when the element moves in the DOM,
+    // and reuses it. Mounted from its attributes, the editor would show the server's draw, older
+    // than what was typed since. As ProseMirror JSON, which keeps the comment marks.
+    this._unsent = this._edited && this.blockNoteEditor
+      ? { drawn: this._drawn, content: JSON.stringify(this.blockNoteEditor._tiptapEditor.getJSON()) }
+      : null
+
     if (this._boundForm && this._submitFlushBound) {
       this._boundForm.removeEventListener('submit', this._submitFlushBound, { capture: true })
       this._boundForm = null
