@@ -118,6 +118,7 @@ module Rrule
       else
         add "el" if bymonthday_option || bymonth_option
         add list bymonthday_option.map { |o| nth(o) }, :to_s, "y" if bymonthday_option
+        add "de" if bymonthday_option && bymonth_option
         add list(options.fetch(:bymonth), method(:monthtext), "y") if bymonth_option
       end
     end

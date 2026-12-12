@@ -11,7 +11,7 @@ class RruleHumanizerTest < ActiveSupport::TestCase
     assert_includes rule.humanize(:en), "until June 30, 2027"
   end
 
-  def test_august_in_spanish
-    assert_includes RRule::Rule.new("FREQ=YEARLY;BYMONTH=8").humanize(:es), "agosto"
+  def test_a_day_of_the_year_in_spanish
+    assert_equal "cada año el 12 de agosto", RRule::Rule.new("FREQ=YEARLY;BYMONTH=8;BYMONTHDAY=12").humanize(:es)
   end
 end

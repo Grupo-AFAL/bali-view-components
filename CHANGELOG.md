@@ -740,8 +740,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   anterior; editar la regla y guardarla escribía ese día. Lo ve afal-apps, cuya subclase escribe
   la fecha sola, cuando el formulario vuelve con un error o con Atrás. Lo que Bali escribe no
   cambia. **Qué hacer:** nada.
-- **`RRule::Rule#humanize(:es)` escribe «agosto»** (#1764); decía «augosto». Ninguna app trae hoy
-  la gema `rrule`. **Qué hacer:** nada.
+- **`RRule::Rule#humanize(:es)` escribe «cada año el 12 de agosto»** (#1764); decía «cada año el
+  12 augosto». Ninguna app trae hoy la gema `rrule`. **Qué hacer:** nada.
 - **`Datepicker`: con Atrás, un filtro GET ya no muestra la fecha recién elegida** (#1764).
   flatpickr hace su campo `type="hidden"`, que el `form.reset()` de `submit-on-change` (#1602) no
   toca, así que la página guardada en la caché de Turbo traía la fecha nueva sobre la URL
