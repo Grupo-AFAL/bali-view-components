@@ -44,3 +44,10 @@
 .badge-error:is(.badge-soft, .badge-outline, .badge-dash) {
   @apply text-soft-error;
 }
+
+/* `truncate: true` lets the pill give way in a flex row, which daisyUI's `.badge { flex-shrink: 0 }`
+ * forbids: beside an avatar in a 256px row the pill kept all 238px and overhung it by 31. The
+ * width cap is in ./index.css, in @layer components, where a host's `max-w-*` beats it. */
+.badge.is-truncated {
+  flex-shrink: 1;
+}

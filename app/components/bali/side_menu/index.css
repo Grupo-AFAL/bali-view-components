@@ -192,6 +192,15 @@
   background-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
 }
 
+/* The room left in the window under the open panel, measured by SideMenuController:
+   in a fixed sidebar the page has nothing to scroll, and options under the screen's
+   edge were out of reach (#1606). No cap of its own, so a list that fits keeps its
+   height. The `flex-wrap` a capped panel needs is in ./daisyui-overrides.css. */
+.menu-switcher .dropdown-content {
+  max-height: var(--bali-switcher-room, none);
+  overflow-y: auto;
+}
+
 /* The current option, link or form alike. Not daisyUI's `menu-active`: its
    neutral fill leaves the option's subtitle (its own text colour) unreadable. */
 .menu-switcher .dropdown-content .is-current {

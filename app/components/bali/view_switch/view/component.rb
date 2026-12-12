@@ -71,9 +71,13 @@ module Bali
         # (`"true"`, the current item of a set) because the active option of a scoping
         # selector is not "the current page".
         def link_attributes
-          attrs = options.except(:class).merge(class: link_classes)
+          attrs = options.except(:class).merge(class: button_classes)
           attrs[:"aria-current"] = ARIA_CURRENT.fetch(@mode, "page") if active?
 
+          name_icon_only(attrs)
+        end
+
+        def name_icon_only(attrs)
           if icon_only? || responsive_icon_only?
             attrs[:title] ||= name
             attrs[:"aria-label"] ||= name
@@ -82,7 +86,7 @@ module Bali
           attrs
         end
 
-        def link_classes
+        def button_classes
           class_names(
             "btn",
             "join-item",

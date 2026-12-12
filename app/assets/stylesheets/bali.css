@@ -57,6 +57,7 @@
    ============================================== */
 @import "./bali/general.css" layer(components);
 @import "./bali/switch.css" layer(components);
+@import "./bali/radio.css" layer(components);
 
 /* Typography & layout */
 @import "./bali/typography.css" layer(components);

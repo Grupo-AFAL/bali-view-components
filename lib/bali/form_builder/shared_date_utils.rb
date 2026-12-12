@@ -3,24 +3,55 @@
 module Bali
   class FormBuilder < ActionView::Helpers::FormBuilder
     module SharedDateUtils
-      WRAPPER_CLASS = "fieldset flatpickr"
+      WRAPPER_CLASS = "flatpickr"
       BUTTON_CLASS = "btn btn-ghost"
       JOIN_ITEM_CLASS = "join-item"
       CLEAR_BUTTON_CLASS = "#{BUTTON_CLASS} #{JOIN_ITEM_CLASS}".freeze
       NAV_BUTTON_CLASS = "#{BUTTON_CLASS} #{JOIN_ITEM_CLASS}".freeze
+      PLACEHOLDER_TOKENS_SCOPE = "bali_view.form_builder.date_fields.placeholder_tokens"
 
-      # Maps flatpickr format tokens to a literal human hint for the auto-generated
-      # `allow_input` placeholder. `F` (localized month name) is intentionally absent —
-      # it has no universal literal hint, so it's handled via i18n instead (see
-      # #allow_input_placeholder).
-      ALT_FORMAT_PLACEHOLDER_TOKENS = {
-        "d" => "dd", "j" => "d", "m" => "mm", "Y" => "yyyy",
-        "H" => "HH", "h" => "hh", "i" => "MM", "S" => "ss", "K" => "AM/PM"
-      }.freeze
+      def date_field(method, options = {})
+        date_control(method, options)
+      end
+
+      def controller_values(method, options)
+        values = {
+          disable_weekends: options[:disable_weekends],
+          min_date: options[:min_date],
+          max_date: options[:max_date],
+          alt_input_class: alt_input_class(method, options),
+          mode: options[:mode],
+          alt_input: options[:alt_input],
+          allow_input: options[:allow_input],
+          alt_format: options[:alt_format],
+          default_date: default_date(method, options),
+          disabled_dates: (options[:disabled_dates] || []).to_json
+        }
+
+        if options[:mode].to_s == "range"
+          if options[:value].respond_to?(:first) && !options[:value].is_a?(String)
+            values[:default_dates] = [ options[:value].first, options[:value].last ]
+          elsif options[:value].is_a?(String) && options[:value].present?
+            values[:default_dates] = options[:value].split(Bali::Types::DateRangeValue.separator)
+          end
+        end
+
+        values
+      end
+
+      private
+
+      # A group's error and help are rows of its fieldset, spaced like every other
+      # family's, so its date control leaves them to the group (#1661). A bare
+      # field keeps them inside its wrapper, where a host that hides the wrapper
+      # (SimpleFilters' `hidden`) hides them too and a flex row gets one item.
+      def grouped_date_control(method, options)
+        date_control(method, options, messages: false) + error_and_help(method, options)
+      end
 
       # The arrows of `manual:` step one date, and datepicker-controller.js#stepDate refuses a
       # range for arrows wired by hand.
-      def date_field(method, options = {})
+      def date_control(method, options, messages: true)
         if options[:manual] && options[:mode].to_s == "range"
           raise ArgumentError, 'manual: steps a single date; it has no meaning on mode: "range"'
         end
@@ -56,36 +87,9 @@ module Bali
         end
 
         content_tag(:div, wrapper_options) do
-          build_date_input(clear_btn, method, opts)
+          build_date_input(clear_btn, method, opts, messages: messages)
         end
       end
-
-      def controller_values(method, options)
-        values = {
-          disable_weekends: options[:disable_weekends],
-          min_date: options[:min_date],
-          max_date: options[:max_date],
-          alt_input_class: alt_input_class(method, options),
-          mode: options[:mode],
-          alt_input: options[:alt_input],
-          allow_input: options[:allow_input],
-          alt_format: options[:alt_format],
-          default_date: default_date(method, options),
-          disabled_dates: (options[:disabled_dates] || []).to_json
-        }
-
-        if options[:mode].to_s == "range"
-          if options[:value].respond_to?(:first) && !options[:value].is_a?(String)
-            values[:default_dates] = [ options[:value].first, options[:value].last ]
-          elsif options[:value].is_a?(String) && options[:value].present?
-            values[:default_dates] = options[:value].split(Bali::Types::DateRangeValue.separator)
-          end
-        end
-
-        values
-      end
-
-      private
 
       # flatpickr reads `defaultDate` before the input's own value, so a default on a field that
       # already holds a date would replace it: on an edit form, the saved one.
@@ -106,8 +110,17 @@ module Bali
         if effective_format.include?("F")
           I18n.t("bali_view.form_builder.date_fields.allow_input_placeholder")
         else
-          effective_format.gsub(/[A-Za-z]/) { |token| ALT_FORMAT_PLACEHOLDER_TOKENS[token] || token }
+          effective_format.gsub(/[A-Za-z]/) { |token| placeholder_token(token) }
         end
+      end
+
+      # The hint for one flatpickr token, in the app's language, else in English —
+      # explicitly, for an app with no I18n fallbacks — else the letter itself.
+      # `F`, the month's name, has no key: it has no literal hint, which is why a
+      # format with one takes the sample sentence above instead.
+      def placeholder_token(token)
+        english = I18n.t(token, scope: PLACEHOLDER_TOKENS_SCOPE, locale: :en, default: token)
+        I18n.t(token, scope: PLACEHOLDER_TOKENS_SCOPE, default: english)
       end
 
       # Ruby port of DatepickerController#altFormat() in datepicker-controller.js,
@@ -170,13 +183,21 @@ module Bali
         wrapper_options
       end
 
-      def build_date_input(clear_btn, method, options)
+      def build_date_input(clear_btn, method, options, messages:)
+        input = date_input(method, options, messages: messages)
+
         if options[:manual]
-          input = text_field(method, options)
           safe_join([ previous_date_button, input, next_date_button, clear_btn ].compact)
         else
-          safe_join([ text_field(method, options), clear_btn ].compact)
+          safe_join([ input, clear_btn ].compact)
         end
+      end
+
+      # Rails' own `text_field`, written out because `super` is only reachable
+      # from the override, so that a group can leave the messages out.
+      def date_input(method, options, messages:)
+        input = @template.text_field(@object_name, method, objectify_options(field_options(method, options)))
+        field_helper(method, input, options, messages: messages)
       end
 
       # `alt_input: true` makes flatpickr hide the real input and draw a second

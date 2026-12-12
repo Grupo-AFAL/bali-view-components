@@ -1,3 +1,6 @@
+<% if content? %>
+<%= tag.div(content, class: "header mb-4") %>
+<% else %>
 <div class="header mb-4 flex items-center justify-between">
   <div class="flex-none">
     <% if arrows? %>
@@ -7,9 +10,14 @@
     <% end %>
   </div>
   <div class="flex flex-wrap items-center justify-center gap-3">
+    <% if today? %>
+      <%= render Bali::Link::Component.new(name: t("bali_view.calendar.header.today"), **today_options) %>
+    <% end %>
     <h3 class="text-2xl font-bold text-center">
       <% if period == :year %>
         <%= start_date.year %>
+      <% elsif week_range? %>
+        <%= week_range_title %>
       <% else %>
         <%= t('date.month_names')[start_date.month].upcase_first %> <%= start_date.year %>
       <% end %>
@@ -33,3 +41,4 @@
     <% end %>
   </div>
 </div>
+<% end %>

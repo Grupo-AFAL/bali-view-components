@@ -1,0 +1,25 @@
+<template id="reopen-consequences">
+  <ul class="list-disc space-y-1 pl-5">
+    <li>The email the 12 attendees received stays sent.</li>
+    <li>The 4 TDFlow tasks created from the reviewed action items stay open.</li>
+    <li>What went into the record stays in it.</li>
+  </ul>
+</template>
+
+<div class="flex flex-col items-center gap-4 p-8">
+  <%= button_to "Reopen the minutes", "/lookbook/noop",
+        method: :post,
+        class: "btn btn-warning",
+        form: { data: {
+          turbo_confirm: "The minutes go back to draft. Reopening does not undo:",
+          bali_confirm_title: "Reopen the minutes?",
+          bali_confirm_variant: "warning",
+          bali_confirm_accept: "Reopen",
+          bali_confirm_details: "reopen-consequences"
+        } } %>
+
+  <%= button_to "Archive the meeting", "/lookbook/noop",
+        method: :post,
+        class: "btn",
+        form: { data: { turbo_confirm: "Archive this meeting?" } } %>
+</div>
