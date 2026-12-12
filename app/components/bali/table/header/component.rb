@@ -9,6 +9,7 @@ module Bali
         SORT_ICONS = { "asc" => "chevron-up", "desc" => "chevron-down" }.freeze
         UNSORTED_ICON = "chevrons-up-down"
         ARIA_SORT = { "asc" => "ascending", "desc" => "descending" }.freeze
+        UNSHOWN_TEXT = "template, script, style, .sr-only, [hidden]"
 
         def initialize(name: nil, form: nil, sort: nil, hidden: false, **options)
           @name = name
@@ -34,6 +35,17 @@ module Bali
           end
 
           tag.th(@name, **th_options)
+        end
+
+        # The header's text as it shows, which labels the column's cells under
+        # `Table(stack_below:)`. Not what a screen reader alone hears (`sr-only`), and not a
+        # HelpTip's guidance, which waits in a `<template>` inside the name.
+        def text
+          return @name.to_s.squish unless @name.html_safe?
+
+          fragment = Nokogiri::HTML5.fragment(@name)
+          fragment.css(UNSHOWN_TEXT).each(&:remove)
+          fragment.text.squish
         end
 
         private

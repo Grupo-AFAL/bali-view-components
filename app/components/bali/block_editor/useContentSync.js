@@ -61,13 +61,14 @@ const SYNC_DELAY = 500
  * Keeps a hidden input in sync with the editor content.
  *
  * Returns `{ handleChange, flush }`:
- *   - `handleChange` is the debounced onChange handler.
+ *   - `handleChange` is the debounced onChange handler. It also tells `onEdit`, at once,
+ *     that the content changed.
  *   - `flush` writes the current content immediately, cancelling any pending
  *     debounce. Bind it to the form's `submit` event — otherwise a submit that
  *     lands within the debounce window posts the PREVIOUS content and silently
  *     loses the user's last edits.
  */
-export function useContentSync (editor, outputElement, format, ready) {
+export function useContentSync (editor, outputElement, format, ready, onEdit) {
   const pendingUpdate = useRef(null)
   const warnedAboutDroppedMarks = useRef(false)
 
@@ -90,10 +91,14 @@ export function useContentSync (editor, outputElement, format, ready) {
     }
 
     const commit = (value) => {
-      outputElement.value = value
       // Which form it ended up written in, for the host that reads it before sending it.
       // On the Rails side `Bali::BlockEditor.content_format` answers the same question.
       outputElement.dataset.contentFormat = shape
+      // Every submit flushes, so an `input` for a value that did not change told a host
+      // that saves on `input` to save again, and it saved forever (#1648).
+      if (outputElement.value === value) return
+
+      outputElement.value = value
       outputElement.dispatchEvent(new Event('input', { bubbles: true }))
     }
 
@@ -122,11 +127,14 @@ export function useContentSync (editor, outputElement, format, ready) {
   }, [write])
 
   const handleChange = useCallback(() => {
-    if (!outputElement || !editor || !ready.current) return
+    if (!editor || !ready.current) return
+
+    onEdit?.()
+    if (!outputElement) return
 
     if (pendingUpdate.current) clearTimeout(pendingUpdate.current)
     pendingUpdate.current = setTimeout(write, SYNC_DELAY)
-  }, [editor, outputElement, ready, write])
+  }, [editor, outputElement, ready, write, onEdit])
 
   useEffect(() => {
     return () => {

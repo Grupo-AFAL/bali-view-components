@@ -142,4 +142,15 @@
       }
     }
   }
+
+  /* `Table(stack_below: :sm)`, stacked: a cell kept the padding and the rules daisyUI gives it as
+   * a column, so a record of six cells measured 372px at 390 wide, a line under each value.
+   * Closed up, 271px; table/index.css rules the rows instead. Here and not there because the
+   * padding and the rules come from daisyUI's sublayers of utilities. */
+  :where(.bali-table-stack-sm > :is(thead, tbody, tfoot) > tr > *) {
+    @variant max-sm {
+      padding-block: calc(var(--spacing) * 1);
+      border-block-width: 0;
+    }
+  }
 }
