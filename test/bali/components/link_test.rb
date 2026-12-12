@@ -219,10 +219,13 @@ class BaliLinkComponentTest < ComponentTestCase
     end
   end
 
-  # Only a GET is refused; a non-GET link is left as it was.
+  # Only a GET is refused; a non-GET link is left as it was. Silenced: a non-GET Link is
+  # deprecated on its own (#1765), which is not what this test is about.
   def test_confirm_on_a_non_get_link_is_not_rejected
-    render_inline(Bali::Link::Component.new(name: "Archive", href: "/archive", method: :patch,
-                                            confirm: "Archive it?"))
+    Bali.deprecator.silence do
+      render_inline(Bali::Link::Component.new(name: "Archive", href: "/archive", method: :patch,
+                                              confirm: "Archive it?"))
+    end
 
     assert_selector("a[href='/archive']")
   end
