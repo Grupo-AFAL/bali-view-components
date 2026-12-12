@@ -432,6 +432,35 @@ class BaliAppLayoutComponentTest < ComponentTestCase
     assert_selector("#toast-notifications .toast-component.alert-info", text: "Heads up")
   end
 
+  def test_toast_position_moves_the_flash_stack
+    render_inline(Bali::AppLayout::Component.new(flash: { notice: "Saved!" }, toast_position: :top_center)) do |layout|
+      layout.with_body { "Content" }
+    end
+    assert_selector("#toast-notifications.toast-top.toast-center")
+    assert_no_selector("#toast-notifications.toast-bottom")
+  end
+
+  # #1650 — a page's toast goes into the flash's stack, after the flash's own,
+  # instead of a second fixed column painted over it.
+  def test_toasts_slot_lands_in_the_flash_stack_after_the_flash
+    render_inline(Bali::AppLayout::Component.new(flash: { notice: "Saved!" })) do |layout|
+      layout.with_body { "Content" }
+      layout.with_toasts { vc_test_controller.view_context.render(Bali::Toast::Component.new(color: :info, duration: nil).with_content("Update the names?")) }
+    end
+
+    assert_selector(".toast-container-component", count: 1)
+    toasts = page.all("#toast-notifications > .toast-component")
+    assert_equal([ "Saved!", "Update the names?" ], toasts.map { |toast| toast.text.strip })
+  end
+
+  def test_toasts_slot_renders_the_stack_without_a_flash
+    render_inline(Bali::AppLayout::Component.new) do |layout|
+      layout.with_body { "Content" }
+      layout.with_toasts { vc_test_controller.view_context.render(Bali::Toast::Component.new(color: :info).with_content("Heads up")) }
+    end
+    assert_selector("#toast-notifications .toast-component.alert-info", text: "Heads up")
+  end
+
   def test_no_container_without_a_flash
     render_inline(Bali::AppLayout::Component.new) do |layout|
       layout.with_body { "Content" }

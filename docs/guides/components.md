@@ -186,7 +186,8 @@ slots are independent so non-shell layouts work too.
 - `viewport_locked` - Body locks to 100vh; only inner `<main>` scrolls (Linear/Notion app-shell pattern). Defaults to whether a fixed sidebar is actually rendered — pass explicitly to decouple
 - `skip_link` - Render the "skip to main content" link as the first focusable element (default: true)
 - `body_container` - `:wide` (default), `:contained`, `:narrow`, `:full`
-- `flash` - Pass `flash` for built-in toast notifications
+- `flash` - Pass `flash` for built-in toast notifications, in a stack with the id `toast-notifications`
+- `toast_position` - Where that stack sits: one of `ToastContainer`'s nine positions (default: `:bottom_end`) — see below
 - `modal` / `drawer` - Render the shared `#main-modal` / `#main-drawer` and put their Stimulus controllers on `<body>`, so a `modal: true` / `drawer: true` trigger opens them from anywhere on the page — a chrome slot or a `popover: true` menu included (default: true)
 - `mobile_bottom_padding` - Room under the content on a phone, for the browser's floating bar plus the device safe area (default: false) — see below
 
@@ -276,6 +277,45 @@ sticky position are the ones described above.
   `with_banner`. A banner that may vanish on error can rescue itself; one that
   must not, like an impersonation warning, could not opt out of a rescue in the
   layout.
+
+##### The flash's toast stack
+
+`flash:` renders the stack, `#toast-notifications`, which is also where a
+`turbo_stream.append "toast-notifications"` lands. Two things a page may want of it
+go through the host layout, the same way `with_body` does:
+
+```erb
+<%= render Bali::AppLayout::Component.new(
+  flash: flash,
+  toast_position: content_for?(:toast_position) ? content_for(:toast_position).strip.to_sym : :bottom_end
+) do |layout| %>
+  <% layout.with_toasts { yield :toasts } %>
+  <% layout.with_body do %>
+    <%= yield %>
+  <% end %>
+<% end %>
+```
+
+- **Move it.** A toast is as wide as its text, up to the width of a phone, and a stack in the
+  bottom corner covers the button that ends a page. Such a page sends it to the top:
+  `<% content_for(:toast_position) { "top_center" } %>`.
+- **Add a toast of its own.** What a view puts in `content_for :toasts` goes into the same
+  stack, after the flash's — one column, so the two never cover each other. A second
+  `ToastContainer` in that corner would be a second fixed column, painted over this one.
+
+```erb
+<% content_for :toasts do %>
+  <%= render Bali::Toast::Component.new(color: :info, duration: nil) do %>
+    <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>Update the names in the minute?</span>
+      <%= render Bali::Button::Component.new(name: "Update", size: :xs, variant: :ghost) %>
+    </span>
+  <% end %>
+<% end %>
+```
+
+The stack renders when the layout is given `flash:` or `with_toasts`. `test/dummy`'s
+`/toast-stack` is this page.
 
 ##### Reaching the bottom of the page on a phone
 
@@ -5946,6 +5986,11 @@ recognises comes out as a toast; `Bali::AppLayout` renders one for you.
 
 <%= render Bali::ToastContainer::Component.new(position: :top_end) do |c| %>
   <% c.with_toast(color: :info) { 'One toast.' } %>
+<% end %>
+
+<%# Toasts rendered as content land after the flash's and the slot's %>
+<%= render Bali::ToastContainer::Component.new(flash: flash) do %>
+  <%= render Bali::Toast::Component.new(color: :info) do %>Heads up.<% end %>
 <% end %>
 ```
 

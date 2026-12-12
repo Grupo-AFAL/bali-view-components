@@ -71,6 +71,6 @@
       caller passes `flash:` — empty included — because the id is a Turbo Stream
       target (#991, see toast_container?). %>
   <% if toast_container? %>
-    <%= render Bali::ToastContainer::Component.new(id: "toast-notifications", flash: flash_hash) %>
+    <%= render Bali::ToastContainer::Component.new(id: "toast-notifications", flash: flash_hash, position: @toast_position) do %><%= toasts %><% end %>
   <% end %>
 </body>

@@ -49,6 +49,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   afal-apps puede cambiar el `button_tag` de `meetings/meetings/_line_people.html.erb` por
   `Bali::Button::Component.new(name: person.name, input_name: "person_id", value: person.id,
   type: :submit, …)`.
+- **`AppLayout`: `toast_position:` mueve el stack del flash, y `with_toasts` le agrega los toasts
+  de una vista** (#1654, #1650). `toast_position:` toma las nueve posiciones de `ToastContainer`
+  (por omisión `:bottom_end`, como hoy). Lo que el layout pase a `with_toasts` entra en
+  `#toast-notifications` después de los toasts del flash, en la misma columna; antes una vista
+  tenía que dibujar un segundo `ToastContainer`, que en la misma esquina se pintaba encima del
+  primero. Una vista llega a los dos por el layout, con `content_for` (guía de `AppLayout`, «The
+  flash's toast stack»). `ToastContainer` también acepta toasts como contenido del bloque. Sin las
+  opciones, el HTML sale igual. **Qué hacer:** nada; afal-apps puede cambiar la regla
+  `body:has(#minute_footer) #toast-notifications` de `application.css` por `toast_position:` (con
+  `content_for` en la vista de la minuta) y mandar como toast la oferta de
+  `meetings/meetings/minute/_names.html.erb`.
 
 ### Changed
 

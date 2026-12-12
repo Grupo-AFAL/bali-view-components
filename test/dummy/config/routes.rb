@@ -91,6 +91,7 @@ Rails.application.routes.draw do
   resources :direct_uploads, only: %i[new create]
   get "sidemenu-example", to: "pages#sidemenu_example"
   get "z-stack", to: "pages#z_stack" # Manual check for the overlay z-index scale
+  get "toast-stack", to: "pages#toast_stack"
   get "feedback-widget-demo", to: "pages#feedback_widget_demo"
   # SplitView reference page. `?selected=<id>` is the deep link; the Lookbook
   # preview of the component navigates its detail frame here.

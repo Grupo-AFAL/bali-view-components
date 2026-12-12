@@ -10,6 +10,11 @@ module Bali
       renders_one :sidebar
       renders_one :topbar
       renders_one :body
+      # Markup appended to the flash's stack (`#toast-notifications`), after the
+      # flash's own toasts — a page's `Bali::Toast`s, through the host layout:
+      # `layout.with_toasts { yield :toasts }`. A second ToastContainer in the
+      # same corner is a second fixed column painted over the first.
+      renders_one :toasts
 
       BODY_CONTAINERS = {
         wide:      "p-4 md:p-6",
@@ -49,13 +54,16 @@ module Bali
       #   on a phone: room under the content for the browser's own floating bar,
       #   plus the device's bottom safe area. Off by default — see the guide, it
       #   is not something every app wants.
+      # @param toast_position [Symbol] Where the flash's stack sits: one of
+      #   `Bali::ToastContainer::Component::POSITIONS`.
       def initialize(fixed_sidebar: true, viewport_locked: nil,
                      flash: nil, modal: true, drawer: true,
                      modal_size: nil, drawer_size: nil,
                      body_container: :wide, app_name: nil, skip_link: true,
-                     mobile_bottom_padding: false,
+                     mobile_bottom_padding: false, toast_position: :bottom_end,
                      **options)
         @mobile_bottom_padding = mobile_bottom_padding
+        @toast_position = toast_position
         @fixed_sidebar = fixed_sidebar
         @viewport_locked = viewport_locked
         @flash = flash
@@ -189,7 +197,7 @@ module Bali
       # when to paint it — one of them shipping duplicate ids. What the old guard
       # bought was avoiding an empty, zero-height, non-interactive div.
       def toast_container?
-        !@flash.nil?
+        !@flash.nil? || toasts?
       end
 
       def body_container_classes
