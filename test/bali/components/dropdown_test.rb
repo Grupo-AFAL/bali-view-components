@@ -462,6 +462,28 @@ class BaliDropdownComponentTest < ComponentTestCase
     assert_selector("form[action='/pause'][data-turbo-confirm='Pause all of it?']", visible: :all)
   end
 
+  # A GET item and a `tag: :button` item send no request Turbo could hold for a question:
+  # `confirm:` was painted as a `confirm` attribute nobody reads, and the click went ahead.
+  def test_confirm_on_a_get_item_raises_naming_the_items_that_ask
+    error = assert_raises(ArgumentError) do
+      render_inline(Bali::Dropdown::Component.new) do |c|
+        c.with_trigger { "Trigger" }
+        c.with_item(name: "Export", href: "/export", confirm: "Export it?")
+      end
+    end
+
+    assert_match(/method: :post/, error.message)
+  end
+
+  def test_confirm_on_a_button_item_raises
+    assert_raises(ArgumentError) do
+      render_inline(Bali::Dropdown::Component.new) do |c|
+        c.with_trigger { "Trigger" }
+        c.with_item(name: "Copy", tag: :button, confirm: "Copy it?")
+      end
+    end
+  end
+
   # An item that only opens a local overlay navigates nowhere: without an href the `<a>`
   # is not even focusable, so the item is a real `<button>` (the ActionItem).
   def test_a_local_modal_item_without_href_is_a_real_button
