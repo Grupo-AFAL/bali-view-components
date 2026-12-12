@@ -151,6 +151,7 @@ class BaliLinkComponentTest < ComponentTestCase
   def test_disabled_is_announced_as_an_unavailable_link
     render_inline(Bali::Link::Component.new(name: "Download", href: "/report.csv", disabled: true))
     assert_selector('a[role="link"][aria-disabled="true"]:not([href])', text: "Download")
+    assert_selector("a[disabled]", text: "Download")
   end
 
   def test_disabled_keeps_the_callers_aria

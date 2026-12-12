@@ -117,8 +117,10 @@ module Bali
       attr_reader :options
 
       # Without `href` an `<a>` has no role, so `role="link"` is what `aria-disabled` describes
-      # (Tabs::Trigger#disable). `disabled` means nothing on an `<a>`, but host tests select
-      # `a[disabled]`: removing it waits for 4.0.
+      # (Tabs::Trigger#disable). `disabled` is not an `<a>` attribute to the browser, but
+      # `bali/general.css` greys out a variant-less Link through `a[disabled]`, and host tests
+      # select it. Moving that rule to `a[aria-disabled]` would also grey Tabs::Trigger's
+      # disabled tab.
       def disable(attrs)
         attrs[:disabled] = true
         attrs[:role] ||= "link"

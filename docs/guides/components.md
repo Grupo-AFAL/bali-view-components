@@ -4382,8 +4382,9 @@ Navigation links, optionally styled as buttons.
 - Use `Link` for **navigation** (goes to a URL)
 
 `disabled: true` drops the `href` and renders `role="link" aria-disabled="true"`, out of the tab
-order. It also still writes a `disabled` attribute, which means nothing on an `<a>` and goes in
-4.0: a test selects `[aria-disabled=true]`.
+order. It also writes a `disabled` attribute: the browser ignores it on an `<a>`, but it is what
+greys out a Link without a `variant:` (`a[disabled]` in `bali/general.css`). In tests, select
+`[aria-disabled=true]`.
 
 **Overlay triggers.** `modal: true` fetches the href into the shared modal;
 `modal: { id: }` addresses the modal with that id; `modal: { id:, local: true }` opens a

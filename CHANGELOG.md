@@ -248,9 +248,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ya. **Qué hacer:** quitar `sticky_headers:`; nadie lo usa.
 - **Un `Bali::Link` con `disabled: true` se anuncia como enlace no disponible** (#1764). Sale con
   `role="link"` y `aria-disabled="true"`: sin `href` un `<a>` no tiene rol y `disabled` no es
-  atributo suyo, así que el lector de pantalla leía sólo el texto. Se ve igual. **Qué hacer:**
-  nada; el atributo `disabled` se queda hasta 4.0, porque pruebas de afal-apps (16 aserciones) y
-  gobierno-corporativo (3) buscan `a[disabled]`. Las pruebas nuevas, mejor con `[aria-disabled=true]`.
+  atributo suyo, así que el lector de pantalla leía sólo el texto. Se ve igual. El atributo
+  `disabled` se queda: es lo que pone gris y con `cursor-not-allowed` a un Link sin `variant:`
+  (`a[disabled]` en `bali/general.css`), y lo buscan pruebas de afal-apps (15 renglones) y
+  gobierno-corporativo (1). **Qué hacer:** nada; en pruebas, mejor seleccionar
+  `[aria-disabled=true]`.
 - **`Clipboard` sin `value:` ni `with_source` lanza `ArgumentError`** (#1764). El botón no copiaba
   nada y sólo la consola lo decía (Stimulus atrapa la falta del target). También lanza con un
   `value:` que llega `nil` sin fuente: `value: record.code` con el código vacío es ahora un error
