@@ -63,11 +63,27 @@ class BaliFormBuilderDateFieldsTest < FormBuilderTestCase
   # input and the next-day arrow.
   def test_date_group_renders_its_messages_beside_the_wrapper
     resource.errors.add(:release_date, "is invalid")
-    result = builder.date_group(:release_date, help: "Any weekday", manual: true)
 
-    assert_html(result, "fieldset > p#movie_release_date_error")
-    assert_html(result, "fieldset > p#movie_release_date_help")
-    refute_html(result, ".flatpickr p")
+    %i[date_group datetime_group time_group].each do |family|
+      result = builder.public_send(family, :release_date, help: "Any weekday", manual: family == :date_group)
+
+      assert_html(result, "fieldset > p#movie_release_date_error")
+      assert_html(result, "fieldset > p#movie_release_date_help")
+      refute_html(result, ".flatpickr p")
+    end
+  end
+
+  # Outside a group there is no row to give them, and a host that hides the
+  # wrapper (SimpleFilters' `hidden`) has to hide them with it.
+  def test_date_field_keeps_its_messages_inside_its_wrapper
+    resource.errors.add(:release_date, "is invalid")
+
+    %i[date_field datetime_field time_field].each do |family|
+      result = builder.public_send(family, :release_date, help: "Any weekday")
+
+      assert_html(result, ".flatpickr p#movie_release_date_error")
+      assert_html(result, ".flatpickr p#movie_release_date_help")
+    end
   end
 
   def test_date_group_with_manual_mode_renders_a_previous_date_button
