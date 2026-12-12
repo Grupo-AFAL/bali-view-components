@@ -109,10 +109,10 @@ export class BlockEditorController extends ReactIslandController {
   }
 
   connect () {
-    const unsent = this._unsent?.drawn === documentOf(this.element) ? this._unsent : null
+    this._drawn = documentOf(this.element)
+    const unsent = this._unsent?.drawn === this._drawn ? this._unsent : null
     this._unsent = null
     this._mountFrom = unsent?.content
-    this._drawn = documentOf(this.element)
     this._edited = !!unsent
     this._redrawing = false
     // On `document`: the portaled table of contents and threads panel are outside the element.
@@ -358,11 +358,8 @@ export class BlockEditorController extends ReactIslandController {
     // and reuses it. Mounted from its attributes, the editor would show the server's draw, older
     // than what was typed since. As ProseMirror JSON, which keeps the comment marks.
     // Disconnected again before that mount finished, what it was mounting is carried forward.
-    if (this.blockNoteEditor) {
-      this._unsent = this._edited ? { drawn: this._drawn, content: this.blockNoteEditor._tiptapEditor.getJSON() } : null
-    } else {
-      this._unsent = this._mountFrom ? { drawn: this._drawn, content: this._mountFrom } : null
-    }
+    const content = this.blockNoteEditor ? this._edited && this.blockNoteEditor._tiptapEditor.getJSON() : this._mountFrom
+    this._unsent = content ? { drawn: this._drawn, content } : null
 
     if (this._boundForm && this._submitFlushBound) {
       this._boundForm.removeEventListener('submit', this._submitFlushBound, { capture: true })
