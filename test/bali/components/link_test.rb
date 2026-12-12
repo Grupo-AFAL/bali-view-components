@@ -207,7 +207,7 @@ class BaliLinkComponentTest < ComponentTestCase
       error = assert_raises(ArgumentError) do
         Bali::Link::Component.new(name: "Export", href: "/export", method: method, confirm: "Export it?")
       end
-      assert_match(/asks `confirm:` on no GET link/, error.message)
+      assert_match(/takes no `confirm:` on a GET link/, error.message)
     end
   end
 

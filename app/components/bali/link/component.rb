@@ -19,7 +19,7 @@ module Bali
 
       # A GET link sends nothing Turbo could hold for a question: `confirm:` was painted as a
       # `confirm` attribute nobody reads, and the click went ahead.
-      CONFIRM_ON_GET_MESSAGE = "Bali::Link::Component asks `confirm:` on no GET link. Ask before the " \
+      CONFIRM_ON_GET_MESSAGE = "Bali::Link::Component takes no `confirm:` on a GET link. Ask before the " \
                                "request that changes something: `confirm:` on Bali::DeleteLink or on a " \
                                "Dropdown item with `method: :post`, `:patch`, `:put` or `:delete`, or " \
                                "`form: { data: { turbo_confirm: } }` on Bali::Button with `method:`."
