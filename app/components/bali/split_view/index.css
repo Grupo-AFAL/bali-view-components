@@ -46,7 +46,7 @@
    anatomy. */
 .split-view-scroll {
   overflow-y: auto;
-  max-height: var(--bali-split-master-max-h, calc(100vh - 20rem));
+  max-height: var(--bali-split-master-max-h, calc(100dvh - 20rem));
 }
 
 /* ── Row states ───────────────────────────────────────────────────────────
@@ -216,7 +216,7 @@
    bounded box you put it in and fills NOTHING if there is no such box. That is
    the honest failure mode, and the reason the pairing with
    `AppLayout viewport_locked: true` is documented rather than guessed at (the
-   same reasoning that kept a `calc(100vh - 17rem)` out of the Kanban).
+   same reasoning that kept a `calc(100dvh - 17rem)` out of the Kanban).
 
    Only from `lg` up. Below it the panes are stacked one above the other, and
    two stacked panes cannot both fill one screen — `:full` there would be a
@@ -255,7 +255,7 @@
   }
 
   /* `max-height: none` because the flex chain governs the height now. Leaving
-     the var in place would cap the list at `calc(100vh - 20rem)` inside a pane
+     the var in place would cap the list at `calc(100dvh - 20rem)` inside a pane
      that is already exactly as tall as it should be. */
   .split-view-component--full .split-view-scroll {
     @apply flex-1 min-h-0;

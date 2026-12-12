@@ -13,7 +13,7 @@ import { Controller } from '@hotwired/stimulus'
 // Not placed on connect: a refresh morph rewrites the template's content and removes every
 // node the new page does not have, a form placed outside included, while this controller stays
 // connected — measured, the buttons then did nothing.
-export class DeleteLinkController extends Controller {
+export class DetachedFormController extends Controller {
   static targets = ['template']
 
   placeForm () {
