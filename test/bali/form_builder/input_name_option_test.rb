@@ -117,9 +117,11 @@ class BaliFormBuilderInputNameOptionTest < FormBuilderTestCase
     assert_html html, "label[for=#{NEW_ID}]"
   end
 
-  # `input_id:` is the half of the hatch four of those families cannot take, each
-  # for a reason of its own. It is dropped rather than honoured wrongly — and,
-  # since #1111, dropped rather than painted on the element.
+  # `input_id:` is the half of the hatch five of those families cannot give their
+  # control, each for a reason of its own: the control keeps the id it derives, and
+  # since #1111 the option is never painted on the element. The group around it
+  # still takes it (#1627) — its fieldset, caption and messages are
+  # `<input_id>_field`, `_label`, `_error` and `_help` — so rows stay apart.
   #
   # `radio_group`: Rails suffixes each radio's id with its own value, so one id
   # for the group would be N elements answering to the same name.

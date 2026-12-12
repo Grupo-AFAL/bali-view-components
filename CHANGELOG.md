@@ -49,6 +49,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   afal-apps puede cambiar el `button_tag` de `meetings/meetings/_line_people.html.erb` por
   `Bali::Button::Component.new(name: person.name, input_name: "person_id", value: person.id,
   type: :submit, …)`.
+- **`radio_group`: opciones como filas tipo tarjeta, con una cifra o un texto al lado** (#1635).
+  `html: { variant: :card }` dibuja cada opción como un renglón con borde, todo el renglón es el
+  objetivo del clic y se marca cuando su radio está elegido; `meta:` en el hash de cada opción
+  (su tercer elemento) pone una cifra o un texto corto al final del renglón, o junto al texto en
+  la lista de siempre. Sin esas dos opciones
+  la salida no cambia. Hoja nueva `bali/radio.css`, en `@layer components`. **Qué hacer:** nada;
+  quien dibujaba esas filas a mano (afal-apps, «Abrir a más personas») puede pasarse a
+  `radio_group`.
 - **`Tag`: `truncate: true` corta la etiqueta con «…» al ancho de lo que la contiene** (#1665).
   Un Tag con texto largo medía todo su texto y desbordaba su caja: en el encabezado de una página,
   con `with_title_tag`, la página se desplazaba de lado a 390 px. Con `truncate: true` la píldora
@@ -256,6 +264,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   texto en `meetings/meetings/_join_code` y `meetings/screen_captures/show`, sus pruebas
   `meetings_controller_test.rb:308` y `screen_captures_controller_test.rb:79`, que afirman ese
   `aria-label`, pasan a afirmar el texto del botón. Las dos vistas pueden además usar `value:` (#1647).
+- **`submit_group`: el renglón de acciones se parte cuando los botones no caben** (#1703). Le
+  faltaba `flex-wrap`: a 390 px, con una etiqueta larga junto a «Cancelar», el texto del botón se
+  partía en dos líneas dentro del botón. Ahora el botón baja entero a un renglón propio. **Qué
+  hacer:** nada; un `field_class:` que sólo estaba para agregar `flex-wrap` ya puede quitarse.
+- **`datepicker.css` vuelve a dibujar un calendario flatpickr con `inline: true`** (#1637). La
+  regla de `.flatpickr-calendar.inline` salió en v3.8.0 por parecer sin uso, y un calendario en
+  línea creado por la app (sin `datepicker-controller`) quedaba `display: none`. Afecta a quien
+  llama a flatpickr por su cuenta, como los selectores de día de Sesiones en afal-apps. **Qué
+  hacer:** quitar la regla que la app agregó para `.inline`; conservar sólo lo que sea decisión
+  propia (`box-shadow: none`, `border: 0`).
+- **Campos de fecha: el placeholder derivado habla el idioma de la app** (#1624). En español
+  `date_group` decía `dd/mm/yyyy`; ahora dice `dd/mm/aaaa` (y `dd/mm/aaaa HH:MM` en un
+  `datetime_group` con `time_24hr: true`). Cada letra del formato tiene su llave en
+  `bali_view.form_builder.date_fields.placeholder_tokens`, en inglés y en español, y la que falte
+  en el idioma de la app sale en inglés; sólo cambia el año, las horas siguen `HH:MM`. Una prueba
+  que buscaba `yyyy` en una vista en español ahora busca `aaaa`. **Qué hacer:** quitar el
+  `placeholder:` que sólo estaba para decir `dd/mm/aaaa`.
+- **`date_group`, `datetime_group` y `time_group` quedan a la altura de los demás campos de la
+  fila** (#1661). La envoltura del datepicker llevaba `.fieldset`, anidado dentro del del grupo, y
+  su `padding-block` subía la etiqueta 8 px y la separaba 6 px del campo en vez de 2. Ahora la
+  envoltura es sólo `.flatpickr`, y en los tres `*_group` el error y la ayuda van después de
+  ella, como en los demás campos: con `manual:` ya no quedan dentro del `join`, entre el campo y
+  la flecha. Un `date_field` suelto los conserva dentro de su envoltura (quien la oculta los
+  oculta también), pierde esos 4 px arriba y abajo, y sus mensajes se ven como los de un
+  `text_field` suelto. **Qué hacer:** quitar `wrapper_options: { class: "flatpickr" }` donde sólo
+  estaba para esto; una prueba que buscaba `.fieldset[data-controller=datepicker]` ahora busca
+  `.flatpickr[data-controller=datepicker]`.
+- **`*_group` con `input_id:`: el fieldset, la etiqueta, el error y la ayuda toman su id de
+  él** (#1627). Salían del nombre del atributo, así que una lista de renglones que repite un
+  campo sin `fields_for` repetía cuatro ids por renglón, y el `aria-describedby` del segundo
+  nombraba el error del primero. Ahora son `<input_id>_field`, `_label`, `_error` y `_help`; sin
+  `input_id:` no cambia nada, y `id:` sigue renombrando sólo el control. **Qué hacer:** una
+  prueba o un selector que buscaba `#<modelo>_<atributo>_field` en un campo con `input_id:` ahora
+  busca `#<input_id>_field`.
+- **`error_summary` se lleva el foco cuando aparece** (#1626). Tras un 422 el foco se quedaba en
+  el `<body>` y quien usa teclado o lector de pantalla volvía al inicio de la página. Ahora el
+  resumen sale con `tabindex="-1"`, `autofocus` y el controlador `focus-on-connect` con su
+  opción nueva `focus: true`: `autofocus` lo leen Turbo y el drawer y el modal de Bali, y el
+  controlador cubre la página con `turbo-refresh-method: morph`, donde Turbo dibuja el 422 por
+  morph y no aplica `autofocus`. Pasa en cualquier render con errores; `autofocus: false` lo
+  apaga. **Qué hacer:** quitar `meetings--error-focus` de los cuatro formularios de Sesiones en
+  afal-apps; todos dibujan `error_summary`, así que su respaldo al primer `[aria-invalid]` nunca
+  llega a usarse.
 
 ### Dependencies
 

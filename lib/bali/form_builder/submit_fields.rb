@@ -5,7 +5,7 @@ module Bali
     module SubmitFields
       BUTTON_BASE_CLASS = "btn"
       WRAPPER_CLASS = "inline"
-      SUBMIT_ACTIONS_CLASS = "submit-actions flex items-center justify-end gap-2 mt-6"
+      SUBMIT_ACTIONS_CLASS = "submit-actions flex flex-wrap items-center justify-end gap-2 mt-6"
 
       # Everything `submit_field` and `submit_group` read for themselves: the
       # button styling, the Stimulus wiring and the cancel button beside it. None

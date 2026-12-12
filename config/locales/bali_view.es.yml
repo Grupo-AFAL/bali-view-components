@@ -235,6 +235,18 @@ es:
         # nombre de mes, día, año) en vez del orden habitual en español, porque
         # es el texto literal que el campo va a intentar interpretar.
         allow_input_placeholder: "ej. diciembre 31, 2026"
+        # The placeholder a date field derives from its format, one flatpickr
+        # token at a time: `d/m/Y` reads «dd/mm/aaaa».
+        placeholder_tokens:
+          "d": "dd"
+          "j": "d"
+          "m": "mm"
+          "Y": "aaaa"
+          "H": "HH"
+          "h": "hh"
+          "i": "MM"
+          "S": "ss"
+          "K": "AM/PM"
         clear: "Limpiar fecha"
         previous: "Fecha anterior"
         next: "Fecha siguiente"
