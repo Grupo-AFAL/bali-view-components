@@ -1,0 +1,16 @@
+<%= render Bali::Button::Component.new(name: 'Open modal', variant: :primary,
+                                       modal: { id: 'hover-card-modal', local: true }) %>
+
+<%= render Bali::Modal::Component.new(id: 'hover-card-modal', active: false, shared: false) do |m| %>
+  <% m.with_header(title: 'Modal') %>
+  <% m.with_body do %>
+    <%= render Bali::HoverCard::Component.new(open_on_click: true) do |card| %>
+      <% card.with_trigger do %>
+        <%= render Bali::Button::Component.new(name: 'Monday review', variant: :primary) %>
+      <% end %>
+
+      <p class="mb-2">Monday, 10:00–11:00 · Ana García López</p>
+      <%= render Bali::Link::Component.new(name: 'Open Monday', href: '/lookbook/preview/bali/hover_card/default') %>
+    <% end %>
+  <% end %>
+<% end %>

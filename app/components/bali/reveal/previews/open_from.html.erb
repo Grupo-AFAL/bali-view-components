@@ -1,0 +1,31 @@
+<%# Search filters folded under "Filters" on a phone and always in the form's
+    grid from `lg`. `open_from: :lg` hides the trigger and shows the content from
+    that width; the host's own `lg:contents` on the reveal and on its content box
+    lifts the fields into the grid, open or shut, with no `!`. %>
+<%= form_with(url: '/lookbook/noop', scope: :search, id: 'search-form', builder: Bali::FormBuilder) do |f| %>
+  <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
+    <%= f.text_group :query, label: 'Text', class: 'sm:col-span-2 lg:col-span-6' %>
+
+    <%= render Bali::Reveal::Component.new(
+          id: 'more-filters', opened: opened, open_from: :lg,
+          class: 'sm:col-span-2 lg:contents', content_class: 'mb-0 lg:contents') do |c| %>
+      <% c.with_trigger(show_border: false, class: 'pb-0 mb-0') do |trigger| %>
+        <% trigger.with_title do %>
+          <span class="text-sm font-medium">Filters</span>
+        <% end %>
+      <% end %>
+
+      <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:contents">
+        <%= f.text_group :kind, label: 'Kind', class: 'lg:col-span-2' %>
+        <%= f.text_group :subject, label: 'Subject', class: 'lg:col-span-2' %>
+        <%= f.text_group :series, label: 'Series', class: 'lg:col-span-2' %>
+        <%= f.text_group :from, label: 'From', class: 'lg:col-span-2' %>
+        <%= f.text_group :to, label: 'To', class: 'lg:col-span-2' %>
+      </div>
+    <% end %>
+
+    <div class="flex gap-2 sm:col-span-2 lg:col-span-2">
+      <%= render Bali::Button::Component.new(name: 'Search', type: :submit, variant: :primary, size: :sm) %>
+    </div>
+  </div>
+<% end %>

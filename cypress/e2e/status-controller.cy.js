@@ -100,5 +100,24 @@ describe('StatusController', () => {
         expect($panel[0].getBoundingClientRect().height).to.be.greaterThan(0)
       })
     })
+
+    // The second row's first cell is taller than the pill. On the first open the panel was
+    // still in the cell when the trigger was measured, and the pill sat higher there than it
+    // does once the panel is `fixed`: the panel opened ~15px off and stayed there until a
+    // `scroll` or `resize` measured again (#1595).
+    it('anchors the panel to the trigger on the first open, not on the next resize', () => {
+      cy.get('[data-status-target="trigger"]').eq(1).click()
+      cy.get('.status-panel').eq(1).should('be.visible').then(($panel) => {
+        const panel = $panel[0]
+        const trigger = panel.closest('[data-controller~="status"]')
+          .querySelector('[data-status-target="trigger"]').getBoundingClientRect()
+        const top = panel.getBoundingClientRect().top
+
+        expect(top - trigger.bottom, 'gap between trigger and panel').to.be.closeTo(8, 1)
+
+        panel.ownerDocument.defaultView.dispatchEvent(new Event('resize'))
+        expect(panel.getBoundingClientRect().top, 'top after a resize').to.be.closeTo(top, 0.5)
+      })
+    })
   })
 })
