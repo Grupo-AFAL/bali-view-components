@@ -729,9 +729,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Datepicker`: una fecha guardada fuera de `min_date`/`max_date` o en un día deshabilitado ya
   no desaparece del campo** (#1764). flatpickr la descartaba al montar: el campo se veía vacío
   mientras el oculto la seguía enviando, y en un teléfono el campo nativo quedaba vacío. Ahora se
-  muestra; lo que la persona elige o escribe sigue sujeto a los límites. En un teléfono el campo
-  nativo suelta su `min`/`max` sólo cuando la fecha guardada lo rebasa, para no bloquear el
-  formulario. **Qué hacer:** nada; afal-apps puede quitar el
+  muestra y sigue ahí cuando el campo pierde el foco; lo que la persona elige o escribe sigue
+  sujeto a los límites. Sólo en el modo de una fecha, el de omisión: un `mode: "range"` la sigue
+  perdiendo. En un teléfono, cuando la fecha guardada rebasa el `min`/`max` del campo nativo, ésta
+  pasa a ser el límite, para no bloquear el formulario. **Qué hacer:** nada; afal-apps puede quitar el
   `min_date: (Date.current unless ….errors.include?(:due_on))` de `interview_invitations/new` e
   `interview_invitation_batches/new`, que rodeaba esto tras un error del servidor.
 - **`RecurrentEventRuleForm`: un `UNTIL` de fecha sola (`UNTIL=20270630`) se abre en su día**
@@ -743,7 +744,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flatpickr hace su campo `type="hidden"`, que el `form.reset()` de `submit-on-change` (#1602) no
   toca, así que la página guardada en la caché de Turbo traía la fecha nueva sobre la URL
   anterior. Ahora el controlador `datepicker` devuelve la fecha con que se dibujó cuando su
-  formulario se reinicia, también con un botón `type="reset"`. **Qué hacer:** nada.
+  formulario se reinicia, también con un botón `type="reset"`; una fecha que un host escriba justo
+  después de su propio `reset()` queda reemplazada un instante después. **Qué hacer:** nada;
+  ninguna app llama `reset()` desde su JS.
 
 ### Dependencies
 

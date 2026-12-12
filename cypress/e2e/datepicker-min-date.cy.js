@@ -18,6 +18,21 @@ describe('Datepicker with min_date', () => {
     })
   })
 
+  // flatpickr runs `setDate` on the field's text when focus leaves it, which is what Tab does.
+  it('keeps the saved date when focus moves on', () => {
+    cy.visit('/bali/form/date/min_date')
+    mounted()
+
+    cy.get(saved).invoke('val').then((iso) => {
+      cy.get(`${saved} + input`).focus()
+      cy.get(saved).should(($input) => expect($input[0]._flatpickr.isOpen, 'calendar open').to.equal(true))
+      cy.get('#form_record_date + input').focus()
+
+      cy.get(saved).should('have.value', iso)
+      cy.get(`${saved} + input`).should('have.value', shown(iso))
+    })
+  })
+
   it('still refuses a date typed before the minimum', () => {
     cy.visit('/bali/form/date/min_date')
     mounted()
@@ -34,7 +49,9 @@ describe('Datepicker with min_date', () => {
 
   // With the option on, flatpickr keeps a value it cannot parse as well, and throws while it mounts.
   it('still mounts over a value it cannot read, and keeps it', () => {
-    cy.on('uncaught:exception', () => false)
+    // When flatpickr fails to mount, `connect` throws on the next line too: only that error is left
+    // to the assertion below. With flatpickr mounted, any error still fails the test.
+    cy.on('uncaught:exception', () => Boolean(cy.$$(saved)[0]?._flatpickr))
     cy.intercept('GET', '**/bali/form/date/min_date', (req) => {
       req.continue((res) => {
         res.body = res.body.replace(/value="[\d-]+"(?=[^>]*id="form_record_end_date")/, 'value="not a date"')
@@ -61,6 +78,29 @@ describe('Datepicker with min_date', () => {
       expect(native?.type, 'the native field').to.equal('date')
       expect(native.value, 'its value').to.equal($input.val())
       expect($input[0].form.checkValidity(), 'the form is valid').to.equal(true)
+      expect(native.min, 'the bound the native picker offers').to.equal($input.val())
+    })
+  })
+
+  it("takes a later pick on a phone's native field", () => {
+    cy.visit('/bali/form/date/min_date', {
+      onBeforeLoad (win) {
+        Object.defineProperty(win.navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile' })
+      }
+    })
+    mounted()
+
+    cy.get(saved).then(($input) => {
+      const flatpickr = $input[0]._flatpickr
+      const later = new Date(flatpickr.config.minDate)
+      later.setDate(later.getDate() + 3)
+      const iso = flatpickr.formatDate(later, 'Y-m-d')
+
+      flatpickr.mobileInput.value = iso
+      flatpickr.mobileInput.dispatchEvent(new Event('change', { bubbles: true }))
+
+      cy.get(saved).should('have.value', iso)
+      cy.get(saved).should(($field) => expect($field[0].form.checkValidity(), 'the form is valid').to.equal(true))
     })
   })
 })

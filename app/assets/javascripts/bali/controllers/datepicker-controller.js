@@ -90,15 +90,14 @@ export class DatepickerController extends Controller {
     const focusedBeforeMount = input === document.activeElement
 
     this.flatpickr = flatpickr(input, options)
-    // On only while mounting: the option also covers every later `setDate`, typed dates
-    // included. Not through `set()`, which rewrites the field from the selection.
-    this.flatpickr.config.allowInvalidPreload = false
-    // On a phone the field is flatpickr's native `mobileInput`, whose own `min`/`max` made the
-    // saved date invalid and blocked the form; flatpickr still refuses a new pick outside them.
-    const native = this.flatpickr.mobileInput
-    if (native?.validity.rangeUnderflow) native.removeAttribute('min')
-    if (native?.validity.rangeOverflow) native.removeAttribute('max')
     this.renderedValue = input.value
+    this.keepRenderedDate()
+    // On a phone the field is flatpickr's native `mobileInput`, whose own `min`/`max` made the
+    // saved date invalid and blocked the form. The saved date becomes the bound instead, so the
+    // native picker still offers nothing beyond it.
+    const native = this.flatpickr.mobileInput
+    if (native?.validity.rangeUnderflow) native.min = native.value
+    if (native?.validity.rangeOverflow) native.max = native.value
     // Kept: by `disconnect` the field may have left its form.
     this.form = input.form
     this.form?.addEventListener('reset', this.restoreRenderedDate)
@@ -215,13 +214,11 @@ export class DatepickerController extends Controller {
   // filter that submit-on-change resets as Turbo caches it came back from Back with the date just
   // picked. The field is put back at once, since Turbo clones it a tick later and mounts the next
   // flatpickr from it; what flatpickr shows follows once the form has reset, unless the page has
-  // gone by then.
+  // gone by then. A date a host writes right after its own `reset()` is replaced a tick later.
   restoreRenderedDate = () => {
     this.flatpickr.input.value = this.renderedValue
     this.restoreTimer = setTimeout(() => {
-      this.flatpickr.config.allowInvalidPreload = this.preloadsOneDate(this.flatpickr.parseDate, this.renderedValue)
       this.flatpickr.setDate(this.renderedValue, false)
-      this.flatpickr.config.allowInvalidPreload = false
       // A value flatpickr cannot read stays in the field as rendered, as it does when mounting.
       this.flatpickr.input.value = this.renderedValue
     })
@@ -235,6 +232,26 @@ export class DatepickerController extends Controller {
     if (this.modeValue !== 'single' || typeof value !== 'string' || !value) return false
 
     return parse(value, this.dateFormat()) instanceof Date
+  }
+
+  // flatpickr runs `setDate` itself on the field's text whenever it loses focus or takes Enter,
+  // and with `allowInvalidPreload` off that empties a saved date it kept while mounting. Left on,
+  // it would let any typed date past `minDate`/`maxDate`. So each `setDate` gets it only for the
+  // date the field was rendered with. Copied: flatpickr sets the hours of its own Date in place.
+  keepRenderedDate () {
+    const selected = this.modeValue === 'single' && this.flatpickr.selectedDates[0]
+    const rendered = selected && new Date(selected)
+    const setDate = this.flatpickr.setDate
+
+    this.flatpickr.setDate = (date, triggerChange, format = this.flatpickr.config.dateFormat) => {
+      this.flatpickr.config.allowInvalidPreload = Boolean(rendered) &&
+        (date instanceof Date ? date.getTime() === rendered.getTime() : date === this.flatpickr.formatDate(rendered, format))
+      try {
+        return setDate(date, triggerChange, format)
+      } finally {
+        this.flatpickr.config.allowInvalidPreload = false
+      }
+    }
   }
 
   defaultDates () {
