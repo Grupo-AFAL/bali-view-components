@@ -244,6 +244,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   texto en `meetings/meetings/_join_code` y `meetings/screen_captures/show`, sus pruebas
   `meetings_controller_test.rb:308` y `screen_captures_controller_test.rb:79`, que afirman ese
   `aria-label`, pasan a afirmar el texto del botón. Las dos vistas pueden además usar `value:` (#1647).
+- **Un `ToastContainer` arriba, dentro de un `Drawer` abierto, ya no tapa su encabezado** (#1673).
+  El stack se une al top layer del cajón, y en `top_*` quedaba sobre el título y el botón de cerrar.
+  Ahora, si el cajón tiene título, empieza debajo del encabezado; las posiciones `middle_*` y
+  `bottom_*`, un cajón sin título y un `Modal` quedan como estaban. **Qué hacer:** reconstruir el
+  CSS. afal-apps quita `body:has(#meeting_subjects_drawer[open]) #subject_change_toast { top: 4rem }`
+  de `application.css`: con ella el toast baja dos veces y queda a 129 px en vez de 81.
 
 ### Dependencies
 

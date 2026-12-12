@@ -43,6 +43,19 @@ module Bali
           container.with_toast(color: :success, duration: nil) { "Another toast." }
         end
       end
+
+      # A stack that shows while a Drawer is open joins the drawer's top layer.
+      # At the top it starts under the drawer's header, so the close button stays
+      # reachable; the middle and the bottom are where they always were.
+      #
+      # @param position [Symbol] select [top_start, top_center, top_end, middle_start, middle_center, middle_end, bottom_start, bottom_center, bottom_end]
+      # @param title toggle
+      def in_a_drawer(position: :top_end, title: true)
+        render_with_template(
+          template: "bali/toast_container/previews/in_a_drawer",
+          locals: { position: position.to_sym, title: title }
+        )
+      end
     end
   end
 end

@@ -1,0 +1,10 @@
+<%# The stack comes after the drawer so it connects once the drawer is open, which
+    is when a flash or a Turbo Stream toast reaches a page with one open. %>
+<%= render Bali::Drawer::Component.new(drawer_id: "toast-drawer", active: true, title: ("Meeting subjects" if title)) do %>
+  <p>Budget review</p>
+  <p>Hiring plan</p>
+<% end %>
+
+<%= render Bali::ToastContainer::Component.new(id: "drawer-toasts", position: position) do |container| %>
+  <% container.with_toast(color: :success, duration: nil) { "Subject moved to the next session." } %>
+<% end %>

@@ -5998,7 +5998,8 @@ recognises comes out as a toast; `Bali::AppLayout` renders one for you.
 - `flash` - The flash hash. `notice`/`success` render as success, `alert`/`error`/`danger`
   as error, and `warning`/`info` as themselves; any other key is ignored (default: `nil`)
 - `position` - One of `top`/`middle`/`bottom` crossed with `start`/`center`/`end`,
-  e.g. `:top_end` (default: `:bottom_end`)
+  e.g. `:top_end` (default: `:bottom_end`). In an open Drawer with a title, a top
+  position starts under the drawer's header
 - `duration` - Passed down to every toast it builds from the flash (default: `3000`)
 
 #### Alert
