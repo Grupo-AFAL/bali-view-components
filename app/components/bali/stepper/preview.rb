@@ -67,7 +67,8 @@ module Bali
       # its share of the strip widens its own column and the others give it
       # room, instead of spilling out and being cut at the strip's edge, and
       # the line still runs from circle to circle. A `min-w-*` on a step still
-      # sets that step's floor.
+      # sets that step's floor, and a strip that turns `md:steps-vertical`
+      # keeps daisyUI's vertical line.
       def narrow
         render_with_template
       end

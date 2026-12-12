@@ -270,10 +270,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   para que las etiquetas no se toquen. Cambia también lo que ya cabía: en un Stepper que no ocupa
   todo el ancho las columnas pasan de 64 a 55 px con etiquetas cortas y de 120 a 128 px con
   largas, y con más pasos de los que caben a 4rem los pasos se angostan en vez de desplazarse
-  (ocho a 320 px: de 64 a 40 px). Aplica también al `.steps-horizontal` escrito a mano.
-  **Qué hacer:** `class: "min-w-16"` en el paso conserva el mínimo de daisyUI. En afal-apps,
-  `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de cada paso y pasar
-  sus `link_to` a `href:`/`current_page:` (#1639).
+  (ocho a 320 px: de 64 a 40 px). Aplica también al `.steps-horizontal` escrito a mano, salvo si
+  lleva además un `*:steps-vertical`, que queda como lo pinta daisyUI. Un `--step-bg` propio en un
+  paso ahora pinta sólo la mitad de la línea que llega a él; la otra mitad la pinta el paso
+  anterior con `--step-next-bg`. **Qué hacer:** `class: "min-w-16"` en el paso conserva el
+  mínimo de daisyUI; el relleno se cambia con `--step-gutter`, no con `px-*`, que la línea no
+  sigue. En afal-apps, `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de
+  cada paso y pasar sus `link_to` a `href:`/`current_page:` (#1639).
 
 ### Dependencies
 

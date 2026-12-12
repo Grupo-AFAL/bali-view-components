@@ -54,6 +54,41 @@ describe('Stepper in a narrow strip', () => {
     })
   })
 
+  // Each step paints the right half of the line to the next circle, so its `--step-next-bg`
+  // has to be the colour daisyUI gives that connector on the next step's ::before
+  // (`.step-primary + .step-primary`); the `:has()` list in bali/utilities.css mirrors it.
+  it("paints the right half of each line in the next step's connector colour", () => {
+    cy.get('#narrow-stepper li.step').should(($steps) => {
+      const steps = [...$steps]
+      const css = (element, name, pseudo) => getComputedStyle(element, pseudo).getPropertyValue(name).trim()
+      const mismatched = steps.slice(0, -1).flatMap((step, index) => {
+        const half = css(step, '--step-next-bg')
+        const connector = css(steps[index + 1], '--step-bg', '::before')
+        return half === connector ? [] : [`${index}: ${half} vs ${connector}`]
+      })
+
+      expect(steps.filter(step => step.classList.contains('step-primary')), 'coloured steps').to.have.length(3)
+      expect(mismatched, 'right halves in another colour than their connector').to.deep.eq([])
+      expect(css(steps[0], '--step-line-start', '::before'), 'before the first circle').to.eq('transparent')
+      expect(css(steps.at(-1), '--step-next-bg'), 'after the last circle').to.eq('transparent')
+    })
+  })
+
+  // daisyUI's vertical line is a .5rem bar from circle to circle; these rules sit above its
+  // sublayers, so on a strip that also carries `md:steps-vertical` they would paint it as a
+  // two-tone gradient.
+  it('leaves the line of a strip that turns vertical to daisyUI', () => {
+    cy.viewport(1000, 800)
+    cy.get('#narrow-stepper-turns-vertical ul.steps').should('have.class', 'steps-horizontal')
+    cy.get('#narrow-stepper-turns-vertical li.step').should(($steps) => {
+      expect(getComputedStyle($steps[0]).gridTemplateColumns, 'turned vertical').to.match(/^40px /)
+      const lines = [...$steps].slice(1).map(step => getComputedStyle(step, '::before'))
+
+      expect(lines.map(line => line.backgroundImage), 'gradients').to.deep.eq(['none', 'none'])
+      expect(lines.map(line => line.width), 'line widths').to.deep.eq(['8px', '8px'])
+    })
+  })
+
   // The rule is zero-specificity in `@layer utilities`, so a host's `min-w-*` on the step,
   // written after it in the same layer with a class's specificity, keeps winning.
   it("leaves a step's own min-w-* in charge", () => {
