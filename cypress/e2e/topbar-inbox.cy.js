@@ -299,9 +299,8 @@ describe('Topbar inbox', () => {
     })
   })
 
-  // The reclaim #1605 narrowed: the same element moved within the page (a `data-turbo-permanent`
-  // topbar carried to the next page is one) reconnects its controller while the panel still hangs in
-  // the popper tippy left it in, and has to get it back.
+  // The reclaim #1605 narrowed: the same element moved within the page reconnects its controller
+  // while the panel still hangs in the popper tippy left it in, and has to get it back.
   it('opens again after its own element moves, the panel last left in its popper', () => {
     cy.get(trigger).click()
     cy.wait('@popover')
