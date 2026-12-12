@@ -94,7 +94,7 @@ export class SubmitOnChangeController extends Controller {
   }
 
   submitNow () {
-    if (!this.hasActionValue && !this.hasMethodValue) return this.element.requestSubmit()
+    if (!this.redirectsForm) return this.element.requestSubmit()
 
     this.placeSubmitter()
 
@@ -112,8 +112,7 @@ export class SubmitOnChangeController extends Controller {
   // since the server never renders it — the next change threw NotFoundError and sent nothing.
   // The one in a snapshot Back restores is a target already, so it is not added twice.
   placeSubmitter () {
-    if (!this.hasActionValue && !this.hasMethodValue) return
-    if (this.hasSubmitterTarget) return
+    if (!this.redirectsForm || this.hasSubmitterTarget) return
 
     this.element.append(this.createSubmitterNode())
   }
@@ -155,6 +154,10 @@ export class SubmitOnChangeController extends Controller {
     }
 
     return input
+  }
+
+  get redirectsForm () {
+    return this.hasActionValue || this.hasMethodValue
   }
 
   get formAction () {
