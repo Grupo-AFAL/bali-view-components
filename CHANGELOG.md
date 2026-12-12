@@ -298,6 +298,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **El texto de un `.label` de daisyUI pasa AA: las opciones de `radio_*`, `boolean_*` y
+  `switch_*`, su `meta:` y cada `f.label`** (#1764). daisyUI lo pinta al 60 % de su color: 4.04:1
+  en `afal` y 4.32 en `costa-norte` sobre `base-100`, 3.89 y 4.19 sobre `base-200` (AA pide 4.5).
+  `bali/utilities.css` lo sube al 70 %, con la misma mezcla sobre `currentcolor`, así que conserva
+  el tono de lo que lo rodea: queda entre 5.27 y 8.26 en los seis temas. Alcanza también la lista
+  de columnas de `DataTable` y los `.label` escritos a mano en las apps. **Qué hacer:**
+  reconstruir el CSS. Una clase de color en el elemento sigue ganando.
 - **La ayuda, el error y el contador de un `*_field` suelto miden 12 px, como en un grupo**
   (#1764). Fuera de un `.fieldset` nada les daba tamaño, y heredaban el de la página (16 px, en
   renglones de 24). Ahora llevan `text-[0.75rem]`, que fija sólo el tamaño: dentro de un grupo no

@@ -108,6 +108,15 @@ describe('muted text contrast', () => {
     'form/file/default': [
       ['file name', '[data-file-input-target="value"]', 1]
     ],
+    // daisyUI paints a `.label` at `/60` of its colour: an option measured 4.04:1 on `afal` and
+    // 4.32 on `costa-norte`, and so did the `meta:` that inherits it.
+    'form/radio/radio_group_cards?variant=default': [
+      ['option', 'label.label > span:not(.radio-meta)', 3],
+      ['meta', 'label.label > .radio-meta', 3]
+    ],
+    'form/boolean/default': [
+      ['option', 'label.label > span', 1]
+    ],
     'form/range/with_ticks': [
       ['tick', `input.range ~ ${GREY} > span`, 11]
     ],
