@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 import { confirmDialog } from '../../../assets/javascripts/bali/confirm/confirm_dialog.js'
 import { csrfParam, csrfToken } from '../../../assets/javascripts/bali/utils/csrf.js'
+import { visitReplacesPage } from '../../../assets/javascripts/bali/utils/turbo-visit.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -145,22 +146,10 @@ export class ModalController extends Controller {
   }
 
   // A snapshot keeps the panel's `open` attribute and nothing of what `showModal()` did:
-  // restored, the panel was painted open over a page that was not inert.
-  //
-  // Only for a visit that replaces the page. A refresh fires this too, with the panel open,
-  // and a morph refresh then leaves the panel alone (`_keepOpenPanelThroughMorph`); so do a
-  // frame navigation promoted to a visit, which renders nothing, and a history entry with no
-  // visit behind it (an anchor). Closing there would close the panel the reader is still using.
-  //
-  // `currentVisit`, `willRender` and `isPageRefresh` are undocumented Turbo internals (the peer
-  // range is `>=8.0.0 <9`); the «Turbo cache» specs in `modal-controller.cy.js` are the tripwire.
+  // restored, the panel was painted open over a page that was not inert. Before any other visit
+  // the panel stays on screen in use — a morph refresh leaves it alone (`_keepOpenPanelThroughMorph`).
   _closeBeforeCache = () => {
-    if (!this._panelOpen) return
-
-    const visit = window.Turbo?.navigator?.currentVisit
-    if (!visit?.willRender || visit.isPageRefresh) return
-
-    this._closeModal()
+    if (this._panelOpen && visitReplacesPage()) this._closeModal()
   }
 
   // A page morph must not touch a panel that is currently open.

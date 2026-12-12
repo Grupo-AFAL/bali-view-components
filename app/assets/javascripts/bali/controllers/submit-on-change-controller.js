@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 import debounce from 'lodash.debounce'
 import { csrfParam } from '../utils/csrf.js'
+import { visitReplacesPage } from '../utils/turbo-visit.js'
 
 /**
  * SubmitOnChange Controller
@@ -126,16 +127,9 @@ export class SubmitOnChangeController extends Controller {
   // results (#1602).
   //
   // Not on a form that saves as it changes: its value is persisted, and what it was rendered
-  // with is the stale one. And only for a visit that replaces the page — `_closeBeforeCache`'s
-  // guard in `modal/index.js`: a frame navigation promoted to a visit and a history entry with
-  // no visit behind it fire this too and leave the form on screen.
+  // with is the stale one. Nor before a visit that leaves the form on screen.
   resetBeforeCache = () => {
-    if (!this.submitsWithGet || !this.rendersWithPage) return
-
-    const visit = window.Turbo?.navigator?.currentVisit
-    if (!visit?.willRender || visit.isPageRefresh) return
-
-    this.element.reset()
+    if (this.submitsWithGet && this.rendersWithPage && visitReplacesPage()) this.element.reset()
   }
 
   get delay () {
