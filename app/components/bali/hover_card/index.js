@@ -5,6 +5,7 @@ import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-pe
 import { triggeredBeforeMount } from '../../../assets/javascripts/bali/utils/triggered-before-mount.js'
 import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
 import { keepThroughRefresh } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
+import { onMorph } from '../../../assets/javascripts/bali/utils/morph.js'
 
 // Hardcoded instead of letting `dispatch` default to `this.identifier`, so the
 // public event names stay put when a host registers this controller under a
@@ -82,7 +83,7 @@ export class HovercardController extends Controller {
     })
 
     keepThroughRefresh(this.tippy.popper)
-    this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
+    this.stopMorphing = onMorph(this, { after: this.restoreAfterMorph })
     this.triggerTarget.addEventListener('pointerdown', this.onPointerDown)
     this.triggerTarget.addEventListener('click', this.onClick)
     if (this.opensOnClick) {
@@ -138,7 +139,7 @@ export class HovercardController extends Controller {
   }
 
   disconnect () {
-    this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
+    this.stopMorphing?.()
     this.tippy?.reference.removeEventListener('pointerdown', this.onPointerDown)
     this.tippy?.reference.removeEventListener('click', this.onClick)
     if (this.tippy) this.stopListeningForKeyboard(this.tippy.reference, this.tippy.popper)
@@ -166,9 +167,7 @@ export class HovercardController extends Controller {
 
   // The morph writes the server's attributes back, and the server renders neither `is-active`
   // nor `aria-expanded`.
-  restoreAfterMorph = (event) => {
-    if (event.target !== this.element) return
-
+  restoreAfterMorph = () => {
     this.element.classList.toggle('is-active', this.tippy.state.isVisible)
     if (this.opensOnClick) this.opener?.setAttribute('aria-expanded', String(this.tippy.state.isVisible))
   }

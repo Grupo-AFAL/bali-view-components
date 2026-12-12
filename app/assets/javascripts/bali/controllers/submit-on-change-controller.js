@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus'
 import debounce from 'lodash.debounce'
 import { csrfParam } from '../utils/csrf.js'
 import { visitReplacesPage } from '../utils/turbo-visit.js'
+import { onMorph } from '../utils/morph.js'
 
 /**
  * SubmitOnChange Controller
@@ -46,13 +47,13 @@ export class SubmitOnChangeController extends Controller {
     this.submitAfterDelay = debounce(() => this.submitNow(), this.delay)
 
     this.placeSubmitter()
-    this.element.addEventListener('turbo:morph-element', this.afterMorph)
+    this.stopMorphing = onMorph(this, { after: () => this.placeSubmitter() })
     document.addEventListener('turbo:before-cache', this.resetBeforeCache)
   }
 
   disconnect () {
     document.removeEventListener('turbo:before-cache', this.resetBeforeCache)
-    this.element.removeEventListener('turbo:morph-element', this.afterMorph)
+    this.stopMorphing()
     window.cancelAnimationFrame(this.readyFrame)
     clearTimeout(this.readyTimer)
     this.submitAfterDelay.cancel()
@@ -115,11 +116,6 @@ export class SubmitOnChangeController extends Controller {
     if (this.hasSubmitterTarget) return
 
     this.element.append(this.createSubmitterNode())
-  }
-
-  // Bubbles from every node the morph touched; the form's own comes after its children.
-  afterMorph = ({ target }) => {
-    if (target === this.element) this.placeSubmitter()
   }
 
   // Turbo's snapshot keeps each control's CURRENT value (`PageSnapshot#clone`), and on a GET form

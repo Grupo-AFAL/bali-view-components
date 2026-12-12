@@ -4,6 +4,7 @@ import { topLayerHost, claimEscape } from '../../../assets/javascripts/bali/util
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { inPortaledPopup, keepThroughRefresh } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 import { focusableIn, tabExit } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { onMorph } from '../../../assets/javascripts/bali/utils/morph.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
 const VIEWPORT_PADDING = 5
@@ -47,8 +48,7 @@ export class DropdownController extends Controller {
       for (const end of PRESS_ENDS) document.addEventListener(end, this.forgetPress, true)
     }
     this.listenOn(this.element)
-    this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
-    this.element.addEventListener('turbo:morph-element', this.restoreAfterMorph)
+    this.stopMorphing = onMorph(this, { before: this.rememberMarks, after: this.restoreAfterMorph })
     if (this.popoverValue) {
       this.openOnMount = false
       // Ahead of setupPopover's `await`: tippy.js can be a chunk away, and a click in the
@@ -73,8 +73,7 @@ export class DropdownController extends Controller {
     this.stopListeningOn(this.element)
     if (this.menu) this.stopListeningOn(this.menu)
     this.menu?.removeEventListener('click', this.closeOnItem)
-    this.element.removeEventListener('turbo:before-morph-element', this.rememberMarks)
-    this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
+    this.stopMorphing()
     this.element.removeEventListener('mousedown', this.holdTriggerFocus)
     this.element.removeEventListener('click', this.handleTriggerClick, true)
     document.removeEventListener('turbo:before-render', this.keepOpenPanelOutOfMorph)
@@ -252,16 +251,13 @@ export class DropdownController extends Controller {
   // showed again through `:focus-within` with `aria-expanded="false"` (#1663); an open one
   // went back to where daisyUI hangs it, past the edge (#1697). The marks are read before the
   // wrapper is morphed, because after it they are gone.
-  rememberMarks = (event) => {
-    if (event.target !== this.element) return
-
+  rememberMarks = () => {
     this.marks = MARKS.filter((mark) => this.element.classList.contains(mark))
   }
 
   // A morph that replaces the focused item leaves the focus on `<body>`, where Escape no longer
   // reaches this menu: that is the focus leaving, and it closes like it.
-  restoreAfterMorph = (event) => {
-    if (event.target !== this.element) return
+  restoreAfterMorph = () => {
     if (this.tippy) {
       this.restorePopoverAfterMorph()
       return

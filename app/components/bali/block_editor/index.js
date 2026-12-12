@@ -1,5 +1,6 @@
 import { ReactIslandController } from '../../../frontend/bali/react-island'
 import { EXPORT_COLORS } from './constants'
+import { onMorph } from '../../../assets/javascripts/bali/utils/morph.js'
 
 // BlockNote appends an EMPTY <style> per editor to the head (its rules go in
 // through insertRule) and takes it out with `head.removeChild`. Turbo's head
@@ -121,13 +122,13 @@ export class BlockEditorController extends ReactIslandController {
     this._portals = new Set(this._portalIds())
     // On `document`: the portaled table of contents and threads panel are outside the element.
     document.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
-    this.element.addEventListener('turbo:morph-element', this._remountAfterMorph)
+    this._stopMorphing = onMorph(this, { after: this._remountAfterMorph })
     return super.connect()
   }
 
   disconnect () {
     document.removeEventListener('turbo:before-morph-element', this._keepThroughMorph)
-    this.element.removeEventListener('turbo:morph-element', this._remountAfterMorph)
+    this._stopMorphing()
     super.disconnect()
   }
 
@@ -179,9 +180,7 @@ export class BlockEditorController extends ReactIslandController {
 
   // Still loading, there is nothing to remount: the connect in flight reads the values after
   // its imports, so it mounts what the morph drew.
-  _remountAfterMorph = ({ target }) => {
-    if (target !== this.element) return
-
+  _remountAfterMorph = () => {
     this._redrawing = false
     if (!this.root) return
 
