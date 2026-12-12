@@ -707,6 +707,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`meetings/meetings/show`) y gobierno-corporativo (`processes/package_imports`). En afal-apps,
   tras un guardado fallido, `holdForSaves` no reanuda el envío pausado, y Turbo nunca lo termina:
   los refrescos de la reunión esperan hasta que la persona envíe otra vez o salga de la página.
+- **Bandeja: un vencimiento con hora cuenta su retraso hasta el `now` que recibe, y en español**
+  (#1764). `inbox_due_text(item, now)` lo medía contra el reloj e ignoraba `now`. Además Bali trae
+  ahora `es.datetime.distance_in_words`, copiado tal cual de rails-i18n 8.1: sin rails-i18n, un
+  vencimiento decía «venció hace 1 day». Las apps con rails-i18n leen el mismo texto, y las que
+  definen sus propias claves (gobierno-corporativo, garita) siguen ganando. **Qué hacer:** nada.
 
 ### Dependencies
 

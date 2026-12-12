@@ -48,7 +48,7 @@ module Bali
     # An all-day due date is late by days of the app's calendar: counted in hours since its day
     # ended, the 11th read on the 13th at 00:05 was one day late (#1611).
     def inbox_overdue_text(item, now)
-      return t("bali_view.inbox.due.overdue", time: time_ago_in_words(item.due_time)) unless item.all_day?
+      return t("bali_view.inbox.due.overdue", time: distance_of_time_in_words(item.due_time, now)) unless item.all_day?
 
       t("bali_view.inbox.due.overdue_days", count: (now.to_date - item.due_time.to_date).to_i)
     end

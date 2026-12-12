@@ -22,7 +22,9 @@ class BaliI18nScopeTest < ActiveSupport::TestCase
     es = flatten(YAML.load_file(Bali::Engine.root.join("config/locales/bali_view.es.yml"))["es"])
 
     assert_equal([], en.keys - es.keys, "claves sin traducción al español")
-    assert_equal([], es.keys - en.keys, "claves sin texto en inglés")
+    # Rails' own action_view/locale/en.yml has the English of `datetime.distance_in_words`.
+    assert_equal([], (es.keys - en.keys).reject { it.start_with?("datetime.distance_in_words.") },
+                 "claves sin texto en inglés")
   end
 
   # Rails::Engine registers config/locales with engines BEFORE the app, so the
