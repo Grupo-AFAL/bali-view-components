@@ -99,6 +99,15 @@ class BaliFormBuilderErrorAndHelpTest < FormBuilderTestCase
     assert_empty failures, "Messages with no size of their own:\n#{failures.join("\n")}"
   end
 
+  # The line that says the dictation did not happen sits in the same box as the
+  # counter, and off a bare text area it read 16px as well.
+  def test_the_dictation_status_line_carries_the_same_size
+    status = Capybara.string(builder.text_area(:synopsis, dictation: true))
+                     .find('p[data-speech-input-target="status"]', visible: :all)
+
+    assert_includes status[:class].split, Bali::FormBuilder::HtmlUtils::MESSAGE_SIZE_CLASS
+  end
+
   def test_no_message_renders_when_the_field_has_neither_help_nor_error
     html = builder.text_field(:name)
 

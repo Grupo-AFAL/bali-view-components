@@ -904,7 +904,7 @@ module Bali
       def dictation_status(dictating)
         return unless dictating
 
-        @template.render(Bali::Dictation::Component.new(part: :status))
+        @template.render(Bali::Dictation::Component.new(part: :status, status_class: MESSAGE_SIZE_CLASS))
       end
 
       # A family that cannot wire the control as the dictation's subject must not paint a mic.
