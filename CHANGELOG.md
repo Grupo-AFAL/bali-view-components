@@ -133,6 +133,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   como atributo `disabled` del `<a>`, que no significa nada en una liga (ninguna app lo pasa hoy).
   En afal-apps, `td_flow/initiatives/_tabs.html.erb` puede cambiar sus clases, `aria-*`,
   `"title"` y el `span` oculto por `disabled: true, disabled_reason:`.
+- **`FilterForm`: `formerly:` declara las llaves anteriores de un filtro renombrado** (#1608). Una
+  vista guardada, la memoria de filtros o una liga con la llave vieja listaban todo, en silencio y
+  con el nombre de la vista en «Vistas». Con `filter_attribute :owner_id, formerly: :assignee_id`
+  (o `formerly:` en un hash de `available_attributes` o de `simple_filters:`), las condiciones del
+  panel y las llaves de un filtro simple escritas con la llave vieja se aplican, se pintan y se
+  comparan con la nueva. Va donde el panel lee el atributo: en un form que sobrescribe
+  `available_attributes`, en ese hash. Guía: «Renaming a filter's key». **Qué hacer:** nada; las
+  apps que renombraron llaves pueden cambiar sus sobrescrituras de métodos privados por
+  `formerly:`. En afal-apps, `TDFlow::InitiativesFilterForm` lo pone en el hash de
+  `effective_program_id` de su `available_attributes` (no en su `filter_attribute`, que es
+  `advanced: false`) y borra su `normalize_groupings`; su `status_chosen?` sigue funcionando con
+  el de Bali, que conserva las llaves de estado. `Finance::Terminals::RestaurantsFilterForm`
+  cambia sus tres métodos por `formerly: :vigencia` en `filter_attribute :register_status`.
 - **`FeedbackWidget` se abre directo en un reporte: `report_param:` y `bali:feedback:open`**
   (#1618). Con `report_param: "retroalimentacion"`, una página cuya dirección trae
   `?retroalimentacion=42` abre el panel en `{opina_url}/embed/feedback_posts/42` y quita el
@@ -475,6 +488,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mínimo de daisyUI; el relleno se cambia con `--step-gutter`, no con `px-*`, que la línea no
   sigue. En afal-apps, `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de
   cada paso y pasar sus `link_to` a `href:`/`current_page:` (#1639).
+- **`FilterForm`: un atributo plano que el form ya no declara, guardado en la memoria de filtros,
+  ya no da 500** (#1701). Con la memoria prendida, abrir el listado sin parámetros daba
+  `ActiveModel::UnknownAttributeError` en cada navegador que la tuviera guardada, sin salida desde
+  la página. Ahora esa llave no es filtro, igual que en una vista guardada. **Qué hacer:** nada;
+  afal-apps puede retirar el `attribute :without_responsible` con su writer vacío de
+  `Finance::Terminals::DistrictsFilterForm`.
+- **`FilterForm`: un rango de fechas que no se puede leer ya no da 500** (#1601). Escritos a mano en
+  la URL, `?q[created_at]=basura` y un mes 13 hacían tronar `Bali::Types::DateRangeValue#cast`, y
+  `2026-01-01..basura` filtraba desde enero; ahora los tres regresan `nil`, y el `FilterForm` los
+  trata como sin filtro: ni filtra, ni cuenta, ni se pinta (en un filtro simple tampoco se guarda
+  en la memoria), y una memoria o vista guardada que ya lo tenga abre el listado completo.
+  **Qué hacer:** nada; afal-apps puede retirar el `initialize` de
+  `Communications::ArchiveFilterForm` que quitaba el rango antes de `super`.
+- **`SavedViews`: un atajo o una vista guardada sobre un atributo tipado del `FilterForm` ya se
+  marca activo** (#1607). Con `attribute :x, :boolean` (o `:integer`, `:date`), la URL del atajo
+  traía `"1"` y el form tenía `true`, así que «Vistas» nunca lo nombraba; una vista guardada con una
+  fecha tampoco, porque el jsonb la regresa como texto. Ahora los dos lados se comparan con el tipo
+  de cada atributo. **Qué hacer:** nada; un atributo que se dejó sin tipo sólo para que su atajo
+  se marcara (afal-apps, `with_overdue_interviews` en `TDFlow::InitiativesFilterForm`) ya puede
+  tiparse.
 
 ### Dependencies
 
