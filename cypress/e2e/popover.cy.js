@@ -81,6 +81,21 @@ describe('Popover', () => {
       })
     })
 
+    it('drops an open queued before Tippy loads when close() comes first', () => {
+      cy.get('#condition-picker').then($el => {
+        const popover = $el[0].ownerDocument.defaultView.Stimulus.getControllerForElementAndIdentifier($el[0], 'popover')
+        // Back to before `setup()` resolved, where `open()` from a host only queues.
+        popover.tippy.destroy()
+        popover.tippy = null
+        popover.open($el[0].ownerDocument.querySelector('[aria-controls="condition-picker"]'))
+        popover.close()
+        return popover.setup()
+      })
+
+      panel().should('not.be.visible')
+      cy.get('@events').should('have.length', 0)
+    })
+
     it('says which trigger opened it and why it closed', () => {
       chip(0).click()
       panel().should('be.visible')
@@ -158,12 +173,107 @@ describe('Popover', () => {
     })
   })
 
+  // A refresh visits with `shouldCacheSnapshot: false`, so `turbo:before-cache` never closes the
+  // panel first, and the server's markup is a closed popover.
+  describe('through a morph', () => {
+    const rowButton = n => cy.get('[aria-controls="line-people"]').eq(n)
+    const refresh = () => cy.window().then(win => {
+      // Control: an attribute the server's markup does not carry, gone only if the morph ran.
+      win.document.body.setAttribute('data-morph-probe', '1')
+      win.__morphed = false
+      win.addEventListener('turbo:morph', () => { win.__morphed = true }, { once: true })
+      win.Turbo.renderStreamMessage('<turbo-stream action="refresh" method="morph"></turbo-stream>')
+    }).then(() => {
+      cy.window().its('__morphed', { timeout: 15000 }).should('equal', true)
+      cy.get('body').should('not.have.attr', 'data-morph-probe')
+    })
+
+    it('leaves the open panel, and its trigger, as they were', () => {
+      cy.visit('/bali/popover/shared_menu')
+      mounted('line-people')
+      rowButton(4).click()
+      cy.get('[data-popover-demo-target="line"]').should('have.text', 'Line 5')
+
+      refresh()
+
+      panel().should('be.visible')
+      cy.get('[data-popover-demo-target="line"]').should('have.text', 'Line 5')
+      rowButton(4).should('have.attr', 'aria-expanded', 'true')
+      cy.contains('.popover-panel button', 'Luis Pérez').click()
+      cy.get('[data-popover-demo-target="result"]').should('have.text', 'Line 5 → Luis Pérez')
+      panel().should('not.be.visible')
+
+      refresh()
+
+      rowButton(7).click()
+      panel().should('be.visible')
+      cy.get('[data-popover-demo-target="line"]').should('have.text', 'Line 8')
+    })
+  })
+
+  // SlimSelect hangs its list off `<body>` and takes the focus into its search box, and flatpickr
+  // hangs its calendar there, as in dropdown-controller.cy.js (#1609).
+  describe('with a form', () => {
+    const select = 'select[name="form_record[select][]"]'
+
+    it('stays open while its SlimSelect and its datepicker are used', () => {
+      const slimMounted = () => cy.get(select).should($s => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+      cy.visit('/bali/popover/with_form')
+      mounted('filter-form')
+      // Opened while the parked SlimSelect is still mounting, the stale instance it destroys
+      // takes `slim` and `aria-hidden` off the live one's <select>: slim-select-controller's race.
+      slimMounted()
+      cy.get('[aria-controls="filter-form"]').click()
+      // The panel moves into tippy's positioner on the open, and the widgets in it mount again.
+      slimMounted()
+      cy.get('#form_record_date').should($i => expect($i[0]._flatpickr, 'flatpickr mounted').to.exist)
+
+      cy.get('.popover-panel .ss-main').click()
+      panel().should($panel => {
+        expect($panel.is(':visible'), 'the panel open').to.equal(true)
+        const focused = $panel[0].ownerDocument.activeElement
+        expect(focused.matches('.ss-content .ss-search input'), 'the focus in its search').to.equal(true)
+      })
+      cy.get('.ss-content.ss-open').contains('.ss-option', 'Comedy').click()
+      cy.get(select).should($s => {
+        expect([...$s[0].selectedOptions].map(o => o.text)).to.deep.equal(['Comedy'])
+      })
+      panel().should('be.visible')
+
+      cy.get('#form_record_date + input').click()
+      cy.get('.flatpickr-calendar.open .flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)').eq(14).click()
+      cy.get('#form_record_date').should('not.have.value', '')
+      panel().should('be.visible')
+    })
+  })
+
   describe('inside a modal', () => {
-    it('opens against its trigger, and Escape closes the panel before the modal', () => {
+    beforeEach(() => {
       cy.visit('/bali/popover/in_modal')
       cy.contains('button', 'Open modal').click()
       cy.get('dialog[open]').should('be.visible')
       mounted('modal-people')
+    })
+
+    it('closes when the focus leaves for a control that is not a trigger', () => {
+      cy.document().then(doc => {
+        const seen = []
+        doc.addEventListener('bali:popover:closed', e => seen.push([e.detail.anchor, e.detail.reason]))
+        cy.wrap(seen).as('closed')
+      })
+      cy.get('[aria-controls="modal-people"]').eq(0).as('trigger').click()
+      panel().should('be.visible')
+      cy.contains('.popover-panel button', 'Ana García López').focus()
+
+      cy.get('dialog[open] [data-action="modal#close"]').first().focus()
+
+      panel().should('not.be.visible')
+      cy.get('@trigger').then($trigger => {
+        cy.get('@closed').should('deep.equal', [[$trigger[0], 'focusout']])
+      })
+    })
+
+    it('opens against its trigger, and Escape closes the panel before the modal', () => {
       cy.get('[aria-controls="modal-people"]').eq(1).as('trigger').click()
 
       // Popper keeps it inside the modal's box, so it may flip above or shift sideways; it stays

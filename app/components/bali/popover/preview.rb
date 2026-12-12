@@ -27,10 +27,18 @@ module Bali
       # Text Selection
       # --------------
       # The host hands `open()` the selection's `Range`: select words of a line and the action
-      # floats under them, follows them when the box scrolls, and Tab reaches it
-      # while the selection is there. A press on it keeps the selection.
+      # floats under them, follows them when the box scrolls, and Tab from the words goes into
+      # it, past the line's own buttons. A press on it keeps the selection.
       def text_selection
         render_with_template
+      end
+
+      # With A Form
+      # -----------
+      # SlimSelect's list and the datepicker's calendar hang off `<body>`, outside the panel:
+      # choosing in them, or typing in SlimSelect's search, leaves the panel open.
+      def with_form
+        render_with_template(locals: { model: form_record })
       end
 
       # In A Modal

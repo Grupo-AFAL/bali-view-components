@@ -3,6 +3,7 @@ import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
+import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // Hardcoded, as in HoverCard: the event names stay put under another identifier.
 const EVENT_PREFIX = 'bali:popover'
@@ -29,6 +30,8 @@ export class PopoverController extends Controller {
     this.panel = this.panelTarget
     document.addEventListener('click', this.onDocumentClick, true)
     document.addEventListener('keydown', this.onDocumentKeydown)
+    document.addEventListener('turbo:before-morph-element', this.keepOpenThroughMorph)
+    document.addEventListener('turbo:before-morph-attribute', this.keepOpenThroughMorph)
     this.element.addEventListener('keydown', this.onKeydown)
     this.element.addEventListener('focusout', this.onFocusOut)
     this.element.addEventListener('mousedown', this.onMousedown)
@@ -69,6 +72,8 @@ export class PopoverController extends Controller {
   disconnect () {
     document.removeEventListener('click', this.onDocumentClick, true)
     document.removeEventListener('keydown', this.onDocumentKeydown)
+    document.removeEventListener('turbo:before-morph-element', this.keepOpenThroughMorph)
+    document.removeEventListener('turbo:before-morph-attribute', this.keepOpenThroughMorph)
     this.element.removeEventListener('keydown', this.onKeydown)
     this.element.removeEventListener('focusout', this.onFocusOut)
     this.element.removeEventListener('mousedown', this.onMousedown)
@@ -86,7 +91,8 @@ export class PopoverController extends Controller {
 
   // Opens the panel next to `anchor` (an element or a Range), or moves it there when it is open.
   // `focus` moves the focus into the panel, as a trigger opened from the keyboard does. The same
-  // anchor again only places it again: a selection being dragged out is one Range that changes.
+  // anchor again only places it again. Chromium hands out a new Range on every `selectionchange`,
+  // so a selection being dragged out says `opened` once per Range, measured six in one drag.
   open (anchor, { focus = false } = {}) {
     if (!this.tippy) {
       this.pending = [anchor, { focus }]
@@ -113,15 +119,11 @@ export class PopoverController extends Controller {
 
   // `reason` reaches `bali:popover:closed`; called as an action (`popover#close`), it is `close`.
   close (reason) {
-    if (!this.isOpen || this.closing) return
+    this.pending = null
+    if (!this.isOpen) return
 
     this.reason = typeof reason === 'string' ? reason : 'close'
-    this.closing = true
-    try {
-      this.tippy.hide()
-    } finally {
-      this.closing = false
-    }
+    this.tippy.hide()
   }
 
   onShow = () => {
@@ -183,7 +185,7 @@ export class PopoverController extends Controller {
     // Over a selection, a press elsewhere changes the selection, and the host decides from that:
     // the click that ends dragging out a selection would close the panel it just opened.
     if (!this.isOpen || !(this.anchor instanceof window.Element)) return
-    if (this.element.contains(event.target)) return
+    if (this.owns(event.target)) return
 
     this.close('outside')
   }
@@ -234,7 +236,7 @@ export class PopoverController extends Controller {
     if (!this.isOpen || !this.panel.contains(event.target)) return
 
     const to = event.relatedTarget
-    if (!to || this.element.contains(to) || this.triggerOf(to)) return
+    if (!to || this.owns(to) || this.triggerOf(to)) return
     if (this.anchor instanceof window.Element && this.anchor.contains(to)) return
 
     this.close('focusout')
@@ -244,6 +246,21 @@ export class PopoverController extends Controller {
   // selection goes. A press on a `<button>` does not; one on the panel's padding did, measured.
   onMousedown = event => {
     if (this.anchor && !(this.anchor instanceof window.Element) && !event.target.closest(TEXT_ENTRY)) event.preventDefault()
+  }
+
+  // A morph writes the server's closed popover over the open one: the panel left behind in a
+  // positioner tippy still shows, and `aria-expanded="false"` on the trigger it stands next to.
+  // Closed, the next refresh brings both in line, as for Modal's panel.
+  keepOpenThroughMorph = event => {
+    if (!this.isOpen) return
+    if (event.target === this.element) event.preventDefault()
+    if (event.target === this.anchor && event.detail.attributeName === 'aria-expanded') event.preventDefault()
+  }
+
+  // SlimSelect's list and flatpickr's calendar hang off <body>: a press there, or the focus going
+  // into SlimSelect's search box, is still the panel's.
+  owns (node) {
+    return this.element.contains(node) || Boolean(node?.closest?.(PORTALED_POPUPS))
   }
 
   triggerOf (node) {
