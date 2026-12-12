@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`FilterForm`: un atributo plano que el form ya no declara, guardado en la memoria de filtros,
+  ya no da 500** (#1701). Con la memoria prendida, abrir el listado sin parámetros daba
+  `ActiveModel::UnknownAttributeError` en cada navegador que la tuviera guardada, sin salida desde
+  la página. Ahora esa llave no es filtro, igual que en una vista guardada. **Qué hacer:** nada;
+  afal-apps puede retirar el `attribute :without_responsible` con su writer vacío de
+  `Finance::Terminals::DistrictsFilterForm`.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

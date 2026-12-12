@@ -540,9 +540,13 @@ module Bali
         )
       end
 
-      # The same values a panel condition takes, from every source above (#1346, #1351).
+      # The same values a panel condition takes, from every source above (#1346, #1351). The
+      # filter memory hands back what an older version of the form declared, and ActiveModel
+      # raises on a key it no longer does (#1701).
       @search_value = nil unless queryable_value?(@search_value)
-      attributes = attributes.select { |key, value| queryable_condition?(key.to_s, value) }
+      attributes = attributes.select do |key, value|
+        self.class.attribute_names.include?(key.to_s) && queryable_condition?(key.to_s, value)
+      end
 
       # Last, after persistence — see {GroupByConfiguration#apply_default_group_by} (#1156).
       apply_default_group_by
