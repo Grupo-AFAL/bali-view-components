@@ -1,0 +1,11 @@
+<div class="flex items-center gap-2">
+  <%= render Bali::Button::Component.new(name: 'Correct', icon: 'check', href: '/lookbook/verdict', method: :delete,
+                                         style: :outline, size: :sm, responsive: false, id: 'verdict-confirmed',
+                                         aria: { pressed: true },
+                                         data: { turbo_confirm: 'Remove the verdict?', bali_confirm_variant: 'warning' }) %>
+  <%= render Bali::Button::Component.new(name: 'Wrong', icon: 'x', href: '/lookbook/verdict', method: :patch,
+                                         params: { verdict: 'rejected' }, style: :outline, size: :sm, responsive: false,
+                                         id: 'verdict-rejected', aria: { pressed: false }) %>
+  <%= render Bali::Button::Component.new(name: 'Yes, it is Ana', href: '/lookbook/voice_names', method: :post,
+                                         params: { person_id: 7 }, variant: :primary, size: :sm, id: 'name-voice') %>
+</div>

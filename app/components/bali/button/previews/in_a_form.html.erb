@@ -1,0 +1,11 @@
+<%= form_with(url: '/lookbook/noop', id: 'record-form', data: { turbo: false }, builder: Bali::FormBuilder) do |form| %>
+  <%= form.text_group :title %>
+  <%= render Bali::Button::Component.new(name: 'Back to automatic', href: '/lookbook/health', method: :patch,
+                                         params: { project: { clear: '1' } }, in_form: true, style: :outline,
+                                         size: :sm, id: 'health-to-auto',
+                                         data: { turbo_confirm: 'Return the health to automatic?' }) %>
+  <%= form.text_group :notes %>
+  <div class="mt-4">
+    <%= render Bali::Button::Component.new(name: 'Save', variant: :primary, type: :submit) %>
+  </div>
+<% end %>

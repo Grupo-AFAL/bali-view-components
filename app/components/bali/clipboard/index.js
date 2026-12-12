@@ -6,7 +6,9 @@ export class ClipboardController extends Controller {
     successDuration: {
       type: Number,
       default: 2000
-    }
+    },
+    // Clipboard::Component's `value:`.
+    value: String
   }
 
   connect () {
@@ -18,7 +20,13 @@ export class ClipboardController extends Controller {
   copy (event) {
     event.preventDefault()
 
-    navigator.clipboard.writeText(this.sourceTarget.innerText).then(() => this.copied())
+    navigator.clipboard.writeText(this.text).then(() => this.copied())
+  }
+
+  // The source is read through innerText, which follows its CSS: the `truncate` it wears
+  // turns a line break into a space. `value` is copied as written.
+  get text () {
+    return this.hasValueValue ? this.valueValue : this.sourceTarget.innerText
   }
 
   copied () {

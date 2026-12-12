@@ -94,6 +94,25 @@ class InboxRequestTest < ActionDispatch::IntegrationTest
     assert_select ".bali-inbox-notice-message", 1
   end
 
+  def test_a_notices_page_past_the_end_links_back_to_the_last_page
+    3.times { |n| released(message: "Notice #{n}") }
+    get "/inbox", params: { tab: "notices", page: 5 }
+    assert_select "nav[aria-label=?] a", I18n.t("bali_view.inbox.notices.pages"), 1
+    assert_select "nav a[href=?]", "/inbox?page=1&tab=notices"
+
+    18.times { |n| released(message: "More #{n}") }
+    get "/inbox", params: { tab: "notices", page: 9 }
+    assert_select "nav a[href=?]", "/inbox?page=2&tab=notices"
+    assert_select "nav a[href=?]", "/inbox?page=8&tab=notices", 0
+  end
+
+  def test_a_notices_page_past_the_end_has_no_range
+    3.times { |n| released(message: "Notice #{n}") }
+    get "/inbox", params: { tab: "notices", page: 5 }
+    assert_select ".bali-inbox-notices-header > span", text: ""
+    assert_no_match(/\d+–\d+ /, css_select(".bali-inbox-notices-header").text)
+  end
+
   def test_item_renders_the_detail_and_marks_its_folded_notice_read
     write = task("Write")
     notice = assigned(write)

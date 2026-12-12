@@ -142,6 +142,11 @@ module Bali
           @notice_total = scope.count
           @notices = scope.recent.includes(:actor).offset((@page - 1) * PER_PAGE).limit(PER_PAGE).to_a
           @unread_count = unread_notices.count
+          # Pagy's rule, not `@page - 1`: a page past the end (`?page=9` of 21) points back to the
+          # last page, and that link is the only way back from it (#1615).
+          last_page = [ @notice_total.fdiv(PER_PAGE).ceil, 1 ].max
+          @previous_page = [ @page - 1, last_page ].min if @page > 1
+          @next_page = @page + 1 if @page < last_page
         end
 
         # The popover's numbers are live, so they also become the icon's: the badge frame the

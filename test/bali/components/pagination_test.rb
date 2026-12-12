@@ -36,6 +36,13 @@ class BaliPaginationComponentTest < ComponentTestCase
     assert_no_selector("nav")
   end
 
+  # #1615: the page past the end of a one-page list renders empty; « is how you get back.
+  def test_renders_the_way_back_from_an_out_of_range_page_of_a_one_page_list
+    out_of_range = Pagy::Offset.new(count: 3, page: 5, limit: 25)
+    render_inline(Bali::Pagination::Component.new(pagy: out_of_range, url: "/movies"))
+    assert_selector("a.join-item[href='/movies?page=1']", text: "«")
+  end
+
   def test_disables_previous_button_on_first_page
     first_page = Pagy::Offset.new(count: 100, page: 1, limit: 10)
     render_inline(Bali::Pagination::Component.new(pagy: first_page))
