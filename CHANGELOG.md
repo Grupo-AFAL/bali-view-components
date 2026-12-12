@@ -164,9 +164,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parámetro de la dirección, también del registro de Turbo. Se lee en cada `turbo:load`, así que
   funciona desde el `open_item` y el `open_notice` de la bandeja, que redirigen. En una carga
   completa el panel se abre en el `load` de la página, no en el primer cuadro, y eso pide el
-  bundle como `type: "module"` (o `defer`), como lo cargan todas las apps. Un formulario en un
-  drawer o modal cuya respuesta es una página entera no lo abre: el parámetro se queda en la
-  dirección y al recargar sí abre. El id sólo admite letras, números, `_` y `-`. Desde
+  bundle como `type: "module"` (o `defer`), como lo cargan todas las apps. También lo abre un
+  drawer o modal cuya respuesta es una página entera con esa dirección. El id sólo admite letras,
+  números, `_` y `-`. Desde
   JavaScript, `bali:feedback:open` en `document` con `detail: { report: 42 }` hace lo mismo; sin
   `report`, abre la lista. Sin la opción nada cambia, y el `src` del `iframe` se sigue asignando
   dentro del clic del `trigger`. **Qué hacer:** nada; afal-apps puede pasar
@@ -529,6 +529,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   conviene que siga con su envío nativo: no guarda nada, y `drawer#submit` toma todo 200 como
   guardado (emite `bali:modal:success` y, con `data-turbo="true"`, cierra el cajón). Sólo queda
   vieja la razón que da el comentario de `reported_terminals/_form`.
+- **`Modal`/`Drawer`: el `turbo:load` de una respuesta de página entera llega a la página nueva**
+  (#1764). Cuando un disparador o un envío terminaba en una redirección, Bali cambiaba el `<body>`
+  y disparaba `turbo:load` en el mismo turno, antes de que Stimulus conectara los controladores
+  nuevos y desconectara los viejos: lo oían los de la página que se iba. Ahora llega después,
+  como tras una visita de Turbo. **Qué hacer:** nada. Los listeners de `turbo:load` de las apps
+  (gobierno-corporativo, `glossary_tooltips` y `package_uploads`; afal-apps,
+  `feedback-widget-opener`) ahora trabajan sobre la página nueva.
 - **`Modal`/`Drawer`: abrir uno cuyo primer campo es una fecha ya no abre el calendario**
   (#1610). El panel enfocaba ese campo y flatpickr abría el calendario donde estaba el campo en ese
   momento: con el cajón todavía entrando, fuera de la ventana (x ≈ 1460 a 1280 px), y a 390 px la

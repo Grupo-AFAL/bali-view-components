@@ -108,6 +108,25 @@ describe('modal history', () => {
     cy.then(() => expect(errors, 'uncaught errors').to.deep.equal([]))
   })
 
+  // What a Turbo visit gives every `turbo:load` listener: the page it announces, with its
+  // controllers connected and the old page's gone. Fired in the swap's own tick, the event
+  // reached the outgoing controllers and none of the incoming ones.
+  it('fires turbo:load once the controllers of the page it swaps in are connected', () => {
+    cy.window().then((win) => {
+      win.document.addEventListener('turbo:load', () => {
+        win.__atLoad = {
+          drawerConnected: Boolean(win.Stimulus.getControllerForElementAndIdentifier(win.document.body, 'drawer')),
+          outgoingControllers: win.Stimulus.controllers.filter((controller) => !controller.element.isConnected).length
+        }
+      }, { once: true })
+    })
+
+    cy.get('#redirecting-trigger').click()
+    cy.get('#modal-redirect-landing').should('exist')
+
+    cy.window().its('__atLoad').should('deep.equal', { drawerConnected: true, outgoingControllers: 0 })
+  })
+
   it('connects the overlay controllers of the page it swaps in', () => {
     cy.visit(`${appOrigin}/modal_redirect/bare`)
     cy.window().then((win) => { win.__cySurvivesSwap = true })

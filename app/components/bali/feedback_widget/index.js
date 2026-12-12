@@ -109,12 +109,8 @@ export class FeedbackWidgetController extends Controller {
   // panel and all. A full page load fires it at readyState `complete`, after this connects,
   // as long as the bundle loads as a module or `defer`: a blocking script lets Turbo fire it
   // at `interactive`, before Stimulus has connected anything.
-  //
-  // Not from a widget already out of the page: a drawer or modal whose response is a whole
-  // page swaps the body and fires `turbo:load` before Stimulus has disconnected this one or
-  // connected its replacement. Left alone, the parameter is there for a reload.
   openReportFromAddress = () => {
-    if (!this.reportParamValue || !this.element.isConnected) return
+    if (!this.reportParamValue) return
 
     const address = new URL(window.location.href)
     const report = address.searchParams.get(this.reportParamValue)

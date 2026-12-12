@@ -6747,9 +6747,8 @@ The address is read on every `turbo:load`, which is when a Turbo visit that foll
 like the inbox's `open_item`, shows its final address. On a full page load that is the page's
 `load`, not its first frame, and it requires the bundle to load as `type: "module"` (or
 `defer`), as every fleet app does: with a blocking script Turbo fires it before Stimulus has
-connected the widget. A form in a drawer or modal whose response is a whole page at such an
-address does not open the panel: Bali swaps the body and fires `turbo:load` before the new
-widget has connected, so the parameter stays in the address and a reload opens the report.
+connected the widget. A drawer or modal whose response is a whole page at such an address opens
+it too: Bali swaps the body in and fires `turbo:load` once the new widget has connected.
 
 From script, the same is
 `document.dispatchEvent(new CustomEvent('bali:feedback:open', { detail: { report: 42 } }))`;

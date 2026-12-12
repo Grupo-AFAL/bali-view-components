@@ -762,7 +762,11 @@ export class ModalController extends Controller {
       // `Turbo.session.view.cacheSnapshot()`, which is private and not exposed on
       // `window.Turbo`. Accepted as a minor cost on an infrequent path; the spec
       // pins the count so a change that makes it worse fails loudly.
-      window.Turbo.session.pageBecameInteractive()
+      //
+      // It also fires `turbo:load`, so not in this tick: Stimulus hears the swap in the
+      // MutationObserver's microtask, queued by `replaceWith` ahead of this one. Called
+      // directly, the event reached the outgoing page's controllers and none of the new one's.
+      queueMicrotask(() => window.Turbo.session.pageBecameInteractive())
     } else {
       history.pushState({}, title, url)
     }
