@@ -208,11 +208,10 @@ module Bali
       # table scrolls, instead of centring on the whole table — off the screen at 390px
       # (#1696). Open it at a phone width.
       # @param custom toggle
-      # @param sticky_headers toggle
-      def empty_wider_than_the_screen(custom: false, sticky_headers: false)
+      def empty_wider_than_the_screen(custom: false)
         render_with_template(
           template: 'bali/table/previews/empty_wider_than_the_screen',
-          locals: { headers: WIDE_HEADERS, custom: custom, sticky_headers: sticky_headers }
+          locals: { headers: WIDE_HEADERS, custom: custom }
         )
       end
 

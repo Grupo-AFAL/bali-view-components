@@ -241,6 +241,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`Table(sticky_headers:)` queda deprecado y no hace nada** (#1764). Nunca pegó el encabezado:
+  sus clases llegaban al DOM escapadas dos veces (`[&amp;_thead_tr]:sticky`), y hacerlo funcionar
+  obliga a elegir entre una tabla ancha que desborda la página y un encabezado que deja filas a la
+  vista encima de él. Avisa por `Bali.deprecator` y sale en 4.0; la constante `STICKY_CLASSES` sale
+  ya. **Qué hacer:** quitar `sticky_headers:`; nadie lo usa.
 - **Un `Bali::Link` con `disabled: true` se anuncia como enlace no disponible** (#1764). Sale con
   `role="link"` y `aria-disabled="true"`: sin `href` un `<a>` no tiene rol y `disabled` no es
   atributo suyo, así que el lector de pantalla leía sólo el texto. Se ve igual. **Qué hacer:**

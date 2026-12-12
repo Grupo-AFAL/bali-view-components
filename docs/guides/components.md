@@ -2247,9 +2247,6 @@ Caveats:
 - **Zebra striping shifts.** `table-zebra` stripes by `:nth-child`, so injected
   header rows offset the alternating background of the data rows. This is
   cosmetic and expected.
-- **Group headers are not sticky.** They scroll with the table body even when
-  `sticky_headers: true` (which only pins the `<thead>`), so the two never
-  overlap.
 - Rows given `group: nil` (or with no `group:` while other rows have one) are
   collected under a localized "Ungrouped" header (i18n
   `bali_view.table.ungrouped`) — or under the name `group_label:` gives it (below).
