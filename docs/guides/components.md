@@ -4722,13 +4722,15 @@ yours: the classes on it have to be in your Tailwind build, as anything in your 
       } } %>
 ```
 
-A refresh of the page that arrives while a submission to the page is asking waits for the
-answer, since its visit would stop that submission: it comes right after a cancel, after the
-submission once it succeeds, and never after a 422, whose errors it would erase. An answer that
-is a page of its own (a redirect) needs no refresh after it. Several refreshes in that time
-come as one. A form in a `<turbo-frame>` is not stopped by a visit, so its refresh is not held:
-the page morphs under the open dialog, which stays, and accepting sends the form as it was when
-Turbo asked.
+A visit to the page stops a submission to the page that is asking or on its way, so from the
+question until that submission ends a refresh of the page waits: it comes right after a cancel,
+after the submission once it succeeds, and never after a 422, whose errors it would erase. An
+answer that is a page of its own (a redirect) needs no refresh after it. Several refreshes in
+that time come as one. Any visit to the same URL waits, a `Turbo.visit(location.href, { action:
+"replace" })` included, and comes back as `Turbo.session.refresh`. A form that submits to a
+`<turbo-frame>` is not stopped by a visit, so its refresh is not held: the page morphs under the
+open dialog, which stays, and accepting sends the form as it was when Turbo asked. A form inside
+a frame that submits to the page (`data-turbo-frame="_top"`) is a submission to the page.
 
 A button the trigger leaves unlabelled reads **Aceptar**/**Cancelar** under
 `<html lang="es">` (or any `es-*`) and **OK**/**Cancel** under any other
