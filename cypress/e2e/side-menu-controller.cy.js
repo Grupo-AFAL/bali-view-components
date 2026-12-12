@@ -146,6 +146,46 @@ describe('SideMenuComponent', () => {
     })
   })
 
+  // #1606 — a fixed sidebar leaves the page nothing to scroll, so the open list has to end inside
+  // the window and scroll within itself. 600 px is shorter than the 24rem cap leaves room for under
+  // the second level, which is what the measured room is for.
+  ;[false, true].forEach((collapsed) => {
+    context(`a switcher with more options than fit under it${collapsed ? ', on the collapsed rail' : ''}`, () => {
+      const details = () => cy.get('.menu-switcher > details').last()
+      const list = () => details().find('.dropdown-content')
+
+      beforeEach(() => {
+        cy.viewport(1280, 600)
+        cy.visit('/bali/side_menu/with_stacked_switchers?fixed=true&extra_options=12')
+        if (collapsed) cy.get('.side-menu-component').then($el => $el.addClass('is-collapsed'))
+        details().find('summary').click()
+        details().should('have.attr', 'open')
+      })
+
+      it('ends inside the window, in one column', () => {
+        list().should(($list) => {
+          const panel = $list[0]
+          expect(panel.getAnimations(), 'transitions settled').to.have.length(0)
+          const lefts = [...panel.querySelectorAll(':scope > li')].map((li) => Math.round(li.getBoundingClientRect().left))
+          expect(panel.getBoundingClientRect().bottom, 'bottom of the list').to.be.at.most(panel.ownerDocument.defaultView.innerHeight)
+          expect(new Set(lefts).size, 'columns').to.equal(1)
+          expect(panel.scrollWidth, 'sideways overflow').to.be.at.most(panel.clientWidth)
+        })
+      })
+
+      it('scrolls to its last option, which the pointer can reach', () => {
+        list().then(($list) => { $list[0].scrollTop = $list[0].scrollHeight })
+        list().should(($list) => {
+          const panel = $list[0]
+          const last = panel.querySelector(':scope > li:last-child')
+          const { left, right, top, bottom } = last.getBoundingClientRect()
+          const hit = panel.ownerDocument.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+          expect(hit?.closest('li'), 'what is under the last option').to.equal(last)
+        })
+      })
+    })
+  })
+
   context('mobile drawer', () => {
     const trigger = () =>
       cy.get('button[data-controller~="side-menu-trigger"]').filter(':visible').first()

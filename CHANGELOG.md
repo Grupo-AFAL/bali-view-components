@@ -28,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`SideMenu`: la lista de un selector que no cabe en la pantalla se desplaza dentro de sí
+  misma** (#1606). En un menú lateral `fixed: true` la página no tiene nada que desplazar, y las
+  opciones que quedaban bajo el borde de la ventana no se alcanzaban (costa-norte, el selector
+  «Integración» con 8 opciones). Ahora la lista mide a lo más 24rem o lo que queda de ventana bajo
+  ella, lo que sea menor, y se desplaza; vale para el selector de módulos y para cada
+  `with_switcher`, también en el riel colapsado. **Qué hacer:** costa-norte puede quitar su regla
+  `.menu-switcher .dropdown-content` de `app/assets/tailwind/application.css`; mientras siga, su
+  tope de `min(60vh, 24rem)` gana sobre el de Bali.
 - **`Topbar::Inbox`: el ícono vuelve a abrir después de un refresco por morph que lo dibuja de
   nuevo** (#1605). Cuando el morph no puede conservar el elemento del ícono, arma uno nuevo y le
   pasa el panel por su id; el controlador del elemento viejo, al desconectarse, se lo llevaba de

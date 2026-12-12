@@ -16,6 +16,9 @@ const BOOTING_ATTRIBUTE = 'data-side-menu-booting'
 // an exclusive `<details name>` would need Safari 17.2+ and would tie together the
 // selectors of two side menus on one page.
 const SWITCHER = '.menu-switcher > details'
+// Read by ./index.css as the open panel's height cap. 8px is the gap left under it.
+const SWITCHER_ROOM_PROPERTY = '--bali-switcher-room'
+const SWITCHER_ROOM_GUTTER = 8
 
 // The scrolling half of the sidebar, and the one link inside it that points at the page
 // you are on. Both are emitted by this component (`component.html.erb` and
@@ -68,7 +71,7 @@ export class SideMenuController extends Controller {
     this.onGlobalClose = event => this.forThisMenu(event) && this.close()
     this.onDocumentKeydown = event => this.handleKeydown(event)
     this.onDocumentPointerdown = event => this.closeSwitcherOnOutsideClick(event)
-    this.onSwitcherToggle = event => this.closeOtherSwitchers(event)
+    this.onSwitcherToggle = event => this.switcherToggled(event.target)
     // Crossing the breakpoint turns a drawer into permanent chrome and back,
     // which flips whether the panel should be reachable at all.
     this.onOverlayChange = () => this.syncInert()
@@ -116,14 +119,29 @@ export class SideMenuController extends Controller {
     return [...this.element.querySelectorAll(SWITCHER)].filter((details) => details.open)
   }
 
-  // Opening one level closes the others, so their panels never overlap.
-  closeOtherSwitchers (event) {
-    const opened = event.target
-    if (!opened.matches?.(SWITCHER) || !opened.open) return
+  switcherToggled (details) {
+    if (!details.matches?.(SWITCHER) || !details.open) return
 
+    this.closeOtherSwitchers(details)
+    this.fitSwitcherPanel(details)
+  }
+
+  // Opening one level closes the others, so their panels never overlap.
+  closeOtherSwitchers (opened) {
     this.openSwitchers.forEach((details) => {
       if (details !== opened) details.open = false
     })
+  }
+
+  // A fixed sidebar leaves the page nothing to scroll, so the panel may only be as tall as
+  // what is left of the viewport under its top edge (#1606). Measured on every open: the
+  // level, the collapsed rail and the window move that edge.
+  fitSwitcherPanel (details) {
+    if (!this.fixedValue) return
+
+    const panel = details.querySelector('.dropdown-content')
+    const room = window.innerHeight - panel.getBoundingClientRect().top - SWITCHER_ROOM_GUTTER
+    panel.style.setProperty(SWITCHER_ROOM_PROPERTY, `${Math.max(room, 0)}px`)
   }
 
   // `pointerdown` and not `click`: a press that starts inside the open panel and drifts

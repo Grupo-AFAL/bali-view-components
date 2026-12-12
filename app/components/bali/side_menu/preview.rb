@@ -94,11 +94,20 @@ module Bali
       end
 
       # @label With Stacked Switchers
+      # @param fixed toggle
+      # @param extra_options number
       # A menu subdivided in levels: the module switcher, then `with_switcher` for each
       # level under it (here, the integration the module's pages follow). An option with
       # `method:` other than `:get` is a form, so Turbo's hover prefetch cannot change it.
-      def with_stacked_switchers
-        render_with_template(template: "bali/side_menu/previews/with_stacked_switchers")
+      #
+      # Turn `fixed` on and add a dozen `extra_options` in a window about 800 px tall: a
+      # list longer than the screen scrolls within itself, since a fixed sidebar leaves the
+      # page nothing to scroll.
+      def with_stacked_switchers(fixed: false, extra_options: 0)
+        render_with_template(
+          template: "bali/side_menu/previews/with_stacked_switchers",
+          locals: { fixed: fixed, extra_options: extra_options.to_i }
+        )
       end
 
       # @label Active When (Nested Routes)
