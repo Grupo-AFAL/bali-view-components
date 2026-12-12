@@ -132,6 +132,30 @@ module Bali
         )
       end
 
+      # @label Host Condition
+      # @param popover toggle
+      # "Pending for" is a condition the host applies (`filter_attribute ..., ransack: false`):
+      # the first group starts on "OR", and picking "Pending for" in it turns every "OR" into
+      # "AND", with the reason above the groups. Removing that condition brings "OR" back.
+      def host_condition(popover: false)
+        render Filters::Component.new(
+          url: '/preview',
+          available_attributes: sample_attributes + [
+            { key: :pending_for, label: 'Pending for', type: :select, host: true,
+              options: [['Ana', '7'], ['Luis', '9']] }
+          ],
+          filter_groups: [
+            { combinator: 'or', conditions: [
+              { attribute: 'status', operator: 'eq', value: 'active' },
+              { attribute: 'role', operator: 'eq', value: 'admin' }
+            ] },
+            { combinator: 'and', conditions: [{ attribute: 'name', operator: 'i_cont', value: 'Ana' }] }
+          ],
+          combinator: :or,
+          popover: popover
+        )
+      end
+
       # @label Restricted Operators
       # @param popover toggle
       # An attribute may narrow the operators it offers (`operators:`) and pick the one a new

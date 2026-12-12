@@ -1,6 +1,7 @@
 <div id="<%= id %>"
      class="filters"
      data-controller="filters"
+     data-action="change->filters#holdHostCombinators"
      data-filters-url-value="<%= url %>"
      data-filters-attributes-value="<%= attributes_json %>"
      data-filters-apply-mode-value="<%= apply_mode %>"
@@ -28,7 +29,7 @@
               to it, instead of giving them width. %>
           <div class="join focus-within:ring-2 focus-within:ring-primary/20 rounded-lg w-full sm:w-auto min-w-0">
             <label class="input input-sm join-item <%= search_width %> min-w-0 flex items-center gap-2">
-              <%= tag.input(
+              <%= tag.input(**search_input_attributes(
                     type: "text",
                     name: search_field_name,
                     value: search_value,
@@ -39,7 +40,7 @@
                       filters_target: "searchInput",
                       action: "input->filters#toggleSearchClear"
                     }
-                  ) %>
+                  )) %>
               <%# Clear button - shown when search has value %>
               <button type="button"
                       class="cursor-pointer p-0 w-4 h-4 flex items-center justify-center text-base-content/55 hover:text-base-content/70 <%= 'hidden' if search_value.blank? %>"
@@ -66,7 +67,9 @@
                   class="btn btn-outline btn-sm gap-2"
                   data-action="click->filters#toggleDropdown">
             <%= render Bali::Icon::Component.new('filter', class: 'w-4 h-4') %>
-            <span class="hidden sm:inline"><%= button_text %></span>
+            <%# `sr-only`, not `hidden`: below `sm` this text is the button's only name (#1698).
+                An aria-label would name it too, but would drop the count beside it. %>
+            <span class="sr-only sm:not-sr-only"><%= button_text %></span>
             <% if active_filters? %>
               <span class="badge badge-primary badge-sm"><%= active_filter_count %></span>
             <% end %>
@@ -102,7 +105,11 @@
                 },
                 class: 'w-full max-sm:flex max-sm:flex-col max-sm:flex-1 max-sm:min-h-0' do |f| %>
               <%= preserved_params_hidden_fields %>
+              <%= flat_filter_hidden_fields %>
               <div class="p-4 space-y-4 max-sm:flex-1 max-sm:overflow-y-auto">
+                <p class="<%= Bali::Filters::Component::HOST_LOCKED_REASON %> text-xs text-base-content/70">
+                  <%= t('bali_view.filters.host_condition_and_only') %>
+                </p>
                 <%# Filter groups container - no header for compact layout %>
                 <div data-filters-target="groupsContainer" class="space-y-4">
                   <% filter_groups.each_with_index do |group, group_idx| %>
@@ -200,6 +207,7 @@
           },
           class: 'w-full' do |f| %>
       <%= preserved_params_hidden_fields %>
+      <%= flat_filter_hidden_fields %>
       <%= render Bali::Card::Component.new(style: :bordered, body_class: 'p-4 sm:p-6 space-y-4') do %>
         <%# Header %>
         <div class="flex justify-between items-center">
@@ -216,6 +224,10 @@
         </div>
 
         <div class="divider my-0"></div>
+
+        <p class="<%= Bali::Filters::Component::HOST_LOCKED_REASON %> text-xs text-base-content/70">
+          <%= t('bali_view.filters.host_condition_and_only') %>
+        </p>
 
         <%# Filter groups container %>
         <div data-filters-target="groupsContainer" class="space-y-4">

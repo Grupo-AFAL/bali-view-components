@@ -28,6 +28,15 @@ module Bali
         nullable ? operators + emptiness_operators(type) : operators
       end
 
+      # Whether the operator negates the one it pairs with ("is not", "does not contain"). The
+      # panel applies each with an `IS NULL` beside it (FilterForm::PanelConditions, #1671).
+      # @param operator [String, Symbol, nil]
+      def negation?(operator)
+        @negations ||= OPERATOR_METHODS.values.uniq.flat_map { |method| send(method).pluck(:value) }
+                                       .select { |value| value.start_with?("not_") }.to_set
+        @negations.include?(operator.to_s)
+      end
+
       # Whether the operator is one of the four that take no value ({RansackParamName::VALUELESS}).
       # @param operator [String, Symbol, nil]
       def valueless?(operator)

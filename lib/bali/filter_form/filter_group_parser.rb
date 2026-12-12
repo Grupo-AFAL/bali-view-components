@@ -58,7 +58,7 @@ module Bali
       #
       # @return [String] 'and' or 'or'
       def combinator
-        @combinator || "and"
+        applied_combinator || "and"
       end
 
       # The combinator just as it arrived (nil when the URL/state carried no `q[m]`), unlike
@@ -66,7 +66,7 @@ module Bali
       # needs to tell "the user chose AND" apart from "nobody chose anything": re-emitting the
       # default as if it were a choice turns an applied OR into AND on the next round-trip.
       def applied_combinator
-        @combinator
+        @combinator.present? && host_conditions.any? ? "and" : @combinator
       end
 
       # The advanced panel's conditions that really do narrow the listing, as a flat list (the

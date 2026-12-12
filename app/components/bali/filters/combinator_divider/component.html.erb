@@ -14,7 +14,7 @@
       <%= t('bali_view.filters.combinators.and') %>
     </button>
     <button type="button"
-            class="join-item btn btn-xs w-10 <%= combinator == 'or' ? 'btn-primary' : 'btn-outline' %>"
+            class="join-item btn btn-xs w-10 <%= Bali::Filters::Component::HOST_LOCKED_OR %> <%= combinator == 'or' ? 'btn-primary' : 'btn-outline' %>"
             aria-pressed="<%= (combinator == 'or').to_s %>"
             data-action="filters#setGroupCombinator"
             data-combinator="or">

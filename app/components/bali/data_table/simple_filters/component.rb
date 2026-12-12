@@ -39,6 +39,8 @@ module Bali
         #   - :label [String, nil] Accessible name for the search input
         #   - :icon [String, nil] Icon rendered as a leading addon
         #   - :width [String, nil] Tailwind width classes (default: "w-48 sm:w-96")
+        #   - :ransack [Boolean] false for a search the host applies: it travels as `q[<fields>]`
+        #   - :html [Hash] Attributes for the `<input>`; `data:` and `class:` join Bali's own
         # @param storage_id [String, nil] Optional storage ID indicating filters can be persisted
         # @param persist_enabled [Boolean] Whether user has opted into filter persistence
         # @param persistence_toggle [Boolean] Render the bookmark toggle inline (default: true).
@@ -77,6 +79,10 @@ module Bali
         # "q[name_or_email_cont]"
         def search_field_name
           @search.param_name
+        end
+
+        def search_input_attributes(**own)
+          @search.input_attributes(**own)
         end
 
         def search_value

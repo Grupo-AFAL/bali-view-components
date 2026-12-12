@@ -3217,7 +3217,12 @@ switch, alone). Host buttons get their own group precisely so the view switch st
 to the edge: inside `right` the JS orders by priority and they landed to its right. A
 listing without a view switch pins the `host` group to the edge instead.
 Export is NOT a toolbar control — it lives in the page's `⋯` menu, see
-[Secondary page actions](#secondary-page-actions-and-export).
+[Secondary page actions](#secondary-page-actions-and-export). Nor is the page's primary action
+("New census"): `with_toolbar_button` is the first thing the row folds into the `⋯`, on every
+phone, while the page's `with_action` stays in view at any width.
+
+**SimpleFilters on a phone.** The row of simple filters wraps at every width, so on a phone each
+control sits on a line of its own when it has to: none is cut at the edge.
 
 **Keyboard.** Group by, columns and saved views are each a [`Bali::Dropdown`](#dropdown), so
 the row has one keyboard: Tab reaches a trigger without opening it, a click, Enter, Space or
@@ -5850,6 +5855,22 @@ the way the UI that owns its attribute reads it back: **flat** under `q` for a
 `simple: true` attribute, so the value lands in its own control; as a condition of the
 **advanced panel's first group** otherwise, so it renders as a removable pill.
 
+**A flat condition under the panel.** A listing painted with the panel alone still filters by
+a flat `q[status_eq]` — a default, a bookmark, a dashboard link — through the `simple: true`
+attribute or the `attribute` that permits it. The panel draws the ones it can write as one more
+AND group and counts them on its button, and Apply sends them in the group shape. The rest (a
+bare scope key, an `advanced: false` filter, a date range) travel as hidden fields of the panel
+and of the quick search, so Apply keeps them. Under an OR between the panel's groups nothing is
+drawn, because the extra group would change the query: everything travels hidden. A flat key
+the host already hands the panel through `preserved_params:` is left as it is. In a `DataTable`
+that also paints `with_simple_filters`, that row draws its own conditions: the panel neither
+draws nor counts them, and carries them hidden so Apply keeps them, whichever slot comes first.
+Outside a `DataTable` (a `SimpleFilters::Component` and a `Bali::Filters` drawn side by side by
+hand), pass the panel `preserved_params:` with the row's keys, or `drawn_elsewhere:` with their
+names (`@filter_form.simple_filter_param_names`).
+A boolean `false` (`q[archived_eq]=false` on an `attribute`) is a value like any other: drawn
+in the panel, it is counted and travels too.
+
 **Four things turn the redirect off**, each of them the user having already answered:
 
 | Gate | Why |
@@ -5932,6 +5953,53 @@ for the select and for what reaches Ransack alike. A hash passed to
 `with_filters_panel(available_attributes:)` narrows only the select: what reaches Ransack is
 still what the form offers, and a condition that arrives with an operator the hash leaves out
 is painted with it, which its select then offers too.
+
+#### A condition the host applies (`ransack: false`)
+
+Some conditions are not a column: "pending for Ana" walks an approval chain, "mentions"
+searches a document. Declare them with `ransack: false` and apply them yourself:
+
+```ruby
+class RequestsFilterForm < Bali::FilterForm
+  filter_attribute :pending_for, type: :select, ransack: false, operators: %i[eq],
+                                 options: -> { Approver.pluck(:name, :id) }
+
+  def result(...)
+    host_conditions.reduce(super) do |requests, condition|
+      condition[:attribute] == "pending_for" ? requests.pending_for(condition[:value]) : requests
+    end
+  end
+end
+```
+
+`operators: %i[eq]` is part of the rule: a select also offers "is not", "is any of" and "is not
+any of", and a `result` that does not read `condition[:operator]` would apply "is not Ana" as
+"is Ana". Offer only what the rule reads, or branch on the operator.
+
+The panel offers it, draws its pill, counts it, and keeps it in saved views and the filter
+memory like any other; Ransack never sees it. `host_conditions` hands the host the applied
+ones as `{ attribute:, operator:, value: }`, and a select's value is always one of its
+`options:`. The host's rule runs over Ransack's result, so it can only narrow it: while one is
+chosen the panel combines with "and" only — its "or" buttons hide, a line above the groups says
+why, and an "or" a URL or a saved view carries is read as "and". Panel only: `simple: true`
+with `ransack: false` raises. A flat `q[pending_for_eq]`, on an `attribute` the form declares,
+reaches `host_conditions` too and is kept from Ransack. A page that hands
+`with_filters_panel(available_attributes:)` its own hashes marks the attribute with
+`host: true` there; without it the panel offers "or" beside it. An export link built from
+`ransack_params` does not carry these conditions: build it from the request's `q`.
+
+#### A negation counts the empty rows
+
+"Genre is not Drama" lists the movies with no genre too. Every negation the panel offers — "is
+not", "is not any of", "does not contain", "does not start with", "does not end with", and a
+number's "≠" — goes to Ransack in an OR with the attribute's `_null`, because SQL's `!=`,
+`NOT IN` and `NOT LIKE` leave NULL out on SQLite and Postgres alike. The URL, the pill, a saved
+view and the filter memory keep the condition as it was written; only the query changes. To ask
+for the rows that do have a value and are not Drama, add "is not empty" (`nullable: true`) as a
+second condition. A simple filter declared with `predicate: :not_eq` keeps SQL's reading, and so
+does an `_or_` attribute (`leader_id_or_co_leader_id`): Ransack would split its `_null` into
+one `IS NULL` per field, and "Leader is not Ana" would list what Ana leads with no co-leader. A
+negation with no value is no condition at all.
 
 #### Asking whether a field is empty (`nullable:`)
 
@@ -6135,6 +6203,8 @@ not a spelled-out `_cont`:
 | `label` | String | Accessible name for the input. Without it, the placeholder |
 | `icon` | String | Icon name — the submit button in `Filters`, a leading addon in `SimpleFilters` |
 | `width` | String | Tailwind width classes for the box |
+| `ransack` | Boolean | `false` for a search the host applies: the box submits `q[name_or_email]`, with no predicate. On a `FilterForm`, declare it in `search_fields` — the form reads it from there, not from this hash |
+| `html` | Hash | Attributes for the `<input>`. `data:` and `class:` join Bali's own (an action after Bali's); `type`, `name`, `value` and `id` stay Bali's |
 
 ```erb
 <%# Not `params.dig(:q, ...)`: `?q=x` or `?q[]=x` make `q` a String or an Array, and `dig` raises on both. %>
@@ -6157,6 +6227,30 @@ a `DataTable` the hash is only for overrides:
 
 Any key outside that table raises `ArgumentError`. For a standalone search box not attached to
 a filter panel, use the FormBuilder's `search_group`.
+
+**A search with the host's rule.** Ransack's `_cont` matches the whole term as one substring, with
+accents. A rule of the host's — word by word, accent-insensitive, ranked — goes through
+`ransack: false`: Bali draws the box, counts it, saves it in views and in the filter memory, and
+never hands it to Ransack; the host reads `search_value` and applies it.
+
+```ruby
+class PeopleFilterForm < Bali::FilterForm
+  search_fields :name, :email, ransack: false
+
+  def result(...)
+    search_value.present? ? super.matching(search_value) : super
+  end
+end
+```
+
+The box submits `q[name_or_email]`; a bookmark or a remembered search under the old
+`q[name_or_email_i_cont]` still reads as the term. Suggestions while typing come in through
+`html:` — `search_html:` on the form, `search: { html: }` on the component — with the host's
+own Stimulus controller, its `data-action` and its targets, or a native `<datalist>`
+(`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name is
+not checked against the form's other keys: `search_fields :created_at, ransack: false` beside a
+`created_at` date range would share `q[created_at]`, so name it after something else. Only
+`q[s]`, `q[g]` and `q[m]`, Ransack's own, raise.
 
 #### Calendar
 
