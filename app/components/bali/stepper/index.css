@@ -2,13 +2,10 @@
    is the step's own ::after, positioned with z-index 1, so the link's ::after
    reaches it only by letting the click through the circle: raising the link
    above z-index 1 instead would also lift it over whatever sits on the page
-   at z-index 1 or 2. The ::before is the connector: in a vertical stepper
-   daisyUI moves it up half its height, over the previous step's circle, and
-   positioned like this step it took the click on that circle. */
+   at z-index 1 or 2. */
 .step:has(.step-link) {
   position: relative;
 
-  &::before,
   &::after {
     pointer-events: none;
   }
@@ -18,6 +15,14 @@
   & :is(a[href], button, input, select, textarea, summary):not(.step-link) {
     position: relative;
   }
+}
+
+/* The connector: in a vertical stepper daisyUI moves it up half its height with
+   `translate`, over the previous step's circle, and a translated box stacks over
+   the link's ::after, which comes earlier in the tree. Under a step without a link
+   it took 16 of 64 points of the circle's lower half, positioned or static. */
+.step::before {
+  pointer-events: none;
 }
 
 .step-link {
@@ -47,4 +52,11 @@
       outline-offset: -2px;
     }
   }
+}
+
+/* A step's state is `sr-only`, absolutely positioned: with no positioned ancestor
+   inside the strip it escaped the strip's `overflow: auto hidden`, and eight
+   `min-w-16` steps at 320px widened the page by 177px. */
+.step:has(.sr-only) {
+  position: relative;
 }

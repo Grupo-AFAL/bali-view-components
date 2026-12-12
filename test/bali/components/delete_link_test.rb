@@ -177,7 +177,7 @@ class BaliDeleteLinkComponentTest < ComponentTestCase
     fragment = render_inline(component)
 
     assert_no_selector("form button", visible: :all)
-    button = page.find("button[type='submit'][data-controller='delete-link'][data-action='delete-link#placeForm']")
+    button = page.find("button[type='submit'][data-controller='detached-form'][data-action='detached-form#placeForm']")
     form = template_form(fragment)
     assert_equal button[:form], form[:id]
     assert_equal "/delete-url", form[:action]
@@ -213,8 +213,8 @@ class BaliDeleteLinkComponentTest < ComponentTestCase
     @options.merge!(in_form: true, data: { controller: "tracker", action: "click->tracker#log" })
     render_inline(component)
 
-    assert_selector("button[data-controller='delete-link tracker']" \
-                    "[data-action='delete-link#placeForm click->tracker#log']")
+    assert_selector("button[data-controller='detached-form tracker']" \
+                    "[data-action='detached-form#placeForm click->tracker#log']")
   end
 
   def test_authorization_does_not_render_when_authorized_false
@@ -287,6 +287,6 @@ class BaliDeleteLinkComponentTest < ComponentTestCase
   private
 
   def template_form(fragment)
-    fragment.at_css("button > template[data-delete-link-target='template'] > form")
+    fragment.at_css("button > template[data-detached-form-target='template'] > form")
   end
 end

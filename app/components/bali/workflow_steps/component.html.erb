@@ -17,7 +17,8 @@
       <div class="workflow-steps-progress">
         <%= render Bali::Progress::Component.new(
               value: resolved_count, max: total_count, color: progress_color,
-              show_percentage: false, class: "grow") %>
+              show_percentage: false, class: "grow",
+              "aria-label": I18n.t("bali_view.workflow_steps.progress_label")) %>
         <span class="workflow-steps-count"><%= resolved_count %>/<%= total_count %></span>
       </div>
     <% end %>

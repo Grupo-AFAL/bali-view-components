@@ -116,6 +116,8 @@ module Bali
                                              %w[Animation Animation], %w[Adventure Adventure] ]
           filter_attribute :status, type: :select, options: [ %w[Done done], %w[Draft draft] ]
           filter_attribute :indie, type: :boolean
+          # Only "between": half of one travels as its lone end (filters-more-operators.cy.js).
+          filter_attribute :budget, type: :number, operators: %i[between]
 
           # The three shapes that group since #1102: columns, a `ransacker` (a SQL
           # expression — the GROUP BY comes from its own Arel) and an association path,

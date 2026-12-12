@@ -589,7 +589,7 @@ class BaliKanbanComponentTest < ComponentTestCase
       k.with_column(title: "Todo", status: "todo")
     end
 
-    assert_includes(page.find(".kanban-board")[:class], "h-[calc(100vh-var(--bali-kanban-offset,17rem))]")
+    assert_includes(page.find(".kanban-board")[:class], "h-[calc(100dvh-var(--bali-kanban-offset,17rem))]")
   end
 
   def test_height_accepts_a_custom_class
@@ -620,7 +620,7 @@ class BaliKanbanComponentTest < ComponentTestCase
 
     assert_selector(".kanban-component.kanban-component--full")
     tokens = page.find(".kanban-board")[:class].split
-    assert_includes(tokens, "max-lg:h-[calc(100vh-var(--bali-kanban-offset,17rem))]")
+    assert_includes(tokens, "max-lg:h-[calc(100dvh-var(--bali-kanban-offset,17rem))]")
     refute_includes(tokens, Bali::Kanban::Component::VIEWPORT_HEIGHT_CLASS)
   end
 

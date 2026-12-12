@@ -99,7 +99,7 @@ export {
   ColumnSelectorController,
   CommandController,
   ConditionController,
-  DeleteLinkController,
+  DetachedFormController,
   DirectUploadController,
   DocumentEditorController,
   DocumentPageController,

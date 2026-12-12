@@ -1357,7 +1357,9 @@ telling you about the typo.
 Four families take `input_name:` and not `input_id:`, because they have no single id to
 give: `radio_group` (Rails suffixes each button's id with its own value),
 `block_editor_group` / `rich_text_group` (the hidden input's id is the component's own),
-and `coordinates_polygon_group` / `time_period_group` (a hidden input is not labelable).
+and `coordinates_polygon_group` (a hidden input is not labelable). `time_period_group`
+takes both: `input_id:` names its hidden field, and its select and range field become
+`<input_id>_period` and `<input_id>_date_range`.
 `submit_*`, `radio_buttons_group`, `direct_upload_group`,
 `recurrent_event_rule_group` and `dynamic_fields_group` take neither, for want of one
 control to rename.
