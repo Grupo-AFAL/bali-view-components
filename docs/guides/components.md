@@ -5555,7 +5555,7 @@ A column that scrolls beside other content from `lg`, and opens whole only on a 
 
 ```erb
 <%= render Bali::Overflow::Component.new(class: "lg:sticky lg:top-12",
-      content_class: "max-h-80 lg:max-h-[calc(100vh-8rem)]",
+      content_class: "max-h-80 lg:max-h-[calc(100dvh-8rem)]",
       actions_class: "border-t border-base-300 lg:hidden",
       show_all: t('.show_whole_transcript')) do %>
   …
@@ -5626,8 +5626,8 @@ redirect** is not one: `fetch` follows redirects without telling the app, and a 
 expired mid-drag answers 200 with the sign-in page, which saved nothing. With `:html` it is
 accepted, because redirecting back to the list's page is how an HTML list answers, but only
 after a 303 (`redirect_to …, status: :see_other`), which `fetch` follows with a GET. After Rails'
-default 302 it sends the PATCH again to the new address, which usually answers 404, and the
-item goes back.
+default 302 it sends the PATCH again to the new address; back to a page that only answers GET,
+that is a 404, and the item goes back.
 
 **What puts it back:** any other status (a 4xx or a 5xx), a network error, or no answer in 20
 seconds. The item returns next to the item it followed — else before the one that followed it,

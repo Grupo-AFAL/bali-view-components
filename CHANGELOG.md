@@ -246,18 +246,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `in_form: true` (`Bali::DetachedForm`), así que el nombre ya no decía qué hace. Cambian el
   `data-controller`, el `data-action` y el `data-detached-form-target` del HTML; el id
   `delete-link-form-…` y la clase `bali-delete-link-form` se quedan. **Qué hacer:** reconstruir
-  el JS. Ninguna de las seis apps escribe el identificador ni importa la clase (todas usan
-  `registerAll`).
+  el JS. Ninguna de las seis apps escribe el identificador ni importa la clase (las seis registran
+  con `registerAll`).
 - **`Bali::Link` con `method:` distinto de `:get` avisa que se retira en 4.0** (`Bali.deprecator`).
   El enlace lleva `data-turbo-method`, y sin JavaScript manda un GET. Sigue dibujándose igual.
-  **Qué hacer:** pasar a `Bali::Button` con `href:` y `method:`. En afal-apps,
-  `meetings/app_handoffs/show.html.erb:24` (`:delete`) y `scholarships/requests/_notices.html.erb:39`
-  (`:post`); en gobierno-corporativo, `conversations/_proposal.html.erb:68` (`:post`),
+  **Qué hacer:** pasar a `Bali::Button` con `href:` y `method:`, con `in_form: true` donde quede
+  dentro de otro formulario. En afal-apps, `meetings/app_handoffs/show.html.erb:24` (`:delete`) y
+  `scholarships/requests/_notices.html.erb:39` (`:post`, hoy un enlace de texto: como Button se
+  dibuja como botón); en gobierno-corporativo, `conversations/_proposal.html.erb:68` (`:post`),
   `processes/package_imports/drafts/sheet/_flow_diagram.html.erb:22` (`:delete`) y
-  `processes/package_imports/drafts/_edit_form.html.erb:92` (`:delete`, dentro de un formulario:
-  con `in_form: true`). El de `_proposal` se dibuja por broadcast; Turbo manda el token CSRF de la
-  página en `X-CSRF-Token` también al enviar el formulario del botón, y Rails acepta ese o el del
-  formulario.
+  `processes/package_imports/drafts/_edit_form.html.erb:92` (`:delete`, dentro de un formulario).
+  El de `_proposal` se dibuja por broadcast, y un token viejo en el formulario no estorba: Turbo
+  manda el de la página en `X-CSRF-Token` y Rails acepta cualquiera de los dos (medido: 200 con el
+  token del formulario corrompido, 422 si además falta el `<meta>`). Las pruebas de las seis apps
+  sólo imprimen el aviso (`deprecation = :stderr`).
 
 - **Cinco textos en español dejan las mayúsculas del inglés** (RAE: sólo la primera palabra).
   «Aplicar filtros» (botón de Filters), «Sin registros» y «Sin resultados» (tabla vacía),
@@ -658,8 +660,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `respond_to`. Los ejemplos de `SortableList` y de la guía de migración usan el recurso de posición.
 - **Docs: con `response_kind: :html`, `SortableList` y `Kanban` aceptan una redirección sólo si es
   303.** La guía decía que la aceptaban sin más. Tras el 302 que `redirect_to` da por omisión,
-  `fetch` manda otra vez el PATCH a la nueva dirección, que suele contestar 404, y el elemento
-  regresa. **Qué hacer:** quien conteste con una redirección a una lista `:html` usa
+  `fetch` manda otra vez el PATCH a la nueva dirección; una página que sólo contesta GET da 404,
+  y el elemento regresa. **Qué hacer:** quien conteste con una redirección a una lista `:html` usa
   `status: :see_other`. Ninguna app usa hoy `:html`.
 - **`BlockEditor`: el *flush* de cada envío ya no dispara `input` si no hay nada nuevo que
   escribir** (#1648). Un formulario que se guarda solo al recibir `input` (`requestSubmit()` tras
