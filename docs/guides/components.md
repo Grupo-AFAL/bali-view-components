@@ -314,7 +314,9 @@ go through the host layout, the same way `with_body` does:
 <% end %>
 ```
 
-The stack renders when the layout is given `flash:` or `with_toasts`. `test/dummy`'s
+The stack renders when the layout is given `flash:` or `with_toasts`. A layout that draws
+its own `ToastContainer` with the id `toast-notifications` passes `flash:` and deletes it
+before adding `with_toasts`, or the page carries that id twice. `test/dummy`'s
 `/toast-stack` is this page.
 
 ##### Reaching the bottom of the page on a phone

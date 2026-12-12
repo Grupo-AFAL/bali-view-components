@@ -191,7 +191,7 @@ module Bali
       end
 
       # The container renders whenever the caller passes `flash:` — even an empty
-      # one. Its id is a documented Turbo Stream target (the controller promises
+      # one — or `with_toasts`. Its id is a documented Turbo Stream target (the controller promises
       # `turbo_stream.append "toast-notifications"` keeps landing in the same
       # place), and a target that only exists when a flash happens to be set is a
       # contract broken on exactly the pages async toasts land on: Turbo resolves

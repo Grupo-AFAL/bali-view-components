@@ -140,10 +140,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tenía que dibujar un segundo `ToastContainer`, que en la misma esquina se pintaba encima del
   primero. Una vista llega a los dos por el layout, con `content_for` (guía de `AppLayout`, «The
   flash's toast stack»). `ToastContainer` también acepta toasts como contenido del bloque. Sin las
-  opciones, el HTML sale igual. **Qué hacer:** nada; afal-apps puede cambiar la regla
-  `body:has(#minute_footer) #toast-notifications` de `application.css` por `toast_position:` (con
-  `content_for` en la vista de la minuta) y mandar como toast la oferta de
-  `meetings/meetings/minute/_names.html.erb`.
+  opciones, el HTML sale igual. **Qué hacer:** nada si no se usan. Para usarlas, el layout se cablea
+  como en la guía: `toast_position:` desde `content_for(:toast_position)` y
+  `layout.with_toasts { yield :toasts }`. afal-apps lo hace en `layouts/application.html.erb`, manda
+  la minuta arriba desde su vista y quita la regla `body:has(#minute_footer) #toast-notifications`
+  de `tailwind/application.css`; la oferta de `meetings/meetings/minute/_names.html.erb` pasa a
+  `content_for :toasts`. identity dibuja su propio `#toast-notifications` dentro de `with_body`
+  (`layouts/admin.html.erb:60`): antes de agregar `with_toasts`, pasa `flash: flash` a `AppLayout`
+  y borra ese contenedor, o la página queda con dos elementos con el mismo id.
 
 ### Changed
 
