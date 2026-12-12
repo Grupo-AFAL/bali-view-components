@@ -193,6 +193,10 @@ en:
     breadcrumb:
       aria_label: "Breadcrumb"
 
+    # Tag
+    tag:
+      remove: "Remove %{name}"
+
     # Direct upload
     direct_upload:
       drop_zone:
@@ -467,6 +471,15 @@ en:
         year: Year
         previous: Previous
         next: Next
+        today: Today
+        week_range:
+          same_month: "%{first_month} %{first_day} – %{last_day}, %{last_year}"
+          other_month: "%{first_month} %{first_day} – %{last_month} %{last_day}, %{last_year}"
+          other_year: "%{first_month} %{first_day}, %{first_year} – %{last_month} %{last_day}, %{last_year}"
+      hours:
+        heading: Time
+        all_day: All day
+        slot: "Create at %{time}, %{weekday} %{day}"
     bpmn_editor:
       loading: "Loading the diagram"
       noscript: "This diagram needs JavaScript to be displayed."
@@ -1414,6 +1427,8 @@ en:
       keyboard_hint: "Use the arrow keys to move the card: up and down within the column, left and right to another column."
     sortable_list:
       save_failed: "Couldn't save the move"
+    stepper:
+      navigation: "Steps"
     tabs:
       navigation: "Section navigation"
       load_failed: "Failed to load content"
@@ -1564,6 +1579,9 @@ en:
       due:
         none: "no due date"
         overdue: "due %{time} ago"
+        overdue_days:
+          one: "due yesterday"
+          other: "due %{count} days ago"
         today: "due today"
         "on": "due %{day}"
       empty:
@@ -1581,7 +1599,7 @@ en:
         open: "Open and resolve"
         copy: "Copy link"
         copied: "Link copied"
-        due: "Due"
+        due: "Deadline"
         requested_by: "Requested by"
         about: "About"
       gone:

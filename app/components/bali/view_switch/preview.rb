@@ -45,6 +45,17 @@ module Bali
         end
       end
 
+      # Options that save a value
+      # ------------------------
+      # `with_option` is for a choice that is saved, not navigated to: each
+      # option is a submit button of the host's own `form_with`, named after the
+      # switch's `param:` and carrying its `value:`. The saved one gets
+      # `aria-pressed="true"`. Same look as the views; no Stimulus. `value: ""`
+      # is a value too — here, "let the app decide".
+      def with_options
+        render_with_template
+      end
+
       # Views accept extra HTML options, e.g. data: { turbo_action: 'replace' }
       # so switching views replaces (not pushes) the history entry.
       def with_turbo_action

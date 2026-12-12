@@ -174,6 +174,12 @@ module Bali
       #   saved view, the filter cache or a URL carrying them on an attribute that offers neither
       #   is no filter, as with any other operator. `default_operator:` may be one of them; an
       #   advanced `default:` cannot go through one, because it has no value to hold.
+      # @param formerly [Symbol, Array<Symbol>] The keys this attribute was declared under before
+      #   a rename (#1608). A panel condition (`q[g][0][<former>_eq]`) or a simple filter's key
+      #   (`q[<former>_eq]`) written under one of them, by a bookmark, a saved view or the filter
+      #   memory, applies under this key; without it the gate drops it and the listing comes out
+      #   unfiltered. A hash of an `available_attributes` override takes the same `formerly:`.
+      #   Where both keys arrive, the current one wins.
       # @param blank [String, Proc] Blank option text for the simple UI
       # @param default [String, Boolean, Array, Hash, Proc] The value this listing opens on.
       #   It preselects the simple control, and it is what
@@ -243,7 +249,7 @@ module Bali
                            multiple: false, predicate: :eq, blank: nil, default: nil,
                            icon: nil, step: nil, placeholder: nil, placeholder_min: nil,
                            placeholder_max: nil, auto_submit: false, presets: nil,
-                           operators: nil, default_operator: nil, nullable: false)
+                           operators: nil, default_operator: nil, nullable: false, formerly: nil)
         # rubocop:enable Metrics/ParameterLists
         type = type.to_sym
         input ||= :slim_select if multiple
@@ -279,7 +285,8 @@ module Bali
           presets: Bali::DateRangePresets.normalize(presets, key: key, input: resolved_input),
           operators: operators,
           default_operator: default_operator,
-          nullable: nullable
+          nullable: nullable,
+          formerly: Array(formerly).map(&:to_sym).presence
         }
       end
 
@@ -497,7 +504,7 @@ module Bali
       # (grouping more than asked for is what you do not see coming).
       @display_mode = (display_mode || params[@view_param]).to_s.presence&.to_sym
 
-      q_params = normalized_q_params(params)
+      q_params = with_current_simple_filter_keys(normalized_q_params(params))
       @q_params = q_params # Store for simple_filters value extraction
       perm_attrs = permitted_attributes
       permitted = q_params.permit(perm_attrs)
@@ -540,9 +547,13 @@ module Bali
         )
       end
 
-      # The same values a panel condition takes, from every source above (#1346, #1351).
+      # The same values a panel condition takes, from every source above (#1346, #1351). The
+      # filter memory hands back what an older version of the form declared, and ActiveModel
+      # raises on a key it no longer does (#1701).
       @search_value = nil unless queryable_value?(@search_value)
-      attributes = attributes.select { |key, value| queryable_condition?(key.to_s, value) }
+      attributes = attributes.select do |key, value|
+        self.class.attribute_names.include?(key.to_s) && queryable_condition?(key.to_s, value)
+      end
 
       # Last, after persistence — see {GroupByConfiguration#apply_default_group_by} (#1156).
       apply_default_group_by
@@ -700,7 +711,8 @@ module Bali
             options: resolve_definition_value(attr[:options]) || [],
             operators: attr[:operators],
             default_operator: attr[:default_operator],
-            nullable: attr[:nullable].presence
+            nullable: attr[:nullable].presence,
+            formerly: attr[:formerly]
           }.compact
         end
     end
@@ -843,6 +855,19 @@ module Bali
 
     def unwrap_params(value)
       value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h : value
+    end
+
+    # `pairs` with each key the block renames under its new one (`formerly:`, #1608). A current
+    # key already present wins: the request that carries both was written by today's form.
+    def with_current_keys(pairs)
+      pairs.each_with_object({}) do |(key, value), renamed|
+        current = yield(key.to_s)
+        if current.nil?
+          renamed[key] = value
+        elsif !pairs.key?(current)
+          renamed[current] = value
+        end
+      end
     end
 
     # The panel's groups enter Ransack as ONE grouping with their own combinator, which the

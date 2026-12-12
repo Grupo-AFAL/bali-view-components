@@ -463,4 +463,198 @@ class BaliTabsComponentTest < ComponentTestCase
 
     assert_no_selector("a.tab[data-turbo-action]")
   end
+
+  # daisyUI's `.tabs` wraps, so on a phone the tabs that do not fit stack one per row and read
+  # as a list of links (#1674). `wrap: false` keeps one row that scrolls sideways.
+  def test_wrap_false_keeps_navigation_tabs_in_one_row_that_scrolls
+    render_inline(Bali::Tabs::Component.new(wrap: false)) do |c|
+      c.with_tab(title: "Tab 1", href: "/one")
+      c.with_tab(title: "Tab 2", href: "/two", active: true)
+    end
+
+    assert_selector('nav.tabs.flex-nowrap.overflow-x-auto[data-tabs-target="strip"]')
+    assert_includes page.find("nav.tabs")[:class].split, "[&>.tab]:shrink-0"
+  end
+
+  # The controller is what opens the row on the active tab; navigation without `wrap: false`
+  # still renders none (test_navigation_mode_drops_the_tabs_controller).
+  def test_wrap_false_brings_the_controller_to_navigation_without_dropping_the_hosts
+    render_inline(Bali::Tabs::Component.new(wrap: false, data: { controller: "active-tab" })) do |c|
+      c.with_tab(title: "Tab", href: "/one")
+    end
+
+    assert_equal "tabs active-tab", page.find(".tabs-component")["data-controller"]
+  end
+
+  def test_wrap_false_applies_to_panel_tabs_too
+    render_inline(Bali::Tabs::Component.new(wrap: false)) do |c|
+      c.with_tab(title: "Tab 1", active: true) { "One" }
+    end
+
+    assert_selector('[role="tablist"].tabs.flex-nowrap.overflow-x-auto[data-tabs-target="strip"]')
+  end
+
+  def test_tabs_wrap_by_default
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Tab 1", active: true) { "One" }
+    end
+    assert_selector('[role="tablist"]')
+    assert_no_selector(".flex-nowrap, [data-tabs-target='strip']")
+
+    render_inline(Bali::Tabs::Component.new) { |c| c.with_tab(title: "Tab", href: "/one") }
+    assert_selector("nav.tabs")
+    assert_no_selector(".flex-nowrap, [data-tabs-target='strip']")
+  end
+
+  # `disabled:` used to fall into the options and land as a `disabled` attribute on the `<a>`,
+  # which means nothing on a link: Enter still followed its `href` (#1726).
+  def test_a_disabled_navigation_tab_is_a_disabled_link_that_goes_nowhere
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Summary", href: "/summary")
+      c.with_tab(title: "Approval", href: "/approval", active: true, disabled: true)
+    end
+
+    assert_selector('nav a.tab.tab-disabled[role="link"][aria-disabled="true"][tabindex="0"]', text: "Approval")
+    assert_no_selector('a[href="/approval"], a[disabled], a[aria-disabled][aria-current], a[aria-disabled][data-turbo-action]')
+    assert_no_selector("a.tab-active[aria-disabled]")
+  end
+
+  # A disabled tab counts as stating its own state, so the URL cannot make it active;
+  # the enabled tabs around it still find theirs in the URL.
+  def test_a_disabled_tab_leaves_the_url_to_mark_the_current_page
+    with_request_url("/workspace") { render_inline(initiative_tabs) }
+    assert_no_selector("[aria-current], .tab-active")
+
+    with_request_url("/showcase") { render_inline(initiative_tabs) }
+    assert_selector('a.tab-active[href="/showcase"][aria-current="page"]', count: 1)
+  end
+
+  def test_the_reason_describes_the_tab_and_feeds_its_tooltip
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Summary", href: "/summary")
+      c.with_tab(title: "Approval", href: "/approval", disabled: true, disabled_reason: "Opens once approved",
+                 data: { controller: "host-thing" })
+    end
+
+    tab = page.find('a[aria-disabled="true"]')
+    assert_equal "tooltip host-thing", tab["data-controller"]
+    assert_equal "trigger", tab["data-tooltip-target"]
+    refute_nil tab["aria-describedby"], "the reason does not describe the tab"
+    assert_selector("##{tab['aria-describedby']}[hidden]", text: "Opens once approved", visible: :all)
+    assert_match %r{<template data-tooltip-target="content">[^<]*<span[^>]*>Opens once approved</span>}, rendered_content
+  end
+
+  # The balloon repeats the hidden description; tippy adds it to `aria-describedby` while open,
+  # so unhidden it read the reason twice (Chromium's description, measured).
+  def test_the_tooltip_copy_of_the_reason_is_hidden_from_assistive_tech
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Approval", href: "/approval", disabled: true, disabled_reason: "Opens once approved")
+    end
+
+    assert_match %r{<template data-tooltip-target="content"><span aria-hidden="true">Opens once approved</span></template>},
+                 rendered_content
+  end
+
+  def test_a_disabled_tab_without_a_reason_has_no_tooltip
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Approval", href: "/approval", disabled: true)
+    end
+
+    assert_no_selector("[data-controller], [aria-describedby], template", visible: :all)
+  end
+
+  def test_a_reason_without_disabled_is_ignored
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Approval", href: "/approval", disabled_reason: "Opens once approved")
+    end
+
+    assert_selector('a[href="/approval"]:not([aria-disabled])')
+    assert_no_text("Opens once approved")
+  end
+
+  # A disabled tab renders no link, so leaving out its `href:` must not turn the set into
+  # panel tabs or raise the mixed-triggers error.
+  def test_a_disabled_tab_needs_no_href_in_a_navigation_set
+    raised = begin
+      render_inline(Bali::Tabs::Component.new) do |c|
+        c.with_tab(title: "Summary", href: "/summary")
+        c.with_tab(title: "Approval", disabled: true)
+      end
+      nil
+    rescue ArgumentError => e
+      e.message
+    end
+
+    assert_nil raised, "a disabled tab without `href:` made the set a mix of links and panels"
+
+    assert_selector('nav a[aria-disabled="true"]', text: "Approval")
+    assert_no_selector('[role="tablist"]')
+  end
+
+  def test_a_disabled_panel_tab_is_announced_and_never_opens
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Open", active: true) { "Open items" }
+      c.with_tab(title: "Archived", active: true, disabled: true) { "Archived items" }
+    end
+
+    assert_selector('[role="tab"]#tab-1[aria-disabled="true"][aria-selected="false"][tabindex="-1"]')
+    assert_no_selector("#tab-1[data-action], #tab-1[aria-controls], #tab-1.tab-active")
+  end
+
+  # Its block is never rendered: no panel to hide, and nothing in it runs.
+  def test_a_disabled_panel_tab_renders_no_panel
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Open", active: true) { "Open items" }
+      c.with_tab(title: "Archived", disabled: true) { "Archived items" }
+    end
+
+    assert_selector('[role="tabpanel"]', count: 1, visible: :all)
+    assert_no_selector("#tabpanel-1", visible: :all)
+    refute_includes rendered_content, "Archived items"
+  end
+
+  # With no tab selected every tab is `tabindex="-1"` and the keyboard cannot enter the list.
+  def test_active_on_a_disabled_panel_tab_opens_the_first_enabled_one
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Archived", active: true, disabled: true) { "Archived items" }
+      c.with_tab(title: "Open") { "Open items" }
+      c.with_tab(title: "Closed") { "Closed items" }
+    end
+
+    assert_selector('[role="tab"][aria-selected="true"][tabindex="0"]', count: 1)
+    assert_selector('#tab-1[aria-selected="true"][tabindex="0"].tab-active', text: "Open")
+    assert_selector('#tabpanel-1[role="tabpanel"]:not(.hidden)', text: "Open items")
+  end
+
+  # The stand-in is for a disabled tab given `active: true` only. A set where no tab has
+  # `active:` opens none, disabled tab or not: that is older than `disabled:` and has its own
+  # follow-up, so `disabled:` must not change it on the way.
+  def test_a_disabled_tab_leaves_a_set_without_active_as_it_was
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Archived", disabled: true) { "Archived items" }
+      c.with_tab(title: "Open") { "Open items" }
+    end
+
+    assert_no_selector('[aria-selected="true"]')
+  end
+
+  # In a set of links that would mark another page as the current one.
+  def test_active_on_a_disabled_link_marks_no_other_page_current
+    render_inline(Bali::Tabs::Component.new) do |c|
+      c.with_tab(title: "Approval", href: "/approval", active: true, disabled: true)
+      c.with_tab(title: "Summary", href: "/summary", active: false)
+    end
+
+    assert_no_selector("[aria-current], .tab-active")
+  end
+
+  private
+
+  def initiative_tabs
+    Bali::Tabs::Component.new.tap do |tabs|
+      tabs.with_tab(title: "Summary", href: "/landing")
+      tabs.with_tab(title: "Discovery", href: "/showcase")
+      tabs.with_tab(title: "Approval", href: "/workspace", disabled: true)
+    end
+  end
 end

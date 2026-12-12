@@ -30,6 +30,10 @@ module Bali
         xl: "tabs-xl"
       }.freeze
 
+      # `wrap: false`. Tailwind utilities, because daisyUI's `.tabs { flex-wrap: wrap }`
+      # sits in `@layer utilities` and a rule in `@layer components` loses to it.
+      SINGLE_ROW = "flex-nowrap overflow-x-auto [&>.tab]:shrink-0"
+
       renders_many :tabs, Tab::Component
 
       # @param style [Symbol] One of STYLES
@@ -41,13 +45,19 @@ module Bali
       #   (`<prefix>-tab-0`, `<prefix>-tabpanel-0`). Two sets of panel tabs on one
       #   page need one each, or the second set's `aria-controls` names the first
       #   set's panels. Without it the ids are `tab-0` and `tabpanel-0`.
-      def initialize(style: :border, size: :md, label: nil, id_prefix: nil, **options)
+      # @param wrap [Boolean] `false` keeps the tabs in one row that scrolls
+      #   sideways, opened on the active tab, instead of wrapping onto more rows
+      #   when they do not fit (on a phone, a column of tabs reads as a list).
+      # rubocop:disable Metrics/ParameterLists
+      def initialize(style: :border, size: :md, label: nil, id_prefix: nil, wrap: true, **options)
         @style = style&.to_sym
         @size = size&.to_sym
         @label = label
         @id_prefix = id_prefix
+        @wrap = wrap
         @options = prepend_class_name(options, "tabs-component")
       end
+      # rubocop:enable Metrics/ParameterLists
 
       def tab_id(index) = [ @id_prefix, "tab-#{index}" ].compact.join("-")
 
@@ -55,12 +65,13 @@ module Bali
 
       def before_render
         reject_mixed_triggers!
+        open_first_enabled_tab
       end
 
       # Empty is not navigation: with no tabs there is nothing to navigate, and
       # the tab branch keeps rendering the same empty tablist it always did.
       def navigation?
-        tabs.any? && tabs.all? { |tab| tab.href.present? }
+        mode_tabs.any? && mode_tabs.all? { |tab| tab.href.present? }
       end
 
       def nav_label
@@ -76,8 +87,8 @@ module Bali
       # `role="tablist"` where every child claims to be a tab. Nothing in ARIA
       # describes that, and it used to render without a word.
       def reject_mixed_triggers!
-        return unless tabs.any? { |tab| tab.href.present? }
-        return if tabs.all? { |tab| tab.href.present? }
+        return unless mode_tabs.any? { |tab| tab.href.present? }
+        return if mode_tabs.all? { |tab| tab.href.present? }
 
         raise ArgumentError,
               "#{self.class}: cannot mix tabs that navigate (`href:`) with tabs that own " \
@@ -86,10 +97,36 @@ module Bali
               "panel load its content on demand without leaving the page."
       end
 
-      def container_attributes
-        return options if navigation?
+      # A disabled tab never opens. When it was the one given `active: true`, the
+      # first enabled tab opens instead: with none selected every tab is
+      # `tabindex="-1"` and the keyboard cannot enter the list. A set of links
+      # is left alone, where that would mark another page as the current one.
+      def open_first_enabled_tab
+        return if navigation? || tabs.any?(&:active)
+        return unless tabs.any?(&:active_while_disabled)
 
-        prepend_values(prepend_controller(detach_data(options), "tabs"), "tabs", translations: translations_json)
+        tabs.find { |tab| !tab.disabled }&.activate
+      end
+
+      # A disabled tab renders no link, so having an `href:` or not says nothing
+      # about which of the two widgets the set is.
+      def mode_tabs
+        tabs.reject(&:disabled).presence || tabs
+      end
+
+      # A set of links has no panels to swap: the controller comes along only with
+      # `wrap: false`, to open the single row scrolled to the active tab.
+      def container_attributes
+        if navigation?
+          @wrap ? options : prepend_controller(detach_data(options), "tabs")
+        else
+          prepend_values(prepend_controller(detach_data(options), "tabs"), "tabs", translations: translations_json)
+        end
+      end
+
+      # tabs/index.js#revealActiveTab scrolls this target, and only this one.
+      def strip_data
+        @wrap ? {} : { tabs_target: "strip" }
       end
 
       # What tabs/index.js writes into a panel whose `src:` failed to load.
@@ -101,7 +138,8 @@ module Bali
         class_names(
           "tabs",
           STYLES.fetch(@style, ""),
-          SIZES.fetch(@size, "")
+          SIZES.fetch(@size, ""),
+          (SINGLE_ROW unless @wrap)
         )
       end
     end

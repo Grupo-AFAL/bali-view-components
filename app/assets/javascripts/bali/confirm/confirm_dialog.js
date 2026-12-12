@@ -11,7 +11,8 @@
  * Per-trigger customization via data-attributes on the submitter, the form, or a link
  * with data-turbo-method:
  *   data-bali-confirm-title, data-bali-confirm-variant (danger|warning|info),
- *   data-bali-confirm-accept, data-bali-confirm-cancel
+ *   data-bali-confirm-accept, data-bali-confirm-cancel,
+ *   data-bali-confirm-details (the id of a <template> whose content goes under the message)
  */
 
 import { inLanguageOf } from '../utils/language.js'
@@ -39,6 +40,7 @@ let dialog = null
 let boxEl = null
 let titleEl = null
 let messageEl = null
+let detailsEl = null
 let acceptBtn = null
 let cancelBtn = null
 let activeResolve = null
@@ -61,9 +63,10 @@ function buildDialog () {
   dialog.className = 'modal'
   dialog.dataset.baliConfirm = ''
   dialog.innerHTML = `
-    <div class="modal-box" role="alertdialog" aria-describedby="bali-confirm-message">
+    <div class="modal-box" role="alertdialog" aria-describedby="bali-confirm-message bali-confirm-details">
       <h3 id="bali-confirm-title" class="text-lg font-bold"></h3>
       <p id="bali-confirm-message" class="py-4"></p>
+      <div id="bali-confirm-details" hidden></div>
       <div class="modal-action">
         <button type="button" class="btn btn-ghost" id="bali-confirm-cancel-btn"></button>
         <button type="button" class="btn" id="bali-confirm-accept-btn"></button>
@@ -77,6 +80,7 @@ function buildDialog () {
   boxEl = dialog.querySelector('.modal-box')
   titleEl = dialog.querySelector('#bali-confirm-title')
   messageEl = dialog.querySelector('#bali-confirm-message')
+  detailsEl = dialog.querySelector('#bali-confirm-details')
   cancelBtn = dialog.querySelector('#bali-confirm-cancel-btn')
   acceptBtn = dialog.querySelector('#bali-confirm-accept-btn')
 
@@ -100,6 +104,14 @@ function buildDialog () {
   })
 
   document.body.appendChild(dialog)
+  document.addEventListener('turbo:before-morph-element', keepOpenDialogThroughMorph)
+}
+
+// The page the server sends never carries the dialog, so a refresh by morph removed it while it
+// was open, and a dialog removed from the page fires no `close` (#1623). Registered here and not in
+// installConfirmDialog: Modal's confirm-on-close calls confirmDialog without it.
+function keepOpenDialogThroughMorph (event) {
+  if (event.target === dialog && dialog.open) event.preventDefault()
 }
 
 function dataValue (submitter, formElement, key) {
@@ -108,7 +120,28 @@ function dataValue (submitter, formElement, key) {
   return null
 }
 
+// A copy, so the page's template is there for the next time. One the page does not have leaves the
+// message on its own: throwing here would take the submit down with it.
+function showDetails (templateId) {
+  const template = templateId && document.getElementById(templateId)
+
+  if (template instanceof window.HTMLTemplateElement) {
+    detailsEl.replaceChildren(template.content.cloneNode(true))
+  } else {
+    if (templateId) console.warn(`data-bali-confirm-details: no <template id="${templateId}"> on the page`)
+    detailsEl.replaceChildren()
+  }
+
+  detailsEl.hidden = !detailsEl.hasChildNodes()
+}
+
 export function confirmDialog (message, formElement, submitter) {
+  // A question whose dialog left the page (a visit that replaces the body) was never answered,
+  // and it held every later one at `false`.
+  if (activeResolve && !dialog?.isConnected) {
+    activeResolve(false)
+    activeResolve = null
+  }
   // Only one confirm at a time — bail rather than orphan the pending promise.
   if (activeResolve) return Promise.resolve(false)
   // Rebuild if missing OR detached (Turbo Drive replaces document.body on full visits).
@@ -131,6 +164,7 @@ export function confirmDialog (message, formElement, submitter) {
   }
 
   messageEl.textContent = message || ''
+  showDetails(dataValue(trigger, formElement, 'baliConfirmDetails'))
 
   const fallback = { ...inLanguageOf(dialog, LABELS), ...installedLabels }
   acceptBtn.textContent = dataValue(trigger, formElement, 'baliConfirmAccept') || fallback.accept
