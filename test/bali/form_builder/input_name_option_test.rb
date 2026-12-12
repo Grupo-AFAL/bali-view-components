@@ -117,7 +117,7 @@ class BaliFormBuilderInputNameOptionTest < FormBuilderTestCase
     assert_html html, "label[for=#{NEW_ID}]"
   end
 
-  # `input_id:` is the half of the hatch five of those families cannot give their
+  # `input_id:` is the half of the hatch four of those families cannot give their
   # control, each for a reason of its own: the control keeps the id it derives, and
   # since #1111 the option is never painted on the element. The group around it
   # still takes it (#1627) — its fieldset, caption and messages are
@@ -129,15 +129,13 @@ class BaliFormBuilderInputNameOptionTest < FormBuilderTestCase
   # `block_editor_group` / `rich_text_group`: the hidden input's id is the
   # component's own, derived alongside the editor container it has to match.
   #
-  # `coordinates_polygon_group` / `time_period_group`: a hidden input is not
-  # labelable, and their caption is a `<legend>` pointing at nothing (the period
-  # picker's `for` names its visible select, which is not this field).
+  # `coordinates_polygon_group`: a hidden input is not labelable, and its caption
+  # is a `<legend>` pointing at nothing.
   IGNORES_INPUT_ID = {
     "radio_group" => ->(b, o) { b.radio_group(:status, [ %w[One 1], %w[Two 2] ], **o) },
     "block_editor_group" => ->(b, o) { b.block_editor_group(:synopsis, **o) },
     "rich_text_group" => ->(b, o) { b.rich_text_group(:synopsis, **o) },
-    "coordinates_polygon_group" => ->(b, o) { b.coordinates_polygon_group(:name, **o) },
-    "time_period_group" => ->(b, o) { b.time_period_group(:release_date, [ %w[T t] ], **o) }
+    "coordinates_polygon_group" => ->(b, o) { b.coordinates_polygon_group(:name, **o) }
   }.freeze
 
   def test_the_families_that_cannot_take_input_id_keep_their_own_ids

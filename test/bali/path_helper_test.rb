@@ -90,4 +90,49 @@ class BaliPathHelperTest < ActiveSupport::TestCase
   def test_active_extra_path_returns_false_when_current_path_is_nil
     refute @helper.active_extra_path?("/departments", nil)
   end
+
+  # current_link?
+
+  SCOPES = [ "/inbox", "/inbox?scope=team", "/inbox?scope=done" ].freeze
+
+  def current_scopes(url)
+    SCOPES.select { |href| @helper.current_link?(href, url, among: SCOPES) }
+  end
+
+  def test_current_link_tells_apart_links_that_differ_in_their_query
+    assert_equal [ "/inbox?scope=team" ], current_scopes("/inbox?scope=team")
+  end
+
+  def test_current_link_ignores_a_parameter_no_link_names
+    assert_equal [ "/inbox?scope=done" ], current_scopes("/inbox?scope=done&page=2")
+  end
+
+  def test_current_link_without_a_query_is_the_current_one_at_the_bare_path
+    assert_equal [ "/inbox" ], current_scopes("/inbox")
+  end
+
+  def test_current_link_reads_an_escaped_query
+    filters = [ "/inbox?q[kind_eq]=sync", "/inbox?q[kind_eq]=manual" ]
+
+    assert @helper.current_link?(filters.first, "/inbox?q%5Bkind_eq%5D=sync", among: filters)
+    refute @helper.current_link?(filters.last, "/inbox?q%5Bkind_eq%5D=sync", among: filters)
+  end
+
+  def test_current_link_ignores_a_parameter_named_only_by_a_link_to_another_path
+    links = [ "/requests", "/mine?q[owner_id_eq]=5" ]
+
+    assert @helper.current_link?("/requests", "/requests?q[owner_id_eq]=7", among: links)
+  end
+
+  # `anchor:` in a path helper puts the fragment after the query.
+  def test_current_link_reads_the_query_before_an_anchor
+    links = [ "/inbox?scope=team#list", "/inbox?scope=done#list" ]
+
+    assert @helper.current_link?(links.first, "/inbox?scope=team", among: links)
+    refute @helper.current_link?(links.last, "/inbox?scope=team", among: links)
+  end
+
+  def test_current_link_needs_the_same_path
+    refute @helper.current_link?("/inbox?scope=team", "/archive?scope=team", among: SCOPES)
+  end
 end

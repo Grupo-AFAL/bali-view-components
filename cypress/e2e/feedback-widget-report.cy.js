@@ -113,24 +113,19 @@ describe('FeedbackWidget opened on a report', () => {
     expectOpenOn('/embed/feedback_posts/42')
   })
 
-  // A drawer or modal whose response is a whole page swaps the body and fires `turbo:load`
-  // before Stimulus has disconnected the outgoing widget (modal/index.js `_replaceBodyAndURL`).
-  // That widget must leave the parameter alone, for a reload to open the report.
-  it('leaves the address alone when the widget hearing turbo:load is no longer on the page', () => {
-    cy.visit(preview)
-    cy.wait('@badge')
+  // A drawer or modal whose response is a whole page swaps that page's body in
+  // (modal/index.js `_replaceBodyAndURL`) and fires `turbo:load` for it.
+  it('opens on the report when a modal swaps in a page whose address names it', () => {
+    cy.intercept('GET', `${appOrigin}/modal_redirect/go*`, (req) => {
+      req.redirect(full(`${preview}?report=42`))
+    })
+    cy.visit(`${appOrigin}/modal_redirect`)
     spyOnEmbed()
 
-    // The three steps of `_replaceBodyAndURL`, in one tick as there.
-    cy.window().then((win) => {
-      win.document.body.replaceWith(win.document.createElement('body'))
-      win.Turbo.session.history.push(new URL(`${win.location.pathname}?report=42`, win.location.href))
-      win.Turbo.session.pageBecameInteractive()
-    })
+    cy.get('#redirecting-trigger').click()
 
-    cy.wait(500)
-    cy.get('@embed.all').should('have.length', 0)
-    cy.location('search').should('equal', '?report=42')
+    expectOpenOn('/embed/feedback_posts/42')
+    cy.location('search').should('equal', '')
   })
 
   describe('bali:feedback:open', () => {

@@ -150,20 +150,21 @@ module Bali
       def build_clear_button
         aria_label = I18n.t("bali_view.form_builder.date_fields.clear")
 
-        content_tag(:div, class: JOIN_ITEM_CLASS) do
-          content_tag(:button, class: CLEAR_BUTTON_CLASS, type: "button",
-                               data: { action: "datepicker#clear" },
-                               'aria-label': aria_label) do
-            @template.render(Bali::Icon::Component.new("times-circle"))
-          end
+        content_tag(:button, class: CLEAR_BUTTON_CLASS, type: "button",
+                             data: { action: "datepicker#clear" },
+                             'aria-label': aria_label) do
+          @template.render(Bali::Icon::Component.new("times-circle"))
         end
       end
 
       def build_wrapper_options(method, options)
-        wrapper_class = class_names(WRAPPER_CLASS, "join" => options[:manual])
-        caller_options = dup_options(options[:wrapper_options] || {})
+        caller_options = dup_options((options[:wrapper_options] || {}).symbolize_keys)
+        # `class:` and `data:` are added to, not put in place of, these: a caller's
+        # class dropped `join` and the buttons of `manual:` and `clear:` fell
+        # below the field, and a caller's `data:` took the controller with it.
+        wrapper_class = @template.token_list(WRAPPER_CLASS, { "join" => options[:manual] || options[:clear] },
+                                             caller_options[:class])
 
-        # `data:` is merged key by key: put in place of this one, it took the controller with it.
         wrapper_options = {
           class: wrapper_class,
           data: {
@@ -171,7 +172,7 @@ module Bali
             'datepicker-period-value': options[:period],
             'datepicker-locale-value': I18n.locale
           }.merge(caller_options[:data] || {})
-        }.merge(caller_options.except(:data))
+        }.merge(caller_options.except(:class, :data))
 
         cv = controller_values(method, options).compact
         # The same attribute in `wrapper_options:` would render beside the option's, and a parser

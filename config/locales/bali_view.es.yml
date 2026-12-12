@@ -63,7 +63,7 @@ es:
       add_group: "Agregar grupo de filtros"
       clear_all: "Limpiar todo"
       apply: "Aplicar"
-      apply_filters: "Aplicar Filtros"
+      apply_filters: "Aplicar filtros"
       reset: "Restablecer"
       clear_search: "Limpiar búsqueda"
       submit_search: "Buscar"
@@ -79,6 +79,7 @@ es:
         and: "Y"
         or: "O"
       host_condition_and_only: "Esta página aplica por su cuenta una de estas condiciones, así que se combinan con «Y»."
+      between_and_only: "Una condición «entre» es un solo rango, así que su grupo se combina con «Y»."
       combinator_toggle: "Combinar condiciones con"
 
       # Accessible names of a condition's controls (no visible caption)
@@ -396,8 +397,8 @@ es:
       blank: "—"
       ago: "hace %{time}"
     table:
-      no_records: Sin Registros
-      no_results: Sin Resultados
+      no_records: Sin registros
+      no_results: Sin resultados
       group_count: "%{group} (%{count})"
       group_partial: "mostrando %{shown}"
       ungrouped: Sin agrupar
@@ -425,7 +426,7 @@ es:
         button_label: Más opciones
       column_selector:
         button_label: Columnas
-        menu_title: Mostrar/Ocultar Columnas
+        menu_title: Mostrar/ocultar columnas
       saved_views:
         button_label: Vistas
         suggested_title: Sugeridas
@@ -1342,7 +1343,7 @@ es:
       # Paneles
       contents: "Contenido"
       comments: "Comentarios"
-      version_history: "Historial de Versiones"
+      version_history: "Historial de versiones"
 
       # Aviso de vista previa de versión
       previewing: "Vista previa de"
@@ -1470,6 +1471,9 @@ es:
       save_failed: "No se pudo guardar el movimiento"
     stepper:
       navigation: "Pasos"
+      states:
+        done: "Completado"
+        pending: "Pendiente"
     tabs:
       navigation: "Navegación de secciones"
       load_failed: "No se pudo cargar el contenido"
@@ -1515,6 +1519,7 @@ es:
         skipped: "Omitido"
         current: "En curso"
       rail_label: "Pasos del flujo"
+      progress_label: "Pasos resueltos"
     split_view:
       close: "Cerrar"
       back: "Volver"

@@ -1,5 +1,5 @@
 // #1646. A Button with `href:` and `method:` submits a form of its own (`button_to`); with
-// `in_form: true` its form waits in a <template> and the `delete-link` controller places it
+// `in_form: true` its form waits in a <template> and the `detached-form` controller places it
 // before the outer form when the button is pressed, as DeleteLink's does (#1473).
 const streamReply = req => req.reply({
   headers: { 'Content-Type': 'text/vnd.turbo-stream.html' },

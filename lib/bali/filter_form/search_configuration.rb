@@ -57,7 +57,10 @@ module Bali
         # @param ransack [Boolean] `false` for a search the host applies (#1684, #1733): the box
         #   travels as `q[<fields>]` (`q[term]` for `search_fields :term`), is drawn, counted,
         #   saved and restored as always, and never reaches Ransack. The host reads `search_value`
-        #   and applies its own rule, in `result` or wherever the term goes.
+        #   and applies its own rule, in `result` or wherever the term goes. That name may not be
+        #   a key the form already reads (an attribute, a simple filter, a date range), nor may a
+        #   simple filter be keyed with the old predicate: the form raises `ArgumentError` when
+        #   it is built.
         #
         # @example
         #   search_fields :name, :email, icon: 'search', aria_label: 'Search users'
@@ -236,6 +239,29 @@ module Bali
       # Extract quick search value from params based on configured search_fields
       def extract_search_value(q_params)
         search_param_names.filter_map { |name| q_params[name] || q_params[name.to_sym] }.first
+      end
+
+      # Under `ransack: false` the box travels as the bare `q[<fields>]`, which is also how a
+      # declared attribute, a simple filter or a date range's bare key arrives: the one value
+      # would be both the term and that filter. Checked on build, where the instance-level
+      # `search_fields:` and `simple_filters:` and every declaration, in any order, are known.
+      # The old predicate the box is still read from (`search_param_names`) collides only with a
+      # simple filter, which goes to Ransack apart from `attributes`; a declared attribute under
+      # it is dropped instead ({FilterForm#attributes_without_search_field}). Ransack's `s` is an
+      # attribute here (`attribute :s`).
+      #
+      # @raise [ArgumentError]
+      def ensure_search_box_name_is_free
+        return if search_ransack? || !search_enabled?
+
+        name = search_field_name
+        key = name if %w[g m].include?(name) || self.class.attribute_names.include?(name)
+        key ||= (search_param_names & simple_filter_param_names).first
+        return unless key
+
+        raise ArgumentError, "#{self.class.name}: the search box's q[#{key}] is also a key the form " \
+                             "reads (Ransack's own, an attribute, a simple filter or a date range); " \
+                             "search other fields or rename that key"
       end
 
       def ransackable_scope?(name)

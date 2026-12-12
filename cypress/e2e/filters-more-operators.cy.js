@@ -56,16 +56,53 @@ describe('The operators the advanced panel gained', () => {
       operator().select('between')
       cy.get(`${container} input[type="number"]`).should('have.length', 2)
     })
+  })
 
-    it('does not send half a range', () => {
-      cy.visit(movies())
+  // The canonical preview's form declares `budget` with `operators: %i[between]`, so the lone end
+  // has to get through `Operators.predicates_for` and comes back drawn by
+  // `Condition::Component#with_arrived_operator`; /admin/movies offers every number operator and
+  // never asks either (filter_form_operators_test.rb, "half a between-only number…").
+  describe('half a between, over a number that offers only between', () => {
+    const complete = '/bali/data_table/complete'
+
+    it('sends the start alone, which filters and comes back as "≥"', () => {
+      cy.visit(complete)
       openPanel()
       attribute().select('budget')
-      operator().select('between')
-      cy.get('[data-condition-target="rangeStart"]').type('160000000')
+      operator().should('have.value', 'between')
+      cy.get('[data-condition-target="rangeStart"]').type('165000000')
       apply()
 
-      cy.location('search').should((search) => expect(decodeURIComponent(search)).not.to.include('budget_'))
+      cy.location('search').should((search) => {
+        expect(decodeURIComponent(search)).to.include('q[g][0][budget_gteq]=165000000')
+        expect(decodeURIComponent(search)).not.to.include('budget_lteq')
+      })
+      cy.get('tbody tr').should(($rows) => {
+        expect(rowNames($rows)).to.have.members(['The Dark Knight', 'Interstellar', 'Top Gun: Maverick', 'The Avengers',
+          'The Lion King', 'The Matrix Resurrections', 'Dune'])
+      })
+      openPanel()
+      operator().should('have.value', 'gteq')
+      cy.get(`${container} input[type="number"]`).first().should('have.value', '165000000')
+    })
+
+    it('sends the end alone, which filters and comes back as "≤"', () => {
+      cy.visit(complete)
+      openPanel()
+      attribute().select('budget')
+      cy.get('[data-condition-target="rangeEnd"]').type('10000000')
+      apply()
+
+      cy.location('search').should((search) => {
+        expect(decodeURIComponent(search)).to.include('q[g][0][budget_lteq]=10000000')
+        expect(decodeURIComponent(search)).not.to.include('budget_gteq')
+      })
+      cy.get('tbody tr').should(($rows) => {
+        expect(rowNames($rows)).to.have.members(['The Godfather', 'Moonlight', 'Lady Bird', 'Hereditary', 'Midsommar'])
+      })
+      openPanel()
+      operator().should('have.value', 'lteq')
+      cy.get(`${container} input[type="number"]`).first().should('have.value', '10000000')
     })
   })
 
