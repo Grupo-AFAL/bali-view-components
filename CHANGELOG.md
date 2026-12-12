@@ -241,6 +241,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Menos trabajo en refrescos y búsquedas, sin cambio visible** (#1774). Un `Popover` cerrado ya no
+  atiende cada nodo de un refresco por morph (unas 190 llamadas por refresco antes, ninguna ahora); el
+  buscador local de `SlimSelect` pliega el término una vez por tecla y cada opción una vez (90 → 9
+  normalizaciones al teclear «juan perez»), y la semana con horas de `Calendar` calcula los eventos de
+  cada día una vez. **Qué hacer:** nada.
+
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
