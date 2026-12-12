@@ -922,11 +922,15 @@ describe('DropdownController', () => {
       })
 
       // The window losing the focus (Alt+Tab) takes it off the search box with no
-      // `relatedTarget` and no press: an earlier press on the page is not the one that moved it.
-      it(`with close_on_click: false, stays open in ${mode} when the window loses the focus`, () => {
+      // `relatedTarget` and no press: an earlier press on the page is not the one that moved it,
+      // whether it ended in a click or, a touch that scrolled, in `pointercancel`.
+      ;[
+        ['a click', () => cy.get('body').click('bottomRight')],
+        ['a touch scroll', () => cy.get('body').trigger('pointerdown', 'bottomRight').trigger('pointercancel', 'bottomRight')]
+      ].forEach(([press, pressOnThePage]) => it(`with close_on_click: false, stays open in ${mode} when the window loses the focus after ${press} on the page`, () => {
         cy.visit(`/bali/dropdown/with_form?close_on_click=false${query}`)
         if (query) cy.get('#form-panel').find(menu).should('not.exist')
-        cy.get('body').click('bottomRight')
+        pressOnThePage()
         cy.get(`#form-panel ${trigger}`).focus()
         sendKey('Enter')
         cy.get('#form-panel').should('have.class', 'dropdown-open')
@@ -940,7 +944,7 @@ describe('DropdownController', () => {
 
         cy.get('#form-panel').should('have.class', 'dropdown-open')
         cy.get(`#form-panel ${trigger}`).should('have.attr', 'aria-expanded', 'true')
-      })
+      }))
     })
 
     // A panel of fields is no menu, where Tab leaves: in popover mode any Tab inside the popper

@@ -42,6 +42,7 @@ export class DropdownController extends Controller {
       document.addEventListener('focusout', this.handlePopupFocusOut)
       document.addEventListener('pointerdown', this.rememberPress, true)
       document.addEventListener('click', this.forgetPress, true)
+      document.addEventListener('pointercancel', this.forgetPress, true)
     }
     this.listenOn(this.element)
     this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
@@ -66,6 +67,7 @@ export class DropdownController extends Controller {
       document.removeEventListener('focusout', this.handlePopupFocusOut)
       document.removeEventListener('pointerdown', this.rememberPress, true)
       document.removeEventListener('click', this.forgetPress, true)
+      document.removeEventListener('pointercancel', this.forgetPress, true)
     }
     this.stopListeningOn(this.element)
     if (this.menu) this.stopListeningOn(this.menu)
@@ -312,6 +314,7 @@ export class DropdownController extends Controller {
   //
   // The press is forgotten on the click that ends it, not on a timer: a touch moves the focus
   // only when the finger lifts, 400 ms after `pointerdown` for a 400 ms tap, and before `click`.
+  // A touch that scrolls ends in `pointercancel` and no click; a mouse drag still clicks.
   handlePopupFocusOut = (event) => {
     if (!event.target.closest?.(PORTALED_POPUPS)) return
     const landed = event.relatedTarget ?? this.pressed
