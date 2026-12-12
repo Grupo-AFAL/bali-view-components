@@ -270,6 +270,59 @@ class BaliDataTableSavedViewsComponentTest < ComponentTestCase
     assert_selector "a[href='/listado?saved_view=4'].text-primary"
   end
 
+  # A simple filter's value lives in the payload's `simple_filters`, not in `attributes`, and a
+  # shortcut on its key never matched: centinela-web's «Activos» (`q[status_eq]`), afal-apps'
+  # «Esperando DTD» (`q[dtd_status_eq]`).
+  class SimpleMovieFilterForm < Bali::FilterForm
+    filter_attribute :genre, type: :select, simple: true, advanced: false, options: [ %w[Drama Drama], %w[Action Action] ]
+    filter_attribute :status, type: :select, simple: true, advanced: false, predicate: :in,
+                              input: :toggle_group, options: [ %w[Done done], %w[Planned planned] ]
+    filter_attribute :release_date, type: :date, input: :date_range, simple: true, advanced: false,
+                                    presets: %i[this_month]
+    filter_attribute :name, type: :select, simple: true, advanced: false, options: [ %w[Ana Ana], %w[Bob Bob] ]
+    attribute :name_eq, :string
+  end
+
+  def simple_form(params, **options)
+    SimpleMovieFilterForm.new(Movie.all, ActionController::Parameters.new(params), saved_views_store: FakeStore.new([]), **options)
+  end
+
+  def test_a_shortcut_on_a_simple_filter_is_active
+    {
+      "genre_eq" => [ "q%5Bgenre_eq%5D=Drama", "q%5Bgenre_eq%5D=Action", { "genre_eq" => "Drama" } ],
+      "status_in" => [ "q%5Bstatus_in%5D%5B%5D=done", "q%5Bstatus_in%5D%5B%5D=planned", { "status_in" => [ "done" ] } ],
+      "release_date" => [ "q%5Brelease_date%5D=this_month", "q%5Brelease_date%5D=today", { "release_date" => "this_month" } ],
+      "name_eq, both a simple filter and an attribute" => [ "q%5Bname_eq%5D=Ana", "q%5Bname_eq%5D=Bob", { "name_eq" => "Ana" } ]
+    }.each do |label, (marked, other, state)|
+      render_component(simple_form({ q: state }),
+                       default_views: [ { name: "Marked", url: "/listado?#{marked}" }, { name: "Other", url: "/listado?#{other}" } ])
+
+      assert page.has_selector?("a.text-primary", text: "Marked", wait: 0), label
+      assert page.has_no_selector?("a.text-primary", text: "Other", wait: 0), label
+    end
+  end
+
+  def test_a_shortcut_on_a_simple_filter_is_active_once_the_memory_restores_it
+    original_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    simple_form({ q: { "genre_eq" => "Drama" } }, storage_id: "movies")
+    render_component(simple_form({}, storage_id: "movies", persist_enabled: true),
+                     default_views: [ { name: "Dramas", url: "/listado?q%5Bgenre_eq%5D=Drama" } ])
+
+    assert_selector "[data-dropdown-target='trigger']", text: "Dramas"
+  ensure
+    Rails.cache = original_cache
+  end
+
+  # centinela-web's «Hoy» writes `q[created_at_gteq]`, a key its form does not read: the listing it
+  # opens is unfiltered, and that is not the shortcut's state.
+  def test_a_shortcut_with_a_key_the_form_does_not_read_is_not_active
+    render_component(simple_form({ q: { "genre_eq" => "Drama" } }),
+                     default_views: [ { name: "Today", url: "/listado?q%5Bgenre_eq%5D=Drama&q%5Bcreated_at_gteq%5D=2026-12-11" } ])
+
+    assert_no_selector "a.text-primary", text: "Today"
+  end
+
   # --- The active marker cannot LIE ---
 
   def test_a_view_whose_payload_normalizes_to_empty_never_matches_by_state

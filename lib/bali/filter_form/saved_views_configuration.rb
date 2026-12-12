@@ -108,6 +108,28 @@ module Bali
         comparable == comparable_view_state(current_view_payload)
       end
 
+      # Whether a URL's query (a static shortcut's, `{ "q" => …, "group_by" => … }`) describes the
+      # current state. Its flat `q` is split the way {#current_view_payload} splits the live state:
+      # a simple filter's keys under `simple_filters`, a declared attribute's under `attributes`
+      # (a key that is both, under both), and any other key stays in `attributes`, so a shortcut
+      # that asks for more than the listing applies never matches.
+      #
+      # @param params [Hash] the query, parsed (`Rack::Utils.parse_nested_query`)
+      def query_matches_current_state?(params)
+        q = params.fetch("q", {})
+        q = {} unless q.is_a?(Hash)
+        flat = with_current_simple_filter_keys(q.except("g", "m", *search_param_names))
+        simple = flat.slice(*simple_filter_param_names)
+        state_matches_current_state?(
+          "attributes" => flat.reject { |key, _| simple.key?(key) && !self.class.attribute_names.include?(key) },
+          "simple_filters" => simple,
+          "groupings" => q["g"],
+          "combinator" => q["m"],
+          "search_value" => q.values_at(*search_param_names).compact.first,
+          "group_by" => params["group_by"]
+        )
+      end
+
       # The full CURRENT state, ready to be saved as a view. Without `columns`: that lives in
       # the DOM (column selector) and the dropdown's Stimulus adds it at submit time.
       def current_view_payload
