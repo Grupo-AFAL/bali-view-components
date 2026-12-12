@@ -1,27 +1,31 @@
 // #1649: a page refresh by morph emptied the editor. The server draws its mount empty, so
 // idiomorph removed React's DOM from it, and the controller, still connected, never mounted it
-// again. The editor is now kept through the morph, unless the server drew a different editor
-// and nobody is typing in it: then it mounts again with what the server drew.
+// again. The editor is now kept through the morph, unless the server drew a different document
+// and the editor has nothing of its own to lose -- no focus in it, no edit the server has not
+// drawn back -- and then it mounts again with what the server drew.
 //
-// The preview's own markup is the "server". A refresh that draws other content is the same
-// page with its first heading renamed on the way back.
+// The preview's own markup is the "server". A refresh that draws something else is the same
+// page with its markup changed on the way back.
 const PREVIEW = '/bali/block_editor/with_initial_content'
+const FORM_PREVIEW = '/bali/block_editor/with_form_input'
 
-const editor = () => cy.get('.block-editor-component .bn-editor[contenteditable="true"]')
+const editor = () => cy.get('.block-editor-component .bn-editor')
 const heading = () => editor().find('h1')
+const output = () => cy.get('input[data-block-editor-target="output"]')
 
 const typeAtTheEndOfTheHeading = (text) => {
   heading().should('contain.text', 'Block Editor Showcase').click()
   editor().type(`{end}${text}`, { delay: 0 })
 }
 
-const drawOtherContentOnRefresh = () => {
-  cy.intercept({ method: 'GET', pathname: '/lookbook/preview/bali/block_editor/with_initial_content' }, (req) => {
-    req.continue((res) => {
-      res.body = res.body.replace('Block Editor Showcase', 'Redrawn Showcase')
-    })
+const drawOnRefresh = (preview, change) => {
+  cy.intercept({ method: 'GET', pathname: `/lookbook/preview${preview}` }, (req) => {
+    req.continue((res) => { res.body = change(res.body) })
   }).as('refresh')
 }
+
+const drawOtherContentOnRefresh = () =>
+  drawOnRefresh(PREVIEW, body => body.replace('Block Editor Showcase', 'Redrawn Showcase'))
 
 const refreshByMorph = () => {
   cy.window().then((win) => {
@@ -33,12 +37,22 @@ const refreshByMorph = () => {
   cy.window().its('morphed').should('equal', true)
 }
 
+const servedTheChange = text => cy.wait('@refresh').its('response.body').should('include', text)
+
 const blur = () => cy.document().then(doc => doc.activeElement.blur())
+
+// A property on the DOM node, gone once the editor mounts again in a new one.
+const markTheMountedEditor = () => editor().then(($editor) => { $editor[0].mountedBefore = true })
+const mountedAgain = () => editor().should($editor => expect($editor[0].mountedBefore).to.equal(undefined))
+
+const escapeAttribute = value =>
+  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 describe('BlockEditor: a page refresh by morph', () => {
   beforeEach(() => {
     cy.viewport(1280, 900)
     cy.visit(PREVIEW)
+    heading().should('exist')
   })
 
   it('keeps the editor, and what was typed in it, when the server draws the same editor', () => {
@@ -48,18 +62,17 @@ describe('BlockEditor: a page refresh by morph', () => {
 
     refreshByMorph()
 
-    editor().should('have.length', 1)
+    editor().should('have.length', 1).and('have.attr', 'contenteditable', 'true')
     heading().should('have.text', 'Block Editor Showcase unsent')
   })
 
-  it('mounts the editor again with what the server drew when it is different', () => {
-    typeAtTheEndOfTheHeading(' unsent')
-    blur()
+  it('mounts the editor again with what the server drew, when it is different and untouched', () => {
     drawOtherContentOnRefresh()
 
     refreshByMorph()
 
-    editor().should('have.length', 1)
+    servedTheChange('Redrawn Showcase')
+    editor().should('have.length', 1).and('have.attr', 'contenteditable', 'true')
     heading().should('have.text', 'Redrawn Showcase')
   })
 
@@ -69,24 +82,75 @@ describe('BlockEditor: a page refresh by morph', () => {
 
     refreshByMorph()
 
-    cy.wait('@refresh').its('response.body').should('include', 'Redrawn Showcase')
+    servedTheChange('Redrawn Showcase')
     editor().should('have.length', 1)
     heading().should('have.text', 'Block Editor Showcase unsent')
   })
 
-  // A host that saves as the person types: the refresh of its own save is kept while they type,
-  // and the next refresh draws that same save again once they have left the editor.
-  it('does not take a draw it already kept for the person typing as a new one', () => {
+  // A host that saves as the person types, after a pause, and is refreshed by each save: the
+  // person types past the last save and clicks away before its echo comes back.
+  it('keeps the words typed past the last save after the person leaves the editor', () => {
     typeAtTheEndOfTheHeading(' unsent')
-    drawOtherContentOnRefresh()
-    refreshByMorph()
-    cy.wait('@refresh').its('response.body').should('include', 'Redrawn Showcase')
     blur()
+    drawOtherContentOnRefresh()
 
     refreshByMorph()
 
-    cy.wait('@refresh').its('response.body').should('include', 'Redrawn Showcase')
+    servedTheChange('Redrawn Showcase')
     heading().should('have.text', 'Block Editor Showcase unsent')
+  })
+
+  // A draw kept out for whoever has the focus is not taken as seen: the same draw applies once
+  // the focus leaves.
+  it('takes a draw it kept out while focused at the next refresh after the focus leaves', () => {
+    heading().click()
+    drawOtherContentOnRefresh()
+
+    refreshByMorph()
+
+    servedTheChange('Redrawn Showcase')
+    heading().should('have.text', 'Block Editor Showcase')
+
+    blur()
+    refreshByMorph()
+
+    servedTheChange('Redrawn Showcase')
+    heading().should('have.text', 'Redrawn Showcase')
+  })
+
+  // Someone closes the document while another person is typing in it.
+  it('redraws at once, focus and unsent words and all, when the server draws it read-only', () => {
+    typeAtTheEndOfTheHeading(' unsent')
+    drawOnRefresh(PREVIEW, body => body
+      .replace('data-block-editor-editable-value="true"', 'data-block-editor-editable-value="false"')
+      .replace('Block Editor Showcase', 'Closed Showcase'))
+
+    refreshByMorph()
+
+    servedTheChange('Closed Showcase')
+    editor().should('have.attr', 'contenteditable', 'false')
+    heading().should('have.text', 'Closed Showcase')
+  })
+
+  // Hosts sign the upload URL with a GlobalID that differs on every render.
+  it('does not mount again for a value that does not define the document', () => {
+    drawOnRefresh(PREVIEW, body => body.replace(
+      /data-block-editor-upload-url-value="[^"]*"/, 'data-block-editor-upload-url-value="/uploads?sgid=redrawn"'))
+    markTheMountedEditor()
+
+    refreshByMorph()
+
+    servedTheChange('sgid=redrawn')
+    editor().should($editor => expect($editor[0].mountedBefore).to.equal(true))
+  })
+
+  // The head merge removes the meta the island added, and the island is still mounted.
+  it('still tells Turbo not to cache the page after the refresh', () => {
+    cy.get('meta[name="turbo-cache-control"]').should('exist')
+
+    refreshByMorph()
+
+    cy.get('meta[name="turbo-cache-control"]').should('have.attr', 'content', 'no-cache')
   })
 
   // The threads panel is portaled into a container of the host's, outside the editor, which the
@@ -98,5 +162,52 @@ describe('BlockEditor: a page refresh by morph', () => {
     refreshByMorph()
 
     cy.get('#panel-de-hilos .bn-thread').should('have.length.at.least', 1)
+  })
+})
+
+describe('BlockEditor: a morph with a hidden input', () => {
+  beforeEach(() => {
+    cy.viewport(1280, 900)
+    cy.visit(FORM_PREVIEW)
+    editor().should('have.attr', 'contenteditable', 'true')
+    editor().type('Echoed words', { delay: 0 })
+    output().should($output => expect($output.val()).to.include('Echoed words'))
+    blur()
+  })
+
+  // The echo of the person's own save: the server draws back exactly what the editor wrote.
+  // From then on the editor has nothing of its own, and follows the server again.
+  it('follows the server again once it draws back what the editor holds', () => {
+    output().then(($output) => {
+      const written = escapeAttribute($output.val())
+      drawOnRefresh(FORM_PREVIEW, body => body
+        .replace('data-block-editor-initial-content-value=""', `data-block-editor-initial-content-value="${written}"`)
+        .replace(/(name="post\[content\]"\s+value=")"/, `$1${written}"`))
+    })
+    markTheMountedEditor()
+
+    refreshByMorph()
+
+    servedTheChange('Echoed words')
+    mountedAgain()
+    editor().should('contain.text', 'Echoed words')
+  })
+
+  // `turbo_stream.update <id>, method: :morph` morphs the editor's children and never visits the
+  // editor itself, so the editor target and the hidden input are reached on their own.
+  it('keeps the editor and its hidden input through a stream that morphs its contents', () => {
+    cy.get('[data-controller~="block-editor"]').then(($element) => { $element[0].id = 'morphed-editor' })
+    cy.window().then(async (win) => {
+      const html = await (await win.fetch(win.location.href)).text()
+      const drawn = new win.DOMParser().parseFromString(html, 'text/html').querySelector('[data-controller~="block-editor"]')
+      win.Turbo.renderStreamMessage(
+        '<turbo-stream action="update" method="morph" target="morphed-editor"><template>' +
+        `${drawn.innerHTML}<span data-streamed></span></template></turbo-stream>`
+      )
+    })
+
+    cy.get('#morphed-editor [data-streamed]').should('exist')
+    editor().should('have.attr', 'contenteditable', 'true').and('contain.text', 'Echoed words')
+    output().should($output => expect($output.val()).to.include('Echoed words'))
   })
 })

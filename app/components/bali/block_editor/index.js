@@ -25,12 +25,19 @@ const placeholderStyles = new MutationObserver((mutations) => {
   for (const { addedNodes } of mutations) addedNodes.forEach(namePlaceholderStyle)
 })
 
-// What the server drew the editor with: its Stimulus values, content and settings alike.
-const drawnAs = (element) => [...element.attributes]
-  .filter(({ name }) => name.startsWith('data-block-editor-') && name.endsWith('-value'))
-  .map(({ name, value }) => `${name}=${value}`)
-  .sort()
-  .join('\n')
+// What a draw says about the document: its content, how it is stored, whether it can be edited,
+// the input it is sent in, and the containers its panels are portaled into, which only a remount
+// moves them to. Nothing else is compared, and the rest waits for the next remount: an upload URL
+// with a signed id differs on every render, and comparing it remounted the editor on every refresh.
+const DOCUMENT_VALUES = ['initial-content', 'html-content', 'markdown-content', 'format', 'editable',
+  'table-of-contents-container-id', 'comments-container-id']
+
+const outputOf = (element) => element.querySelector('input[data-block-editor-target="output"]')
+
+const documentOf = (element) => [
+  ...DOCUMENT_VALUES.map(name => element.getAttribute(`data-block-editor-${name}-value`)),
+  outputOf(element)?.getAttribute('name')
+].join('\n')
 
 // The block editor is the island the react-island base was extracted FROM
 // (#703), so it is also the proof the base carries its weight: everything this
@@ -85,7 +92,9 @@ export class BlockEditorController extends ReactIslandController {
   }
 
   connect () {
-    this._drawn = drawnAs(this.element)
+    this._drawn = documentOf(this.element)
+    this._edited = false
+    this._redrawing = false
     // On `document`: the portaled table of contents and threads panel are outside the element.
     document.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
     this.element.addEventListener('turbo:morph-element', this._remountAfterMorph)
@@ -98,33 +107,52 @@ export class BlockEditorController extends ReactIslandController {
     super.disconnect()
   }
 
-  // The server draws the editor target and the portal containers empty, and idiomorph would
-  // empty React's DOM out of them with the controller still connected (#1649): they are never
-  // morphed. The editor itself is kept, with the unsent words in its hidden input, unless the
-  // server drew it differently from last time and the focus is not in it; then the morph goes
-  // through and `_remountAfterMorph` mounts what the server drew.
+  // The server draws the editor target, the portal containers and the hidden input empty or as
+  // they were stored, and idiomorph would write that over what React and the person put there,
+  // with the controller still connected (#1649). The editor is kept as it is unless the server
+  // drew a different document and the editor has nothing of its own to lose: no focus in it, and
+  // no edit the server has not drawn back yet. Then the morph goes through and
+  // `_remountAfterMorph` mounts what the server drew.
   //
-  // The last draw is remembered even when the morph is cancelled, because a cancelled morph
-  // leaves the attributes at the draw before it. Focus wins because a host that saves as the
-  // person types is refreshed by its own save, which drew the words sent, not those typed since.
+  // A draw the editor keeps out is not taken as seen, so it applies at the first refresh after
+  // the editor lets go. A host that saves as the person types is refreshed by its own saves,
+  // each one drawing words already behind what is on the screen.
   _keepThroughMorph = (event) => {
     const { target, detail: { newElement } } = event
     if (!newElement) return
 
     if (target === this.element) {
-      const drawn = drawnAs(newElement)
-      const redrawn = drawn !== this._drawn
-      this._drawn = drawn
-      if (!redrawn || this._holdsFocus()) event.preventDefault()
-    } else if (this._reactOwns(target)) {
+      this._redrawing = this._redraws(newElement)
+      if (!this._redrawing) event.preventDefault()
+    } else if (this._reactOwns(target) || (this._isOutput(target) && !this._redrawing)) {
       event.preventDefault()
     }
+  }
+
+  _redraws (newElement) {
+    if (documentOf(newElement) === this._drawn) return false
+    // The server closed the document: what was not sent cannot be sent any more.
+    if (newElement.getAttribute('data-block-editor-editable-value') === 'false') return true
+
+    if (this._edited && this._holds(newElement)) this._edited = false
+    return !this._edited && !this._holdsFocus()
+  }
+
+  // Whether the server drew back what the editor holds: the echo of its own save.
+  _holds (newElement) {
+    if (!this.hasOutputTarget) return false
+
+    this._flush?.()
+    return outputOf(newElement)?.getAttribute('value') === this.outputTarget.value
   }
 
   // Still loading, there is nothing to remount: the connect in flight reads the values after
   // its imports, so it mounts what the morph drew.
   _remountAfterMorph = ({ target }) => {
-    if (target !== this.element || !this.root) return
+    if (target !== this.element) return
+
+    this._redrawing = false
+    if (!this.root) return
 
     this.disconnect()
     this.connect()
@@ -139,6 +167,10 @@ export class BlockEditorController extends ReactIslandController {
 
     const id = element.getAttribute?.('id')
     return !!id && this._portalIds().includes(id)
+  }
+
+  _isOutput (element) {
+    return this.hasOutputTarget && element === this.outputTarget
   }
 
   _holdsFocus () {
@@ -195,6 +227,7 @@ export class BlockEditorController extends ReactIslandController {
       containerElement: this.element,
       onEditorReady: (editor) => { this.blockNoteEditor = editor },
       onSyncReady: (flush) => this._bindSubmitFlush(flush),
+      onEdit: () => { this._edited = true },
       aiUrl: this.aiUrlValue || undefined,
       mentionsUrl: this.mentionsUrlValue || undefined,
       mentions: this.mentionsValue.length > 0 ? this.mentionsValue : undefined,

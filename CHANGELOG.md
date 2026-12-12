@@ -492,13 +492,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sin tocar todavía puede disparar uno (el editor serializa a su manera, no byte a byte como el
   servidor).
 - **`BlockEditor` sobrevive un refresco por *morph*** (#1649). El *morph* vaciaba el editor y nada
-  lo volvía a montar: se perdía lo escrito sin enviar. Ahora el editor se conserva tal cual, con su
-  índice y su panel de hilos aunque estén fuera de él; se vuelve a montar con lo que dibujó el
-  servidor sólo si éste lo dibujó distinto que la vez anterior (contenido, `editable:` o cualquier
-  otro valor del controlador) y el foco no está en él. **Qué hacer:** nada; no marcarlo
-  `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con el foco dentro
-  le da al editor, desde el primer dibujo, un `id` que cambie con esa versión. En afal-apps no
-  cambia nada: `meetings--kept` envuelve el editor y cancela el *morph* antes de que llegue a él.
+  lo volvía a montar: se perdía lo escrito sin enviar. Ahora el editor se conserva tal cual, con lo
+  no enviado, y se vuelve a montar con lo que dibujó el servidor sólo si éste dibujó otro documento
+  (contenido, `format:`, `editable:`, `input_name:` o los contenedores del índice y los hilos; el
+  resto de los valores, como un `upload_url:` firmado, se ignora hasta el siguiente montaje) y el
+  editor no tiene nada propio que perder: ni el foco, ni ediciones que el servidor no le haya
+  devuelto en el input oculto. Lo que dibuja mientras tanto se aplica en el primer refresco
+  después de eso. Con `editable: false` se vuelve a montar de inmediato. El índice y el panel de
+  hilos se conservan si son internos o si sus contenedores llevan el mismo `id` en cada dibujo; los
+  de `DocumentEditor` no (sus `id` son aleatorios). **Qué hacer:** nada; no marcar el editor
+  `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con alguien
+  escribiendo le da al editor, desde el primer dibujo, un `id` que cambie con esa versión. En
+  afal-apps no cambia nada: `meetings--kept` envuelve el editor y cancela el *morph* antes de que
+  llegue a él.
 - **`BlockEditor`: subir un archivo en una página sin `<meta name="csrf-token">` ya no se queda en
   «Loading...» sin aviso** (#1599). Con la protección CSRF apagada (el entorno de pruebas de Rails)
   `csrf_meta_tags` no dibuja nada, y la subida fallaba antes de mandar la petición. Ahora sale sin
@@ -507,7 +513,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Command`: Ctrl+K (⌘K) dentro de un `BlockEditor` con texto seleccionado abre el recuadro de la
   liga, no la paleta** (#1596). La paleta ya no responde a un atajo que otro componente atendió
   antes (`preventDefault()`); en el resto de la página, y en el editor sin selección, Ctrl+K la
-  sigue abriendo. **Qué hacer:** nada.
+  sigue abriendo. Con celdas de una tabla o una imagen seleccionadas BlockNote también toma el
+  atajo, pero no tiene liga que ofrecer: Ctrl+K no abre nada. **Qué hacer:** nada.
 
 ### Dependencies
 

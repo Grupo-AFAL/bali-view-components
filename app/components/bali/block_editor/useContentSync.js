@@ -61,13 +61,14 @@ const SYNC_DELAY = 500
  * Keeps a hidden input in sync with the editor content.
  *
  * Returns `{ handleChange, flush }`:
- *   - `handleChange` is the debounced onChange handler.
+ *   - `handleChange` is the debounced onChange handler. It also tells `onEdit`, at once,
+ *     that the content changed.
  *   - `flush` writes the current content immediately, cancelling any pending
  *     debounce. Bind it to the form's `submit` event — otherwise a submit that
  *     lands within the debounce window posts the PREVIOUS content and silently
  *     loses the user's last edits.
  */
-export function useContentSync (editor, outputElement, format, ready) {
+export function useContentSync (editor, outputElement, format, ready, onEdit) {
   const pendingUpdate = useRef(null)
   const warnedAboutDroppedMarks = useRef(false)
 
@@ -126,11 +127,14 @@ export function useContentSync (editor, outputElement, format, ready) {
   }, [write])
 
   const handleChange = useCallback(() => {
-    if (!outputElement || !editor || !ready.current) return
+    if (!editor || !ready.current) return
+
+    onEdit?.()
+    if (!outputElement) return
 
     if (pendingUpdate.current) clearTimeout(pendingUpdate.current)
     pendingUpdate.current = setTimeout(write, SYNC_DELAY)
-  }, [editor, outputElement, ready, write])
+  }, [editor, outputElement, ready, write, onEdit])
 
   useEffect(() => {
     return () => {
