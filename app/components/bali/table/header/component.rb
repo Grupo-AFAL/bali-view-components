@@ -41,11 +41,7 @@ module Bali
         # `Table(stack_below:)`. Not what a screen reader alone hears (`sr-only`), and not a
         # HelpTip's guidance, which waits in a `<template>` inside the name.
         def text
-          return @name.to_s.squish unless @name.html_safe?
-
-          fragment = Nokogiri::HTML5.fragment(@name)
-          fragment.css(UNSHOWN_TEXT).each(&:remove)
-          fragment.text.squish
+          plain_text(@name, except: UNSHOWN_TEXT).squish
         end
 
         private
