@@ -57,6 +57,11 @@ export class RevealController extends Controller {
 
   connect () {
     this.class = this.hasHiddenClass ? this.hiddenClass : 'hidden'
+    this.element.addEventListener('turbo:morph-element', this.keepChoice)
+  }
+
+  disconnect () {
+    this.element.removeEventListener('turbo:morph-element', this.keepChoice)
   }
 
   toggle () {
@@ -64,14 +69,31 @@ export class RevealController extends Controller {
   }
 
   show () {
-    this.element.classList.add(this.openedClass)
-    this.itemTargets.forEach(item => item.classList.remove(this.class))
-    this.syncTrigger()
+    this.choice = true
+    this.render()
   }
 
   hide () {
-    this.element.classList.remove(this.openedClass)
-    this.itemTargets.forEach(item => item.classList.add(this.class))
+    const focused = document.activeElement
+    this.choice = false
+    this.render()
+
+    // A Cancel inside the content hides itself, and focus would drop to <body>.
+    if (this.hasTriggerTarget && this.element.contains(focused) && focused.checkVisibility?.() === false) {
+      this.triggerTarget.focus()
+    }
+  }
+
+  // A morph writes the server's `class`, `hidden` and `aria-expanded` back onto these same
+  // elements without reconnecting the controller, and the server draws the reveal as it was
+  // first asked for, not as the reader left it. One nobody has touched follows the server.
+  keepChoice = () => {
+    if (this.choice !== undefined) this.render()
+  }
+
+  render () {
+    this.element.classList.toggle(this.openedClass, this.choice)
+    this.itemTargets.forEach(item => item.classList.toggle(this.class, !this.choice))
     this.syncTrigger()
   }
 
