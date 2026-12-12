@@ -757,6 +757,132 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_selector(".header h3", exact_text: "November 2026", normalize_ws: true)
   end
 
+  # #1636: `hours:` on a week.
+
+  def test_hours_draws_an_hour_column_from_the_first_to_the_last_hour
+    render_hours
+
+    assert_selector("th.calendar-hour-column", count: 1)
+    assert_equal(%w[08:00 09:00 10:00 11:00 12:00 13:00 14:00 15:00 16:00 17:00],
+                 page.all(".calendar-hour-label").map(&:text))
+    assert_selector("td.day .calendar-hours[style='--hours:10']", count: 7)
+  end
+
+  def test_hours_place_an_event_at_its_time_and_of_its_length
+    render_hours(events: [ timed_event(0, 10, 0, 11, 30, "Planning") ])
+
+    block = page.find("td[data-day='2026-11-16'] .calendar-event")
+
+    assert_equal("--start:2.0;--length:1.5;--lane:0;--lanes:1", block[:style])
+    assert_selector("td[data-day='2026-11-16'] .calendar-event time[datetime='2026-11-16T10:00:00-08:00']",
+                    text: "10:00 – 11:30")
+  end
+
+  def test_hours_put_overlapping_events_side_by_side_and_reuse_a_free_lane
+    render_hours(events: [ timed_event(0, 9, 0, 10, 30, "A"), timed_event(0, 10, 0, 11, 0, "B"),
+                           timed_event(0, 10, 30, 12, 0, "C"), timed_event(0, 14, 0, 15, 0, "D") ])
+
+    styles = page.all("td[data-day='2026-11-16'] .calendar-event").to_h { [ it.find("time").text[0, 5], it[:style] ] }
+
+    assert_match(/--lane:0;--lanes:2\z/, styles["09:00"])
+    assert_match(/--lane:1;--lanes:2\z/, styles["10:00"])
+    assert_match(/--lane:0;--lanes:2\z/, styles["10:30"])
+    assert_match(/--lane:0;--lanes:1\z/, styles["14:00"])
+  end
+
+  def test_hours_widen_to_an_event_before_or_after_them
+    render_hours(events: [ timed_event(1, 7, 30, 8, 15, "Early"), timed_event(3, 17, 30, 19, 0, "Late") ])
+
+    assert_equal("07:00", page.all(".calendar-hour-label").first.text)
+    assert_equal("18:00", page.all(".calendar-hour-label").last.text)
+    assert_selector("td.day .calendar-hours[style='--hours:12']", count: 7)
+  end
+
+  def test_hours_draw_a_short_or_endless_event_half_an_hour_long_and_on_one_line
+    render_hours(events: [ timed_event(2, 12, 0, 12, 15, "Sync"), timed_event(2, 15, 0, nil, nil, "Reminder") ])
+
+    blocks = page.all("td[data-day='2026-11-18'] .calendar-event.is-compact")
+
+    assert_equal([ "--start:4.0;--length:0.5;--lane:0;--lanes:1", "--start:7.0;--length:0.5;--lane:0;--lanes:1" ],
+                 blocks.map { it[:style] })
+    assert_equal("15:00", blocks.last.find("time").text)
+  end
+
+  def test_hours_put_dates_and_multi_day_events_in_the_all_day_row
+    holiday = Struct.new(:start_time, :end_time, :name).new(Date.new(2026, 11, 20), nil, "Holiday")
+    render_hours(events: [ holiday, timed_event(1, 9, 0, nil, nil, "Off-site", ends: Time.zone.local(2026, 11, 19, 12)) ],
+                 template: "calendar_fixtures/day")
+
+    assert_equal(%w[0 1 1 1 1 0 0], page.all("tr.calendar-all-day td.day").map { it.text.strip.presence || "0" })
+    assert_no_selector(".calendar-event")
+  end
+
+  def test_hours_render_the_template_once_per_event_with_the_template_locals
+    render_hours(events: [ timed_event(0, 9, 0, 10, 0, "A"), timed_event(0, 9, 30, 10, 0, "B") ],
+                 template: "calendar_fixtures/day_with_grid", template_locals: { grid: "8-18" })
+
+    assert_selector(".calendar-event .calendar-fixture-grid[data-period='week'][data-day='2026-11-16']",
+                    text: "8-18", count: 2)
+    assert_no_selector("tr.calendar-all-day")
+  end
+
+  def test_hours_link_each_half_hour_slot_with_a_name_that_says_when
+    render_hours(slot_url: ->(time) { "/events/new?at=#{time.strftime('%FT%R')}" unless time.hour == 12 })
+
+    slots = page.all("td[data-day='2026-11-16'] .calendar-slot a")
+
+    assert_equal(18, slots.size)
+    assert_equal("/events/new?at=2026-11-16T09:30", slots[3][:href])
+    assert_equal("Create at 09:30, Monday 16", slots[3]["aria-label"])
+    assert_equal("--at:1.5", slots[3].find(:xpath, "..")[:style])
+  end
+
+  def test_hours_without_slot_url_draw_no_slots
+    render_hours
+
+    assert_no_selector(".calendar-slot")
+  end
+
+  def test_hours_name_the_slot_in_spanish
+    with_rails_i18n_dates { render_hours(slot_url: ->(_time) { "/e" }) }
+
+    assert_selector("td[data-day='2026-11-16'] .calendar-slot a[aria-label='Crear a las 09:30, lunes 16']")
+  end
+
+  def test_hours_follow_weekdays_only
+    render_hours(weekdays_only: true)
+
+    assert_equal(5, page.all("tr.calendar-hours-row td.day").size)
+  end
+
+  def test_hours_draw_the_line_of_now_on_todays_column_only
+    travel_to(Time.zone.local(2026, 11, 17, 10, 15)) { render_hours }
+
+    assert_selector(".calendar-now", count: 1)
+    assert_selector("td[data-day='2026-11-17'] .calendar-now[style='--at:2.25']")
+  end
+
+  def test_hours_are_ignored_by_the_month_view_and_the_phone
+    @options.merge!(start_date: "2026-11-16", period: :month, hours: 8..18)
+    render_inline(component)
+
+    assert_no_selector(".calendar-hours")
+
+    @options.merge!(period: :week)
+    with_variant(:mobile) { render_inline(component) }
+
+    assert_selector(".day-view")
+    assert_no_selector(".calendar-hours")
+  end
+
+  def test_hours_reject_a_range_that_is_not_whole_hours_of_a_day
+    [ 8..25, 18..8, "8..18", 8.5..18 ].each do |hours|
+      error = assert_raises(ArgumentError) { Bali::Calendar::Component.new(hours: hours) }
+
+      assert_match(/hours must be a range of whole hours within 0..24/, error.message)
+    end
+  end
+
   def test_year_view_renders_with_all_three_lambdas_nil
     @options.merge!(start_date: "2020-01-01", period: :year)
     render_inline(component)
@@ -1127,6 +1253,19 @@ class BaliCalendarComponentTest < ComponentTestCase
 
   def year_event(date)
     Struct.new(:start_time).new(Date.parse(date))
+  end
+
+  def render_hours(events: [], weekdays_only: false, **options)
+    @options.merge!(start_date: "2026-11-18", period: :week, hours: 8..18, events: events,
+                    weekdays_only: weekdays_only, **options)
+    render_inline(component)
+  end
+
+  # Days counted from Monday 16 November 2026, in Time.zone as a host's records arrive.
+  def timed_event(day, hour, minute, end_hour, end_minute, name, ends: nil)
+    starts = Time.zone.local(2026, 11, 16 + day, hour, minute)
+    ends ||= Time.zone.local(2026, 11, 16 + day, end_hour, end_minute) if end_hour
+    Struct.new(:start_time, :end_time, :name).new(starts, ends, name)
   end
 
   def render_mobile_day_view(template: "calendar_fixtures/day")

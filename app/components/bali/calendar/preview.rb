@@ -38,6 +38,35 @@ module Bali
         end
       end
 
+      # Hours
+      # -----
+      # `hours: 8..18` on a week: an hour column on the left and each timed event at its
+      # time, side by side with the ones it overlaps. The early call and the late session
+      # widen the grid past 8:00–18:00; the holiday (a Date) and the off-site (three days)
+      # sit in the all-day row. `slot_url:` turns each empty half hour into a link — hover
+      # one, or Tab past a day's events.
+      #
+      # @param start_time text "Any date in the week to draw"
+      # @param weekdays_only toggle "Show only Monday-Friday"
+      # @param with_slot_url toggle "Link the empty half hours"
+      def hours(start_time: nil, weekdays_only: true, with_slot_url: true)
+        monday = (start_time.presence || Date.current).to_date.beginning_of_week
+        path = '/lookbook/preview/bali/calendar/hours'
+
+        render(Bali::Calendar::Component.new(
+                 start_date: monday,
+                 period: :week,
+                 weekdays_only: ActiveModel::Type::Boolean.new.cast(weekdays_only),
+                 hours: 8..18,
+                 events: hours_sample_events(monday),
+                 template: 'bali/calendar/previews/template',
+                 slot_url: (->(time) { "#{path}?start_time=#{time.to_date}&slot=#{time.strftime('%H:%M')}" } if
+                   ActiveModel::Type::Boolean.new.cast(with_slot_url))
+               )) do |c|
+          c.with_header(route_path: path, period_switch: false, today: true, week_range: true)
+        end
+      end
+
       # Own header bar
       # --------------
       # A block given to `with_header` replaces Bali's bar — arrows, title and switch — with
@@ -193,7 +222,26 @@ module Bali
         end
       end
 
-      # `url` points at this preview: the only route the gem can be sure exists.
+      def hours_sample_events(monday)
+        at = ->(day, hour, minute = 0) { Time.zone.local(monday.year, monday.month, monday.day) + day.days + hour.hours + minute.minutes }
+        [
+          build_timed_event(at.(0, 9), at.(0, 10, 30), 'Planning'),
+          build_timed_event(at.(0, 10), at.(0, 11), 'Review, overlapping the planning', :info),
+          build_timed_event(at.(0, 10, 30), at.(0, 12), 'Back in the first lane', :success),
+          build_timed_event(at.(1, 7, 30), at.(1, 8, 15), 'Early call', :warning),
+          build_timed_event(at.(2, 12), at.(2, 12, 15), 'Quick sync', :info),
+          build_timed_event(at.(2, 15), nil, 'Reminder with no end', :ghost),
+          build_timed_event(at.(3, 17, 30), at.(3, 19), 'Late session', :error),
+          build_timed_event(at.(1, 9), at.(3, 12), 'Off-site, three days', :success),
+          build_timed_event(monday + 4.days, nil, 'Holiday', :warning)
+        ]
+      end
+
+      def build_timed_event(start_time, end_time, name, status = nil)
+        Bali::Calendar::Previews::Event.new(start_time: start_time, end_time: end_time, name: name, status: status)
+      end
+
+      # `url` points at this preview      # `url` points at this preview: the only route the gem can be sure exists.
       def build_event(date, name, status)
         Bali::Calendar::Previews::Event.new(
           start_time: date, name: name, status: status,

@@ -3,6 +3,8 @@
     <%= header %>
     <% if year_view? %>
       <%= render year_grid_component %>
+    <% elsif hours? %>
+      <%= render hours_grid_component %>
     <% else %>
       <div class="overflow-x-auto">
         <table class="table table-fixed w-full">

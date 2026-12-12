@@ -1,0 +1,67 @@
+<div class="overflow-x-auto">
+  <table class="table table-fixed w-full">
+    <thead>
+      <tr>
+        <th class="calendar-hour-column py-2 px-0 border-none"><span class="sr-only"><%= t("bali_view.calendar.hours.heading") %></span></th>
+        <% days.each do |day| %>
+          <th class="text-center font-normal text-lg py-2 px-0 border-none">
+            <div class="@container">
+              <span class="hidden @min-[6.125rem]:inline"><%= t('date.day_names')[day.wday] %></span>
+              <span class="text-sm @min-[6.125rem]:hidden"><%= t('date.abbr_day_names')[day.wday] %></span>
+            </div>
+            <% if show_date %>
+              <div class="<%= date_classes %>"><%= day.day %></div>
+            <% end %>
+          </th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% if all_day? %>
+        <tr class="calendar-all-day">
+          <td class="calendar-hour-column p-2 text-xs text-base-content/70"><%= t("bali_view.calendar.hours.all_day") %></td>
+          <% days.each do |day| %>
+            <%= content_tag :td, class: cell_classes(day) do %>
+              <% if template.present? && all_day_events_on(day).any? %>
+                <%= render template, **template_locals, events: all_day_events_on(day), period: :week, day: day %>
+              <% end %>
+            <% end %>
+          <% end %>
+        </tr>
+      <% end %>
+      <tr class="week calendar-hours-row">
+        <td class="calendar-hour-column p-2 align-top">
+          <div class="calendar-hours" style="<%= grid_style %>" aria-hidden="true">
+            <% hour_labels.each_with_index do |label, index| %>
+              <span class="calendar-hour-label" style="<%= label_style(index) %>"><%= label %></span>
+            <% end %>
+          </div>
+        </td>
+        <% days.each do |day| %>
+          <%= content_tag :td, class: cell_classes(day), data: { day: day.iso8601 } do %>
+            <div class="calendar-hours" style="<%= grid_style %>">
+              <% blocks_on(day).each do |block| %>
+                <div class="<%= block_classes(block) %>" style="<%= block_style(block) %>">
+                  <time class="calendar-event-time" datetime="<%= datetime(block.event) %>"><%= time_range(block) %></time>
+                  <% if template.present? %>
+                    <%= render template, **template_locals, events: [ block.event ], period: :week, day: day %>
+                  <% end %>
+                </div>
+              <% end %>
+              <%# After the blocks: the keyboard reaches a day's events before its empty slots.
+                  The wrapper carries the position because Link's `style:` is the button style. %>
+              <% slots_on(day).each do |slot| %>
+                <div class="calendar-slot" style="<%= slot.style %>">
+                  <%= render Bali::Link::Component.new(href: slot.href, name: slot.text, plain: true, aria: { label: slot.label }) %>
+                </div>
+              <% end %>
+              <% if (now = now_at(day)) %>
+                <div class="calendar-now" style="<%= now %>" aria-hidden="true"></div>
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+      </tr>
+    </tbody>
+  </table>
+</div>

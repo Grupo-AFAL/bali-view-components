@@ -1,0 +1,202 @@
+# frozen_string_literal: true
+
+module Bali
+  module Calendar
+    module HoursGrid
+      # The week view with `hours:` — an hour column on the left and every timed event at its
+      # time and of its length, side by side with the ones it overlaps. Positions travel as CSS
+      # custom properties (`--start`, `--length`, `--lane`, `--lanes`, in hours and lanes) and
+      # ../index.css turns them into lengths: Tailwind only emits classes it finds as literals,
+      # so a computed `top-[…]` would compile to nothing.
+      class Component < ApplicationViewComponent
+        SLOT_MINUTES = 30
+        # A block is never drawn shorter than this, so its time line fits.
+        MIN_MINUTES = 30
+
+        Block = Data.define(:event, :from, :to, :lane, :lanes)
+        Slot = Data.define(:href, :style, :text, :label)
+
+        # rubocop:disable Metrics/ParameterLists
+        def initialize(days:, events_by_date:, hours:, start_attribute:, end_attribute:, template: nil,
+                       template_locals: {}, slot_url: nil, show_date: true, date_classes: nil)
+          # rubocop:enable Metrics/ParameterLists
+          @days = days
+          @events_by_date = events_by_date
+          @minimum_hours = hours
+          @start_attribute = start_attribute
+          @end_attribute = end_attribute
+          @template = template
+          @template_locals = template_locals
+          @slot_url = slot_url
+          @show_date = show_date
+          @date_classes = date_classes
+        end
+
+        attr_reader :days, :template, :template_locals, :show_date, :date_classes
+
+        # The hours asked for, widened to every timed event of the week: an event at 7:00
+        # under `hours: 8..18` starts the grid at 7 rather than going unseen. One range for
+        # the whole week, so the days' rows line up with the hour column.
+        def hours
+          @hours ||= begin
+            timed = days.flat_map { timed_events_on(it) }
+            first = [ @minimum_hours.begin, *timed.map { from_hour(it).floor } ].min
+            last = [ @minimum_hours.end, *timed.map { to_hour(it).ceil } ].max
+            first..last
+          end
+        end
+
+        def hour_count
+          hours.end - hours.begin
+        end
+
+        def hour_labels
+          (hours.begin...hours.end).map { format("%02d:00", it) }
+        end
+
+        # Events with no time of day (a Date) and events that run past their own day: a
+        # column of hours has nowhere honest to put either, so they go in the row above it.
+        def all_day_events_on(day)
+          events_on(day).reject { timed?(it) }
+        end
+
+        def all_day?
+          days.any? { all_day_events_on(it).any? }
+        end
+
+        # @return [Array<Block>] The day's timed events in the order they start, each with
+        #   its lane and the lane count of the group of events it overlaps.
+        def blocks_on(day)
+          spans = timed_events_on(day).map { [ it, from_hour(it), to_hour(it) ] }
+          overlapping(spans.sort_by { |_, from, to| [ from, -to ] }).flat_map { lanes_for(it) }
+        end
+
+        # Under an hour a block has room for one line (measured with the preview's `Bali::Tag`:
+        # 45 minutes clipped it under the time line), so time and content go side by side.
+        def block_classes(block)
+          class_names("calendar-event", "is-compact" => block.to - block.from < 1)
+        end
+
+        def block_style(block)
+          css_vars(start: block.from - hours.begin, length: block.to - block.from,
+                   lane: block.lane, lanes: block.lanes)
+        end
+
+        def time_range(block)
+          start = event_start(block.event)
+          finish = event_end(block.event)
+          return start.strftime("%H:%M") if finish.nil? || finish <= start
+
+          "#{start.strftime('%H:%M')} – #{finish.strftime('%H:%M')}"
+        end
+
+        def datetime(event)
+          event_start(event).iso8601
+        end
+
+        # @return [Array<Slot>] Every half hour of the grid `slot_url` returns a URL for.
+        def slots_on(day)
+          return [] unless @slot_url
+
+          (0...(hour_count * 60 / SLOT_MINUTES)).filter_map do |index|
+            time = day.in_time_zone.change(hour: hours.begin) + (index * SLOT_MINUTES).minutes
+            href = @slot_url.call(time)
+            next if href.blank?
+
+            Slot.new(href:, style: css_vars(at: index * SLOT_MINUTES / 60.0), text: "+ #{time.strftime('%H:%M')}",
+                     label: slot_label(day, time))
+          end
+        end
+
+        # How far down today's column the current time is, while it falls within the grid.
+        def now_at(day)
+          return unless day == Date.current
+
+          now = Time.current
+          at = now.hour + (now.min / 60.0)
+          css_vars(at: at - hours.begin) if at >= hours.begin && at < hours.end
+        end
+
+        def label_style(index)
+          css_vars(at: index)
+        end
+
+        def grid_style
+          css_vars(hours: hour_count)
+        end
+
+        def cell_classes(day)
+          class_names("day p-2 align-top", today: day == Date.current)
+        end
+
+        private
+
+        # `#fetch` and not `#[]`: the calendar's hash writes every key it is asked for.
+        def events_on(day)
+          @events_by_date.fetch(day, [])
+        end
+
+        def timed_events_on(day)
+          events_on(day).select { timed?(it) }
+        end
+
+        def timed?(event)
+          start = event_start(event)
+          return false unless start.acts_like?(:time)
+
+          finish = event_end(event)
+          finish.nil? || finish <= start.beginning_of_day + 1.day
+        end
+
+        def event_start(event)
+          event.public_send(@start_attribute)
+        end
+
+        def event_end(event)
+          event.public_send(@end_attribute) if event.respond_to?(@end_attribute)
+        end
+
+        # Hours from midnight on the event's own clock, not converted to Time.zone: the
+        # calendar files the event under that clock's date.
+        def from_hour(event)
+          start = event_start(event)
+          start.hour + (start.min / 60.0)
+        end
+
+        def to_hour(event)
+          start = event_start(event)
+          finish = event_end(event)
+          length = finish && finish > start ? (finish - start) / 3600.0 : 0
+          [ from_hour(event) + [ length, MIN_MINUTES / 60.0 ].max, 24 ].min
+        end
+
+        # Groups of spans that overlap, directly or through another one.
+        def overlapping(spans)
+          spans.each_with_object([]) do |span, groups|
+            groups << [] if groups.empty? || span[1] >= groups.last.map(&:last).max
+            groups.last << span
+          end
+        end
+
+        def lanes_for(group)
+          ends = []
+          placed = group.map do |event, from, to|
+            lane = ends.index { it <= from } || ends.size
+            ends[lane] = to
+            [ event, from, to, lane ]
+          end
+          placed.map { |event, from, to, lane| Block.new(event:, from:, to:, lane:, lanes: ends.size) }
+        end
+
+        def slot_label(day, time)
+          I18n.t("bali_view.calendar.hours.slot", time: time.strftime("%H:%M"),
+                                                  weekday: I18n.t("date.day_names")[day.wday], day: day.day)
+        end
+
+        def css_vars(**vars)
+          vars.map { |name, value| "--#{name}:#{value.is_a?(Float) ? value.round(4) : value}" }.join(";")
+        end
+      end
+    end
+  end
+end
