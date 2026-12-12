@@ -230,6 +230,85 @@ class BaliStepperComponentTest < ComponentTestCase
   end
 end
 
+class BaliStepperLinkedStepsTest < ComponentTestCase
+  def render_stages(**stepper_options)
+    render_inline(Bali::Stepper::Component.new(current: 2, **stepper_options)) do |c|
+      c.with_step(title: "Prepare", href: "/meetings/1?tab=prepare")
+      c.with_step(title: "Live", href: "/meetings/1?tab=live", current_page: true)
+      c.with_step(title: "Voices", href: "/meetings/1?tab=voices")
+    end
+  end
+
+  # `href:` used to land on the `<li>` as a loose attribute that navigates nowhere.
+  def test_a_step_with_href_is_a_link
+    render_stages
+
+    assert_selector('li.step > a.step-link[href="/meetings/1?tab=prepare"]', text: "Prepare")
+    assert_no_selector("li[href]")
+  end
+
+  def test_linked_steps_are_wrapped_in_a_named_nav
+    render_stages(label: "Meeting stages")
+
+    assert_selector('nav[aria-label="Meeting stages"] > ul.steps > li.step', count: 3)
+  end
+
+  def test_the_nav_label_defaults_to_a_translated_name
+    I18n.with_locale(:es) { render_stages }
+
+    assert_selector('nav[aria-label="Pasos"] > ul.steps')
+  end
+
+  # Where the flow is (`current:`) and which page is open (`current_page:`) are two
+  # different things: the open page here is a finished step, the flow is one further.
+  def test_current_page_marks_the_open_step_independently_of_current
+    render_stages
+
+    assert_selector('a[aria-current="page"]', count: 1, text: "Live")
+    assert_selector("li.step.step-primary:not([data-content]) > a:not([aria-current])", text: "Voices")
+  end
+
+  def test_link_options_reach_the_link
+    render_inline(Bali::Stepper::Component.new) do |c|
+      c.with_step(title: "Prepare", href: "/prepare", class: "my-step",
+                  link_options: { class: "my-link", data: { turbo_frame: "meeting_tab", turbo_action: "advance" } })
+    end
+
+    assert_selector('li.step.my-step > a.step-link.my-link[data-turbo-frame="meeting_tab"][data-turbo-action="advance"]')
+  end
+
+  def test_a_linked_step_with_a_sublabel_links_only_its_title
+    render_inline(Bali::Stepper::Component.new) do |c|
+      c.with_step(title: "Approved", sublabel: "07/03", href: "/approved")
+    end
+
+    assert_selector("li.step > div > div > a.step-link", text: "Approved")
+    assert_selector("li.step .step-sublabel", text: "07/03")
+    assert_no_selector("a .step-sublabel")
+  end
+
+  def test_steps_may_link_and_not_link_in_one_stepper
+    render_inline(Bali::Stepper::Component.new(current: 1)) do |c|
+      c.with_step(title: "Prepare", href: "/prepare")
+      c.with_step(title: "Live")
+    end
+
+    assert_selector("nav li.step a.step-link", count: 1)
+    assert_equal "Live", page.all("nav li.step").last.text.squish
+  end
+
+  def test_without_href_there_is_no_nav_and_no_link
+    render_inline(Bali::Stepper::Component.new(current: 1)) do |c|
+      c.with_step(title: "Prepare")
+      c.with_step(title: "Live")
+    end
+
+    assert_no_selector("nav")
+    assert_no_selector("a")
+    assert_selector("ul.steps > li.step", count: 2)
+  end
+end
+
 class BaliStepperStepComponentTest < ComponentTestCase
   def test_status_calculation_returns_active_when_index_equals_current
     component = Bali::Stepper::Step::Component.new(title: "Test", current: 1, index: 1)

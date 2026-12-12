@@ -104,6 +104,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   debajo del texto de `data-turbo-confirm`. Se lee como los demás `data-bali-confirm-*`: del
   botón, del formulario o de la liga con `method:`. Sin él, la confirmación es la de siempre.
   **Qué hacer:** nada.
+- **`ViewSwitch`: `with_option` para elegir un valor que se guarda** (#1640). Cada opción es un
+  botón de envío del formulario del anfitrión (`name` = el `param:` del switch, `value` = el de la
+  opción), con el mismo aspecto que `with_view`; la elegida lleva `aria-pressed="true"` y las demás
+  `"false"`. Sin Stimulus. `param:` es obligatorio con `with_option`, y un switch no mezcla vistas
+  y opciones (ambos casos levantan `ArgumentError`). Reemplaza el `join` de botones escrito a mano,
+  como el de «Sala o remoto» en afal-apps (`meetings/meetings/_place.html.erb`).
+- **`Stepper`: un paso puede ser liga** (#1639). `with_step(href:)` vuelve liga el paso entero,
+  círculo incluido (antes `href:` caía como atributo suelto del `<li>`); `current_page: true` pone
+  `aria-current="page"` en el paso abierto, aparte de `current:`, que sigue diciendo hasta dónde
+  llegó el flujo; `link_options:` lleva los atributos del `<a>` (`data-turbo-frame`,
+  `data-turbo-action`). Con algún paso ligado la lista va dentro de un `<nav>` que nombra el nuevo
+  `label:` del Stepper («Pasos» por omisión). Sin `href:` nada cambia. **Qué hacer:** en
+  afal-apps, el `link_to` de `meetings/meetings/_tab.html.erb` puede pasar a `href:` y
+  `current_page:`.
+- **`Tabs`: `wrap: false` para un solo renglón** (#1674). Las pestañas que no caben ya no bajan a
+  otro renglón (en un teléfono se leían como una lista de ligas): quedan en uno que se desplaza de
+  lado, cada una a su ancho, y abre desplazado hasta la pestaña activa. Sirve con `href:` y con
+  paneles; en navegación trae consigo el controlador `tabs`, que sin `wrap: false` sigue sin
+  montarse. Las variantes `[&_.tabs]:flex-nowrap [&_.tabs]:overflow-x-auto [&_.tab]:shrink-0` de
+  afal-apps se pueden cambiar por `wrap: false`.
+- **`Tabs`: pestaña deshabilitada con motivo** (#1726). `with_tab(disabled: true,
+  disabled_reason: "…")`: sin liga ni panel (su bloque no se pinta), con `aria-disabled`, nunca
+  activa, y alcanzable con el teclado (Tab entre ligas, flechas entre pestañas de panel; la flecha
+  no cierra el panel abierto). Si era la pestaña con `active: true`, se abre la primera
+  habilitada. El motivo sale en un `Bali::Tooltip` al pasar el cursor o enfocar, y es la descripción
+  accesible de la pestaña. Una pestaña deshabilitada no necesita `href:`. Antes `disabled:` caía
+  como atributo `disabled` del `<a>`, que no significa nada en una liga (ninguna app lo pasa hoy).
+  En afal-apps, `td_flow/initiatives/_tabs.html.erb` puede cambiar sus clases, `aria-*`,
+  `"title"` y el `span` oculto por `disabled: true, disabled_reason:`.
 
 ### Changed
 
@@ -403,6 +432,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (no a un `<turbo-frame>`), aceptar la pregunta que estaba abierta durante el refresh no envía
   nada: Turbo detiene ese envío al empezar la visita (#1750).
   **Qué hacer:** nada; afal-apps puede quitar `meetings--keep-confirm`.
+- **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
+  pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
+  se salía de su columna y el borde la recortaba («Seguimientc» a 326 px). Ahora esa columna crece
+  y las demás le ceden espacio, y la línea se dibuja por mitades a cada lado del círculo para que
+  siga uniendo círculos con columnas desiguales; cada paso lleva `.25rem` de relleno a cada lado
+  para que las etiquetas no se toquen. Cambia también lo que ya cabía: en un Stepper que no ocupa
+  todo el ancho las columnas pasan de 64 a 55 px con etiquetas cortas y de 120 a 128 px con
+  largas, y con más pasos de los que caben a 4rem los pasos se angostan en vez de desplazarse
+  (ocho a 320 px: de 64 a 40 px). Aplica también al `.steps-horizontal` escrito a mano, salvo si
+  lleva además un `*:steps-vertical`, que queda como lo pinta daisyUI. Un `--step-bg` propio en un
+  paso ahora pinta sólo la mitad de la línea que llega a él; la otra mitad la pinta el paso
+  anterior con `--step-next-bg`. **Qué hacer:** `class: "min-w-16"` en el paso conserva el
+  mínimo de daisyUI; el relleno se cambia con `--step-gutter`, no con `px-*`, que la línea no
+  sigue. En afal-apps, `meetings/meetings/_tab.html.erb` puede quitar el `class: "min-w-auto"` de
+  cada paso y pasar sus `link_to` a `href:`/`current_page:` (#1639).
 
 ### Dependencies
 

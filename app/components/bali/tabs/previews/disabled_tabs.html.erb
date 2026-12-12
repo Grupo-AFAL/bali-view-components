@@ -1,0 +1,16 @@
+<div class="space-y-8">
+  <%= render Bali::Tabs::Component.new(label: "Initiative", id: "disabled-links") do |tabs| %>
+    <% tabs.with_tab(title: "Summary", icon: "layout-dashboard", href: "/tab1", active: true) %>
+    <% tabs.with_tab(title: "Discovery", icon: "search", href: "/tab2", count: 2, count_color: :warning) %>
+    <% tabs.with_tab(title: "Business case", icon: "briefcase", disabled: true,
+                     disabled_reason: "Opens once discovery is validated") %>
+    <% tabs.with_tab(title: "Approval", icon: "check-circle", disabled: true,
+                     disabled_reason: "Opens once the business case is complete") %>
+  <% end %>
+
+  <%= render Bali::Tabs::Component.new(id_prefix: "disabled-panels", id: "disabled-panels") do |tabs| %>
+    <% tabs.with_tab(title: "Open", active: true) { tag.p("Seven open items") } %>
+    <% tabs.with_tab(title: "Archived", disabled: true, disabled_reason: "Nothing archived yet") %>
+    <% tabs.with_tab(title: "Closed") { tag.p("Forty-two closed items") } %>
+  <% end %>
+</div>
