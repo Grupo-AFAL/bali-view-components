@@ -66,8 +66,8 @@
 
   /* `hours:` — positions arrive as custom properties in hours (see
    * hours_grid/component.rb) and become lengths here, against one hour's height:
-   * `--calendar-hour`, read with its fallback and never declared, so a host sets it on
-   * any ancestor. `height: auto` after `.week-view td`'s 50vh: the grid sets its own.
+   * `--calendar-hour`, read once on `.calendar-hours` with its fallback and never declared, so
+   * a host sets it on any ancestor. `height: auto` after `.week-view td`'s 50vh: the grid sets its own.
    * The hour lines are ink at 12%, not base-300: on today's `bg-base-300/70` a base-300
    * line measured 1.02–1.07:1 across the six themes; ink at 12% is 1.25–1.43:1 on today
    * and on the other days alike. */
@@ -82,11 +82,12 @@
 
     .calendar-hours {
       @apply relative isolate;
-      height: calc(var(--hours) * var(--calendar-hour, 3rem));
+      --bali-calendar-hour: var(--calendar-hour, 3rem);
+      height: calc(var(--hours) * var(--bali-calendar-hour));
       background-image: repeating-linear-gradient(
         to bottom,
         color-mix(in oklab, var(--color-base-content) 12%, transparent) 0 1px,
-        transparent 1px var(--calendar-hour, 3rem)
+        transparent 1px var(--bali-calendar-hour)
       );
     }
 
@@ -96,7 +97,7 @@
 
     .calendar-hour-label {
       @apply absolute left-0 text-xs leading-none tabular-nums text-base-content/70;
-      top: calc(var(--at) * var(--calendar-hour, 3rem) + 2px);
+      top: calc(var(--at) * var(--bali-calendar-hour) + 2px);
     }
 
     .calendar-event,
@@ -111,8 +112,8 @@
 
     .calendar-event {
       @apply absolute z-2;
-      top: calc(var(--start) * var(--calendar-hour, 3rem));
-      height: calc(var(--length) * var(--calendar-hour, 3rem) - 2px);
+      top: calc(var(--start) * var(--bali-calendar-hour));
+      height: calc(var(--length) * var(--bali-calendar-hour) - 2px);
       left: calc(var(--lane) / var(--lanes) * 100% + 2px);
       width: calc(100% / var(--lanes) - 4px);
     }
@@ -137,8 +138,8 @@
 
     .calendar-slot {
       @apply absolute inset-x-0 z-1;
-      top: calc(var(--at) * var(--calendar-hour, 3rem));
-      height: calc(var(--calendar-hour, 3rem) / 2);
+      top: calc(var(--at) * var(--bali-calendar-hour));
+      height: calc(var(--bali-calendar-hour) / 2);
 
       a {
         @apply h-full rounded px-1 text-xs text-transparent;
@@ -152,7 +153,7 @@
 
     .calendar-now {
       @apply pointer-events-none absolute inset-x-0 z-3 border-t-2 border-error;
-      top: calc(var(--at) * var(--calendar-hour, 3rem));
+      top: calc(var(--at) * var(--bali-calendar-hour));
     }
   }
 
