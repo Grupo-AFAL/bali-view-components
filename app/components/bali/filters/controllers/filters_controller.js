@@ -1,13 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
-
-// Widgets the panel renders whose popup lives OUTSIDE it: flatpickr portals its
-// calendar and SlimSelect its `.ss-content`, both to `<body>`, so
-// `dropdownTarget.contains(target)` answers "outside" about a click the reader
-// made on this panel's own controls. The calendar was excused here from the
-// start; the slim select — which every select-type condition mounts — was not,
-// so typing in its search box closed the panel (#1013, the same defect the
-// Drawer had).
-const PORTALED_POPUPS = '.flatpickr-calendar, .ss-content'
+import { PORTALED_POPUPS } from '../../../../assets/javascripts/bali/utils/portaled-popups.js'
 
 // Read by the panel's `sm:left-[…]` in component.html.erb.
 const PANEL_SHIFT_PROPERTY = '--bali-filters-panel-shift'

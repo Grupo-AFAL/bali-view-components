@@ -25,6 +25,24 @@ module Bali
         end
       end
 
+      # Value without a source
+      # ---------------
+      # `value:` is what the button copies, as written, line breaks included. Without a source
+      # the Clipboard is just its button, with all four corners: for a value the page already
+      # shows its own way.
+      # @param code text "Value shown large and copied"
+      def with_value(code: 'WEEKL2')
+        render_with_template(locals: { code: code })
+      end
+
+      # Value and source
+      # ---------------
+      # With both, `value:` is what is copied and the source is only what is shown: a masked
+      # secret, or text the source box would put on one line.
+      def value_and_source
+        render_with_template
+      end
+
       # Long text with truncation
       #
       # Demonstrates how long text is handled with truncation in the source area.

@@ -9,5 +9,5 @@
   <% c.with_subtitle do %>
     <%= subtitle %> — <%= link_to 'view history', '#', class: 'link' %>
   <% end %>
-  <%= render Bali::Button::Component.new(name: 'Right action', href: '#', variant: :secondary) %>
+  <%= render Bali::Link::Component.new(name: 'Right action', href: '#', variant: :secondary) %>
 <% end %>

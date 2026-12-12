@@ -54,6 +54,39 @@ module Bali
           locals: { model: form_record, with_action: false }
         )
       end
+
+      # @label Form of a saved record
+      # The form is a PATCH, as `form_with` writes it for a saved record: a hidden
+      # `_method=patch`. Its changes `method: post` to `/lookbook/noop`, which routes POST only,
+      # so a change that reached the server as a PATCH answers 404. The form has no button of
+      # its own, so Enter in `Note` goes the same way.
+      def saved_record
+        render_with_template(
+          template: "bali/submit_on_change/previews/saved_record",
+          locals: { model: form_record }
+        )
+      end
+
+      # @label Filtering a frame
+      # The form fills a Turbo Frame and advances the URL. The form is not rendered again, so the
+      # select keeps the genre just chosen while the frame shows what it selected, and Back to
+      # this URL shows it too.
+      def frame
+        render_with_template(
+          template: "bali/submit_on_change/previews/frame",
+          locals: { model: form_record }
+        )
+      end
+
+      # @label Permanent search field
+      # The search field is `data-turbo-permanent`: every visit keeps the element, and what is
+      # typed in it, instead of rendering it again.
+      def permanent
+        render_with_template(
+          template: "bali/submit_on_change/previews/permanent",
+          locals: { model: form_record }
+        )
+      end
     end
   end
 end

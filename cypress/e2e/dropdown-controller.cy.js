@@ -22,7 +22,9 @@ describe('DropdownController', () => {
   // handlers and nothing else.
   const KEYS = {
     Escape: { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 },
-    Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 }
+    Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 },
+    // `keyDown` with its text, not `rawKeyDown`: a link activates on the character.
+    Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r' }
   }
   const sendKey = (name) => {
     const send = (type) => Cypress.automation('remote:debugger:protocol', {
@@ -30,12 +32,33 @@ describe('DropdownController', () => {
       params: { type, ...KEYS[name] }
     })
 
-    return cy.then(() => send('rawKeyDown').then(() => send('keyUp')))
+    return cy.then(() => send(KEYS[name].text ? 'keyDown' : 'rawKeyDown').then(() => send('keyUp')))
   }
 
   // `display` and not `not.be.visible`: see docs/reference/testing-traps.md.
   const expectClosed = ($menu) => {
     expect($menu[0].ownerDocument.defaultView.getComputedStyle($menu[0]).display).to.equal('none')
+  }
+
+  // The server's own markup for the dropdown, morphed in by a Turbo Stream: what a broadcast or
+  // a `turbo_stream.replace … method: :morph` does to it. A stream lands on the next frame, so
+  // the markup carries `data-streamed` and this waits for it. `edit` changes the server's markup
+  // first.
+  const morphFromServer = (selector, edit = () => {}) => {
+    cy.location('href').then((href) => cy.request(href)).its('body').then((html) => {
+      cy.document().then((doc) => {
+        const live = doc.querySelector(selector)
+        const fresh = new doc.defaultView.DOMParser().parseFromString(html, 'text/html').querySelector(selector)
+        live.id ||= 'morphed-dropdown'
+        fresh.id = live.id
+        fresh.setAttribute('data-streamed', '')
+        edit(fresh)
+        doc.defaultView.Turbo.renderStreamMessage(
+          `<turbo-stream action="replace" method="morph" target="${live.id}"><template>${fresh.outerHTML}</template></turbo-stream>`
+        )
+      })
+    })
+    cy.get(`${selector}[data-streamed]`)
   }
 
   context('CSS mode', () => {
@@ -53,15 +76,62 @@ describe('DropdownController', () => {
       cy.get('@t').should('have.attr', 'aria-expanded', 'false')
     })
 
-    // A Turbo morph that rewrites `class` takes `dropdown-close` with it, and `:focus-within`
-    // opened the menu on focus again — #1231 back, now with `aria-expanded="false"`.
-    it('does not open on focus after its classes are rewritten', () => {
-      cy.get(cssDropdown).first().as('dropdown')
-      cy.get('@dropdown').then(($d) => $d[0].classList.remove('dropdown-close'))
+    // A Turbo morph writes the server's `class` back, without `dropdown-close`, and
+    // `:focus-within` opened the menu on focus again — #1231 back, with `aria-expanded="false"`.
+    it('does not open on focus after a morph', () => {
+      morphFromServer(cssDropdown)
 
-      cy.get('@dropdown').find(trigger).focus()
+      cy.get(cssDropdown).first().find(trigger).focus()
 
-      cy.get('@dropdown').find(menu).should(expectClosed)
+      cy.get(cssDropdown).first().find(menu).should(expectClosed)
+    })
+
+    // #1663: Escape hands the focus back to the trigger, so the focus is still inside when a
+    // morph takes `dropdown-close` away.
+    ;[['click', cssDropdown], ['hoverable', '.dropdown-hover']].forEach(([kind, dropdown]) => {
+      it(`stays closed through a morph after Escape (${kind})`, () => {
+        cy.get(dropdown).first().find(trigger).focus()
+        press('ArrowDown')
+        cy.focused().should('have.attr', 'role', 'menuitem')
+        press('Escape')
+        cy.focused().should('have.attr', 'data-dropdown-target', 'trigger')
+
+        morphFromServer(dropdown)
+
+        cy.focused().should('have.attr', 'data-dropdown-target', 'trigger')
+        cy.get(dropdown).first().find(menu).should(expectClosed)
+        cy.get(dropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'false')
+      })
+    })
+
+    // An `<a>` the server now renders as a `<button>` is replaced, not morphed, and the focus it
+    // had falls to `<body>`, where Escape no longer reaches the menu.
+    it('closes through a morph that takes the focused item away', () => {
+      cy.get(cssDropdown).first().find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('contain', 'Item 1')
+
+      morphFromServer(cssDropdown, (fresh) => {
+        const item = fresh.querySelector('[role="menuitem"]')
+        const button = fresh.ownerDocument.createElement('button')
+        button.setAttribute('role', 'menuitem')
+        button.textContent = item.textContent
+        item.replaceWith(button)
+      })
+
+      cy.document().its('activeElement.tagName').should('eq', 'BODY')
+      cy.get(cssDropdown).first().find(menu).should(expectClosed)
+      cy.get(cssDropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'false')
+    })
+
+    it('stays open through a morph, with aria-expanded still saying so', () => {
+      cy.get(cssDropdown).first().find(trigger).click()
+      cy.get(cssDropdown).first().should('have.class', 'dropdown-open')
+
+      morphFromServer(cssDropdown)
+
+      cy.get(cssDropdown).first().should('have.class', 'dropdown-open')
+      cy.get(cssDropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'true')
     })
 
     ;['Enter', ' '].forEach((key) => {
@@ -197,6 +267,73 @@ describe('DropdownController', () => {
       cy.get('.dropdown-hover').find(menu).should(expectClosed)
       cy.get('.dropdown-hover').find(trigger).should('have.attr', 'aria-expanded', 'false')
     })
+
+    // An `href="#"` item with `data-turbo="false"` stays on the page, as a download does. With
+    // Turbo, `#` is a visit that renders the page again, and every menu comes back closed.
+    const stayOnPage = ($item) => $item.attr('data-turbo', 'false')
+
+    // #1597: an item that neither leaves the page nor takes the focus — a download with
+    // `data-turbo="false"` — left the menu open over the page.
+    it('closes when an item is activated and hands the focus back to the trigger', () => {
+      cy.get(cssDropdown).first().find(`${menu} a`).first().then(stayOnPage)
+      cy.get(cssDropdown).first().find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('contain', 'Item 1')
+
+      sendKey('Enter')
+
+      cy.url().should('match', /#$/)
+      cy.get(cssDropdown).first().find(menu).should(expectClosed)
+      cy.get(cssDropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'false')
+      cy.focused().should('have.attr', 'data-dropdown-target', 'trigger')
+    })
+
+    it('leaves the focus where the item sent it', () => {
+      cy.document().then((doc) => {
+        const field = doc.createElement('input')
+        field.id = 'elsewhere'
+        doc.body.append(field)
+      })
+      cy.get(cssDropdown).first().find(`${menu} a`).first().then(stayOnPage).then(($item) => {
+        $item[0].addEventListener('click', () => $item[0].ownerDocument.getElementById('elsewhere').focus())
+      })
+      cy.get(cssDropdown).first().find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('contain', 'Item 1')
+
+      sendKey('Enter')
+
+      cy.get(cssDropdown).first().find(menu).should(expectClosed)
+      cy.focused().should('have.id', 'elsewhere')
+    })
+
+    // A hover dropdown is the pointer's: closing it on a click would leave `dropdown-close`,
+    // which outranks `:hover`.
+    it('leaves a hoverable dropdown open when an item is clicked', () => {
+      cy.get('.dropdown-hover').first().find(`${menu} a`).first().then(stayOnPage)
+      cy.get('.dropdown-hover').first().find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('have.attr', 'role', 'menuitem').click()
+
+      cy.url().should('match', /#$/)
+      cy.get('.dropdown-hover').first().should('not.have.class', 'dropdown-close')
+      cy.get('.dropdown-hover').first().find(menu).should('be.visible')
+    })
+
+    // A checkbox item is ticked with the menu open (ColumnSelector, the theme switch), and an
+    // `aria-disabled` one does nothing to close for.
+    ;[['menuitemcheckbox', 'role', 'menuitemcheckbox'], ['aria-disabled', 'aria-disabled', 'true']]
+      .forEach(([kind, attribute, value]) => {
+        it(`stays open on a click on a ${kind} item`, () => {
+          cy.get(cssDropdown).first().find(trigger).click()
+          cy.get(cssDropdown).first().find(`${menu} a`).first().then(stayOnPage)
+            .invoke('attr', attribute, value).click()
+
+          cy.url().should('match', /#$/)
+          cy.get(cssDropdown).first().should('have.class', 'dropdown-open')
+          cy.get(cssDropdown).first().find(trigger).should('have.attr', 'aria-expanded', 'true')
+        })
+      })
   })
 
   // Turbo caches the page with the menu as it was. Chromium blurs a focused node when Turbo
@@ -245,6 +382,33 @@ describe('DropdownController', () => {
       // One menu on the page, not an original plus a copy.
       cy.get(menu).filter(':visible').should('have.length', 1)
       cy.get(popoverDropdown).find(menu).should('not.exist')
+    })
+
+    // #1597, in the mode where a `data-action="dropdown#close"` on the item cannot reach the
+    // controller: the menu is no longer inside its element.
+    it('closes when an item is activated', () => {
+      cy.get(popoverDropdown).find(trigger).click()
+      // `data-turbo="false"`: with Turbo, `#` renders the page again (see the CSS mode).
+      cy.get('[data-tippy-root]').contains('[role="menuitem"]', 'Edit').invoke('attr', 'data-turbo', 'false').click()
+
+      cy.url().should('match', /#$/)
+      cy.get(popoverDropdown).find(trigger).should('have.attr', 'aria-expanded', 'false')
+      cy.get(popoverDropdown).should('not.have.class', 'dropdown-open')
+    })
+
+    // The morph puts back into the wrapper the panel tippy took out of it. With the focus on an
+    // item of the popper nothing inside the wrapper holds it, and that copy stays hidden. Read
+    // through `display`: Cypress calls it hidden anyway, clipped by the preview's container.
+    it('keeps hidden the copy of the panel a morph puts back in the wrapper', () => {
+      cy.get(popoverDropdown).find(trigger).focus()
+      press('ArrowDown')
+      cy.focused().should('have.attr', 'role', 'menuitem')
+
+      morphFromServer(popoverDropdown)
+
+      cy.focused().should('have.attr', 'role', 'menuitem')
+      cy.get(popoverDropdown).find(menu).should('have.length', 1).and(expectClosed)
+      cy.get(`[data-tippy-root] ${menu}`).should('be.visible')
     })
 
     it('keeps the menu semantics it was rendered with', () => {
@@ -622,6 +786,38 @@ describe('DropdownController', () => {
     })
   })
 
+  // #1609: SlimSelect hangs its list off `<body>` and takes the focus into its search box, and
+  // flatpickr hangs its calendar there: the panel read the one as the focus leaving it and the
+  // other as an outside click.
+  context('a panel with a form', () => {
+    const select = 'select[name="form_record[select][]"]'
+
+    ;[['CSS mode', ''], ['popover mode', '?popover=true']].forEach(([mode, query]) => {
+      it(`stays open in ${mode} while its SlimSelect and its datepicker are used`, () => {
+        cy.visit(`/bali/dropdown/with_form${query}`)
+        // In popover mode the panel, and the widgets in it, mount in tippy's popper on the open.
+        if (query) cy.get('#form-panel').find(menu).should('not.exist')
+        cy.get(`#form-panel ${trigger}`).click()
+        cy.get(select).should(($s) => expect($s[0].slim, 'SlimSelect mounted').to.exist)
+        cy.get('#form_record_date').should(($i) => expect($i[0]._flatpickr, 'flatpickr mounted').to.exist)
+
+        cy.get('.ss-main').click()
+        cy.get('.ss-content.ss-open').contains('.ss-option', 'Comedy').click()
+
+        cy.get(select).should(($s) => {
+          expect([...$s[0].selectedOptions].map((o) => o.text)).to.deep.equal(['Comedy'])
+        })
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+
+        cy.get('#form_record_date + input').click()
+        cy.get('.flatpickr-calendar.open .flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)').eq(14).click()
+
+        cy.get('#form_record_date').should('not.have.value', '')
+        cy.get('#form-panel').should('have.class', 'dropdown-open')
+      })
+    })
+  })
+
   // #1231: daisyUI anchors the panel to one edge of the trigger and never looks at the screen.
   // The page ⋯ is `align: :end`; below `sm` its row wraps and the trigger lands at the left of
   // it (IndexPage) or mid-row (ShowPage, after three actions), where its w-80 menu opened at
@@ -660,6 +856,73 @@ describe('DropdownController', () => {
             cy.get(`${dropdown} ${trigger}`).click()
 
             cy.get(`${dropdown} ${menu}`).should('be.visible').and(expectOnScreen)
+          })
+        })
+
+        // An inline element clips nothing whatever its `overflow`, and its `clientWidth` is 0.
+        it('reaches the edge past an inline ancestor with overflow hidden', () => {
+          cy.visit('/bali/dropdown/alignments')
+          cy.get('#viewport-edge-start').then(($dropdown) => {
+            const doc = $dropdown[0].ownerDocument
+            const box = doc.createElement('div')
+            const span = doc.createElement('span')
+            span.className = 'truncate'
+            $dropdown[0].before(box)
+            box.append(span)
+            span.append($dropdown[0])
+          })
+          cy.get(`#viewport-edge-start ${trigger}`).click()
+
+          cy.get(`#viewport-edge-start ${menu}`).should('be.visible').and(expectOnScreen).and(($menu) => {
+            const width = $menu[0].ownerDocument.documentElement.clientWidth
+            expect($menu[0].getBoundingClientRect().right, 'right edge').to.be.closeTo(width - 5, 0.5)
+          })
+        })
+
+        // #1697: the nudge is an inline style the server does not render, so a morph took it
+        // away with the menu open, and the panel kept that place through its 0.2s fade-out.
+        it('keeps the nudge through a morph and while it closes', () => {
+          const dropdown = '#viewport-edge-start'
+          cy.visit('/bali/dropdown/alignments')
+          cy.get(`${dropdown} ${trigger}`).click()
+          cy.get(`${dropdown} ${menu}`).should('be.visible').and(expectOnScreen)
+
+          morphFromServer(dropdown)
+          cy.get(`${dropdown} ${menu}`).should(expectOnScreen)
+
+          cy.get(`${dropdown} ${menu}`).then(($menu) => {
+            const win = $menu[0].ownerDocument.defaultView
+            const rights = []
+            const sample = (resolve, start) => {
+              // Only the frames the panel is still laid out in: `display: none` reads 0.
+              if ($menu[0].offsetWidth) rights.push($menu[0].getBoundingClientRect().right)
+              if (win.performance.now() - start < 300) win.requestAnimationFrame(() => sample(resolve, start))
+              else resolve(rights)
+            }
+            // Dispatched here rather than with `press`, so the sampling starts on the same frame.
+            win.document.activeElement.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+            expect(win.document.getElementById('viewport-edge-start')).to.have.class('dropdown-close')
+            return new Cypress.Promise((resolve) => sample(resolve, win.performance.now()))
+          }).then((rights) => {
+            expect(rights, 'frames with the panel still laid out').to.have.length.above(3)
+            expect(Math.max(...rights), 'right edge while it fades out').to.be.at.most(width - 4.5)
+          })
+        })
+
+        // #1697: under AppLayout the page does not scroll, `<main>` does, and its scrollbar
+        // made it narrower than the document the panel was kept inside.
+        it('opens inside the container that scrolls, not only inside the viewport', () => {
+          cy.visit('/bali/dropdown/alignments')
+          cy.get(`#viewport-edge-scrolling ${trigger}`).click()
+
+          cy.get(`#viewport-edge-scrolling ${menu}`).should('be.visible').and(($menu) => {
+            expect($menu[0].getAnimations({ subtree: true })).to.have.length(0)
+            const scroller = $menu[0].ownerDocument.getElementById('viewport-edge-scroller')
+            const inner = scroller.getBoundingClientRect().left + scroller.clientLeft
+            const { left, right } = $menu[0].getBoundingClientRect()
+            expect(left, 'left edge').to.be.at.least(inner + 4.5)
+            expect(right, 'right edge').to.be.at.most(inner + scroller.clientWidth - 4.5)
+            expect(scroller.scrollWidth, 'sideways scroll').to.equal(scroller.clientWidth)
           })
         })
       })

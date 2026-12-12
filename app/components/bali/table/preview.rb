@@ -14,6 +14,9 @@ module Bali
         { id: 3, name: 'Name 3', amount: 3 }
       ].freeze
 
+      WIDE_HEADERS = [ 'Request', 'District', 'Restaurant', 'Requested by', 'Material', 'Quantity',
+                       'Status' ].map { |name| { name: name } }.freeze
+
       BULK_ACTION_HEADERS = [
         { name: 'Product' },
         { name: 'SKU' },
@@ -57,12 +60,13 @@ module Bali
         { id: 2, kind: 'table', asset: 'dim_customer', owner: 'Bruno Díaz', rows: '84K' },
         { id: 3, kind: 'view', asset: 'v_active_customers', owner: 'Carla Ruiz', rows: '61K' },
         { id: 4, kind: 'view', asset: 'v_monthly_revenue', owner: 'Diego Sosa', rows: '36' },
-        { id: 5, kind: 'restricted', asset: 'employee_payroll', owner: 'Elena Vidal', rows: '412' }
+        { id: 5, kind: 'restricted', asset: 'employee_payroll', owner: 'Elena Vidal', rows: '412' },
+        { id: 6, kind: nil, asset: 'tmp_import_2024', owner: 'Fabián Mora', rows: '9K' }
       ].freeze
 
       # GROUP BY totals: RAW keys, which is why the label is translated at paint time and not
-      # by feeding the translation into `with_row(group:)`.
-      GROUPING_ENUM_COUNTS = { 'table' => 96, 'view' => 41, 'restricted' => 7 }.freeze
+      # by feeding the translation into `with_row(group:)`. `nil` is the NULL band.
+      GROUPING_ENUM_COUNTS = { 'table' => 96, 'view' => 41, 'restricted' => 7, nil => 3 }.freeze
 
       BULK_ACTION_RECORDS = [
         { id: 1, product: 'MacBook Pro 14"', sku: 'MBP-14-M3', price: '$1,999', stock: 45, status: 'active' },
@@ -198,6 +202,20 @@ module Bali
         )
       end
 
+      # @label Empty, wider than the screen
+      # Seven columns do not fit on a phone, so the table scrolls sideways inside its box. Its
+      # empty state is as wide as the part of the box you can see and stays there while the
+      # table scrolls, instead of centring on the whole table — off the screen at 390px
+      # (#1696). Open it at a phone width.
+      # @param custom toggle
+      # @param sticky_headers toggle
+      def empty_wider_than_the_screen(custom: false, sticky_headers: false)
+        render_with_template(
+          template: 'bali/table/previews/empty_wider_than_the_screen',
+          locals: { headers: WIDE_HEADERS, custom: custom, sticky_headers: sticky_headers }
+        )
+      end
+
       def with_custom_no_records_notification
         render_with_template(
           template: 'bali/table/previews/with_custom_no_records_notification',
@@ -259,7 +277,8 @@ module Bali
       #
       # Both resolve the label AT PAINT TIME, so `with_row(group:)` still carries the raw
       # value and `group_counts:` keeps its keys: the counts below are the global ones
-      # (96, 41, 7), not the page's.
+      # (96, 41, 7, 3), not the page's. Only `group_label:` is asked about the NULL band, so
+      # only the second table can name it; a blank answer would leave it on "Ungrouped".
       def with_translated_groups
         render_with_template(
           template: 'bali/table/previews/with_translated_groups',

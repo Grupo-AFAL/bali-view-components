@@ -2,10 +2,14 @@
 <%= render Bali::Card::Component.new(style: :bordered) do %>
   <% if @notice_total.positive? %>
     <div class="bali-inbox-notices-header flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
+      <%# A page past the end has no range: it read "81–80 of 3" (#1615). The span stays, so
+          the mark-all button keeps to the right. %>
       <span class="text-sm text-base-content/70">
-        <% offset = (@page - 1) * Bali::Concerns::Controllers::Inbox::PER_PAGE %>
-        <%= t("bali_view.inbox.notices.range", from: inbox_count(offset + 1), to: inbox_count(offset + @notices.size),
-                                              total: inbox_count(@notice_total)) %>
+        <% if @notices.any? %>
+          <% offset = (@page - 1) * Bali::Concerns::Controllers::Inbox::PER_PAGE %>
+          <%= t("bali_view.inbox.notices.range", from: inbox_count(offset + 1), to: inbox_count(offset + @notices.size),
+                                                total: inbox_count(@notice_total)) %>
+        <% end %>
       </span>
       <% if @unread_count.positive? && owner_reading? %>
         <%= form_with url: url_for(action: :read_all), method: :post do %>
@@ -32,14 +36,13 @@
     </section>
   <% end %>
 
-  <% pages = (@notice_total.to_f / Bali::Concerns::Controllers::Inbox::PER_PAGE).ceil %>
-  <% if pages > 1 %>
+  <% if @previous_page || @next_page %>
     <nav class="flex justify-between border-t border-base-300 px-4 py-3" aria-label="<%= t("bali_view.inbox.notices.pages") %>">
-      <% if @page > 1 %>
-        <%= render Bali::Link::Component.new(name: t("bali_view.inbox.notices.previous"), href: url_for(action: :show, tab: "notices", page: @page - 1), variant: :ghost, size: :sm) %>
+      <% if @previous_page %>
+        <%= render Bali::Link::Component.new(name: t("bali_view.inbox.notices.previous"), href: url_for(action: :show, tab: "notices", page: @previous_page), variant: :ghost, size: :sm) %>
       <% else %><span></span><% end %>
-      <% if @page < pages %>
-        <%= render Bali::Link::Component.new(name: t("bali_view.inbox.notices.next"), href: url_for(action: :show, tab: "notices", page: @page + 1), variant: :ghost, size: :sm) %>
+      <% if @next_page %>
+        <%= render Bali::Link::Component.new(name: t("bali_view.inbox.notices.next"), href: url_for(action: :show, tab: "notices", page: @next_page), variant: :ghost, size: :sm) %>
       <% end %>
     </nav>
   <% end %>

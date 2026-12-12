@@ -16,6 +16,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   que enfoca no se repite mientras siga conectado el controlador dueño de la acción. Ejemplo en
   `docs/guides/form-builder.md` y en la preview «Ready event». **Qué hacer:** nada; quien espere el
   widget con `setTimeout` o `requestAnimationFrame` puede cambiarlo por esa acción.
+- **`Reveal`: `open_from:` lo deja abierto a partir de un ancho (#1672).** Con `open_from: :lg`
+  (o `:sm`…`:"2xl"`), desde ese ancho se oculta el disparador y el contenido se ve siempre. Mostrar
+  u ocultar el contenido, el `flex` del disparador y el giro de la flecha pasan a
+  `reveal/index.css` (`@layer components`): un `lg:contents` del anfitrión gana sin `!`, y un Reveal
+  anidado en uno abierto ya no se abre ni gira su flecha con él. Qué hacer: reconstruir el CSS
+  (con una hoja vieja todo Reveal se ve abierto); no poner en la caja ni en el disparador una clase
+  que fije `display` (`grid`, `flex`, ni `card`, `menu`, `btn` de daisyUI): gana también cerrado y
+  sobre `open_from:`. El rodeo de afal-apps (`lg:contents!`) sigue funcionando.
+- **`Bali::Clipboard` toma `value:`: un botón de copiar sin su caja de fuente** (#1647). Copia ese
+  texto tal cual, con sus saltos de renglón y tabuladores; la fuente lo pasaba por `innerText`,
+  y su `truncate` dejaba todo en un renglón. Sin `with_source`, el botón se dibuja solo, con sus
+  cuatro esquinas. Con fuente, `value:` es lo que se copia y la fuente sólo lo que se ve (un
+  secreto enmascarado). Sin la opción, nada cambia. **Qué hacer:** nada; afal-apps puede cambiar
+  la fuente `sr-only` y el `rounded-l-lg` de `meetings/meetings/_join_code` y
+  `meetings/screen_captures/show` por `value:`. En la segunda, `screen_captures_controller_test.rb:78`
+  cuenta los `<br>` de la fuente y pasa a afirmar `data-clipboard-value-value`.
+- **`Bali::Button` envía un formulario con `href:`, `method:` y `params:`** (#1646). Es el
+  `button_to` de Rails con las variantes, estilos, tamaños e ícono del botón; `aria:` y `data:`
+  llegan al `<button>` (`aria-pressed`, `data-turbo-confirm`, `data-bali-confirm-*`) y el `<form>`
+  es `contents` salvo que se pase `form_class:`. `method:` es obligatorio (`:post`, `:patch`,
+  `:put` o `:delete`): un `href:` sin él lanza `ArgumentError`, porque ir a una URL es
+  `Bali::Link`; también lo lanzan `method:`, `params:`, `in_form:` o `form_class:` sin `href:`.
+  Ninguna app pasa hoy ninguno de ellos a un `Button`. Dentro de otro formulario, `in_form: true`,
+  con el mecanismo de `DeleteLink` (#1473). Sin `href:`, el botón sale igual. **Qué hacer:** nada;
+  quien registre controladores uno a uno y use `in_form:` registra `delete-link` (las seis apps
+  usan `registerAll`). afal-apps puede cambiar sus `button_to` con clases de daisyUI escritas a mano.
+- **`Bali::Button` toma `input_name:`: el atributo HTML `name` de un botón que envía un valor**
+  (#1646). `name:` es la etiqueta, así que un *submit* con `name="person_id" value="7"` no se podía
+  escribir con Bali; `value:` ya pasaba como atributo. Se llama como el `input_name:` con que el
+  FormBuilder nombra el parámetro de un control. Sin la opción, el botón sale igual. **Qué hacer:** nada;
+  afal-apps puede cambiar el `button_tag` de `meetings/meetings/_line_people.html.erb` por
+  `Bali::Button::Component.new(name: person.name, input_name: "person_id", value: person.id,
+  type: :submit, …)`.
 - **`ViewSwitch`: `with_option` para elegir un valor que se guarda** (#1640). Cada opción es un
   botón de envío del formulario del anfitrión (`name` = el `param:` del switch, `value` = el de la
   opción), con el mismo aspecto que `with_view`; la elegida lleva `aria-pressed="true"` y las demás
@@ -54,6 +87,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   más, nunca de menos. Con `search_highlight: true`, una opción hallada por palabras o sin acento
   sale sin resaltar. El buscador remoto no cambia. **Qué hacer:** nada; quien haya reemplazado
   `searchFilter` en una subclase del controlador puede quitar ese rodeo.
+- **`HoverCard`: una colocación lateral cae abajo o arriba cuando no cabe a ningún lado** (#1655).
+  Con `placement: "right-start"` (o cualquier `left*`/`right*`) y sin espacio a los lados, como en
+  un teléfono, la tarjeta abría fuera de la pantalla; ahora prueba lo que ya probaba Popper (la
+  otra alineación y el otro lado) y después `bottom` y `top`, así que sólo deja los lados cuando
+  no cabe en ninguno. Nuevo argumento `fallback_placements:` (valores de
+  `PLACEMENTS`) para dar otra lista. Ninguna app usa hoy una colocación lateral. **Qué hacer:**
+  nada; quien prefiera otra secuencia la pasa en `fallback_placements:`, y afal-apps puede volver a
+  `placement: "right-start"` en `meetings/meetings/calendar/_block.html.erb`.
+- **`DataTable`: el pie (resumen y paginación) va dentro de la tarjeta de `with_table` (#1656).**
+  Con la superficie que trae el contenido (`with_table`, `with_content(surface: true)`), el pie
+  se dibuja ahora dentro de esa tarjeta, bajo la tabla; antes quedaba fuera, sobre el gris de
+  `AppLayout`, con una raya `border-base-200` que no se veía. Con `with_grid` o
+  `surface: false` sigue fuera, como hoy. **Qué hacer:** el `id:` y el `body_class:` que se
+  pasen a `with_table` o `with_content` ahora alcanzan también al pie: con
+  `with_table(body_class: "p-0")` el pie queda pegado al borde de la tarjeta, así que denle su
+  propio relleno o quiten el `p-0`. Una prueba que busque el pie como último hijo del DataTable
+  debe buscarlo dentro de la tarjeta. Quien envolvió el DataTable en su propia
+  tarjeta con `with_content(surface: false)` para meter el pie (afal-apps, agenda de sesiones)
+  no tiene que cambiar nada, y ya puede volver a `with_table`.
+- **Activar un ítem de `Dropdown`/`ActionsDropdown` cierra el menú (#1597)**, también cuando no
+  sale de la página (una descarga con `turbo: false`, un Turbo Stream), y devuelve el foco al
+  disparador si el ítem no lo llevó a otro lado. No en `hoverable: true`, ni en un ítem
+  `menuitemcheckbox` o `aria-disabled`. **Qué hacer:** el `dropdown#close` de un `with_item` sobra
+  (afal-apps, `communications/groups/show.html.erb:22`, que `groups_controller_test.rb:163` busca);
+  el de un botón en un panel `menu: false` (`meetings/meetings/_when_field.html.erb`) se queda.
 
 ### Fixed
 
@@ -84,6 +142,126 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   las cuentas. Cambia `bali_view.form_builder.slim_select.results_count` y el texto del
   controlador para un select escrito a mano. **Qué hacer:** nada; quien sobrescriba esa clave con
   este mismo texto (afal-apps, `config/locales/es.yml`) puede borrar el override.
+- **`Reveal`: el contenido desplegado se puede seleccionar y copiar (#1692).** La raíz llevaba
+  `select-none` y lo heredaba todo lo que despliega. Se quitó sin pasarlo al disparador: es un
+  `<button>`, y en Chromium un doble clic o un arrastre sobre él no selecciona nada, con o sin la
+  clase. Qué hacer: nada; el `select-text` que se puso como rodeo en el contenido (afal-apps,
+  gobierno-corporativo) sobra y se puede quitar.
+- **`Reveal`: un refresco por morph ya no lo cierra (#1685).** Si la persona lo abrió o lo cerró,
+  el morph conserva esa elección (también en los `item`); uno que nadie tocó sigue al servidor. Lo
+  escrito en sus campos no lo conserva. `reveal#hide` sirve para un «Cancelar» dentro del contenido
+  (`reset->reveal#hide` en el formulario) y devuelve el foco al disparador. Qué hacer: en páginas
+  que refrescan por morph, darle `id:` (sin él, el morph reemplaza la caja del contenido); y si el
+  servidor debe decidir con `opened:` después de que la persona lo tocó, reemplazarlo sin morph
+  (los tres `opened:` de afal-apps están en páginas sin morph). afal-apps puede volver a Reveal en
+  `meetings/_origin_advanced` y `minute/_new_line`, que usan `<details>` por este issue.
+- **`HoverCard` con `open_on_click`: el teclado ya llega a la tarjeta y la cierra** (#1662,
+  #1664). Abierta con Enter o Espacio, el foco pasa al primer enlace, botón o campo de la tarjeta
+  (también al que llega con `hover_url`); Tab después del último sigue tras el disparador,
+  Shift+Tab antes del primero vuelve a él, y Escape la cierra y devuelve el foco al disparador
+  (dentro de un Modal cierra sólo la tarjeta; el siguiente Escape, el modal).
+  Que el foco salga del disparador y de la tarjeta la cierra, así que abrir otra tarjeta con el
+  teclado ya no las apila. Con el ratón el foco no se mueve. Las tarjetas con `open_on_click:
+  false` no cambian. Ninguna app tiene que hacer nada; afal-apps puede quitar la nota sobre #1662
+  de `meetings/meetings/calendar/_block.html.erb` y `_overflow.html.erb`.
+- **`Status`: la primera apertura del panel lo colocaba desplazado** (#1595). El controlador
+  medía la píldora con el panel todavía dentro de la celda; en un renglón con otra celda más
+  alta, la píldora se medía unos 20 px arriba de su lugar y el panel se quedaba así hasta el
+  siguiente `scroll` o `resize` (en una prueba de sistema, un clic con coordenadas podía caer
+  entre dos opciones). Ahora abre en su lugar desde la primera vez. Ninguna app tiene que hacer
+  nada.
+- **`submit-on-change`: `method` no ganaba sobre el `_method` del formulario de un registro
+  guardado** (#1686). Rails lee el verbo de `_method`, y el `form_with` de un registro guardado
+  trae `_method=patch`: con `method: "post"` hacia otra URL la petición llegaba como PATCH. Ahora
+  el envío del controlador manda también `_method` con el valor de `method` (salvo GET), después
+  de los campos, y es el que Rails lee. Con sólo `action`, el formulario conserva su método,
+  `_method` incluido. **Qué hacer:** nada.
+- **`submit-on-change`: con Atrás, el filtro mostraba la opción recién elegida sobre la página
+  anterior** (#1602). Turbo guarda en su caché el valor actual de cada control. Antes de que
+  guarde una página que se reemplaza, un formulario que envía por GET y se dibuja con la página
+  vuelve a lo que dibujó el servidor (`form.reset()`), SlimSelect y campos de texto incluidos.
+  Se quedan como estaban los que guardan al cambiar (POST/PATCH), los que llenan un `turbo-frame`
+  o viven dentro de uno, y los que tienen un control `data-turbo-permanent`: en ellos lo que el
+  servidor dibujó no es lo de la URL. Tampoco vuelve la fecha de un `Datepicker` (flatpickr hace
+  su campo `type="hidden"`, que `reset()` no toca). **Qué hacer:** nada; un
+  `turbo_exempts_page_from_cache` puesto sólo por esto en un filtro de página completa (como el
+  calendario de Comunicación en afal-apps) puede quitarse.
+- **`submit-on-change` con `action`/`method` dejaba de enviar tras un refresco por morph.** El
+  botón oculto que lleva `formaction` se agregaba una vez al conectar; el morph lo quitaba y el
+  siguiente cambio no mandaba nada, y la copia de la caché lo conservaba, así que cada Atrás
+  sumaba otro. Ahora el controlador lo vuelve a poner tras un morph o cuando un Turbo Stream
+  reemplaza los campos, y reutiliza el que trae la copia. Sigue siendo el botón por omisión de un
+  formulario sin botón propio, así que Enter va a `action`/`method` como antes.
+- **`TextareaController`: un morph de Turbo le quitaba la altura a `auto_grow` y vaciaba el
+  contador** (#1652). El morph pone los atributos del servidor sobre el mismo campo sin
+  reconectar el controlador: la altura volvía a `rows` con el texto cortado, y el
+  contador de `char_counter` quedaba en blanco. Ahora el controlador los vuelve a calcular en
+  `turbo:morph-element`, en un refresco de página o en un Turbo Stream con `method="morph"`.
+  **Qué hacer:** nada; un rodeo que disparaba `input` tras `turbo:morph` puede quitarse.
+- **`Pagination` se dibuja en una página fuera de rango de una lista de una sola página
+  (#1615).** Con `?page=5` de una lista de 3 registros, Pagy sirve una página vacía cuyo
+  `previous` apunta a la última, pero Bali sólo dibujaba el paginador con más de una página y la
+  persona se quedaba sin forma de volver. Ahora basta con que haya página anterior o siguiente;
+  lo mismo vale para `PaginationFooter`, el pie de `DataTable`, la lista de `SplitView` con
+  `pagy:` y el paginador de la pestaña «Avisos» de la bandeja, que además regresa a la última
+  página y no a la anterior inmediata (`?page=9` de 2 páginas llevaba a la 8, también vacía).
+  En esa página el resumen ya no dice «Mostrando 0-0 de 3» ni los avisos «81–80 de 3»: no
+  muestran rango, como con cero resultados. Las apps no tienen que hacer nada; el enlace propio
+  «Ir a la primera página» de afal-apps (#1154) ya puede retirarse.
+- **`Table`: el estado vacío se ve en un teléfono aunque la tabla sea más ancha que la pantalla
+  (#1696).** El mensaje se centraba sobre el ancho de toda la tabla y a 390 px quedaba fuera de
+  la caja que se desplaza; ahora mide lo que se ve de esa caja y se queda ahí al desplazarla. La
+  celda `td.empty-table` y la fila `#<id>-empty-table-row` no cambian. **Qué hacer:** mientras
+  está vacía, la caja de la tabla es un contenedor (`@container`) y su ancho ya no sale de su
+  contenido: dentro de un padre que se ajusta a lo que contiene (fila `flex` sin `flex-1`,
+  `w-fit`), la tabla vacía desaparece entera, encabezados incluidos. Denle ancho a la caja
+  (`w-full`, `flex-1`). En gobierno-corporativo, el arreglo propio de este mismo problema (su
+  #1219: `empty_table_container` y `empty_table_notice_classes` en `data_governance_helper.rb`)
+  ya puede retirarse; mientras siga, su aviso cae donde caía.
+- **`Table`: la banda de los vacíos (NULL) se puede nombrar, y se dibuja aunque toda la página
+  caiga en ella (#1614).** `group_label:` ahora también recibe `nil`; si devuelve `nil` o `""`,
+  la banda sigue diciendo «Sin agrupar». Y con un `form:` que está agrupando, una página cuyas
+  filas son todas `nil` ya no sale como tabla plana. **Qué hacer:** un `group_label:` que llame
+  métodos sobre el valor debe tolerar `nil` (`value&.…`). Y una `Table` cuyo `form:` está
+  agrupando pero cuyas filas no pasan `group:`, que antes salía plana, ahora dibuja una sola
+  banda «Sin agrupar (N)»: pasen `group:` a las filas o no pasen `form:`. En
+  gobierno-corporativo, `group_band_labeler` ya nombra esas bandas «Sin valor», y las dos
+  columnas de `GROUP_BAND_BLANK` pueden dejar de viajar ya rotuladas.
+- **Un ítem `method: :post`, `:patch` o `:put` de `Dropdown`/`ActionsDropdown` pregunta su
+  `confirm:` (#1715).** Antes se pintaba como un atributo `confirm` que nadie lee y el envío salía
+  sin preguntar; ahora va al formulario como `data-turbo-confirm`, igual que en un ítem `:delete`,
+  y `data: { bali_confirm_title:, bali_confirm_accept: }` le da título y botón al diálogo. Sin
+  `confirm:` no pregunta nada, y si `form: { data: { turbo_confirm: } }` ya trae una pregunta, gana
+  esa. **Qué hacer:** nada; ningún ítem POST de la flota pasa `confirm:` hoy. En afal-apps, los
+  comentarios que dicen que no existe (`meetings/app_releases/index.html.erb:57`,
+  `finance/terminals/terminals/show.html.erb:25`) pueden irse y esos ítems pasar a `confirm:`.
+- **`Dropdown` conserva abierto o cerrado a través de un morph (#1663, #1697).** Un `replace` por
+  morph o un refresco por morph le reponía al envoltorio el `class` del servidor: un menú cerrado
+  con Escape volvía a verse por `:focus-within` con `aria-expanded="false"`, y uno abierto perdía
+  el empujón que lo mantiene en pantalla. Ahora se reponen los dos, y si el morph se lleva el ítem
+  con el foco, el menú se cierra. No cubre `popover: true` ni un `update … method: :morph` sobre
+  el propio dropdown, que sólo morfea sus hijos. **Qué hacer:** afal-apps puede quitar de
+  `meetings/keep_choices_controller.js` lo que cancela esos atributos del dropdown.
+- **El empujón de `Dropdown` mide contra el contenedor que se desplaza, no contra la ventana
+  (#1697).** Bajo `AppLayout` se desplaza `<main>`, y su barra de desplazamiento lo hace más
+  angosto que el documento: el panel empujado al borde de la ventana lo desbordaba 10 px y
+  `<main>` se desplazaba de lado. Ahora el panel queda dentro del ancestro más cercano con
+  `overflow` distinto de `visible`, y también dentro de la ventana. **Qué hacer:** nada.
+- **Un `Dropdown` con `menu: false` ya admite un `slim_select_group` o un `date_group` en su
+  panel (#1609).** La lista de SlimSelect y el calendario de flatpickr cuelgan de `<body>`: abrir
+  la lista cerraba el panel debajo de ella (el foco pasaba a su buscador) y elegir un día lo
+  cerraba como clic afuera. Ahora lo que pasa en esos dos cuenta como dentro del dropdown. Con
+  `popover: true` el panel sigue sin recorrerse con Tab: cualquier Tab dentro lo cierra.
+  **Qué hacer:** nada.
+- **`Clipboard::Trigger` con texto se anuncia por su texto, no como «Copiar al portapapeles»**
+  (#1660). El `aria-label` por omisión tapaba el texto visible y fallaba WCAG 2.5.3: quien dice
+  «Copiar el código» por control de voz no encontraba el botón. Ahora sólo lo lleva el botón de
+  puro ícono, y un `aria: { label: }` del anfitrión ya no sale junto a un segundo `aria-label`. En
+  identity, el botón de la llave pública (`connected_applications/_form`) pasa a anunciarse
+  «Copiar llave pública». **Qué hacer:** nada. Si afal-apps quita el `"aria-label":` que repite el
+  texto en `meetings/meetings/_join_code` y `meetings/screen_captures/show`, sus pruebas
+  `meetings_controller_test.rb:308` y `screen_captures_controller_test.rb:79`, que afirman ese
+  `aria-label`, pasan a afirmar el texto del botón. Las dos vistas pueden además usar `value:` (#1647).
 - **`Stepper`: la etiqueta de un paso ya no se corta en una tira angosta** (#1657). daisyUI le
   pone a cada paso horizontal un mínimo de 4rem, y una etiqueta más ancha que su parte de la tira
   se salía de su columna y el borde la recortaba («Seguimientc» a 326 px). Ahora esa columna crece

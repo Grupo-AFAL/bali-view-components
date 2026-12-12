@@ -1,0 +1,6 @@
+<%= form_with(url: '/lookbook/voice_names', id: 'voice-form', class: 'grid max-w-xs gap-1') do %>
+  <% [ [ 'Ana García López', 7 ], [ 'Luis Pérez', 9 ] ].each do |person, id| %>
+    <%= render Bali::Button::Component.new(name: person, input_name: 'person_id', value: id, type: :submit,
+                                           variant: :ghost, size: :sm, class: 'justify-start') %>
+  <% end %>
+<% end %>

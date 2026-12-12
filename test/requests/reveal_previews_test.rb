@@ -22,7 +22,7 @@ class RevealPreviewsTest < ActionDispatch::IntegrationTest
   end
 
   def test_every_reveal_preview_still_renders
-    %w[default external_controls compact with_icon_and_title].each do |scenario|
+    %w[default external_controls inline_form open_from compact with_icon_and_title].each do |scenario|
       get "/lookbook/preview/bali/reveal/#{scenario}"
       assert_response :ok, "/lookbook/preview/bali/reveal/#{scenario} did not render"
     end

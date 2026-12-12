@@ -1,0 +1,15 @@
+<%= render Bali::Card::Component.new(style: :bordered) do %>
+  <%= render(Bali::Table::Component.new(id: 'pop-requests', sticky_headers: sticky_headers)) do |c| %>
+    <% c.with_headers(headers) %>
+    <% if custom %>
+      <% c.with_no_records_notification do %>
+        <p class="font-semibold">No point-of-sale material requests yet</p>
+        <p class="text-sm text-base-content/70">
+          Requests from the restaurants of your district show up here as soon as a manager sends one,
+          with the material, the quantity and where it has to be delivered.
+        </p>
+      <% end %>
+    <% end %>
+    <% c.with_new_record_link name: 'New request', href: '#' %>
+  <% end %>
+<% end %>

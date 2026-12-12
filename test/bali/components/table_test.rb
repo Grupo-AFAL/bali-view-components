@@ -161,6 +161,23 @@ class BaliTableComponentTest < ComponentTestCase
     assert_selector(".empty-table p", text: "No Records")
   end
 
+  # #1696: the empty state takes its width from the box through `100cqw`. A container's width
+  # stops following its content, which a table with rows inside a flex row still needs: so only
+  # the empty table's box is one. The cell and its row keep the names hosts select them by.
+  def test_only_an_empty_table_makes_its_box_a_container
+    @options = { id: "requests" }
+    render_inline(component) { |c| c.with_header(name: "Name") }
+    assert_selector("div.table-component[class~='@container'] tr#requests-empty-table-row " \
+                    "td.empty-table > div.sticky")
+
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_row { "<td>A</td>".html_safe }
+    end
+    assert_selector("div.table-component")
+    assert_no_selector("div.table-component[class~='@container']")
+  end
+
   # #1085 — with a real FilterForm, not a Struct: the defect was that the advanced panel never
   # reached `active_filters?`, so a listing narrowed to zero FROM THE PANEL offered its
   # no-records-yet empty state, first-one call to action and all, over a whole catalogue.
@@ -886,6 +903,76 @@ class BaliTableComponentTest < ComponentTestCase
     end
 
     assert_selector("tr.bali-table-group-row td", text: "Ungrouped (1)")
+  end
+
+  # #1614: grouped by an optional column, the NULL band is "No program" here, not the global
+  # "Ungrouped" — and only the host's callable knows it.
+  def test_grouping_the_callable_names_the_null_band
+    @options = { group_label: ->(value) { value.nil? ? "No program" : value.to_s.upcase } }
+
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_row(group: "action") { "<td>A</td>".html_safe }
+      c.with_row(group: nil) { "<td>B</td>".html_safe }
+    end
+
+    assert_selector("tr.bali-table-group-row td", text: "No program (1)")
+    assert_no_selector("tr.bali-table-group-row td", text: "Ungrouped")
+  end
+
+  # A callable written before it was asked about `nil` returns nil for it (afal-apps'
+  # `group_label_for`, identity's hash lookup): that band keeps the default key.
+  def test_grouping_a_blank_answer_for_the_null_band_keeps_its_own_key
+    @options = { group_label: ->(value) { value&.to_s&.upcase } }
+
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_row(group: "action") { "<td>A</td>".html_safe }
+      c.with_row(group: nil) { "<td>B</td>".html_safe }
+    end
+
+    assert_selector("tr.bali-table-group-row td", text: "ACTION (1)")
+    assert_selector("tr.bali-table-group-row td", text: "Ungrouped (1)")
+  end
+
+  # #1614: every row of the page is NULL, so the only trace of the grouping is the form.
+  def test_grouping_a_page_of_null_rows_still_draws_its_band_when_the_form_groups
+    form = Bali::FilterForm.new(Movie.all, ActionController::Parameters.new(group_by: "genre"),
+                                group_by_attributes: [ :genre ])
+    @options = { form: form, group_counts: { nil => 7 } }
+
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_row(group: nil) { "<td>A</td>".html_safe }
+      c.with_row(group: nil) { "<td>B</td>".html_safe }
+    end
+
+    assert_selector("tr.bali-table-group-row td", text: "Ungrouped (7) — showing 2")
+  end
+
+  def test_grouping_a_form_that_does_not_group_leaves_null_rows_flat
+    @options = { form: Bali::FilterForm.new(Movie.all, ActionController::Parameters.new({}),
+                                            group_by_attributes: [ :genre ]) }
+
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_row(group: nil) { "<td>A</td>".html_safe }
+    end
+
+    assert_no_selector("tr.bali-table-group-row")
+  end
+
+  # A `form:` that only answers what the empty state asks (`active_filters?`, `id`).
+  def test_grouping_a_form_that_knows_nothing_of_grouping_leaves_rows_flat
+    @options = { form: @filter_form }
+
+    render_inline(component) do |c|
+      c.with_header(name: "Name")
+      c.with_row { "<td>A</td>".html_safe }
+    end
+
+    assert_selector("td", text: "A")
+    assert_no_selector("tr.bali-table-group-row")
   end
 
   def test_grouping_rejects_a_group_label_that_is_not_callable

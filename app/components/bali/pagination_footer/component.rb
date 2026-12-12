@@ -6,7 +6,8 @@ module Bali
     #
     # Renders a flex container with:
     # - Summary text on the left (e.g., "Showing 1-10 of 100 items")
-    # - Pagination controls on the right (when there is more than one page)
+    # - Pagination controls on the right (when there is another page to go to — a page past
+    #   the end included)
     #
     # `Bali::DataTable` renders this instead of an inline copy of it; anything that needs a
     # listing footer should do the same rather than rebuild the pair.

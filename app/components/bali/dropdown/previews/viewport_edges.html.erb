@@ -12,3 +12,17 @@
     c.with_item(href: '#') { 'Item 2' }
   end %>
 </div>
+
+<%# A container that scrolls, as AppLayout's `<main>` does: the panel has to fit inside it, not
+    only inside the viewport (#1697). Its trigger sits at the container's right edge. %>
+<div id="viewport-edge-scroller" class="max-w-md h-48 overflow-y-auto border border-base-300 rounded-box m-4 p-4">
+  <div class="flex justify-end">
+    <%= render(Bali::Dropdown::Component.new(align: :start, width: :lg, id: 'viewport-edge-scrolling')) do |c|
+      c.with_trigger(class: 'btn-info') { 'In a scroller' }
+
+      c.with_item(href: '#') { 'Anchored to the left of its trigger' }
+      c.with_item(href: '#') { 'Item 2' }
+    end %>
+  </div>
+  <div class="h-96"></div>
+</div>
