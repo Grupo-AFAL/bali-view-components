@@ -11,13 +11,23 @@ module Bali
         # tab would look enabled under the pointer, and on a touch screen too.
         DISABLED_CLASSES = "tab-disabled pointer-events-auto cursor-not-allowed text-base-content/50"
 
+        # The query parameters of a URL, by name.
+        def self.query(url)
+          Rack::Utils.parse_query(url.to_s.split("#", 2).first.to_s.split("?", 2)[1].to_s)
+        end
+
         # @param navigation [Boolean] true when the parent renders a `<nav>`
         #   because every tab has an `href:`. The link then carries
         #   `aria-current` instead of the tab roles, which would describe a
         #   widget that is not on the page.
-        def initialize(tab, index = 0, navigation: false, id: "tab-#{index}", controls: "tabpanel-#{index}")
+        # @param query_keys [Array<String>] Every query parameter any `href:` of
+        #   the set names, which the URL has to match too
+        # rubocop:disable Metrics/ParameterLists
+        def initialize(tab, index = 0, navigation: false, id: "tab-#{index}", controls: "tabpanel-#{index}",
+                       query_keys: [])
           @index = index
           @navigation = navigation
+          @query_keys = query_keys
           @id = id
           @controls = controls
           @icon = tab.icon
@@ -34,6 +44,7 @@ module Bali
           @disabled = tab.disabled
           @disabled_reason = tab.disabled_reason
         end
+        # rubocop:enable Metrics/ParameterLists
 
         private
 
@@ -50,10 +61,21 @@ module Bali
 
         def active?
           if href.present?
-            explicit_active ? active : active_path?(request.fullpath, href)
+            explicit_active ? active : current_page?
           else
             active
           end
+        end
+
+        # On the path alone, every tab of a set told apart by its query (`?tab=summary`,
+        # `?tab=team`) is the current page. A parameter no tab names, such as `page`,
+        # does not count.
+        def current_page?
+          return false unless active_path?(href, request.fullpath)
+
+          wanted = self.class.query(href)
+          current = self.class.query(request.fullpath)
+          @query_keys.all? { |key| wanted[key] == current[key] }
         end
 
         def trigger_attributes

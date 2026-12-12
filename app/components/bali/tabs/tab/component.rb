@@ -20,9 +20,10 @@ module Bali
 
         # Public accessors needed by Trigger::Component
         attr_reader :active, :icon, :title, :src, :reload, :href, :count, :turbo_action,
-                    :options, :explicit_active, :disabled, :disabled_reason, :active_while_disabled
+                    :options, :explicit_active, :disabled, :disabled_reason
 
-        # @param active [Boolean] Whether the tab is active
+        # @param active [Boolean] Whether the tab is active. Among panel tabs,
+        #   when none is, the first enabled one opens
         # @param icon [String] The name of the icon to use
         # @param title [String] The title of the tab
         # @param src [String] Hyperlink to the tab content
@@ -43,8 +44,8 @@ module Bali
         # @param disabled [Boolean] Shown but not openable: `aria-disabled`, no
         #   link, and no panel (its block is never rendered), still reachable
         #   from the keyboard. Never active, whatever `active:` or the URL say;
-        #   among panel tabs, `active: true` on it opens the first enabled tab
-        #   instead. Its `href:`, if any, is not rendered
+        #   among panel tabs with no other tab active, the first enabled tab
+        #   opens instead. Its `href:`, if any, is not rendered
         # @param disabled_reason [String, nil] Why it is disabled: a tooltip on
         #   hover and focus, and the tab's accessible description. Only read
         #   when `disabled: true`
@@ -56,7 +57,6 @@ module Bali
           @disabled_reason = disabled_reason if disabled
           @explicit_active = active != NOT_PROVIDED || disabled
           @active = @explicit_active && !disabled ? active : false
-          @active_while_disabled = disabled && active != NOT_PROVIDED && active.present?
           @icon = icon
           @title = title
           @src = src
@@ -73,7 +73,7 @@ module Bali
         NOT_PROVIDED = Object.new.freeze
         private_constant :NOT_PROVIDED
 
-        # Tabs#open_first_enabled_tab, standing in for a disabled tab given `active: true`.
+        # Tabs#open_first_enabled_tab, when no panel tab is active.
         def activate
           @active = true
         end

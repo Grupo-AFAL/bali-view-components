@@ -562,6 +562,19 @@ class BaliWorkflowStepsHorizontalTest < ComponentTestCase
     assert_selector('.workflow-steps-progress progress.progress[value="2"][max="2"]')
   end
 
+  # With no percentage beside it, Progress has no name to fall back to: the bar was an
+  # unnamed `progressbar`, and the N/M count beside it is not tied to it.
+  def test_the_progress_bar_is_named
+    I18n.with_locale(:es) do
+      render_horizontal do |c|
+        c.with_step(title: "A", state: :success)
+        c.with_step(title: "B", state: :pending)
+      end
+    end
+
+    assert_selector('.workflow-steps-progress progress[aria-label="Pasos resueltos"]')
+  end
+
   def test_the_bar_is_neutral_while_nothing_has_gone_wrong
     render_horizontal do |c|
       c.with_step(title: "A", state: :success)

@@ -155,7 +155,7 @@ class BaliStepperComponentTest < ComponentTestCase
   # about the fix rests on the two spellings capturing the same way.
   def test_an_erb_block_whose_condition_is_false_draws_no_wrapper
     rendered = Capybara.string(vc_test_controller.view_context.render(inline: <<~ERB))
-      <%= render Bali::Stepper::Component.new(current: 1) do |c| %>
+      <%= render Bali::Stepper::Component.new do |c| %>
         <% detail = nil %>
         <% c.with_step(title: 'Publicado') do %>
           <% if detail.present? %>
@@ -227,6 +227,59 @@ class BaliStepperComponentTest < ComponentTestCase
     end
 
     assert_equal "Publicado", page.find("li.step").text.squish
+  end
+end
+
+# A done step showed a ✓ and the others a number, active and pending alike: a screen reader
+# heard no state at all for two of the three.
+class BaliStepperStepStatesTest < ComponentTestCase
+  def render_flow
+    render_inline(Bali::Stepper::Component.new(current: 1)) do |c|
+      c.with_step(title: "Register")
+      c.with_step(title: "Choose plan")
+      c.with_step(title: "Purchase")
+    end
+  end
+
+  def test_each_step_says_its_state
+    render_flow
+
+    steps = page.all("li.step")
+    assert_equal "Register Completed", steps[0].text.squish
+    assert_equal "Choose plan", steps[1].text.squish
+    assert_equal "Purchase Pending", steps[2].text.squish
+  end
+
+  def test_the_state_is_only_for_assistive_tech
+    render_flow
+
+    assert_selector("li.step .sr-only", count: 2)
+  end
+
+  def test_the_active_step_is_the_current_one
+    render_flow
+
+    assert_selector('li.step[aria-current="step"]', count: 1, text: "Choose plan")
+  end
+
+  def test_the_states_are_translated
+    I18n.with_locale(:es) { render_flow }
+
+    assert_selector("li.step:first-child .sr-only", text: "Completado")
+    assert_selector("li.step:last-child .sr-only", text: "Pendiente")
+  end
+
+  # Inside the link, so it is also read while tabbing from link to link.
+  def test_a_linked_step_carries_its_state_in_the_link
+    render_inline(Bali::Stepper::Component.new(current: 1)) do |c|
+      c.with_step(title: "Prepare", href: "/prepare")
+      c.with_step(title: "Live", href: "/live")
+      c.with_step(title: "Voices", href: "/voices")
+    end
+
+    assert_selector('a.step-link[href="/prepare"] .sr-only', text: "Completed")
+    assert_selector('a.step-link[href="/voices"] .sr-only', text: "Pending")
+    assert_no_selector('a.step-link[href="/live"] .sr-only')
   end
 end
 

@@ -1429,6 +1429,9 @@ es:
       save_failed: "No se pudo guardar el movimiento"
     stepper:
       navigation: "Pasos"
+      states:
+        done: "Completado"
+        pending: "Pendiente"
     tabs:
       navigation: "Navegación de secciones"
       load_failed: "No se pudo cargar el contenido"
@@ -1474,6 +1477,7 @@ es:
         skipped: "Omitido"
         current: "En curso"
       rail_label: "Pasos del flujo"
+      progress_label: "Pasos resueltos"
     split_view:
       close: "Cerrar"
       back: "Volver"

@@ -1,0 +1,5 @@
+<%= render Bali::Tabs::Component.new(label: "Inbox scopes", id: "query-scopes") do |tabs| %>
+  <% tabs.with_tab(title: "Mine", href: "#{request.path}?scope=mine") %>
+  <% tabs.with_tab(title: "Team", href: "#{request.path}?scope=team") %>
+  <% tabs.with_tab(title: "Done", href: "#{request.path}?scope=done") %>
+<% end %>

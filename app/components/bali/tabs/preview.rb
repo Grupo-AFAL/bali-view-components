@@ -43,6 +43,18 @@ module Bali
         end
       end
 
+      # Without `active:`
+      # -----------------
+      # A set of panel tabs where no tab is given `active:` opens its first
+      # enabled tab, so the list always has one tab in the tab order and one
+      # panel showing.
+      def without_active
+        render(Tabs::Component.new(id_prefix: 'without-active', id: 'without-active')) do |c|
+          c.with_tab(title: 'Overview') { tag.p('Overview content') }
+          c.with_tab(title: 'Details') { tag.p('Details content') }
+        end
+      end
+
       # @!endgroup
 
       # @!group Styles
@@ -164,6 +176,15 @@ module Bali
           c.with_tab(title: 'Overdue', count: 3, count_color: :error) { tag.p('Three overdue items') }
           c.with_tab(title: 'Closed', count: 42) { tag.p('Forty-two closed items') }
         end
+      end
+
+      # Scopes in the query string
+      # --------------------------
+      # Without `active:`, a tab is the current page when the URL has its path
+      # and the value of every query parameter the set's links name: here
+      # `?scope=`. A parameter no tab names, such as `page`, does not count.
+      def query_scopes
+        render_with_template
       end
 
       # @!endgroup

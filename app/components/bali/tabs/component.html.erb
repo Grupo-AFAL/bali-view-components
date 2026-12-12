@@ -2,7 +2,7 @@
   <% if navigation? %>
     <%= tag.nav(class: tabs_classes, 'aria-label': nav_label, data: strip_data) do %>
       <% tabs.each_with_index do |tab, index| %>
-        <%= render Bali::Tabs::Trigger::Component.new(tab, index, navigation: true) %>
+        <%= render Bali::Tabs::Trigger::Component.new(tab, index, navigation: true, query_keys: query_keys) %>
       <% end %>
     <% end %>
   <% else %>

@@ -241,6 +241,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`Tabs` de paneles sin `active:` abren la primera pestaña habilitada** (#1764). Antes todas
+  las pestañas quedaban en `tabindex="-1"` y todos los paneles ocultos, así que con el teclado no
+  se podía entrar a la lista; la primera habilitada sólo se abría cuando el `active: true` estaba
+  en una pestaña deshabilitada. Las Tabs de ligas no cambian. Una pestaña con `src:` que queda abierta así carga
+  su contenido al conectarse. **Qué hacer:** nada; las seis apps pasan `active:` en todos sus
+  conjuntos de paneles.
+- **`Tabs` de ligas: sin `active:`, la pestaña actual se decide también por la query string**
+  (#1764). Antes sólo contaba la ruta, así que todas las pestañas que se distinguen por `?tab=`
+  quedaban marcadas como actuales a la vez. Ahora cuenta cada parámetro que nombra alguna liga del
+  conjunto: una pestaña sin query es la actual mientras la URL no traiga esos parámetros, y uno
+  que ninguna liga nombra (`page`) no cuenta. **Qué hacer:** nada; costa-norte
+  (`_queue_tabs`) sigue marcando la misma pestaña, y quien pasaba `active:` sólo por esto puede
+  quitarlo.
+
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
@@ -291,6 +305,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   costa-norte, garita, gobierno-corporativo e identity.
 
 ### Fixed
+
+- **`Stepper`: un lector de pantalla oye el estado de cada paso** (#1764). Sólo el color, la ✓
+  y el número lo decían. Ahora el paso activo lleva `aria-current="step"` y los demás un texto
+  oculto, «Completado» o «Pendiente» (`bali_view.stepper.states.*`), tras el título y dentro de
+  la liga si el paso la tiene. **Qué hacer:** reconstruir el CSS: sin la regla nueva de
+  `stepper/index.css`, ese texto se sale de una tira que se desplaza de lado y ensancha la página.
+  Una prueba que lea el `textContent` del paso, o mida la etiqueta con un `Range` sobre todo el
+  paso, cuenta también ese texto; la de afal-apps (`user_story_progress_test.rb`, vertical a
+  390 px) no marca cortes con este marcado.
+- **`WorkflowSteps`: la barra N/M tiene nombre accesible** (#1764): «Pasos resueltos»
+  (`bali_view.workflow_steps.progress_label`). Era una `progressbar` sin nombre. **Qué hacer:**
+  nada.
 
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el

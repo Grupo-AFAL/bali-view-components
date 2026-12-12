@@ -79,10 +79,13 @@ module Bali
           COLORS.fetch(color, COLORS[:primary]) if done? || active?
         end
 
+        # The circle says done or not in colour and a ✓, and active and pending
+        # alike show a number: none of that is a state a screen reader names.
         def step_options
           options.except(:class).merge(
             class: step_classes,
-            data: step_data
+            data: step_data,
+            "aria-current": ("step" if active?)
           )
         end
 
@@ -91,14 +94,23 @@ module Bali
           done? ? base_data.merge(content: CHECKMARK) : base_data
         end
 
-        # `step-link` is what stepper/index.css stretches over the whole step.
+        # `step-link` is what stepper/index.css stretches over the whole step. The
+        # state goes inside the link, so it is read while tabbing through them too.
         def heading
-          return title if href.blank?
+          label = safe_join([ title, state_label ].compact, " ")
+          return label if href.blank?
 
-          link_to(title, href, @link_options.merge(
+          link_to(label, href, @link_options.merge(
             class: class_names("step-link", @link_options[:class]),
             "aria-current": ("page" if @current_page)
           ))
+        end
+
+        # The active step says it with `aria-current="step"` on the `<li>`.
+        def state_label
+          return if active?
+
+          tag.span(I18n.t("bali_view.stepper.states.#{status}"), class: "sr-only")
         end
       end
     end

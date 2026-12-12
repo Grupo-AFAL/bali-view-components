@@ -1180,6 +1180,9 @@ Stimulus controller.
 <% end %>
 ```
 
+With no tab given `active:`, the first enabled one opens: a set with every panel hidden would
+leave every tab at `tabindex="-1"`, out of the tab order.
+
 The triggers and panels are `tab-0` / `tabpanel-0`, and so on. Two sets of panel tabs on one
 page need `id_prefix:` on one of them (`id_prefix: "activity"` gives `activity-tab-0`), or the
 second set's `aria-controls` names the first set's panels.
@@ -1196,8 +1199,11 @@ no panel to control, so this renders `<nav aria-label>` with plain links and
 <% end %>
 ```
 
-Without `active:`, an `href:` tab decides for itself by comparing the URL against the current
-path; pass `active:` to override that.
+Without `active:`, an `href:` tab decides for itself: it is the current page when the URL has
+its path and the same value for every query parameter the set's links name, so tabs told apart by
+`?scope=` mark only the one in the URL, and a tab with no query is current until a sibling's
+parameter is in it. A parameter no tab names, such as `page`, does not count. Pass `active:` to
+override that.
 
 In navigation mode each link carries `data-turbo-action="advance"` by default. On a full-page
 visit that is a no-op (advance is already Turbo's default); the value shows when the tabs
@@ -1476,6 +1482,11 @@ title, or a free content block for arbitrary markup.
 <% end %>
 ```
 
+**What a screen reader hears.** The circle says a step's state in colour, a ✓ or a number, so
+each step also says it in words: the active step is `aria-current="step"`, and the others carry a
+visually hidden «Completed» or «Pending» after the title (`bali_view.stepper.states.done` and
+`.pending`), inside the link when the step has `href:`.
+
 **In a narrow strip.** A label wider than its share of the strip widens its own column and the
 others give it room, so it is never cut at the strip's edge. Each step keeps `--step-gutter`
 (`.25rem`) either side so labels do not touch; change it through that variable, not with
@@ -1486,8 +1497,7 @@ others give it room, so it is never cut at the strip's edge. Each step keeps `--
 and the list is wrapped in a `<nav>` named by `label:`. `current_page:` marks the step whose
 page is open with `aria-current="page"`; it is independent of `current:`, which says how far
 the flow got (a meeting on its third stage can show its first). There is no detection from the
-URL: stages told apart by the query string (`?tab=`) would all match. Steps with and without
-`href:` can share a stepper.
+URL: the caller says which step is open. Steps with and without `href:` can share a stepper.
 
 ```erb
 <%= render Bali::Stepper::Component.new(current: 2, label: "Meeting stages") do |s| %>
@@ -1548,7 +1558,8 @@ positional.
   `:progress` (their connectors already say how far the flow got); `false`
   drops it and `true` turns it on. Asking for one on `:vertical` raises — that
   shape has no header for it — and so does asking on `:segments`, which are
-  that count already.
+  that count already. The bar is named by `bali_view.workflow_steps.progress_label`
+  ("Resolved steps").
 - HTML attributes for the root element pass through, `style:` included: this
   component has no `style:` keyword, so `style: "max-width:40rem"` lands on the
   root as a live inline style.

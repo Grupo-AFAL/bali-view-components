@@ -48,3 +48,10 @@
     }
   }
 }
+
+/* A step's state is `sr-only`, absolutely positioned: with no positioned ancestor
+   inside the strip it escaped the strip's `overflow: auto hidden`, and eight
+   `min-w-16` steps at 320px widened the page by 177px. */
+.step:has(.sr-only) {
+  position: relative;
+}
