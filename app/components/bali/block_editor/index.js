@@ -116,10 +116,11 @@ export class BlockEditorController extends ReactIslandController {
     this._mountFrom = unsent?.content
     this._edited = !!unsent
     this._redrawing = false
-    // Read once: `_keepThroughMorph` compares them with every element a refresh morphs.
+    // Read once: `_keepThroughMorph` compares them with every element a refresh morphs. A redraw
+    // that changes them remounts, and the remount reads them again.
     this._editor = this.hasEditorTarget ? this.editorTarget : null
     this._output = this.hasOutputTarget ? this.outputTarget : null
-    this._portals = new Set(this._portalIds())
+    this._portals = new Set([this.tableOfContentsContainerIdValue, this.commentsContainerIdValue].filter(Boolean))
     // On `document`: the portaled table of contents and threads panel are outside the element.
     document.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
     this._stopMorphing = onMorph(this, { after: this._remountAfterMorph })
@@ -172,10 +173,10 @@ export class BlockEditorController extends ReactIslandController {
 
   // Whether the server drew back what the editor holds: the echo of its own save.
   _holds (newElement) {
-    if (!this.hasOutputTarget) return false
+    if (!this._output) return false
 
     this._flush?.()
-    return sameValue(canonical(outputOf(newElement)?.getAttribute('value')), canonical(this.outputTarget.value))
+    return sameValue(canonical(outputOf(newElement)?.getAttribute('value')), canonical(this._output.value))
   }
 
   // Still loading, there is nothing to remount: the connect in flight reads the values after
@@ -188,10 +189,6 @@ export class BlockEditorController extends ReactIslandController {
     this.connect()
   }
 
-  _portalIds () {
-    return [this.tableOfContentsContainerIdValue, this.commentsContainerIdValue].filter(Boolean)
-  }
-
   _reactOwns (element) {
     return element === this._editor || this._portals.has(element.getAttribute?.('id'))
   }
@@ -199,7 +196,7 @@ export class BlockEditorController extends ReactIslandController {
   _holdsFocus () {
     const focused = document.activeElement
     return this.element.contains(focused) ||
-      this._portalIds().some(id => document.getElementById(id)?.contains(focused))
+      [...this._portals].some(id => document.getElementById(id)?.contains(focused))
   }
 
   // The island mounts inside the editor target, not on the controller element:
