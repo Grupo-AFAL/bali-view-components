@@ -174,18 +174,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `feedback_widget_opener_controller.js`, su registro (`controllers/index.js:78-79`), el `div` que
   lo envuelve y los comentarios que lo nombran (`td_flow/feedback_item/askable.rb:10` y
   `shared/_feedback_widget.html.erb:9`).
-- **`FeedbackWidget` dice quién actúa cuando el anfitrión suplanta: `acting_user_id:`** (#1617).
-  `Component` y `TokenGenerator` lo firman como el claim `act: { sub: }` de RFC 8693, junto al
-  `sub` de la persona suplantada, para que el panel pueda negarse a escribir en su nombre. Es el
-  mismo tipo de id que `user_id` (las apps pasan `idp_id`). No se firma si viene en blanco ni si
-  es el mismo `user_id`, así que se puede pasar el `acting_user` de bali-auth, que es
-  `current_user` cuando nadie suplanta. Sin la opción, el token sale idéntico byte por byte.
-  **Qué hacer:** las siete apps con bali-auth (afal-apps, centinela-web, costa-norte, garita,
-  gobierno-corporativo y pos-bridge en v0.21.0; talento en v0.8.5; todas tienen el helper
-  `acting_user`) agregan `acting_user_id: acting_user&.idp_id` en `shared/_feedback_widget`;
-  identity no suplanta y no cambia. El token sólo informa: queda un seguimiento en afal-apps
-  (TDFlow), sin issue todavía, para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
-  rechazar con él las escrituras del panel y el `POST …/badge/read`.
 - **`Bali::Overflow`: una caja con alto máximo que avisa que tiene más** (#1676). El contenido
   se desplaza dentro de la caja (20rem por omisión; `content_class: "max-h-96"` lo cambia sin `!`);
   mientras esconde algo abajo, el fondo se desvanece y un botón «Ver todo» (`show_all:` cambia el
@@ -238,6 +226,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   formulario por `fetch`, sin evento `submit`. Contrato en `docs/api/block-editor.md`, «Sending the
   form yourself»: síncrono, cancela la escritura pendiente y dispara `input` sólo si el valor cambió.
   **Qué hacer:** nada; afal-apps ya lo llama en el autoguardado de la minuta.
+- **Filtros avanzados: condiciones que aplica la app (`filter_attribute …, ransack: false`)**
+  (#1684). El panel la ofrece, la pinta, la cuenta y la guarda en vistas y memoria; Ransack no la
+  ve y la app la recibe en `host_conditions` (un select sólo con valores de sus `options:`).
+  Mientras una está elegida el panel combina sólo con «Y»: los botones «O» se esconden, una
+  línea dice por qué, y una «O» que traiga la URL o una vista se lee como «Y». **Qué hacer:**
+  nada si no se usa; sólo en el panel (con `simple: true` levanta un error).
+- **Búsqueda rápida con la regla de la app: `search_fields …, ransack: false` y `html:`** (#1733,
+  #1684). La caja manda `q[name_or_email]`, sin predicado; Bali la dibuja, la cuenta y la guarda
+  como siempre, Ransack no la ve y la app aplica `search_value` (un `q[…_i_cont]` viejo se sigue
+  leyendo). `html:` (`search_html:` en el form) llega al `<input>` para sugerir al escribir.
+  **Qué hacer:** costa-norte y afal-apps (`suppressions`, `stakeholders`) pueden cambiar el
+  `ransack_params` que quita la llave por `ransack: false`.
 
 ### Changed
 
@@ -280,6 +280,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Una ruta que aún no cabe se sigue desplazando con el borde desvanecido. **Qué hacer:** nada. Un
   nombre que la app ya recorta a mano dentro de `name:` sigue igual en la página actual, y en las
   demás migas mientras su tope no pase del nuestro.
+- **Filtros avanzados: una negación ya cuenta las filas sin valor** (#1671). «Género no es Drama»
+  dejaba fuera las películas sin género (`!=`, `NOT IN` y `NOT LIKE` dan NULL, en SQLite y en
+  Postgres). Ahora cada negación del panel va a Ransack con su `_null` en un «o», salvo en un
+  atributo `_or_` (Ransack partiría el `_null` por campo); una negación sin valor ya no es
+  condición. Un filtro simple con `predicate: :not_eq` no cambia. **Qué hacer:** avisar que una
+  liga, la memoria o una vista guardada con «no es»/«no contiene» ahora trae también las filas
+  sin valor. Para excluirlas hace falta «no está vacío», que sólo aparece en atributos con
+  `nullable: true`: decláralo donde importe. Ofrecen negaciones en el panel afal-apps,
+  costa-norte, garita, gobierno-corporativo e identity.
 
 ### Fixed
 
@@ -656,6 +665,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   antes (`preventDefault()`); en el resto de la página, y en el editor sin selección, Ctrl+K la
   sigue abriendo. Con celdas de una tabla o una imagen seleccionadas BlockNote también toma el
   atajo, pero no tiene liga que ofrecer: Ctrl+K no abre nada. **Qué hacer:** nada.
+- **`Filters`: el botón que abre el panel no tenía nombre accesible en el teléfono** (#1698). Por
+  debajo de `sm` su texto iba `hidden`, que también lo saca del árbol de accesibilidad, y un lector
+  de pantalla anunciaba sólo «botón». Ahora va `sr-only`: el botón se llama «Filtros» en cualquier
+  ancho, «Filtros 1» con la insignia, y se ve igual. **Qué hacer:** reconstruir el CSS.
+- **`Filters`: una condición plana de la URL filtraba, pero el panel no la mostraba y «Aplicar»
+  la borraba** (#1699). Con `?q[register_status_eq]=CERRADA` no había insignia y «Aplicar» mandaba
+  la fila vacía. Ahora el panel dibuja las que sabe escribir como un grupo «y» más y las cuenta;
+  las demás (un scope pelón, un `advanced: false`, un rango de fechas, o un filtro simple cuando
+  la página pinta su fila) viajan ocultas. Un `false` booleano (`q[archived_eq]=false`) ya cuenta
+  y viaja, también dibujado en el panel. Con «o» entre grupos no se dibuja ninguna. **Qué
+  hacer:** nada; un `preserved_params:` con esas llaves las deja como estaban. En un `DataTable`
+  el panel ya re-emite lo que dibuja la fila simple: GC puede quitar, si quiere, el
+  `preserved_params: @filter_form.preserved_simple_filter_params` del panel en Políticas de
+  Acceso IA (el de la fila se queda). Fuera de `DataTable`, la fila y el panel dibujados a mano
+  lado a lado piden `preserved_params:` con las llaves de la fila, o `drawn_elsewhere:` con sus
+  nombres.
+- **Filtros avanzados: el operador y el «entre» numérico recortaban su texto** (#1671). La columna
+  del operador medía 112 px y cortaba «no comienza con», «no es ninguno de» o «does not start
+  with»; ahora mide 152, salvo en un «entre», que la sigue usando para su valor (un rango de
+  fechas pide 191 px), y en «está vacío», que ya tomaba 176. Las dos cifras del «entre» numérico
+  perdían su último dígito con 9 cifras: Chromium reserva el lugar de las flechitas del
+  `type=number` aunque no las pinte, y ahí ya no se dibujan. **Qué hacer:** reconstruir el CSS.
+- **`DataTable`: a 390 px la fila de filtros simples cortaba sus controles** (#1700). Se deslizaba
+  de lado con la barra escondida: en /admin/studios se veían la búsqueda y medio «Country», y
+  los otros seis quedaban detrás del borde. Ahora envuelve en todo ancho, como ya hacía desde
+  `sm`. **Qué hacer:** reconstruir el CSS. La acción principal de la página va en
+  `page.with_action`, que se ve en cualquier ancho; `with_toolbar_button` es lo primero que la
+  fila pliega en el `⋯` (25 llamadas con `variant: :primary` en afal-apps).
 
 ### Dependencies
 

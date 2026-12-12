@@ -40,10 +40,13 @@ describe('The multi-select a condition builds in the browser', () => {
 
   context('beside the one the server drew', () => {
     beforeEach(() => {
-      // A `genre_in` with nothing chosen: the server draws the multi-select empty, as the
-      // controller builds it.
-      cy.visit(`${new URL(Cypress.config('baseUrl')).origin}/admin/movies?q[g][0][genre_in][]=`)
+      // The server draws a `genre_in` with Drama chosen, emptied here to match the one the
+      // controller builds: a blank `genre_in[]=` is no condition, so the server draws none.
+      cy.visit(`${new URL(Cypress.config('baseUrl')).origin}/admin/movies?q[g][0][genre_in][]=Drama`)
       cy.get('[data-action="click->filters#toggleDropdown"]').first().click()
+      cy.get(trigger).first().click()
+      cy.get(panel).first().find('input[type="checkbox"]:checked').uncheck()
+      cy.get(trigger).first().type('{esc}')
       cy.get('[data-action="filter-group#addCondition"]').first().click()
       cy.get('[data-condition-target="attribute"]').eq(1).select('genre')
       cy.get('[data-condition-target="operator"]').eq(1).select('in')

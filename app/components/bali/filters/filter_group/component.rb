@@ -53,7 +53,7 @@ module Bali
 
         def or_button_classes
           class_names(
-            "join-item btn btn-xs w-10",
+            "join-item btn btn-xs w-10", Bali::Filters::Component::HOST_LOCKED_OR,
             combinator == "or" ? "btn-primary" : "btn-outline"
           )
         end

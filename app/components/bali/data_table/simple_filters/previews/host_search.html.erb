@@ -1,0 +1,14 @@
+<%= render Bali::DataTable::SimpleFilters::Component.new(
+      url: '/lookbook',
+      filters: [],
+      search: {
+        fields: [:name], value: search_text, ransack: false,
+        placeholder: 'Search by name...', label: 'Search by name',
+        html: { list: 'host-search-names' }
+      }
+    ) %>
+<datalist id="host-search-names">
+  <% ['Ana García López', 'Andrés Núñez', 'Antonia Peña'].each do |name| %>
+    <option value="<%= name %>"></option>
+  <% end %>
+</datalist>

@@ -153,6 +153,20 @@ module Bali
           )
         end
 
+        # @label Host Search
+        # `ransack: false` makes the box the host's: it submits `q[name]`, Bali draws, counts,
+        # saves and restores it, and the host applies its own rule to `search_value` (word by
+        # word, accent-insensitive). `html:` reaches the `<input>`; here a native `<datalist>`
+        # suggests while typing, and a Stimulus controller of the host's would go the same way.
+        #
+        # @param search_text text
+        def host_search(search_text: '')
+          render_with_template(
+            template: 'bali/data_table/simple_filters/previews/host_search',
+            locals: { search_text: search_text.presence }
+          )
+        end
+
         # @label Toggle Group
         # Segmented button groups for filters with a small number of choices.
         #

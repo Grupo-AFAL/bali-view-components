@@ -209,8 +209,10 @@ export class ConditionController extends Controller {
       return Array.from(checkboxes).filter((box) => box.checked).map((box) => box.value)
     }
 
+    // Only spaces is no value, as `PanelConditions#blank_condition_value?` reads it on the
+    // server: the row stays flagged as unfinished instead of vanishing on the way back (#652).
     const input = this.valueContainerTarget.querySelector('select, input')
-    return input && input.value !== '' ? [input.value] : []
+    return input && input.value.trim() !== '' ? [input.value] : []
   }
 
   /**
@@ -637,7 +639,7 @@ export class ConditionController extends Controller {
     const placeholder = this.escapeHtml(this.t.placeholders.number)
     const { from, to } = this.t.range_aria_labels
     return `
-      <div class="flex w-full items-center gap-2" data-condition-target="value">
+      <div class="filters-number-range flex w-full items-center gap-2" data-condition-target="value">
         <input type="number"
                class="input input-sm w-full min-w-0"
                name="${rangeFieldNames.start}"

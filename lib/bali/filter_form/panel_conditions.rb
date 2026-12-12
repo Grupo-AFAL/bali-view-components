@@ -17,7 +17,154 @@ module Bali
       # listing showed.
       CONTROL_CHARACTER = /[[:cntrl:]]/
 
+      # `filter_groups` plus the flat state the panel can draw, as one more AND group. A bookmark
+      # or a dashboard link writes `q[status_eq]`, which filters as a simple filter or an
+      # `attribute`; the panel drew an empty row over it and Apply sent that row instead (#1699).
+      # Under an OR between groups the extra group would change the query, so there nothing
+      # folds and {#flat_filters_outside_panel} carries it all.
+      #
+      # @param except [Array<String>] flat keys the page already re-emits on its own: the host's
+      #   `preserved_params:` on a screen that also paints the simple row
+      # @return [Array<Hash>] the shape of {FilterGroupParser#filter_groups}
+      def panel_filter_groups(except: [])
+        # A boolean `attribute` casts `"false"` to `false`, which `ActiveFilterParams.applied?`
+        # reads as blank: drawn, it would be neither counted nor re-emitted. Folded as the
+        # string the panel's own select writes.
+        folded = panel_foldable_filters(except).transform_values { |value| value == false ? "false" : value }
+        return filter_groups if folded.empty?
+
+        filter_groups + [ parse_filter_group(folded.merge("m" => "and").deep_symbolize_keys) ]
+      end
+
+      # The flat state {#panel_filter_groups} leaves out (a bare scope key, an `advanced: false`
+      # filter, a date range), keyed as it travels under `q`: the panel re-emits it so that Apply
+      # does not drop it. The quick search is not here; its box carries it.
+      #
+      # @param except [Array<String>] as in {#panel_filter_groups}
+      # @param unfolded [Array<String>] keys another surface draws: kept here, never folded
+      # @return [Hash{String => Object}]
+      def flat_filters_outside_panel(except: [], unfolded: [])
+        flat_filter_state(except).except(*panel_foldable_filters(except + unfolded.map(&:to_s)).keys)
+      end
+
+      # The panel's conditions on a `filter_attribute ..., ransack: false`, for the host to
+      # apply: `[{ attribute: "pending_for", operator: "eq", value: "7" }]`. A select's value
+      # is one of its `options:`; anything else never reaches here.
+      #
+      # @return [Array<Hash>]
+      def host_conditions
+        return [] if host_attribute_keys.empty?
+
+        applied_filter_conditions.select { |condition| host_attribute_keys.include?(condition[:attribute].to_s) } +
+          flat_host_conditions
+      end
+
       private
+
+      # A flat `q[pending_for_eq]`, from a link or an `attribute` the form declares.
+      def flat_host_conditions
+        return [] if host_attribute_keys.empty?
+
+        active_filters.filter_map do |key, value|
+          next unless host_condition_key?(key) && host_value?(key, value)
+
+          attribute, operator = parse_condition_key(key.to_s)
+          { attribute: attribute.to_s, operator: operator.to_s, value: value }
+        end
+      end
+
+      # Off the declarations, not `available_attributes`: that one resolves every `options:`
+      # lambda, and `ransack_params` asks here on every `result` (exports, bulk actions, a
+      # listing with no panel). A host that rebuilds `available_attributes` without `host:`
+      # does not leak the condition to Ransack either.
+      def host_attribute_keys
+        @host_attribute_keys ||= self.class.filter_attributes
+                                     .select { |attribute| attribute[:ransack] == false && attribute[:advanced] != false }
+                                     .to_set { |attribute| attribute[:key].to_s }
+      end
+
+      # Ransack never sees a host condition, nor a group left with none. Casting, column probes
+      # and the NULL of a negation all run after this.
+      def without_host_conditions(groupings)
+        return groupings if groupings.nil? || host_attribute_keys.empty?
+
+        groupings.transform_values { |group| group.reject { |key, _| host_condition_key?(key) } }
+                 .select { |_index, group| group.except("m").any? }.presence
+      end
+
+      # The host applies these after Ransack, as an AND over its result: an "or" around one would
+      # read as a union nobody computes. A URL, a saved view or the memory may still carry one.
+      # The panel's half is filters_controller.js#holdHostCombinators, with `applied_combinator`
+      # for the "or" between groups.
+      def only_and_beside_host_conditions(groupings)
+        return groupings if groupings.nil?
+        return groupings unless groupings.values.any? { |group| group.keys.any? { |key| host_condition_key?(key) } } ||
+                                flat_host_conditions.any?
+
+        groupings.transform_values { |group| group.merge("m" => "and") }
+      end
+
+      # No column to probe: a select's value is one of its `options:`, anything else a value.
+      def host_value?(key, value)
+        attribute = available_attributes.find { |candidate| candidate[:key].to_s == parse_condition_key(key.to_s).first.to_s }
+        values = Array.wrap(value)
+        return values.any? && values.all? { |member| queryable_value?(member) } unless attribute[:type] == :select
+
+        allowed = attribute[:options].map { |option| Array(option).last.to_s }
+        values.any? && values.all? { |member| allowed.include?(member.to_s) }
+      end
+
+      def host_condition_key?(key)
+        host_attribute_keys.include?(parse_condition_key(key.to_s)&.first.to_s)
+      end
+
+      # "Genre is not Drama" reads as everything but Drama, the movies with no genre included,
+      # and SQL's `!=`, `NOT IN` and `NOT LIKE` leave NULL out on SQLite and Postgres alike. So
+      # each negation of the panel goes in an OR with its own `_null` (#1671), here and not in
+      # `ransack_params`: hosts rewrite `ransack_params[:g]` after `super`, and an export link
+      # carries it as its query. A timestamp's "is not" arrives already split into its own OR
+      # by WholeDayCasting, under the condition's name.
+      def with_empty_in_negations(params)
+        nest = params.dig(:g, "0")
+        return params unless nest.is_a?(Hash) && nest[:g].is_a?(Hash)
+
+        groups = nest[:g].transform_values { |group| group_with_empty_in_negations(group) }
+        params.merge(g: params[:g].merge("0" => nest.merge(g: groups)))
+      end
+
+      def group_with_empty_in_negations(group)
+        nested = (group["g"] || {}).to_h { |name, inner| [ name, with_empty_in_negation(name, inner) ] }
+        conditions = group.except("g").reject do |key, value|
+          next false unless negated_condition?(key)
+
+          nested[key] = with_empty_in_negation(key, { "m" => "or", key => value })
+        end
+        nested.empty? ? conditions : conditions.merge("g" => nested)
+      end
+
+      def with_empty_in_negation(key, group)
+        return group unless negated_condition?(key) && group.is_a?(Hash)
+
+        group.merge("#{parse_condition_key(key.to_s).first}_null" => "1")
+      end
+
+      # Not on an `_or_` attribute: Ransack splits `leader_id_or_co_leader_links_user_id_null`
+      # into one `IS NULL` per field, and "Leader is not Ana" would list what Ana leads with no
+      # co-leader (afal-apps' TDFlow::InitiativesFilterForm). Those keep SQL's reading.
+      def negated_condition?(key)
+        attribute, operator = parse_condition_key(key.to_s)
+        Bali::Filters::Operators.negation?(operator) && !attribute.include?("_or_")
+      end
+
+      def flat_filter_state(except)
+        active_filters.except(*search_param_names, *except.map(&:to_s))
+      end
+
+      def panel_foldable_filters(except)
+        return {} if panel_condition_keys.nil? || (applied_combinator == "or" && filter_groups.any?)
+
+        flat_filter_state(except).select { |key, value| applicable_condition?(key, value) }
+      end
 
       # A text condition in the variant this ransack gets (`RansackParamName.text_predicate`): a
       # saved view, the filter cache or a bookmark written under ransack 5 carries `name_cont`
@@ -43,10 +190,10 @@ module Bali
       def applied_groupings
         unless defined?(@applied_groupings) && @applied_groupings_source.equal?(@groupings)
           @applied_groupings_source = @groupings
-          @applied_groupings = normalize_groupings(@groupings)&.filter_map { |index, group|
+          @applied_groupings = only_and_beside_host_conditions(normalize_groupings(@groupings)&.filter_map { |index, group|
             applicable = applicable_group(renamed_conditions(group.stringify_keys))
             [ index.to_s, applicable ] if applicable
-          }.to_h.presence
+          }.to_h.presence)
         end
         @applied_groupings
       end
@@ -91,12 +238,27 @@ module Bali
       end
 
       def applicable_condition?(key, value)
+        return false if blank_condition_value?(value)
+
         if panel_condition_keys
           return false unless panel_condition_keys.include?(key)
           return false if valueless_predicate?(key) && !flag_condition?(value)
         end
+        return host_value?(key, value) if host_condition_key?(key)
 
         queryable_condition?(key, value)
+      end
+
+      # An empty value is no condition: Ransack drops `genre_not_eq=""`, but the `_null` a
+      # negation now carries beside it would not be (#1671), and the panel would paint an empty
+      # row. A native submit before Stimulus connects, the memory or a typed URL send them.
+      # `false` stays: it is a boolean's value.
+      #
+      # Only spaces is blank too, as `condition_controller.js#selectedValues` reads it: there the
+      # row stays on screen flagged as unfinished, instead of vanishing on the way back (#652).
+      # Each side has its test.
+      def blank_condition_value?(value)
+        Array.wrap(value).all? { |member| member.nil? || (member.is_a?(String) && member.strip.empty?) }
       end
 
       # The value the query can take under `key`, whoever wrote it: the panel, a flat

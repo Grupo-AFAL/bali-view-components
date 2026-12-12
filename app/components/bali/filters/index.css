@@ -26,6 +26,19 @@
     @apply bg-base-100;
   }
 
+  /* Chromium lays out a `type=number`'s spin buttons while it hides them, and in a 42rem panel
+     they took the last digit of 160000000 off both halves of "between" (#1671). With
+     `step="any"` they step by 1. */
+  .filters-number-range input[type="number"] {
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+  }
+
   /* Template elements should be hidden */
   template {
     display: none !important;

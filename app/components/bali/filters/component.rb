@@ -7,12 +7,12 @@ module Bali
       include Bali::Filters::Persistable
 
       attr_reader :url, :available_attributes, :apply_mode, :id, :popover, :combinator,
-                  :filter_groups, :max_groups, :turbo_stream
+                  :max_groups, :turbo_stream
 
       # Renders the applied filter pills above the filter builder
       renders_one :applied_tags, ->(**options) do
         AppliedTags::Component.new(
-          filter_groups: @filter_groups,
+          filter_groups: filter_groups,
           available_attributes: @available_attributes,
           url: @url,
           preserved_params: @preserved_params,
@@ -23,16 +23,19 @@ module Bali
       # @param url [String] The URL to submit filters to
       # @param available_attributes [Array<Hash>] Available filterable attributes
       #   Each hash should have: { key:, label:, type:, options: (for select) }, and may carry
-      #   `operators:`, `default_operator:` and `nullable:` (see `FilterForm.filter_attribute`)
+      #   `operators:`, `default_operator:`, `nullable:` and `host:` — `ransack: false` there, which
+      #   lets it combine only with AND (see `FilterForm.filter_attribute`)
       #   Types: :text, :number, :date, :datetime, :select, :boolean
       # @param filter_groups [Array<Hash>] Initial filter state (from URL params). Without it,
-      #   the `filter_form:`'s `filter_groups`; without either, one empty group.
+      #   the `filter_form:`'s `panel_filter_groups` (its groups plus the flat conditions the
+      #   panel can draw); without either, one empty group.
       # @param apply_mode [Symbol] :batch (default) or :live
       # @param combinator [Symbol, nil] :and or :or - how groups are combined, as applied.
       #   Without it, the `filter_form:`'s `applied_combinator`; without either, :and, which
       #   is painted but not re-emitted as a choice.
-      # @param filter_form [Bali::FilterForm, nil] The applied state of a panel rendered outside
-      #   a DataTable: its groups and combinator, each overridden by the explicit argument.
+      # @param filter_form [Bali::FilterForm, nil] The applied state: its groups and combinator,
+      #   each overridden by the explicit argument, and the flat filters the panel does not draw,
+      #   which both forms re-emit. DataTable passes its own.
       # @param max_groups [Integer] Maximum number of filter groups allowed
       # @param popover [Boolean] Whether to show filters in a popover (default: true)
       # @param button_text [String] Text for the popover trigger button
@@ -43,10 +46,16 @@ module Bali
       #   - :label [String] Accessible name for the search input (default: the placeholder)
       #   - :icon [String] Icon for the submit button (default: "search")
       #   - :width [String] Width classes for the search box
+      #   - :ransack [Boolean] false for a search the host applies: it travels as `q[<fields>]`
+      #   - :html [Hash] Attributes for the `<input>`; `data:` and `class:` join Bali's own
       # @param storage_id [String] Optional storage ID indicating filters can be persisted
       # @param persist_enabled [Boolean] Whether user has opted into filter persistence
       # @param persistence_toggle [Boolean] Render the bookmark toggle inside this panel
       #   (default: true). DataTable turns it off and paints it as its own toolbar control.
+      # @param drawn_elsewhere [Array<String>, #call, nil] The flat `q` keys another surface of the
+      #   page draws, which the panel re-emits but does not draw. DataTable passes its simple
+      #   filters' as a lambda when it paints that row, read at render so the order of the two
+      #   slots does not matter.
       # @param turbo_stream [Boolean] Whether to accept Turbo Stream responses (default: false)
       #   When true, forms will include data-turbo-stream="true" to accept stream responses.
       #   The URL is still updated via JavaScript before form submission.
@@ -65,6 +74,7 @@ module Bali
         storage_id: nil,
         persist_enabled: false,
         persistence_toggle: true,
+        drawn_elsewhere: nil,
         turbo_stream: false,
         preserved_params: {},
         **options
@@ -72,7 +82,9 @@ module Bali
         @url = url
         @preserved_params = preserved_params || {}
         @available_attributes = normalize_attributes(available_attributes)
-        @filter_groups = filter_groups.presence || filter_form&.filter_groups.presence || [ default_filter_group ]
+        @explicit_filter_groups = filter_groups
+        @filter_form = filter_form
+        @drawn_elsewhere = drawn_elsewhere
         @apply_mode = apply_mode
         # `@applied_combinator` is nil when the state did NOT carry `q[m]`; `@combinator` keeps
         # the render default ("and"). Re-emitting the default as if the user had chosen it
@@ -124,16 +136,29 @@ module Bali
         @search.width.presence || "w-full sm:w-64"
       end
 
+      # Hides an "or" while a condition the host applies is chosen (#1684): the host narrows the
+      # result after Ransack, so an "or" around it would be a union nobody computes. A Tailwind
+      # variant, not a rule in index.css: `.btn` is daisyUI's, in `@layer utilities`, and a
+      # `display: none` in `components` loses to it. The literal is repeated in
+      # filters_controller.js#createCombinatorDivider, which Tailwind scans on its own.
+      HOST_LOCKED_OR = "[.filters:has(option[data-host]:checked)_&]:hidden"
+      # The line that says why, shown under the same condition.
+      HOST_LOCKED_REASON = "hidden [.filters:has(option[data-host]:checked)_&]:block"
+
       # "q[name_or_genre_cont]"
       def search_field_name
         @search.param_name
+      end
+
+      def search_input_attributes(**own)
+        @search.input_attributes(**own)
       end
 
       # The same rule that decides what travels and the one `FilterForm#active_filters_count`
       # counts (#1085): a `between` with both ends blank passes `present?` because it is a
       # Hash, so the badge said "1 filter" over a row that contributed not a single pair.
       def active_filter_count
-        @filter_groups.sum do |group|
+        filter_groups.sum do |group|
           Array(group[:conditions]).count { |c| ActiveFilterParams.applied?(c) }
         end
       end
@@ -173,15 +198,62 @@ module Bali
       # `Bali::Filters::ActiveFilterParams` because a bulk action posting "act on the whole
       # filtered result" has to say WHICH result with the very same pairs.
       def active_filter_hidden_fields
-        safe_join(
-          active_filter_params.map { |name, value| helpers.hidden_field_tag(name, value, id: nil) }
-        )
+        hidden_fields(active_filter_params + flat_filter_params)
+      end
+
+      # The flat filters the panel does not draw (`q[without_manager]=1` from a link), so that
+      # Apply keeps them: the GET submit sends only this form's fields (#1699).
+      def flat_filter_hidden_fields
+        hidden_fields(flat_filter_params)
+      end
+
+      # Lazy: DataTable's `drawn_elsewhere:` knows its simple filters' row only at render.
+      def filter_groups
+        @filter_groups ||= @explicit_filter_groups.presence || panel_groups_of(@filter_form).presence ||
+                           [ default_filter_group ]
       end
 
       private
 
       def active_filter_params
         ActiveFilterParams.group_pairs(filter_groups, combinator: @applied_combinator)
+      end
+
+      def flat_filter_params
+        ActiveFilterParams.flatten("q" => flat_filters_of(@filter_form))
+      end
+
+      def hidden_fields(pairs)
+        safe_join(pairs.map { |name, value| helpers.hidden_field_tag(name, value, id: nil) })
+      end
+
+      def panel_groups_of(filter_form)
+        return filter_form&.filter_groups unless filter_form.respond_to?(:panel_filter_groups)
+
+        filter_form.panel_filter_groups(except: undrawn_filter_keys)
+      end
+
+      def flat_filters_of(filter_form)
+        return {} unless filter_form.respond_to?(:flat_filters_outside_panel)
+
+        filter_form.flat_filters_outside_panel(except: preserved_filter_keys, unfolded: drawn_elsewhere_keys)
+      end
+
+      # The `q[...]` keys the host already hands the panel through `preserved_params:`
+      # (gobierno-corporativo's `preserved_simple_filter_params`, on a screen that also paints
+      # the simple row): they travel as they are and are drawn by that row.
+      def preserved_filter_keys
+        preserved_query_params.filter_map { |name, _| name[/\Aq\[([^\]]+)\]/, 1] }.uniq
+      end
+
+      # Not drawn in the panel: what `preserved_params:` already re-emits, and what another
+      # surface draws, which travels as a hidden field of the panel instead.
+      def undrawn_filter_keys
+        preserved_filter_keys + drawn_elsewhere_keys
+      end
+
+      def drawn_elsewhere_keys
+        @drawn_elsewhere_keys ||= Array(@drawn_elsewhere.respond_to?(:call) ? @drawn_elsewhere.call : @drawn_elsewhere).map(&:to_s)
       end
 
       def normalize_attributes(attributes)
@@ -193,7 +265,8 @@ module Bali
             options: attr[:options] || [],
             operators: attr[:operators],
             default_operator: attr[:default_operator],
-            nullable: attr[:nullable].presence
+            nullable: attr[:nullable].presence,
+            host: attr[:host].presence
           }.compact
         end
       end

@@ -39,6 +39,10 @@ module Bali
           @defined_search_width
         end
 
+        def defined_search_ransack
+          @defined_search_ransack != false
+        end
+
         # Define quick search fields for text search across multiple columns.
         # This generates a Ransack predicate like "name_or_email_cont".
         #
@@ -50,10 +54,18 @@ module Bali
         #   option in the library — it was `label:` in the v3.1 betas (#1026)
         # @param width [String, nil] Width classes for the search box; each
         #   component keeps its own default when absent
+        # @param ransack [Boolean] `false` for a search the host applies (#1684, #1733): the box
+        #   travels as `q[<fields>]` (`q[term]` for `search_fields :term`), is drawn, counted,
+        #   saved and restored as always, and never reaches Ransack. The host reads `search_value`
+        #   and applies its own rule, in `result` or wherever the term goes.
         #
         # @example
         #   search_fields :name, :email, icon: 'search', aria_label: 'Search users'
-        def search_fields(*fields, icon: nil, aria_label: nil, width: nil, **options)
+        #
+        # @example A rule of the host's (word by word, accent-insensitive)
+        #   search_fields :name, :email, ransack: false
+        #   def result(...) = search_value.present? ? super.matching(search_value) : super
+        def search_fields(*fields, icon: nil, aria_label: nil, width: nil, ransack: true, **options)
           if options.key?(:label)
             raise ArgumentError,
                   "#{name}.search_fields: `label:` was renamed to `aria_label:` in v3.1."
@@ -66,6 +78,10 @@ module Bali
           @defined_search_label = aria_label
           @defined_search_width = width
           @defined_search_fields = fields.flatten.map(&:to_sym)
+          @defined_search_ransack = ransack != false
+          return if ransack || !%w[s g m].include?(@defined_search_fields.join("_or_"))
+
+          raise ArgumentError, "#{name}.search_fields: q[#{@defined_search_fields.join('_or_')}] is Ransack's own; name the box otherwise"
         end
 
         # Inherit search_fields from parent class
@@ -75,6 +91,7 @@ module Bali
           subclass.instance_variable_set(:@defined_search_icon, defined_search_icon)
           subclass.instance_variable_set(:@defined_search_label, defined_search_label)
           subclass.instance_variable_set(:@defined_search_width, defined_search_width)
+          subclass.instance_variable_set(:@defined_search_ransack, defined_search_ransack)
         end
       end
 
@@ -101,11 +118,23 @@ module Bali
         @instance_search_width || self.class.defined_search_width
       end
 
+      # The host's attributes for the search `<input>` (`search_html:`), as SearchConfig takes
+      # them: a suggestions controller, its actions and targets, `role="combobox"` (#1733).
+      def search_html
+        @instance_search_html || {}
+      end
+
       # Check if quick search is enabled
       #
       # @return [Boolean]
       def search_enabled?
         search_fields.present?
+      end
+
+      # Whether Ransack applies the quick search; false for `search_fields ..., ransack: false`,
+      # which the host applies.
+      def search_ransack?
+        self.class.defined_search_ransack
       end
 
       # Get the placeholder text for search input.
@@ -128,6 +157,7 @@ module Bali
       # @return [String, nil]
       def search_field_name
         return @search_field_name if defined?(@search_field_name)
+        return @search_field_name = search_config_object.predicate unless search_ransack?
 
         alternate = RansackParamName.alternate_predicate(search_fields)
         @search_field_name = alternate && ransackable_scope?(alternate) ? alternate : RansackParamName.predicate(search_fields)
@@ -139,7 +169,9 @@ module Bali
       #
       # @return [Array<String>] empty when the listing has no quick search
       def search_param_names
-        RansackParamName.predicates(search_fields)
+        predicates = RansackParamName.predicates(search_fields)
+        # A bookmark or a remembered search from before `ransack: false` still reads as the term.
+        search_ransack? ? predicates : [ search_field_name, *predicates ]
       end
 
       # The `search:` hash every quick-search surface takes -- the Filters
@@ -148,7 +180,7 @@ module Bali
       # shape; they no longer do.
       #
       # Emits every key in `Bali::SearchConfig::KEYS`: both components render
-      # all six, and a key the producer cannot emit is an option the
+      # all of them, and a key the producer cannot emit is an option the
       # auto-configured route cannot express -- `label:` (the box's
       # `aria-label`) was unreachable from the DSL until #982.
       #
@@ -162,11 +194,17 @@ module Bali
           placeholder: search_placeholder,
           label: search_label,
           icon: search_icon,
-          width: search_width
+          width: search_width,
+          ransack: search_ransack?,
+          html: search_html
         }
       end
 
       private
+
+      def search_config_object
+        Bali::SearchConfig.new(fields: search_fields, ransack: search_ransack?)
+      end
 
       # Generate a descriptive placeholder from search field names.
       # e.g., [:name] => "Search by name..."
