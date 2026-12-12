@@ -164,8 +164,8 @@ export class DocumentEditorController extends Controller {
     if (this._saving) return
     // The BlockEditor writes the hidden input 500ms after the last keystroke, and that
     // write raises an `input` here: left pending, it lands mid-request and reads as a new
-    // edit. flush() writes it now and cancels the debounce; its own `input` queues another
-    // save, which this one already carries.
+    // edit. flush() writes it now and cancels the debounce. Its `input`, raised only when the
+    // value changed, queues a save this one already carries, cleared on the next line.
     this._blockEditorController()?.flush()
     clearTimeout(this.saveTimeout)
 

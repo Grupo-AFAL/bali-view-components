@@ -1080,7 +1080,7 @@ Picking between the last three is about what should happen to the group *as the 
 **Triggers:**
 - Default — a search-well button the component renders on its own (icon + `trigger_label` + `kbd` hint). Deliberately not a `.btn`: a bordered button under the focus-visible ring reads as a double border when Escape returns focus to it. Inside any size container narrower than 7rem (Topbar's search zone is one) it folds to a 32px square with the magnifier; the label stays the button's accessible name and its `title`. 7rem fits "Search…" whole below `sm`, where the `kbd` hint is hidden; from `sm` up the hint takes its own width, so in a container just above 7rem the label can still truncate
 - `with_trigger` slot — REPLACES the default for shapes it cannot be (icon-only toolbar button, etc.). The slot content is the whole trigger: bring your own accessible name. A hand-rolled trigger that wants the same platform-aware hint puts `data-command-target="shortcut"` on its own `kbd` — the controller fills it in
-- Global keyboard: ⌘K (Mac) / Ctrl+K (Windows/Linux)
+- Global keyboard: ⌘K (Mac) / Ctrl+K (Windows/Linux), unless something closer to the focus already took the chord (`preventDefault()`). A `BlockEditor` takes it whenever its formatting toolbar is up: with text selected it opens the link dialog, and with table cells or an image selected it opens nothing
 - Window events: `bali:command:open` / `bali:command:close` / `bali:command:toggle`
 
 **Keyboard:** ↑/↓ to navigate, ⏎ to activate, Esc to close. As you type, the first row that
