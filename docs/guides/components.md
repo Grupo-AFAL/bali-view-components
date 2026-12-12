@@ -5751,6 +5751,8 @@ column on the left, a line every hour, and each event placed by `start_attribute
 - One hour is `--calendar-hour`, 3rem unless you set it; set it on any ancestor of the calendar
   to make the grid taller or shorter.
 - `hours:` changes nothing on a month, a year, or the phone template, which keeps its day list.
+- Seven columns do not fit a phone: at 390px a block is 29px wide with one lane and 10–12px
+  with several, too narrow to read. A page that phones reach serves the `:mobile` variant there.
 
 **Header bounds.** `min_date:` / `max_date:` (default: nil, no limit) disable the arrow whose
 destination period no longer contains the bound — inclusive on the period, so `min_date:
