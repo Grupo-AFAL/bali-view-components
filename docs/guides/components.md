@@ -5685,8 +5685,9 @@ that follow your own routes:
 <% end %>
 ```
 
-The phone template (`request.variant = :mobile`) draws neither: it has its own day title and
-arrows, which keep reading `route_path:`, `min_date:` and `max_date:` from `with_header`.
+Outside the year view, the phone template (`request.variant = :mobile`) draws neither: it has
+its own day title and arrows, which keep reading `route_path:`, `min_date:` and `max_date:` from
+`with_header`. Its year view draws the header like any other, block and «Today» included.
 
 **Template locals.** The day partial is rendered with `events:`, `period:` (the calendar's own
 — `:week`, `:month`, `:year`, or `:day` on a phone — not your page's) and `day:`. Whatever the
@@ -5726,18 +5727,30 @@ column on the left, a line every hour, and each event placed by `start_attribute
   («10:00 – 11:30», a `<time datetime>`). A day partial written for the month view works as it is.
   Without `template:` a block shows only its time.
 - **Overlapping events** split the column into lanes, side by side; a lane is reused as soon as it
-  is free. There is no «+N»: five events at the same hour are five narrow lanes.
+  is free. There is no «+N»: five events at the same hour are five narrow lanes. A block narrower
+  than 5rem keeps its name in sight and its time for a screen reader only.
+- **The block's frame is Bali's** (`.calendar-event`: background, border, padding); the template
+  fills it and cannot colour it.
 - **Short events** are drawn half an hour long, so their time fits; under an hour the time and
   the content share one line. An event with no end is a half-hour block at its start.
 - **Dates and events that run past their day** — a holiday stored as a `Date`, an off-site from
-  Tuesday to Thursday, an event from midnight to midnight as Outlook stores an all-day one — go in
-  an «All day» row above the hours, rendered through the same template with all of that day's such
-  events, as the week view does today. An event ending at midnight belongs to the day before.
+  Tuesday to Thursday, a session from 22:00 to 01:00, an event from midnight to midnight as Outlook
+  stores an all-day one — go in an «All day» row above the hours, on every day they touch, the
+  template once per event as in the hours. A timed one says its span: «22:00 → 01:00», or
+  «Tue 09:00 → Thu 12:00» past the next day. An event ending at midnight belongs to the day
+  before. The row needs a `template:`; without one a date has nothing to show and the row is not
+  drawn.
 - **`slot_url:`** makes each half hour no event touches a link, named for a screen reader
-  «Create at 09:30, Monday 16» («Crear a las 09:30, lunes 16»). Slots come after a day's events in
-  the tab order. The callable receives the slot's start in `Time.zone`.
+  «Create at 09:30, Monday 16» («Crear a las 09:30, lunes 16»). The callable receives the slot's
+  start in `Time.zone`, on the wall clock like the labels: the day the clock goes back, the 10:00
+  slot is 10:00, not 09:00.
+- **Slots are out of the tab order** (`tabindex="-1"`): the preview's week, 07:00–19:00 on five
+  days, has 102, and in the tab order a Friday event sat behind the 78 of Monday to Thursday.
+  The pointer and a screen reader's browse mode still reach them; the keyboard does not, so the
+  page must offer another way to create — a «New» button beside the calendar.
 - Today's column carries a line at the current time while it falls within the grid.
-- One hour is `--calendar-hour: 3rem`; set it on `.hours-view` to make the grid taller or shorter.
+- One hour is `--calendar-hour`, 3rem unless you set it; set it on any ancestor of the calendar
+  to make the grid taller or shorter.
 - `hours:` changes nothing on a month, a year, or the phone template, which keeps its day list.
 
 **Header bounds.** `min_date:` / `max_date:` (default: nil, no limit) disable the arrow whose

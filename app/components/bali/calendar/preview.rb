@@ -42,9 +42,9 @@ module Bali
       # -----
       # `hours: 8..18` on a week: an hour column on the left and each timed event at its
       # time, side by side with the ones it overlaps. The early call and the late session
-      # widen the grid past 8:00–18:00; the holiday (a Date) and the off-site (three days)
-      # sit in the all-day row. `slot_url:` turns each empty half hour into a link — hover
-      # one, or Tab past a day's events.
+      # widen the grid past 8:00–18:00; Thursday's morning needs four lanes; the holiday (a
+      # Date), the off-site (three days) and the night shift (past midnight) sit in the
+      # all-day row. `slot_url:` turns each empty half hour into a link: hover one.
       #
       # @param start_time text "Any date in the week to draw"
       # @param weekdays_only toggle "Show only Monday-Friday"
@@ -232,6 +232,11 @@ module Bali
           build_timed_event(at.(2, 12), at.(2, 12, 15), 'Quick sync', :info),
           build_timed_event(at.(2, 15), nil, 'Reminder with no end', :ghost),
           build_timed_event(at.(3, 17, 30), at.(3, 19), 'Late session', :error),
+          build_timed_event(at.(3, 9), at.(3, 11), 'Board', :primary),
+          build_timed_event(at.(3, 9, 30), at.(3, 10, 30), 'Call A', :info),
+          build_timed_event(at.(3, 10), at.(3, 11, 30), 'Call B', :success),
+          build_timed_event(at.(3, 10, 15), at.(3, 10, 45), 'Call C', :warning),
+          build_timed_event(at.(2, 22), at.(3, 1), 'Night shift, past midnight', :ghost),
           build_timed_event(at.(1, 9), at.(3, 12), 'Off-site, three days', :success),
           build_timed_event(monday + 4.days, nil, 'Holiday', :warning)
         ]
@@ -241,7 +246,7 @@ module Bali
         Bali::Calendar::Previews::Event.new(start_time: start_time, end_time: end_time, name: name, status: status)
       end
 
-      # `url` points at this preview      # `url` points at this preview: the only route the gem can be sure exists.
+      # `url` points at this preview: the only route the gem can be sure exists.
       def build_event(date, name, status)
         Bali::Calendar::Previews::Event.new(
           start_time: date, name: name, status: status,

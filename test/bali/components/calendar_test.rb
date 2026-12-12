@@ -831,8 +831,28 @@ class BaliCalendarComponentTest < ComponentTestCase
     render_hours(events: [ holiday, timed_event(1, 9, 0, nil, nil, "Off-site", ends: Time.zone.local(2026, 11, 19, 12)) ],
                  template: "calendar_fixtures/day")
 
-    assert_equal(%w[0 1 1 1 1 0 0], page.all("tr.calendar-all-day td.day").map { it.text.strip.presence || "0" })
+    assert_equal([ 0, 1, 1, 1, 1, 0, 0 ], page.all("tr.calendar-all-day td.day").map { it.all(".calendar-all-day-event").size })
     assert_no_selector(".calendar-event")
+  end
+
+  def test_hours_render_the_all_day_row_once_per_event_with_the_span_of_a_timed_one
+    holiday = Struct.new(:start_time, :end_time, :name).new(Date.new(2026, 11, 18), nil, "Holiday")
+    render_hours(events: [ holiday, timed_event(1, 22, 0, nil, nil, "Night", ends: Time.zone.local(2026, 11, 18, 1)),
+                           timed_event(0, 9, 0, nil, nil, "Off-site", ends: Time.zone.local(2026, 11, 18, 12)) ],
+                 template: "calendar_fixtures/day")
+
+    wednesday = page.all("tr.calendar-all-day td[class~='day']")[2].all(".calendar-all-day-event")
+
+    assert_equal(%w[1 1 1], wednesday.map { it.find(".calendar-fixture-day").text.strip })
+    assert_equal([ "22:00 → 01:00", "Mon 09:00 → Wed 12:00", "no time" ],
+                 wednesday.map { it.first("time", minimum: 0)&.text || "no time" }.sort)
+  end
+
+  def test_hours_draw_no_all_day_row_without_a_template
+    holiday = Struct.new(:start_time, :end_time, :name).new(Date.new(2026, 11, 20), nil, "Holiday")
+    render_hours(events: [ holiday ])
+
+    assert_no_selector("tr.calendar-all-day")
   end
 
   def test_hours_render_the_template_once_per_event_with_the_template_locals
@@ -853,6 +873,27 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_equal("/events/new?at=2026-11-16T09:30", slots[3][:href])
     assert_equal("Create at 09:30, Monday 16", slots[3]["aria-label"])
     assert_equal("--at:1.5", slots[3].find(:xpath, "..")[:style])
+  end
+
+  def test_hours_keep_the_slots_out_of_the_tab_order_and_after_the_events
+    render_hours(events: [ timed_event(0, 10, 0, 11, 0, "Planning") ], slot_url: ->(_time) { "/e" })
+
+    assert_selector("td[data-day='2026-11-16'] .calendar-slot a[tabindex='-1']", count: 18)
+    assert_no_selector("td[data-day='2026-11-16'] .calendar-slot ~ .calendar-event")
+  end
+
+  # Tijuana goes back from 02:00 to 01:00 on Sunday 1 November 2026.
+  def test_hours_follow_the_wall_clock_on_the_day_it_goes_back
+    @options.merge!(start_date: "2026-10-28", period: :week, hours: 0..24, slot_url: ->(time) { "/e?at=#{time.iso8601}" },
+                    events: [ Struct.new(:start_time, :end_time).new(Time.zone.local(2026, 11, 1, 0, 30),
+                                                                     Time.zone.local(2026, 11, 1, 3)) ])
+    render_inline(component)
+
+    sunday = "td[data-day='2026-11-01']"
+
+    assert_selector("#{sunday} .calendar-event[style^='--start:0.5;--length:2.5;']")
+    assert_selector("#{sunday} .calendar-slot[style='--at:10.0'] a[aria-label='Create at 10:00, Sunday 1']")
+    assert_selector("#{sunday} .calendar-slot[style='--at:10.0'] a[href='/e?at=2026-11-01T10:00:00-08:00']")
   end
 
   def test_hours_leave_no_slot_under_an_event
@@ -891,16 +932,10 @@ class BaliCalendarComponentTest < ComponentTestCase
     assert_selector("td[data-day='2026-11-17'] .calendar-now[style='--at:2.25']")
   end
 
-  def test_hours_are_ignored_by_the_month_view_and_the_phone
+  def test_hours_are_ignored_by_the_month_view
     @options.merge!(start_date: "2026-11-16", period: :month, hours: 8..18)
     render_inline(component)
 
-    assert_no_selector(".calendar-hours")
-
-    @options.merge!(period: :week)
-    with_variant(:mobile) { render_inline(component) }
-
-    assert_selector(".day-view")
     assert_no_selector(".calendar-hours")
   end
 

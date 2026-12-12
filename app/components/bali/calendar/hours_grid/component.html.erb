@@ -22,8 +22,13 @@
           <td class="calendar-hour-column p-2 text-xs text-base-content/70"><%= t("bali_view.calendar.hours.all_day") %></td>
           <% days.each do |day| %>
             <%= content_tag :td, class: cell_classes(day) do %>
-              <% if template.present? && all_day_events_on(day).any? %>
-                <%= render template, **template_locals, events: all_day_events_on(day), period: :week, day: day %>
+              <% all_day_events_on(day).each do |event| %>
+                <div class="calendar-all-day-event">
+                  <% if (range = all_day_range(event)) %>
+                    <time class="calendar-event-time" datetime="<%= datetime(event) %>"><%= range %></time>
+                  <% end %>
+                  <%= render template, **template_locals, events: [ event ], period: :week, day: day %>
+                </div>
               <% end %>
             <% end %>
           <% end %>
@@ -48,11 +53,14 @@
                   <% end %>
                 </div>
               <% end %>
-              <%# After the blocks: the keyboard reaches a day's events before its empty slots.
-                  The wrapper carries the position because Link's `style:` is the button style. %>
+              <%# After the blocks, so a screen reader reads a day's events before its slots, and
+                  out of the tab order: 07:00–19:00 is ~24 slots a day, and Friday's events sat
+                  behind ~80 of them. The wrapper carries the position because Link's `style:` is
+                  the button style. %>
               <% slots_on(day).each do |slot| %>
                 <div class="calendar-slot" style="<%= slot.style %>">
-                  <%= render Bali::Link::Component.new(href: slot.href, name: slot.text, plain: true, aria: { label: slot.label }) %>
+                  <%= render Bali::Link::Component.new(href: slot.href, name: slot.text, plain: true, tabindex: -1,
+                                                       aria: { label: slot.label }) %>
                 </div>
               <% end %>
               <% if (now = now_at(day)) %>

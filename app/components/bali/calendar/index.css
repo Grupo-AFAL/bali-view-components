@@ -65,11 +65,13 @@
   }
 
   /* `hours:` — positions arrive as custom properties in hours (see
-   * hours_grid/component.rb) and become lengths here, against one hour's height.
-   * `height: auto` after `.week-view td`'s 50vh: the grid sets its own height. */
+   * hours_grid/component.rb) and become lengths here, against one hour's height:
+   * `--calendar-hour`, read with its fallback and never declared, so a host sets it on
+   * any ancestor. `height: auto` after `.week-view td`'s 50vh: the grid sets its own.
+   * The hour lines are ink at 12%, not base-300: on today's `bg-base-300/70` a base-300
+   * line measured 1.02–1.07:1 across the six themes; ink at 12% is 1.25–1.43:1 on today
+   * and on the other days alike. */
   .hours-view {
-    --calendar-hour: 3rem;
-
     td {
       height: auto;
     }
@@ -80,11 +82,11 @@
 
     .calendar-hours {
       @apply relative isolate;
-      height: calc(var(--hours) * var(--calendar-hour));
+      height: calc(var(--hours) * var(--calendar-hour, 3rem));
       background-image: repeating-linear-gradient(
         to bottom,
-        var(--color-base-300) 0 1px,
-        transparent 1px var(--calendar-hour)
+        color-mix(in oklab, var(--color-base-content) 12%, transparent) 0 1px,
+        transparent 1px var(--calendar-hour, 3rem)
       );
     }
 
@@ -94,13 +96,23 @@
 
     .calendar-hour-label {
       @apply absolute left-0 text-xs leading-none tabular-nums text-base-content/70;
-      top: calc(var(--at) * var(--calendar-hour) + 2px);
+      top: calc(var(--at) * var(--calendar-hour, 3rem) + 2px);
+    }
+
+    .calendar-event,
+    .calendar-all-day-event {
+      @apply flex flex-col gap-0.5 overflow-hidden rounded-box border border-base-300 bg-base-100 p-1 text-xs;
+      container-type: inline-size;
+    }
+
+    .calendar-all-day-event + .calendar-all-day-event {
+      @apply mt-1;
     }
 
     .calendar-event {
-      @apply absolute z-2 flex flex-col gap-0.5 overflow-hidden rounded-box border border-base-300 bg-base-100 p-1 text-xs;
-      top: calc(var(--start) * var(--calendar-hour));
-      height: calc(var(--length) * var(--calendar-hour) - 2px);
+      @apply absolute z-2;
+      top: calc(var(--start) * var(--calendar-hour, 3rem));
+      height: calc(var(--length) * var(--calendar-hour, 3rem) - 2px);
       left: calc(var(--lane) / var(--lanes) * 100% + 2px);
       width: calc(100% / var(--lanes) - 4px);
     }
@@ -110,16 +122,26 @@
     }
 
     .calendar-event-time {
-      @apply shrink-0 font-semibold tabular-nums text-base-content/70;
+      @apply shrink-0 font-semibold whitespace-nowrap tabular-nums text-base-content/70;
+    }
+
+    /* A block narrower than its time («09:30 – 10:30» measures 74px) keeps the name in sight
+     * and the time for a screen reader; its place against the hour column still says when.
+     * At 1280px with four lanes (49px blocks) the time wrapped and pushed the name out, and
+     * at 390px no block showed its name. */
+    @container (width < 5rem) {
+      .calendar-event-time {
+        @apply sr-only;
+      }
     }
 
     .calendar-slot {
       @apply absolute inset-x-0 z-1;
-      top: calc(var(--at) * var(--calendar-hour));
-      height: calc(var(--calendar-hour) / 2);
+      top: calc(var(--at) * var(--calendar-hour, 3rem));
+      height: calc(var(--calendar-hour, 3rem) / 2);
 
       a {
-        @apply block h-full rounded px-1 text-xs leading-6 text-transparent;
+        @apply h-full rounded px-1 text-xs text-transparent;
       }
 
       a:hover,
@@ -130,7 +152,7 @@
 
     .calendar-now {
       @apply pointer-events-none absolute inset-x-0 z-3 border-t-2 border-error;
-      top: calc(var(--at) * var(--calendar-hour));
+      top: calc(var(--at) * var(--calendar-hour, 3rem));
     }
   }
 

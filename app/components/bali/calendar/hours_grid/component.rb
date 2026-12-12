@@ -60,8 +60,9 @@ module Bali
           events_on(day).reject { timed?(it) }.select { last_day(it) >= day }
         end
 
+        # Only with a template: a date has no time to show, so without one its block is empty.
         def all_day?
-          days.any? { all_day_events_on(it).any? }
+          template.present? && days.any? { all_day_events_on(it).any? }
         end
 
         # @return [Array<Block>] The day's timed events in the order they start, each with
@@ -94,17 +95,35 @@ module Bali
           event_start(event).iso8601
         end
 
+        # The span of an event in the all-day row that has one: «22:00 → 01:00», with the
+        # weekdays when it ends past the next day — «mar 09:00 → jue 12:00». nil for a date and
+        # for midnight to midnight, which have no time of day to show.
+        def all_day_range(event)
+          start = event_start(event)
+          finish = event_end(event)
+          return unless start.acts_like?(:time) && finish.acts_like?(:time)
+          return if start == start.beginning_of_day && finish == finish.beginning_of_day
+
+          if finish.to_date > start.to_date + 1
+            "#{weekday_time(start)} → #{weekday_time(finish)}"
+          else
+            "#{start.strftime('%H:%M')} → #{finish.strftime('%H:%M')}"
+          end
+        end
+
         # @return [Array<Slot>] Every half hour of the grid that no event of the day touches and
-        #   `slot_url` returns a URL for. A slot under a block would take focus out of sight.
+        #   `slot_url` returns a URL for. Times are the wall clock's, as the labels are: on the
+        #   day a clock goes back, adding minutes to midnight lands an hour early from then on.
         def slots_on(day)
           return [] unless @slot_url
 
           blocks = blocks_on(day)
           (0...(hour_count * 60 / SLOT_MINUTES)).filter_map do |index|
-            from = hours.begin + (index * SLOT_MINUTES / 60.0)
+            minutes = (hours.begin * 60) + (index * SLOT_MINUTES)
+            from = minutes / 60.0
             next if blocks.any? { it.from < from + (SLOT_MINUTES / 60.0) && it.to > from }
 
-            time = day.in_time_zone.change(hour: hours.begin) + (index * SLOT_MINUTES).minutes
+            time = day.in_time_zone.change(hour: minutes / 60, min: minutes % 60)
             href = @slot_url.call(time)
             next if href.blank?
 
@@ -181,11 +200,16 @@ module Bali
           start.hour + (start.min / 60.0)
         end
 
+        # On the wall clock too, not elapsed time: elapsed, a block across a clock change is an
+        # hour longer or shorter than the hours it is printed against.
         def to_hour(event)
           start = event_start(event)
           finish = event_end(event)
-          length = finish && finish > start ? (finish - start) / 3600.0 : 0
-          [ from_hour(event) + [ length, MIN_MINUTES / 60.0 ].max, 24 ].min
+          wall = if finish.nil? || finish <= start then from_hour(event)
+          elsif finish.to_date > start.to_date then 24
+          else finish.hour + (finish.min / 60.0)
+          end
+          [ [ wall, from_hour(event) + (MIN_MINUTES / 60.0) ].max, 24 ].min
         end
 
         # Groups of spans that overlap, directly or through another one.
@@ -204,6 +228,10 @@ module Bali
             [ event, from, to, lane ]
           end
           placed.map { |event, from, to, lane| Block.new(event:, from:, to:, lane:, lanes: ends.size) }
+        end
+
+        def weekday_time(time)
+          "#{I18n.t('date.abbr_day_names')[time.wday]} #{time.strftime('%H:%M')}"
         end
 
         def slot_label(day, time)

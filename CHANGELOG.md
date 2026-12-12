@@ -41,14 +41,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`Calendar`: la semana puede tener horas: `hours: 8..18`** (#1636). Dibuja una columna de horas y
   pone cada evento a su hora y de su duración según `start_attribute`/`end_attribute`, en carriles
   cuando se enciman; un evento antes o después del rango lo ensancha. Una fecha, un evento de
-  medianoche a medianoche (el «todo el día» de Outlook) o uno de varios días va en la fila «Todo
-  el día». La plantilla se dibuja una vez por evento
-  (`events: [evento]`), dentro de un bloque que ya dice su hora. `slot_url: ->(time) { … }` vuelve
-  cada media hora vacía un enlace para crear («Crear a las 09:30, lunes 16»). Sin `hours:` la
-  semana sale igual. **Qué hacer:** nada. afal-apps puede retirar la rejilla que dibuja dentro de
-  `meetings/meetings/calendar/_week_day` (`Meetings::WeekGrid`) y su barra en tarjeta aparte
-  (`_toolbar`, ahora bloque de `with_header`). Bali no trae el «+N» ni el color por estado, y una
-  sesión que pasa la medianoche va a «Todo el día» en lugar de cortarse a las 24:00.
+  medianoche a medianoche (el «todo el día» de Outlook), uno de varios días o uno que cruza la
+  medianoche va en la fila «Todo el día», con su lapso cuando tiene hora («22:00 → 01:00»). En las
+  dos filas la plantilla se dibuja una vez por evento (`events: [evento]`), dentro de un bloque de
+  Bali que ya dice su hora. `slot_url: ->(time) { … }` vuelve cada media hora vacía un enlace para
+  crear («Crear a las 09:30, lunes 16»), fuera del orden del tabulador: la página necesita otro
+  camino de teclado para crear. Sin `hours:` la semana sale igual. **Qué hacer:** nada. Sesiones
+  (afal-apps) todavía no puede adoptarla: su `Meetings::WeekGrid` junta en «+N» lo que pasa de dos
+  carriles, pinta el bloque mismo con el color del estado, corta en la medianoche la sesión que la
+  cruza y abre el cajón desde cada media hora, y Bali no hace ninguna de las cuatro.
+  `week_grid.rb`, `_week_day`, `_overflow` y `week_grid_test.rb` se quedan.
 
 ### Changed
 
