@@ -241,6 +241,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`Dropdown`: un panel `menu: false` con `popover: true` se recorre con Tab** (#1764). Cualquier
+  Tab dentro del popper lo cerraba, y Tab desde el disparador pasaba de largo, así que un panel con
+  campos o ligas no se usaba con teclado. Ahora Tab lo recorre como en modo CSS: del disparador
+  abierto al primer control, por los demás, y al pasar el último sigue después del disparador y lo
+  cierra; Shift+Tab desde el primero vuelve al disparador. Un menú (`menu: true`) sigue cerrando con
+  Tab. **Qué hacer:** nada; los paneles de triaje de afal-apps (`td_flow/feedback_items/index`,
+  `td_flow/quality/_bugs`) ahora se alcanzan con teclado.
+- **`Dropdown`: `confirm:` en un ítem GET o `tag: :button` lanza `ArgumentError`** (#1764). Se
+  pintaba como un atributo `confirm` que nadie lee y el clic seguía sin preguntar. Sólo preguntan
+  los ítems con `method: :post`, `:patch`, `:put` o `:delete`. **Qué hacer:** nada en la flota
+  (ninguna app lo usa); si aparece, quitar `confirm:` o preguntar en la acción de JavaScript.
+- **`HoverCard`: la caja ya no es `role="tooltip"` y `aria-expanded` sale del `<div>` del
+  disparador** (#1764). tippy lo ponía en el `<div>` del slot, que no tiene rol y nadie lee, y
+  envolvía en `tooltip` contenido con ligas. La caja pasa a `role="presentation"`, como en
+  `Dropdown`; con `open_on_click` el botón o liga del disparador lleva `aria-expanded`, y una
+  tarjeta de hover no lleva ninguno. **Qué hacer:** nada; ninguna app lee esos atributos.
+
 - **`SlimSelect`: el buscador local encuentra cada palabra escrita, en cualquier orden y sin
   importar acentos** (#1731). «perez» no encontraba «Pérez», ni «juan perez» a «Juan Carlos Pérez
   López». Afecta a todo `slim_select` sin `ajax_url`, incluido el de Filters; sólo encuentra de
@@ -291,6 +308,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   costa-norte, garita, gobierno-corporativo e identity.
 
 ### Fixed
+
+- **`HoverCard` de hover: Escape la cierra** (#1764, WCAG 1.4.13). Con el foco en el disparador o
+  con el puntero encima y el foco en otro lado, Escape no hacía nada. Ahora la cierra sin mover el
+  foco; con el foco en el disparador dentro de un `Modal`, cierra sólo la tarjeta. **Qué hacer:**
+  nada.
+- **`Status`: el panel cabe en la ventana** (#1764). Donde no cabía ni arriba ni abajo abría fuera
+  de la pantalla (a 173 px de alto, `top` −194). Ahora se recorta al espacio de su lado y hace
+  scroll. **Qué hacer:** nada.
+- **`Dropdown` con `popover: true`: un morph ya no deja un segundo panel** (#1764). El morph volvía
+  a poner el panel del servidor en el envoltorio, visible por `:focus-within` junto al popper (o
+  al enfocar el disparador de uno cerrado), y dejaba `aria-expanded="false"` con el menú abierto.
+  Ahora uno abierto conserva su panel y el foco; uno cerrado toma el del servidor. **Qué hacer:**
+  nada.
+- **`Dropdown` con `close_on_click: false`: el foco que sale de un `slim_select_group` del panel
+  lo cierra** (#1764). Con el foco en la lista de SlimSelect, un clic afuera dejaba el panel
+  abierto y fuera del alcance de Escape. **Qué hacer:** nada (sólo identity usa la opción, con un
+  campo de texto).
+- **`focusableIn` cuenta `summary`, `contenteditable` y `audio`/`video` con controles** (#1764), y
+  deja fuera lo que tiene `tabindex` negativo (el `<select>` que SlimSelect esconde) o está en un
+  `<fieldset disabled>`. Lo usan `HoverCard`, `Popover`, `Topbar::Inbox` y ahora `Dropdown`.
+  **Qué hacer:** nada.
 
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el

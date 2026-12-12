@@ -1373,13 +1373,14 @@ is a preset of this one, not a second implementation.
 - `hoverable` - open on hover as well, through daisyUI's CSS (default: `false`)
 - `close_on_click` - close on a click outside even when the focus is not inside the dropdown
   (default: `true`). With the focus inside, the click takes it out, and that closes the menu
-  either way.
+  either way — the focus in the list of a `slim_select_group` in the panel included.
 - `menu` - `<ul role="menu">` semantics (default: `true`). Pass `false` when the panel holds
   a form or checkboxes rather than menu items: `role="menu"` exposes children it does not
   allow and puts a screen reader into menu mode over a form. A `slim_select_group` or a
   `date_group` works in that panel: their list and calendar hang off `<body>`, and a click
-  or the focus there still counts as inside the dropdown. With `popover: true` any Tab inside
-  the panel closes it, so a form panel that is filled from the keyboard wants the CSS mode.
+  or the focus there still counts as inside the dropdown. Tab walks the panel as if it sat
+  right after its trigger in both modes: from the open trigger into the panel, through its
+  fields, and on after the trigger once past the last one, which closes it.
 
 **Items.** `with_item` builds the right element from what the item does, and `icon:`
 means the same in all of them:
@@ -1391,7 +1392,7 @@ means the same in all of them:
 | deletes | `href:` + `method: :delete` | `button_to` via `DeleteLink`, with the confirm dialog |
 | opens a remote modal/drawer | `href:` + `modal: true` (or `{ id: }`) / `drawer:` | `<a>` that fetches the href into the overlay |
 | opens an overlay already on the page | `modal: { id:, local: true }` / `drawer:` — no `href:` | a real `<button>` that opens the named overlay as it is; nothing is fetched |
-| runs JavaScript | `tag: :button` + `data: { action: }` | a real `<button>` |
+| runs JavaScript | `tag: :button` + `data: { action: }` | a real `<button>`. `confirm:` raises here and on a navigating item: only an item that sends a request can ask first |
 | heads a section | `tag: :title` | a heading, not a menuitem |
 | sets the next items apart | `tag: :divider` | `<li role="separator">`, not a menuitem; dropped with no item on one side of it |
 
@@ -5300,7 +5301,12 @@ control carries on after the trigger, Shift+Tab before its first goes back to th
 either one closes it. Escape closes it and hands the focus back to the trigger; inside a Modal
 it closes only the card, and the next Escape the modal. Focus leaving
 the trigger and the card for anything else closes it too, so opening the next card never leaves
-the last one up. A pointer opening the card leaves the focus where it was.
+the last one up. A pointer opening the card leaves the focus where it was. The trigger's button
+or link carries `aria-expanded`.
+
+**Keyboard, opened by hover.** Focusing the trigger opens the card. Escape closes it wherever the
+focus is, without moving it; with the focus on the trigger inside a Modal, it closes only the
+card.
 
 **Touch screens.** The first tap on a trigger opens the card and holds back its default action —
 following a link, submitting a form — until the second tap. A tap outside closes the card, and
