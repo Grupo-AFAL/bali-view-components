@@ -6251,9 +6251,10 @@ own Stimulus controller, its `data-action` and its targets, or a native `<datali
 (`html: { list: 'people-names' }`, the SimpleFilters «Host Search» preview). The box's name may
 not be a key the form already reads: `search_fields :created_at, ransack: false` beside a
 `created_at` date range, an `attribute :created_at` or a simple filter keyed `created_at` would
-share `q[created_at]`, and the form raises `ArgumentError` when it is built (`q[s]`, `q[g]` and
-`q[m]`, Ransack's own, already raise where `search_fields` is declared). An `attribute` left over with the old predicate
-(`attribute :name_or_email_i_cont`) reads as the term and does not reach Ransack.
+share `q[created_at]`, and the form raises `ArgumentError` when it is built. So does a simple
+filter keyed with the old predicate, and `q[s]`, `q[g]` and `q[m]`, Ransack's own. An
+`attribute` left over with the old predicate (`attribute :name_or_email_i_cont`) reads as the
+term and does not reach Ransack.
 
 #### Calendar
 

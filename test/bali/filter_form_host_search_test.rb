@@ -120,27 +120,42 @@ class BaliFilterFormHostSearchTest < ActiveSupport::TestCase
       "simple filter" => proc do
         filter_attribute :genre, type: :select, simple: true, advanced: false, options: [ %w[Drama Drama] ]
         search_fields :genre_eq, ransack: false
+      end,
+      "simple filter under the old predicate" => proc do
+        search_fields :name, :genre, ransack: false
+        filter_attribute :name_or_genre, type: :select, simple: true, advanced: false, options: [ %w[Ana Ana] ],
+                                         predicate: Bali::RansackParamName.text_predicate("cont").to_sym
       end
     }
-    shapes.each { |label, body| assert_box_collision(label) { form(Class.new(Bali::FilterForm, &body)) } }
+
+    assert_empty box_collisions_missed(shapes.transform_values { |body| -> { form(Class.new(Bali::FilterForm, &body)) } })
   end
 
+  # `s`, `g` and `m` are only reachable here through the instance's `search_fields:`: the class
+  # DSL refuses them first, with its own message.
   test "a box named like a key raises from the instance options and a subclass too" do
     host_box = Class.new(Bali::FilterForm) { search_fields :term, ransack: false }
     inherited = Class.new(Class.new(Bali::FilterForm) { attribute :name }) { search_fields :name, ransack: false }
 
-    assert_box_collision("instance") do
-      form(host_box, {}, search_fields: %i[created_at], simple_filters: [ { attribute: :created_at, type: :date_range } ])
-    end
-    assert_box_collision("Ransack's own") { form(host_box, {}, search_fields: %i[s]) }
-    assert_box_collision("subclass") { form(inherited) }
+    assert_empty box_collisions_missed(
+      "instance" => -> { form(host_box, {}, search_fields: %i[created_at], simple_filters: [ { attribute: :created_at, type: :date_range } ]) },
+      "Ransack's sort, s" => -> { form(host_box, {}, search_fields: %i[s]) },
+      "Ransack's groupings, g" => -> { form(host_box, {}, search_fields: %i[g]) },
+      "Ransack's combinator, m" => -> { form(host_box, {}, search_fields: %i[m]) },
+      "subclass" => -> { form(inherited) }
+    )
     assert_nothing_raised { form(host_box, { "term" => "Ana" }) }
   end
 
   private
 
-  def assert_box_collision(label, &)
-    error = assert_raises(ArgumentError, label, &)
-    assert_match(/search box's q\[\w+\] is also a key the form reads/, error.message, label)
+  # The labels whose form was built without the collision error, every case run.
+  def box_collisions_missed(cases)
+    cases.filter_map do |label, build|
+      build.call
+      label
+    rescue ArgumentError => e
+      label unless e.message.match?(/search box's q\[\w+\] is also a key the form reads/)
+    end
   end
 end

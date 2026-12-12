@@ -244,16 +244,21 @@ module Bali
       # declared attribute, a simple filter or a date range's bare key arrives: the one value
       # would be both the term and that filter. Checked on build, where the instance-level
       # `search_fields:` and `simple_filters:` and every declaration, in any order, are known.
+      # The old predicate the box is still read from (`search_param_names`) collides only with a
+      # simple filter, which goes to Ransack apart from `attributes`; a declared attribute under
+      # it is dropped instead ({FilterForm#attributes_without_search_field}). Ransack's `s` is an
+      # attribute here (`attribute :s`).
       #
-      # @param permitted [Array<String, Symbol, Hash>] the `q` keys the form permits
       # @raise [ArgumentError]
-      def ensure_search_box_name_is_free(permitted)
+      def ensure_search_box_name_is_free
         return if search_ransack? || !search_enabled?
 
         name = search_field_name
-        return unless %w[s g m].include?(name) || param_names_for(permitted).include?(name)
+        key = name if %w[g m].include?(name) || self.class.attribute_names.include?(name)
+        key ||= (search_param_names & simple_filter_param_names).first
+        return unless key
 
-        raise ArgumentError, "#{self.class.name}: the search box's q[#{name}] is also a key the form " \
+        raise ArgumentError, "#{self.class.name}: the search box's q[#{key}] is also a key the form " \
                              "reads (Ransack's own, an attribute, a simple filter or a date range); " \
                              "search other fields or rename that key"
       end

@@ -239,8 +239,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`search_html:` en el form) llega al `<input>` para sugerir al escribir. **Qué hacer:**
   costa-norte y afal-apps (`suppressions`, `stakeholders`) pueden cambiar el `ransack_params` que
   quita la llave por `ransack: false`. El nombre de la caja no puede ser una llave que el form ya
-  lee (un `attribute`, un filtro simple, la llave pelona de un rango de fechas): el form levanta
-  `ArgumentError` al construirse.
+  lee (un `attribute`, un filtro simple, la llave pelona de un rango de fechas), ni un filtro
+  simple llevar el predicado viejo: el form levanta `ArgumentError` al construirse.
 
 ### Changed
 

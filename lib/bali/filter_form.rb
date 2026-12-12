@@ -155,8 +155,9 @@ module Bali
       #   and the panel does not paint it. "between" reaches it as its `gteq` and `lteq`,
       #   each of which also filters alone (an OR group, a view saved with one end, a row with
       #   one end filled): the panel paints that condition with its own operator, which its
-      #   select then offers beside these. With a single one, and no such condition, the operator select is
-      #   fixed. The simple UI keeps `predicate:`. Raises on an operator the type does not offer.
+      #   select then offers beside these. With a single one, and no such condition, the
+      #   operator select is fixed. The simple UI keeps `predicate:`. Raises on an operator the
+      #   type does not offer.
       #   Under ransack 6 a text one may be written `:cont` or `:i_cont` alike
       #   ({Bali::RansackParamName.text_predicate}).
       # @param default_operator [Symbol] The operator a condition opens on when the user
@@ -524,7 +525,7 @@ module Bali
       q_params = with_current_simple_filter_keys(normalized_q_params(params))
       @q_params = q_params # Store for simple_filters value extraction
       perm_attrs = permitted_attributes
-      ensure_search_box_name_is_free(perm_attrs)
+      ensure_search_box_name_is_free
       permitted = q_params.permit(perm_attrs)
       permitted_h = permitted.to_h
       attributes = permitted_h.select { |k, _| self.class.attribute_names.include?(k.to_s) }
