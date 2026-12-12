@@ -49,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   afal-apps puede cambiar el `button_tag` de `meetings/meetings/_line_people.html.erb` por
   `Bali::Button::Component.new(name: person.name, input_name: "person_id", value: person.id,
   type: :submit, …)`.
+- **`BlockEditor`: `flush()` del controlador es API pública y está documentado** (#1651). Escribe
+  el contenido en el input oculto sin esperar los 500 ms del *debounce*; lo necesita quien manda el
+  formulario por `fetch`, sin evento `submit`. Contrato en `docs/api/block-editor.md`, «Sending the
+  form yourself»: síncrono, cancela la escritura pendiente y dispara `input` sólo si el valor cambió.
+  **Qué hacer:** nada; afal-apps ya lo llama en el autoguardado de la minuta.
 
 ### Changed
 
@@ -233,6 +238,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   texto en `meetings/meetings/_join_code` y `meetings/screen_captures/show`, sus pruebas
   `meetings_controller_test.rb:308` y `screen_captures_controller_test.rb:79`, que afirman ese
   `aria-label`, pasan a afirmar el texto del botón. Las dos vistas pueden además usar `value:` (#1647).
+- **`BlockEditor`: el *flush* de cada envío ya no dispara `input` si no hay nada nuevo que
+  escribir** (#1648). Un formulario que se guarda solo al recibir `input` (`requestSubmit()` tras
+  una pausa) se enviaba cada segundo, indefinidamente, con el mismo texto. Ahora el input oculto
+  sólo dispara `input` cuando su valor cambia. **Qué hacer:** nada; el primer envío de un editor
+  sin tocar todavía puede disparar uno (el editor serializa a su manera, no byte a byte como el
+  servidor).
+- **`BlockEditor` sobrevive un refresco por *morph*** (#1649). El *morph* vaciaba el editor y nada
+  lo volvía a montar: se perdía lo escrito sin enviar. Ahora el editor se conserva tal cual; se
+  vuelve a montar con lo que dibujó el servidor sólo si el servidor dibujó otro editor (otro
+  contenido u otra opción) y nadie está escribiendo en él. **Qué hacer:** nada; no marcarlo
+  `data-turbo-permanent` (lo duplica). Quien quiera la versión del servidor aun con el foco dentro
+  dibuja el editor con otro `id`. En afal-apps no cambia nada: `meetings--kept` envuelve el editor
+  y cancela el *morph* antes de que llegue a él.
+- **`BlockEditor`: subir un archivo en una página sin `<meta name="csrf-token">` ya no se queda en
+  «Loading...» sin aviso** (#1599). Con la protección CSRF apagada (el entorno de pruebas de Rails)
+  `csrf_meta_tags` no dibuja nada, y la subida fallaba antes de mandar la petición. Ahora sale sin
+  la cabecera `X-CSRF-Token`; un servidor que la exige responde 422 y el editor lo muestra como
+  error de subida. **Qué hacer:** nada; las pruebas de sistema pueden quitar el meta que inyectaban.
+- **`Command`: Ctrl+K (⌘K) dentro de un `BlockEditor` con texto seleccionado abre el recuadro de la
+  liga, no la paleta** (#1596). La paleta ya no responde a un atajo que otro componente atendió
+  antes (`preventDefault()`); en el resto de la página, y en el editor sin selección, Ctrl+K la
+  sigue abriendo. **Qué hacer:** nada.
 
 ### Dependencies
 

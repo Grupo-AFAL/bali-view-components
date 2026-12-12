@@ -90,10 +90,14 @@ export function useContentSync (editor, outputElement, format, ready) {
     }
 
     const commit = (value) => {
-      outputElement.value = value
       // Which form it ended up written in, for the host that reads it before sending it.
       // On the Rails side `Bali::BlockEditor.content_format` answers the same question.
       outputElement.dataset.contentFormat = shape
+      // Every submit flushes, so an `input` for a value that did not change told a host
+      // that saves on `input` to save again, and it saved forever (#1648).
+      if (outputElement.value === value) return
+
+      outputElement.value = value
       outputElement.dispatchEvent(new Event('input', { bubbles: true }))
     }
 

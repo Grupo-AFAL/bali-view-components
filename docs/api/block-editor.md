@@ -667,7 +667,7 @@ end
 
 **Your endpoint must:**
 1. Accept `POST` with `multipart/form-data` containing a `file` field
-2. Validate the CSRF token (`X-CSRF-Token` header)
+2. Validate the CSRF token (`X-CSRF-Token` header). The editor reads it from `<meta name="csrf-token">`; on a page without one -- `csrf_meta_tags` renders nothing where forgery protection is off, as in Rails' test environment -- the file is sent without the header, and an endpoint that requires it answers 422, which the editor shows as an upload error.
 3. Return JSON: `{ "url": "/path/to/uploaded/file" }`
 4. Return a non-2xx status on failure
 
@@ -1328,6 +1328,33 @@ The second one is not an optimisation. With only the debounce, a form submitted 
 
 The `submit` event is what triggers the flush, so a form sent through the legacy `form.submit()` DOM call -- which fires no `submit` event -- still races the debounce. Use `form.requestSubmit()`, or let Turbo/Rails submit the form normally.
 
+Each write raises a bubbling `input` on the hidden input, and **only when the value changed**. A submit with nothing new to write raises none, so a form that saves itself on `input` (`requestSubmit()` after a pause) does not turn every save into the next one. The first write can still raise one on an untouched editor: the editor serialises the document its own way, which need not be byte for byte what the server rendered.
+
+#### Sending the form yourself: `flush()`
+
+A host that sends the form over `fetch`, with no `submit` event, calls the controller's `flush()` before reading the form:
+
+```js
+const element = this.element.querySelector('[data-controller~="block-editor"]')
+this.application.getControllerForElementAndIdentifier(element, 'block-editor')?.flush()
+const body = new FormData(this.element)
+```
+
+`flush()` is the same write a submit triggers, and it is public API:
+
+- **Synchronous.** The hidden input holds the editor's content when it returns; read it on the next line.
+- It cancels the pending debounced write, so no `input` from it lands later, in the middle of your request.
+- It raises `input`, before returning, only when the value changed.
+- Before the editor has mounted it does nothing, and the input still carries the content the server rendered.
+
+`Bali::DocumentEditor` saves this way.
+
+### Turbo refreshes by morph
+
+A page refresh by morph (`turbo_refreshes_with method: :morph`, a `broadcast_refresh_to`) or a stream with `method: :morph` leaves the editor as it is, and whatever has not been sent yet with it. The editor mounts again from what the server drew only when the server drew a different editor (another `initial_content:`, `markdown_content:`, `editable:` or any other option) and the person is not in it: someone typing keeps their words, which the next save sends. A host that wants the server's version even then renders the editor under a new `id`, which the morph replaces instead of updating.
+
+Do not mark the editor `data-turbo-permanent`: Turbo never removes a permanent element, so an editor drawn again under a new `id` stays on the page next to the new one.
+
 ### Version compatibility
 
 The peer range is `@blocknote/* >=0.53.0 <0.54.0`. **The floor is the version this component was actually exercised on, not the oldest one that might work**, and the ceiling is the next release nobody has run it on — in `0.x` every minor may break, so 0.54 is a new major. `test/dummy` pins 0.53.0 and the editor is verified against it by hand -- typing, formatting, lists, tables, file upload, undo and the submit flush -- before the bound is allowed to move. A range wider than what anyone has run is a promise the library cannot keep, which is exactly the state this bound was in before: it claimed `>= 0.51.0` while the dummy app ran 0.46.2, so no version in the declared range was under test.
@@ -1399,6 +1426,7 @@ The FormBuilder helpers live outside this directory, in `lib/bali/form_builder/r
 | Console: `` syntax highlighting is on but `shiki` could not be loaded `` | `shiki` not installed while `syntax_highlighting` is `true` | `yarn add shiki@^3`, or pass `syntax_highlighting: false` |
 | Console: `Failed to load AI modules` / `PDF export failed` | The XL packages for that feature are not installed | Install them deliberately -- read [BlockNote XL packages](#blocknote-xl-packages-paid-opt-in) first |
 | Content saved is one edit behind | The form was submitted through `form.submit()`, which fires no `submit` event, so the flush never ran | Use `form.requestSubmit()` or a normal Turbo/Rails submit |
+| Content saved is one edit behind, from a form sent over `fetch` | No `submit` event, so nothing flushed the debounce | Call the controller's `flush()` first -- see [Sending the form yourself](#sending-the-form-yourself-flush) |
 | Comments never appear | `comments:` was given something other than a non-empty Hash | See [Comments](#comments) |
 | `TypeError: ....then is not a function` while parsing content | BlockNote older than 0.51 (or third-party code chaining `.then` onto a now-synchronous parser) | Upgrade to `>= 0.53.0`, the declared and tested range |
 | A menu never opens, or content silently fails to serialise, with no error | `@blocknote/*` packages installed at different versions | Pin them all to the same version -- see [Step 1](#step-1----npm-packages) |

@@ -28,8 +28,8 @@ function showUploadError (message, container) {
 
 // English is what a host gets when it wires this controller up by hand instead
 // of rendering the component; through the component, Rails always supplies these.
-// Only the three strings that reach the DOM are here -- the two that merely
-// `throw` are developer signals and stay in English on purpose.
+// Only the three strings that reach the DOM are here -- the one that merely
+// `throws` is a developer signal and stays in English on purpose.
 const FALLBACKS = {
   upload_not_configured: 'File uploads are not configured',
   upload_too_large: 'File is too large (%{size} MB). Maximum allowed is %{max} MB.',
@@ -58,15 +58,16 @@ export function useFileUpload (uploadUrl, container = null, translations = {}) {
     const formData = new FormData()
     formData.append('file', file)
 
-    const csrfMeta = document.querySelector('meta[name="csrf-token"]')
-    if (!csrfMeta) {
-      throw new Error('CSRF token meta tag not found. Ensure csrf_meta_tags is in your layout.')
-    }
+    // `csrf_meta_tags` renders nothing where forgery protection is off, as in every Rails
+    // test environment. Throwing there sent no request and showed no error: the block sat
+    // on "Loading..." for good (#1599). A server that does want the token answers 422,
+    // which reaches the toast below.
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
 
     const response = await fetch(uploadUrl, {
       method: 'POST',
       body: formData,
-      headers: { 'X-CSRF-Token': csrfMeta.content }
+      headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
     })
 
     if (!response.ok) {

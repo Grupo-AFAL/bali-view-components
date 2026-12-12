@@ -332,6 +332,10 @@ export class CommandController extends Controller {
     // chords are accepted on both platforms on purpose; only the hint the
     // trigger displays picks a side (see `_applyShortcutLabels`).
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      // Someone closer to the focus already took the chord: BlockNote's link dialog, with
+      // text selected in a BlockEditor, which the palette used to open on top of (#1596).
+      if (e.defaultPrevented) return
+
       e.preventDefault()
       if (this.openValue) {
         this.close()

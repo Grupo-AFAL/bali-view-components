@@ -25,6 +25,13 @@ const placeholderStyles = new MutationObserver((mutations) => {
   for (const { addedNodes } of mutations) addedNodes.forEach(namePlaceholderStyle)
 })
 
+// What the server drew the editor with: its Stimulus values, content and settings alike.
+const drawnAs = (element) => [...element.attributes]
+  .filter(({ name }) => name.startsWith('data-block-editor-') && name.endsWith('-value'))
+  .map(({ name, value }) => `${name}=${value}`)
+  .sort()
+  .join('\n')
+
 // The block editor is the island the react-island base was extracted FROM
 // (#703), so it is also the proof the base carries its weight: everything this
 // controller used to spell out — the `_disconnected` guard, createRoot over an
@@ -75,6 +82,43 @@ export class BlockEditorController extends ReactIslandController {
     // empty when a host wires this controller up by hand instead of rendering
     // the component; the modules that read it fall back to English there.
     translations: { type: Object, default: {} }
+  }
+
+  connect () {
+    this.element.addEventListener('turbo:before-morph-element', this._keepThroughMorph)
+    this.element.addEventListener('turbo:morph-element', this._remountAfterMorph)
+    return super.connect()
+  }
+
+  disconnect () {
+    this.element.removeEventListener('turbo:before-morph-element', this._keepThroughMorph)
+    this.element.removeEventListener('turbo:morph-element', this._remountAfterMorph)
+    super.disconnect()
+  }
+
+  // The server draws the editor target empty, so a morph emptied React's DOM out of it and
+  // left the controller connected, with nothing to mount the editor again (#1649). The target
+  // is never morphed. The rest of the editor is kept too — and with it the unsent words in the
+  // hidden input — unless the server drew a different editor and nobody is typing in this one:
+  // then the morph goes through and `_remountAfterMorph` mounts what the server drew.
+  //
+  // Focus wins over the server because a host that saves as the person types is refreshed by
+  // its own save, which drew the words sent, not the ones typed since.
+  _keepThroughMorph = (event) => {
+    const { target, detail: { newElement } } = event
+    if (this.hasEditorTarget && target === this.editorTarget) return event.preventDefault()
+    if (target !== this.element || !newElement) return
+
+    if (drawnAs(newElement) === drawnAs(this.element) || this.element.contains(document.activeElement)) {
+      event.preventDefault()
+    }
+  }
+
+  _remountAfterMorph = ({ target }) => {
+    if (target !== this.element) return
+
+    this.disconnect()
+    this.connect()
   }
 
   // The island mounts inside the editor target, not on the controller element:
@@ -233,8 +277,8 @@ export class BlockEditorController extends ReactIslandController {
     this.blockNoteEditor = null
   }
 
-  // Writes the content to the hidden input now, without waiting out the debounce: what
-  // a form submit does, for a host (DocumentEditor's save) that sends it over fetch.
+  // Public API (docs/api/block-editor.md, "Sending the form yourself"): hosts that send the
+  // form over fetch call it and read the input on the next line, so it stays synchronous.
   flush () {
     this._flush?.()
   }
