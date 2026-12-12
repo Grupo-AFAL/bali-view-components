@@ -38,14 +38,19 @@ export class RevealController extends Controller {
   }
 
   // Without `id:` the server names the content box at random on every render, and idiomorph
-  // replaces a node whose id changed instead of updating it, children and all. One without an id
-  // matches the new box, and the morph then writes the new id with the trigger's `aria-controls`.
+  // replaces a node whose id changed instead of updating it, children and all. The new drawing
+  // takes the id the page already has, trigger included; the page itself is left alone, since a
+  // later listener can still cancel this morph.
   matchContent = ({ target, detail: { newElement } }) => {
     if (target !== this.element || !newElement) return
 
     const box = this.element.querySelector(':scope > .reveal-content')
     const drawn = newElement.querySelector(':scope > .reveal-content')
-    if (box && drawn && box.id !== drawn.id) box.removeAttribute('id')
+    if (!box?.id || !drawn || box.id === drawn.id) return
+
+    newElement.querySelectorAll(`[aria-controls="${window.CSS.escape(drawn.id)}"]`)
+      .forEach(trigger => trigger.setAttribute('aria-controls', box.id))
+    drawn.id = box.id
   }
 
   // A morph writes the server's `class`, `hidden` and `aria-expanded` back onto these same

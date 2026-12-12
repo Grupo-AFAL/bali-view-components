@@ -306,9 +306,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Ahora una conexión vieja no construye nada. **Qué hacer:** nada.
 - **`Reveal` sin `id:`: un refresco por *morph* actualiza la caja del contenido en vez de
   reemplazarla** (#1764). Sin `id:`, la caja lleva un `id` al azar en cada dibujo e idiomorph
-  reemplazaba el nodo y, con él, todo lo que tenía dentro sin `id`. Ahora el controlador le quita su `id` justo antes del *morph*,
-  que la empareja con la nueva y le escribe el `id` nuevo junto con el `aria-controls` del
-  disparador. **Qué hacer:** nada; ya no hace falta darle `id:` para esto.
+  reemplazaba el nodo y, con él, todo lo que tenía dentro sin `id`. Ahora el controlador le pone al
+  dibujo nuevo el `id` que ya tiene la página, también en el `aria-controls` del disparador, y la
+  caja se actualiza. **Qué hacer:** nada; ya no hace falta darle `id:` para esto.
 - **`DocumentEditor` conserva su editor en un refresco por *morph*** (#1764). Los contenedores del
   índice y de los hilos llevaban un `id` al azar en cada dibujo, y el editor, que los compara para
   saber si es otro documento, se volvía a montar en cada refresco (y mientras se conservaba, sus
