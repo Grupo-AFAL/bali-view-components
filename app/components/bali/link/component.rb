@@ -70,7 +70,7 @@ module Bali
         @active = active
         @active_path = active_path
         @match = match
-        @method = deprecated_method(method)
+        @method = deprecated_method(method, href)
         @disabled = disabled
         @plain = plain
         @modal = modal
@@ -118,12 +118,12 @@ module Bali
 
       attr_reader :options
 
-      def deprecated_method(method)
+      def deprecated_method(method, href)
         if method.present? && method.to_s != "get"
           Bali.deprecator.warn(
-            "Bali::Link::Component `method: :#{method}` is deprecated: without JavaScript the " \
-            "link sends a GET. Use Bali::Button::Component with `href:` and `method:` (and " \
-            "`in_form: true` inside another form). Removed in Bali 4.0."
+            "Bali::Link::Component `method: :#{method}` (href: #{href}) is deprecated: without " \
+            "JavaScript the link sends a GET. Use Bali::Button::Component with `href:` and " \
+            "`method:` (and `in_form: true` inside another form). Removed in Bali 4.0."
           )
         end
 
