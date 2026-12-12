@@ -62,17 +62,22 @@
           <%# `group_colspan` and not `headers.count`: it adds the selection column and
               discounts the hidden headers, so the empty state covers the table's REAL width. %>
           <td class="empty-table text-center" colspan="<%= group_colspan %>">
-            <% if custom_empty_state_content.present? %>
-              <div class="<%= Bali::EmptyState::Component.container_classes %>">
-                <%= custom_empty_state_content %>
-              </div>
-            <% else %>
-              <%= render Bali::EmptyState::Component.new(title: empty_state_title) do |empty_state| %>
-                <% if empty_state_cta.present? %>
-                  <% empty_state.with_cta do %><%= empty_state_cta %><% end %>
+            <%# As wide as the scroll box shows, and held there: centred on a table wider than
+                the screen, the message sat off it (#1696). `2rem` and `left-4` are the
+                cell's own padding. %>
+            <div class="sticky left-4 max-w-[calc(100cqw-2rem)]">
+              <% if custom_empty_state_content.present? %>
+                <div class="<%= Bali::EmptyState::Component.container_classes %>">
+                  <%= custom_empty_state_content %>
+                </div>
+              <% else %>
+                <%= render Bali::EmptyState::Component.new(title: empty_state_title) do |empty_state| %>
+                  <% if empty_state_cta.present? %>
+                    <% empty_state.with_cta do %><%= empty_state_cta %><% end %>
+                  <% end %>
                 <% end %>
               <% end %>
-            <% end %>
+            </div>
           </td>
         </tr>
       <% end %>

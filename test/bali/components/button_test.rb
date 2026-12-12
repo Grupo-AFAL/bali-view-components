@@ -256,4 +256,117 @@ class BaliButtonComponentTest < ComponentTestCase
     render_inline(Bali::Button::Component.new(icon: "plus")) { "Label" }
     assert_text("Label")
   end
+
+  def test_href_submits_a_form_of_its_own_with_method_and_params
+    render_inline(Bali::Button::Component.new(name: "Confirm", href: "/verdicts", method: :patch,
+                                              params: { verdict: "confirmed" }, size: :sm, icon: "check"))
+
+    assert_selector("form.contents[action='/verdicts'][method='post']")
+    assert_selector("form input[type='hidden'][name='_method'][value='patch']", visible: :all)
+    assert_selector("form input[type='hidden'][name='verdict'][value='confirmed']", visible: :all)
+    assert_selector("form > button.btn.btn-sm[type='submit'] svg")
+    assert_selector("form > button", text: "Confirm")
+  end
+
+  def test_href_gives_the_button_its_aria_and_data
+    render_inline(Bali::Button::Component.new(name: "Confirm", href: "/verdicts", method: :delete,
+                                              aria: { pressed: true },
+                                              data: { turbo_confirm: "Sure?", bali_confirm_variant: "warning" }))
+
+    assert_selector("form input[name='_method'][value='delete']", visible: :all)
+    assert_selector("form > button[aria-pressed='true'][data-turbo-confirm='Sure?']" \
+                    "[data-bali-confirm-variant='warning']")
+  end
+
+  # A caller's class replaces `contents` rather than joining it: two display utilities on one
+  # element are settled by the compiled sheet's order, not by who wrote theirs.
+  def test_href_form_class_replaces_contents
+    render_inline(Bali::Button::Component.new(name: "Go", href: "/x", method: :post, form_class: "inline-block"))
+
+    assert_selector("form.inline-block:not(.contents)")
+  end
+
+  def test_href_needs_a_form_method
+    [ nil, :get ].each do |verb|
+      error = assert_raises(ArgumentError) { Bali::Button::Component.new(name: "x", href: "/x", method: verb) }
+      assert_match(/Bali::Link/, error.message)
+    end
+  end
+
+  def test_href_does_not_open_an_overlay
+    assert_raises(ArgumentError) do
+      Bali::Button::Component.new(name: "x", href: "/x", method: :post, modal: { id: "m", local: true })
+    end
+  end
+
+  # afal-apps submits an outer form this way (`_deletion_zone.html.erb`).
+  def test_without_href_form_stays_an_attribute_of_the_button
+    render_inline(Bali::Button::Component.new(name: "Delete", type: :submit, form: "meeting_deletion"))
+
+    assert_selector("button[type='submit'][form='meeting_deletion']")
+    assert_no_selector("form", visible: :all)
+  end
+
+  # `page` comes from `Capybara.HTML`, which empties every `<template>`; the fragment
+  # `render_inline` returns keeps the form inside it.
+  def test_in_form_renders_no_form_around_the_button
+    fragment = render_inline(Bali::Button::Component.new(name: "Back to automatic", href: "/health", method: :patch,
+                                                         params: { project: { clear: "1" } }, in_form: true))
+
+    assert_no_selector("form button", visible: :all)
+    button = page.find("button[type='submit'][data-controller='delete-link']" \
+                       "[data-action='delete-link#placeForm'][data-turbo='true']")
+    form = fragment.at_css("button > template[data-delete-link-target='template'] > form")
+    assert_equal button[:form], form[:id]
+    assert_equal "/health", form[:action]
+    assert form.at_css("input[name='_method'][value='patch']"), form.to_html
+    assert form.at_css("input[type='hidden'][name='project[clear]'][value='1']"), form.to_html
+  end
+
+  # afal-apps puts its confirm on the form (`minute/_redraft.html.erb`): `form:` is `button_to`'s.
+  def test_href_passes_form_options_to_the_form
+    render_inline(Bali::Button::Component.new(name: "Redraft", href: "/drafts", method: :post,
+                                              form: { data: { turbo_confirm: "Redraft?" } }))
+
+    assert_selector("form.contents[data-turbo-confirm='Redraft?'] > button[type='submit']")
+  end
+
+  def test_href_takes_the_form_class_from_form_too
+    render_inline(Bali::Button::Component.new(name: "Go", href: "/x", method: :post, form: { class: "my-form" }))
+
+    assert_selector("form.my-form:not(.contents) > button:not([form_class])")
+  end
+
+  # A record passed as a param is sent as its id by `button_to`; the `in_form:` shape sends the same.
+  def test_in_form_sends_params_as_button_to_does
+    person = Object.new
+    def person.to_param = "7"
+    fragment = render_inline(Bali::Button::Component.new(name: "Yes, it is Ana", href: "/voices", method: :post,
+                                                         params: { person_id: person }, in_form: true))
+
+    form = fragment.at_css("button > template[data-delete-link-target='template'] > form")
+    assert_equal "7", form.at_css("input[name='person_id']")&.[](:value), form.to_html
+  end
+
+  def test_in_form_keeps_the_form_options
+    fragment = render_inline(Bali::Button::Component.new(name: "Redraft", href: "/drafts", method: :post, in_form: true,
+                                                         form: { data: { turbo_confirm: "Redraft?" } }))
+
+    form = fragment.at_css("button > template[data-delete-link-target='template'] > form")
+    assert_equal "Redraft?", form["data-turbo-confirm"], form.to_html
+  end
+
+  def test_form_keywords_without_href_raise
+    [ { method: :post }, { params: { a: 1 } }, { in_form: true }, { form_class: "contents" } ].each do |keywords|
+      error = assert_raises(ArgumentError, keywords.inspect) { Bali::Button::Component.new(name: "x", **keywords) }
+      assert_match(/go with `href:`/, error.message)
+    end
+  end
+
+  # afal-apps `meetings/meetings/_line_people.html.erb`: one submit per person, sending its id.
+  def test_input_name_is_the_html_name_of_the_button
+    render_inline(Bali::Button::Component.new(name: "Ana García", input_name: "person_id", value: 7, type: :submit))
+
+    assert_selector("button[type='submit'][name='person_id'][value='7']", text: "Ana García")
+  end
 end
