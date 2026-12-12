@@ -398,8 +398,7 @@ export class DropdownController extends Controller {
   // `dropdown-close` behind, which outranks `:hover`, so closing one nobody had opened would
   // stop the pointer from opening it.
   handleOutsideClick = (event) => {
-    if (this.owns(event.target)) return
-    if (!this.isOpen) return
+    if (!this.isOpen || this.owns(event.target)) return
 
     this.close()
   }
