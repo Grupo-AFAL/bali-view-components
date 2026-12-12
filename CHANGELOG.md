@@ -94,6 +94,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`Progress`: el nombre accesible va en la `<progress>`, no en el `<div>` que la envuelve**
+  (#1728). `aria-label`, `aria-labelledby` y `aria-describedby` (también dentro de `aria: {}`)
+  llegaban al `<div>`, que no tiene rol, y nadie los anunciaba. Sin ninguno, la barra toma por
+  nombre el porcentaje visible; con `show_percentage: false` sigue sin nombre. `aria-hidden`, `id`,
+  `data` y `title` se quedan en el `<div>`. **Qué hacer:** nada; el `aria-label` que
+  gobierno-corporativo ya pasa en la ocupación de salas empieza a anunciarse. Una barra informativa
+  sin porcentaje visible necesita `"aria-label":`.
 - **`RecurrentEventRuleForm`: «En la fecha» terminaba la regla un mes después del día elegido**
   (#1641). El controlador tomaba el mes del campo (`AAAA-MM-DD`) como si empezara en 0, así que el
   `UNTIL` caía un mes tarde y cada vez que se editaba y se guardaba la regla se corría otro

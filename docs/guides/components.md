@@ -2541,8 +2541,16 @@ which is why hosts read it through the accessor instead of copying it.
 Progress bar indicator.
 
 ```erb
-<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary) %>
+<%= render Bali::Progress::Component.new(value: 75, max: 100, color: :primary,
+                                         "aria-label": "Coverage of Supplier One") %>
 ```
+
+`**options` land on the wrapping `<div>`, except the ARIA that names the bar: `aria-label`,
+`aria-labelledby` and `aria-describedby`, in either spelling (`"aria-label":` or
+`aria: { label: }`), go on the `<progress>` itself. With none of them, the bar is labelled by its
+visible percentage; with `show_percentage: false` as well it has no name, so give it one, or hide
+a purely decorative bar with `aria: { hidden: true }`, which stays on the wrapper and hides the
+percentage too.
 
 #### ImageGrid
 
