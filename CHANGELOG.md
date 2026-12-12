@@ -184,7 +184,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gobierno-corporativo y pos-bridge en v0.21.0; talento en v0.8.5; todas tienen el helper
   `acting_user`) agregan `acting_user_id: acting_user&.idp_id` en `shared/_feedback_widget`;
   identity no suplanta y no cambia. El token sólo informa: queda un seguimiento en afal-apps
-  (TDFlow), sin issue todavía, para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
+  (TDFlow, Grupo-AFAL/afal-apps#1519) para leer `act`, incluirlo en `TDFlow::EmbedToken.identity` y
   rechazar con él las escrituras del panel y el `POST …/badge/read`.
 - **`AppLayout`: `toast_position:` mueve el stack del flash, y `with_toasts` le agrega los toasts
   de una vista** (#1654, #1650). `toast_position:` toma las nueve posiciones de `ToastContainer`
