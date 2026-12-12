@@ -165,7 +165,10 @@ Everything else is a value: `enable-time`, `no-calendar` (time-only),
 `enable-seconds`, `time24hr` (one word — the value is `time24hr`, so the attribute is
 `data-datepicker-time24hr-value`), `mode` (`single`/`range`), `default-date` /
 `default-dates`, `min-date` / `max-date`, `min-time` / `max-time`,
-`disable-weekends`, `disabled-dates`, `alt-format`, `static`, `locale`.
+`disable-weekends`, `disabled-dates`, `alt-format`, `static`, `locale`. In `single`
+mode the date the field arrives with is shown even outside `min-date`/`max-date` or on a
+disabled day, so a record saved before today's minimum keeps its date on screen; a date
+the user picks or types is still held to them. A `range` still drops such a date.
 
 ```html
 <input type="text" data-controller="datepicker"
@@ -658,6 +661,11 @@ filter forms. Two actions, so a select and a search box can share one controller
 - `method` other than GET is also sent as `_method`, after every field, so it wins over
   the hidden `_method=patch` Rails writes in the form of a saved record. With `action`
   alone the form keeps its own method, `_method` included.
+- Anything but GET goes out as `formmethod="post"` carrying that `_method`, a form's own
+  `method="delete"` included: a browser reads any other `formmethod` as GET. Without
+  Turbo, a `form_with`'s own token covers only its own action and method, so a different
+  one is refused with a 422.
+- A GET leaves the form's CSRF token out of its URL.
 
 ```html
 <form action="/movies" data-controller="submit-on-change"
@@ -685,8 +693,9 @@ their rendered values are not the URL's:
 - a form holding a `data-turbo-permanent` control, which keeps the element across
   visits.
 
-A datepicker's date is not reset either: flatpickr turns its field into
-`type="hidden"`, which `reset()` leaves alone.
+A datepicker's date is reset as well: `reset()` leaves the `type="hidden"` field
+flatpickr makes alone, so the `datepicker` controller puts back the date it was
+rendered with when its form resets.
 
 If your app carries a local `auto_submit_controller.js`, this controller replaces
 it — see [Do you have a local copy?](#do-you-have-a-local-copy)

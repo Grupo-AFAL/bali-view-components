@@ -17,6 +17,13 @@ module Bali
       TYPE_REMOVED_MESSAGE = "Bali::Link::Component no longer accepts `type:`. " \
                              "Use `variant:` for the colour (`type:` was deprecated in v2.0)."
 
+      # A GET link sends nothing Turbo could hold for a question: `confirm:` was painted as a
+      # `confirm` attribute nobody reads, and the click went ahead.
+      CONFIRM_ON_GET_MESSAGE = "Bali::Link::Component takes no `confirm:` on a GET link. Ask before the " \
+                               "request that changes something: `confirm:` on Bali::DeleteLink or on a " \
+                               "Dropdown item with `method: :post`, `:patch`, `:put` or `:delete`, or " \
+                               "`form: { data: { turbo_confirm: } }` on Bali::Button with `method:`."
+
       attr_reader :name, :href
 
       # The slot and the `icon:` keyword are the same concept written two ways, and now
@@ -32,6 +39,8 @@ module Bali
       #   opens a modal already rendered on the page as it is — no fetch, and `id:` is
       #   mandatory (Bali::LocalOverlay). `{ size: }` composes with all three.
       # @param drawer [Boolean, Hash] Same contract as `modal:`, for the drawer.
+      # @param method [Symbol, nil] @deprecated other than `:get`; removed in Bali 4.0. Use
+      #   {Bali::Button::Component} with `href:` and `method:`.
       # rubocop:disable Metrics/ParameterLists
       def initialize(
         href:,
@@ -55,6 +64,7 @@ module Bali
       )
         # rubocop:enable Metrics/ParameterLists
         reject_type!(options)
+        reject_confirm_on_get!(options, method)
 
         @name = name
         @href = href
@@ -68,7 +78,7 @@ module Bali
         @active = active
         @active_path = active_path
         @match = match
-        @method = method
+        @method = deprecated_method(method, href)
         @disabled = disabled
         @plain = plain
         @modal = modal
@@ -106,7 +116,7 @@ module Bali
       def link_attributes
         attrs = @options.except(:class)
         attrs[:href] = @href unless @disabled
-        attrs[:disabled] = true if @disabled
+        disable(attrs) if @disabled
         attrs[:data] = build_data_attributes(attrs[:data])
         attrs[:"aria-label"] = @name if responsive_icon_only? && @name.present?
         attrs.compact
@@ -116,10 +126,38 @@ module Bali
 
       attr_reader :options
 
+      def deprecated_method(method, href)
+        if method.present? && method.to_s != "get"
+          Bali.deprecator.warn(
+            "Bali::Link::Component `method: :#{method}` (href: #{href}) is deprecated: without " \
+            "JavaScript the link sends a GET. Use Bali::Button::Component with `href:` and " \
+            "`method:` (and `in_form: true` inside another form). Removed in Bali 4.0."
+          )
+        end
+
+        method
+      end
+
+      # Without `href` an `<a>` has no role, so `role="link"` is what `aria-disabled` describes
+      # (Tabs::Trigger#disable). `disabled` is not an `<a>` attribute to the browser, but
+      # `a[disabled]` in `bali/general.css` is what greys out a Link without `variant:`, and
+      # host tests select it.
+      def disable(attrs)
+        attrs[:disabled] = true
+        attrs[:role] ||= "link"
+        attrs[:aria] = { disabled: true }.merge(attrs[:aria] || {})
+      end
+
       def reject_type!(options)
         return unless options.key?(:type)
 
         raise ArgumentError, TYPE_REMOVED_MESSAGE
+      end
+
+      # A blank one asks nothing, as on Dropdown::ButtonToItem, and is not painted either.
+      def reject_confirm_on_get!(options, method)
+        return unless method.nil? || method.to_sym == :get
+        raise ArgumentError, CONFIRM_ON_GET_MESSAGE if options.delete(:confirm).present?
       end
 
       def base_class

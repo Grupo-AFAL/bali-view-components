@@ -51,8 +51,9 @@ they change whenever it takes the v2→v3 migration. Zero in the dummy and zero 
 else: the apps the issue was opened for hand-rolled their menus precisely because v2's
 `with_item` rejected non-GET/DELETE verbs.
 
-Plain `Bali::Link::Component.new(method: :post)` outside a dropdown is untouched: it keeps
-emitting `data-turbo-method`.
+Plain `Bali::Link::Component.new(method: :post)` outside a dropdown was untouched in v3.1: it
+kept emitting `data-turbo-method`. Since then a non-GET `method:` on `Bali::Link` is deprecated
+and goes in 4.0; use `Bali::Button` with `href:` and `method:`.
 
 ## Tabs: `options` reach the `<a>` (#722)
 

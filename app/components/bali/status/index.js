@@ -95,10 +95,20 @@ export class StatusController extends Controller {
     const clampedLeft = Math.min(trigger.left, window.innerWidth - panelWidth - PANEL_MARGIN)
     const desiredLeft = Math.max(PANEL_MARGIN, clampedLeft)
 
-    // Open downward, or upward if there isn't room below.
-    const panelHeight = panel.offsetHeight
+    // Open downward, or upward if there isn't room below. Where it fits neither way it is cut
+    // to the room on its side and scrolls: its 20rem opened at top −194 in a 173px window.
+    // Measured again from its full height on every resize and scroll — its own included — which
+    // clamps `scrollTop`, so that is put back.
+    const { scrollTop } = panel
+    panel.style.maxHeight = ''
     const belowSpace = window.innerHeight - trigger.bottom
-    const desiredTop = belowSpace < panelHeight && trigger.top > belowSpace
+    const opensUp = belowSpace < panel.offsetHeight && trigger.top > belowSpace
+    const room = (opensUp ? trigger.top : belowSpace) - 2 * PANEL_MARGIN
+    if (panel.offsetHeight > room) panel.style.maxHeight = `${Math.max(room, 0)}px`
+    panel.scrollTop = scrollTop
+
+    const panelHeight = panel.offsetHeight
+    const desiredTop = opensUp
       ? trigger.top - panelHeight - PANEL_MARGIN
       : trigger.bottom + PANEL_MARGIN
 

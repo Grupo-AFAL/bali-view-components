@@ -5,6 +5,47 @@ es:
         reason: "Motivo"
         successor_id: "Sucesor"
         note: "Nota"
+  # Word for word rails-i18n 8.1's `es`: an engine's locales load after rails-i18n's, so in an app
+  # that has it these are the ones read. An app's own config/locales still load last and win.
+  datetime:
+    distance_in_words:
+      half_a_minute: "medio minuto"
+      less_than_x_seconds:
+        one: "menos de %{count} segundo"
+        other: "menos de %{count} segundos"
+      x_seconds:
+        one: "%{count} segundo"
+        other: "%{count} segundos"
+      less_than_x_minutes:
+        one: "menos de %{count} minuto"
+        other: "menos de %{count} minutos"
+      x_minutes:
+        one: "%{count} minuto"
+        other: "%{count} minutos"
+      about_x_hours:
+        one: "alrededor de %{count} hora"
+        other: "alrededor de %{count} horas"
+      x_days:
+        one: "%{count} día"
+        other: "%{count} días"
+      about_x_months:
+        one: "alrededor de %{count} mes"
+        other: "alrededor de %{count} meses"
+      x_months:
+        one: "%{count} mes"
+        other: "%{count} meses"
+      about_x_years:
+        one: "alrededor de %{count} año"
+        other: "alrededor de %{count} años"
+      over_x_years:
+        one: "más de %{count} año"
+        other: "más de %{count} años"
+      almost_x_years:
+        one: "casi %{count} año"
+        other: "casi %{count} años"
+      x_years:
+        one: "%{count} año"
+        other: "%{count} años"
   bali_view:
     filters:
       close_panel: "Cerrar filtros"
@@ -22,7 +63,7 @@ es:
       add_group: "Agregar grupo de filtros"
       clear_all: "Limpiar todo"
       apply: "Aplicar"
-      apply_filters: "Aplicar Filtros"
+      apply_filters: "Aplicar filtros"
       reset: "Restablecer"
       clear_search: "Limpiar búsqueda"
       submit_search: "Buscar"
@@ -38,6 +79,7 @@ es:
         and: "Y"
         or: "O"
       host_condition_and_only: "Esta página aplica por su cuenta una de estas condiciones, así que se combinan con «Y»."
+      between_and_only: "Una condición «entre» es un solo rango, así que su grupo se combina con «Y»."
       combinator_toggle: "Combinar condiciones con"
 
       # Accessible names of a condition's controls (no visible caption)
@@ -355,8 +397,8 @@ es:
       blank: "—"
       ago: "hace %{time}"
     table:
-      no_records: Sin Registros
-      no_results: Sin Resultados
+      no_records: Sin registros
+      no_results: Sin resultados
       group_count: "%{group} (%{count})"
       group_partial: "mostrando %{shown}"
       ungrouped: Sin agrupar
@@ -384,7 +426,7 @@ es:
         button_label: Más opciones
       column_selector:
         button_label: Columnas
-        menu_title: Mostrar/Ocultar Columnas
+        menu_title: Mostrar/ocultar columnas
       saved_views:
         button_label: Vistas
         suggested_title: Sugeridas
@@ -1301,7 +1343,7 @@ es:
       # Paneles
       contents: "Contenido"
       comments: "Comentarios"
-      version_history: "Historial de Versiones"
+      version_history: "Historial de versiones"
 
       # Aviso de vista previa de versión
       previewing: "Vista previa de"
@@ -1347,6 +1389,7 @@ es:
       upload_not_configured: "La carga de archivos no está configurada"
       upload_too_large: "El archivo es demasiado grande (%{size} MB). El máximo permitido es %{max} MB."
       upload_failed: "Error al subir el archivo (%{status})"
+      upload_failed_without_status: "Error al subir el archivo"
       # Se muestra en un hilo de comentarios cuando un id de usuario no resuelve
       # a ningún nombre.
       user_fallback: "Usuario %{id}"
@@ -1429,6 +1472,9 @@ es:
       save_failed: "No se pudo guardar el movimiento"
     stepper:
       navigation: "Pasos"
+      states:
+        done: "Completado"
+        pending: "Pendiente"
     tabs:
       navigation: "Navegación de secciones"
       load_failed: "No se pudo cargar el contenido"
@@ -1474,6 +1520,7 @@ es:
         skipped: "Omitido"
         current: "En curso"
       rail_label: "Pasos del flujo"
+      progress_label: "Pasos resueltos"
     split_view:
       close: "Cerrar"
       back: "Volver"

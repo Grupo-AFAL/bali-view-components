@@ -83,6 +83,40 @@ describe('HoverCard', () => {
 
       card().should('be.visible')
     })
+
+    // WCAG 1.4.13: content that hover or focus brings up can be dismissed without moving
+    // either.
+    it('closes on Escape and leaves the focus on its trigger', () => {
+      trigger().find('button').focus()
+      card().should('be.visible')
+
+      cy.then(() => pressKey('Escape'))
+
+      card().should('not.exist')
+      cy.focused().should('contain.text', 'Hover me!')
+    })
+
+    it('closes on Escape under the pointer, with the focus elsewhere', () => {
+      trigger().trigger('mouseenter')
+      card().should('be.visible')
+      cy.focused().should('not.exist')
+
+      cy.then(() => pressKey('Escape'))
+
+      card().should('not.exist')
+      cy.focused().should('not.exist')
+    })
+
+    // tippy wrote `aria-expanded` on the slot's `<div>`, which has no role, and wrapped the card
+    // in `role="tooltip"`; a card that only hover opens is no disclosure.
+    it('leaves aria-expanded off and gives the card no tooltip role', () => {
+      trigger().find('button').focus()
+      card().should('be.visible')
+
+      trigger().should('not.have.attr', 'aria-expanded')
+      trigger().find('button').should('not.have.attr', 'aria-expanded')
+      card().find('.tippy-box').should('have.attr', 'role', 'presentation')
+    })
   })
 
   describe('with remote content', () => {
@@ -334,6 +368,17 @@ describe('HoverCard', () => {
       visibleCards().should('have.length', 1).and('contain.text', 'Monday')
     })
 
+    it('says on the button, not on the slot, whether its card is open', () => {
+      triggerButton('Monday').should('have.attr', 'aria-expanded', 'false')
+
+      openFromKeyboard('Monday')
+      triggerButton('Monday').should('have.attr', 'aria-expanded', 'true')
+      trigger().first().should('not.have.attr', 'aria-expanded')
+
+      cy.then(() => pressKey('Escape'))
+      triggerButton('Monday').should('have.attr', 'aria-expanded', 'false')
+    })
+
     it('leaves the focus on the trigger when a pointer opens the card', () => {
       triggerButton('Monday').then(click)
 
@@ -358,6 +403,27 @@ describe('HoverCard', () => {
       cy.then(() => pressKey('Tab', { shift: true }))
 
       cy.focused().should('contain.text', 'Monday review')
+      visibleCards().should('not.exist')
+    })
+
+    // utils/focusable.js counted neither a `summary` nor a `contenteditable`: a card that opened
+    // with one first left the focus on its trigger, and Tab past one last went on from the end
+    // of <body>. A control the browser skips — disabled, or `tabindex="-1"` — is no first stop.
+    it('walks a card whose controls are a summary and an editable region', () => {
+      triggerButton('Monday').parents('[data-hovercard-target="trigger"]').then(($t) => {
+        $t[0]._tippy.setContent(
+          '<fieldset disabled><button>Off</button></fieldset><a href="#" tabindex="-1">Skipped</a>' +
+          '<details><summary>Monday notes</summary><p>Agenda</p></details><div contenteditable="true">Draft</div>'
+        )
+      })
+      openFromKeyboard('Monday')
+      cy.focused().should('have.prop', 'localName', 'summary')
+
+      cy.then(() => pressKey('Tab'))
+      cy.focused().should('have.attr', 'contenteditable', 'true')
+
+      cy.then(() => pressKey('Tab'))
+      cy.focused().should('contain.text', 'Tuesday review')
       visibleCards().should('not.exist')
     })
 
@@ -419,6 +485,85 @@ describe('HoverCard', () => {
       cy.then(() => pressKey('Escape'))
 
       cy.get(dialog).should(isModal(false))
+    })
+  })
+
+  describe('opened by hover inside a modal', () => {
+    const dialog = '#hover-card-modal'
+    const isModal = expected => $dialog => expect($dialog[0].matches(':modal'), ':modal').to.equal(expected)
+
+    beforeEach(() => {
+      cy.visit('/bali/hover_card/in_modal?open_on_click=false')
+      trigger().should($t => expect($t[0]._tippy, 'tippy mounted').to.exist)
+      cy.window().then((win) => {
+        win.document.dispatchEvent(new win.CustomEvent('bali:modal:open', { detail: { id: 'hover-card-modal', options: {} } }))
+      })
+      cy.get(dialog).should(isModal(true))
+    })
+
+    it('closes only the card on the first Escape from its trigger and the modal on the second', () => {
+      cy.get(`${dialog} [data-hovercard-target="trigger"] button`).focus()
+      cy.get('.tippy-box[data-state="visible"]').should('have.length', 1)
+
+      cy.then(() => pressKey('Escape'))
+
+      cy.get('.tippy-box[data-state="visible"]').should('not.exist')
+      cy.get(dialog).should(isModal(true))
+      cy.focused().should('contain.text', 'Monday review')
+
+      cy.then(() => pressKey('Escape'))
+
+      cy.get(dialog).should(isModal(false))
+    })
+  })
+
+  // It connects while the modal is closed and its button is not laid out yet.
+  it('opened by click inside a modal, says it is collapsed before the first click', () => {
+    cy.visit('/bali/hover_card/in_modal?open_on_click=true')
+    trigger().should($t => expect($t[0]._tippy, 'tippy mounted').to.exist)
+    cy.window().then((win) => {
+      win.document.dispatchEvent(new win.CustomEvent('bali:modal:open', { detail: { id: 'hover-card-modal', options: {} } }))
+    })
+
+    cy.get('#hover-card-modal [data-hovercard-target="trigger"] button')
+      .should('be.visible')
+      .and('have.attr', 'aria-expanded', 'false')
+  })
+
+  // A refresh morphs `<body>`, whose server copy has no popper and no `aria-expanded` on the button.
+  describe('opened by click, through a refresh by morph', () => {
+    const opener = '[data-hovercard-target="trigger"] button'
+    const refresh = () => cy.window().then((win) => {
+      win.__morphs = 0
+      win.document.addEventListener('turbo:morph', () => { win.__morphs += 1 })
+      win.Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>')
+    }).its('__morphs').should('eq', 1)
+
+    beforeEach(() => {
+      cy.intercept({ method: 'GET', pathname: '/lookbook/preview/bali/hover_card/opened_by_click' }, (req) => {
+        req.continue((res) => {
+          res.body = res.body.replace('<head>', '<head><meta name="turbo-refresh-method" content="morph">')
+        })
+      })
+      cy.visit('/bali/hover_card/opened_by_click')
+      mounted()
+    })
+
+    it('keeps the open card, and says so on its button and its element', () => {
+      cy.get(opener).first().click()
+      card().should('be.visible')
+
+      refresh()
+
+      card().should('be.visible')
+      cy.get(opener).first().should('have.attr', 'aria-expanded', 'true')
+      cy.get('[data-controller~="hovercard"]').first().should('have.class', 'is-active')
+    })
+
+    it('keeps saying the closed card is collapsed', () => {
+      refresh()
+
+      cy.get(opener).first().should('have.attr', 'aria-expanded', 'false')
     })
   })
 

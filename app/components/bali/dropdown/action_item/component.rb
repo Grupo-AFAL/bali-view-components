@@ -20,6 +20,8 @@ module Bali
         # contract as Bali::Button, and for the same reason: no href, nothing to fetch.
         def initialize(name: nil, icon: nil, authorized: true, modal: false, drawer: false,
                        **options)
+          raise ArgumentError, Dropdown::Component::CONFIRM_ON_BUTTON_MESSAGE if options.delete(:confirm).present?
+
           @name = name
           @icon = icon
           @authorized = authorized

@@ -336,13 +336,11 @@ export class ConditionController extends Controller {
     if (this.rendersValueless()) return true
 
     if (this.rendersRange()) {
-      // `between` needs both ends. Half a range is a different filter, not a narrower
-      // one, so it does not travel and the row says it is unfinished.
-      return (
-        !!this.rangeStartTarget.value &&
-        this.hasRangeEndTarget &&
-        !!this.rangeEndTarget.value
-      )
+      // Either end: half a `between` travels as that end alone, `_gteq` or `_lteq`, which the
+      // server applies and draws back with that end's own operator (Operators.predicates_for,
+      // Condition::Component#operators_for_current_type). Dropped here, it filtered nothing and
+      // the row vanished with the reload.
+      return !!this.rangeStartTarget.value || (this.hasRangeEndTarget && !!this.rangeEndTarget.value)
     }
 
     return this.selectedValues().length > 0
@@ -364,11 +362,13 @@ export class ConditionController extends Controller {
    * locale's rangeSeparator, but we need separate _gteq and _lteq params for Ransack.
    */
   syncRangeDates (event) {
-    const input = event.target
-    // Get the Flatpickr instance to access selectedDates
-    const flatpickr = input._flatpickr
+    const flatpickr = event.target._flatpickr
 
-    if (flatpickr && flatpickr.selectedDates.length === 2) {
+    // The hidden pair holds the picker's two dates, or nothing. A lone first click is the one
+    // change that leaves a single date, and flatpickr throws it away when it closes
+    // (`clear(false)`, no change event): kept until a second date, the pair the server painted
+    // travelled under an empty row.
+    if (flatpickr && this.hasRangeStartTarget && this.hasRangeEndTarget) {
       // Bare dates: Bali::FilterForm::WholeDayCasting::BARE_DATE reads the top end as the end
       // of that day. Change both.
       const formatDate = (date) => {
@@ -377,16 +377,10 @@ export class ConditionController extends Controller {
         const day = String(date.getDate()).padStart(2, '0')
         return `${year}-${month}-${day}`
       }
+      const [start, end] = flatpickr.selectedDates.length === 2 ? flatpickr.selectedDates.map(formatDate) : ['', '']
 
-      const startDate = formatDate(flatpickr.selectedDates[0])
-      const endDate = formatDate(flatpickr.selectedDates[1])
-
-      if (this.hasRangeStartTarget) {
-        this.rangeStartTarget.value = startDate
-      }
-      if (this.hasRangeEndTarget) {
-        this.rangeEndTarget.value = endDate
-      }
+      this.rangeStartTarget.value = start
+      this.rangeEndTarget.value = end
     }
 
     // The capture-phase watcher already ran for this same event, before this action, so
@@ -634,7 +628,7 @@ export class ConditionController extends Controller {
   }
 
   // "Between" over numbers: the two inputs condition/component.html.erb draws, attribute for
-  // attribute: change both. They are the range targets, so hasValue asks for both ends.
+  // attribute: change both. They are the range targets hasValue reads.
   buildNumberRangeInput (rangeFieldNames) {
     const placeholder = this.escapeHtml(this.t.placeholders.number)
     const { from, to } = this.t.range_aria_labels

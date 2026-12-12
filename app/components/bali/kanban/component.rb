@@ -23,13 +23,13 @@ module Bali
       # the fold. It is a guess about the host's layout, which is why the offset
       # is a CSS variable — override `--bali-kanban-offset` on any ancestor —
       # and why `height:` is opt-in rather than a default.
-      VIEWPORT_HEIGHT_CLASS = "h-[calc(100vh-var(--bali-kanban-offset,17rem))]"
+      VIEWPORT_HEIGHT_CLASS = "h-[calc(100dvh-var(--bali-kanban-offset,17rem))]"
 
       # What `:full` keeps of `:viewport` below `lg`: the cap an app has today on a phone, where
       # the flex chain index.css builds from `lg` up does not apply. A constant of its own and
       # not the one above with a prefix, because Tailwind generates only the classes it reads
       # whole in the source, in Bali's build and in the host apps'.
-      FULL_HEIGHT_CLASS = "max-lg:h-[calc(100vh-var(--bali-kanban-offset,17rem))]"
+      FULL_HEIGHT_CLASS = "max-lg:h-[calc(100dvh-var(--bali-kanban-offset,17rem))]"
 
       # The id of the hidden sentence that tells a screen-reader user how the arrows move a card.
       # A card rendered on its own (a turbo-stream `append`) takes it as `keyboard_hint_id:`.

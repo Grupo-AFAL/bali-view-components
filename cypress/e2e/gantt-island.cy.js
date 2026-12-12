@@ -112,13 +112,15 @@ describe('Gantt island', () => {
       // button in the columns dropdown.
       cy.get('[role="group"][aria-label="Zoom"]').contains('button', 'Week').click()
       cy.location('search').should('include', 'gantt_zoom=week')
+      // Turbo's own copy of the address is the next visit's Referer.
+      cy.window().its('Turbo.session.history.location.search').should('include', 'gantt_zoom=week')
       // day = 24 px/day vs week = 8: the same bar shrinks 3x.
       cy.get('.react-flow__node').first().should(($after) => {
         expect(widthOf($after)).to.be.lessThan(dayWidth / 2)
       })
     })
 
-    // replaceState, not navigation: the island stays mounted (1 instance).
+    // A replaced address, not a navigation: the island stays mounted (1 instance).
     cy.window().should((win) => expect(instances(win)).to.have.length(1))
   })
 

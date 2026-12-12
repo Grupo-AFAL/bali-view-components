@@ -28,31 +28,30 @@ function showUploadError (message, container) {
 
 // English is what a host gets when it wires this controller up by hand instead
 // of rendering the component; through the component, Rails always supplies these.
-// Only the three strings that reach the DOM are here -- the one that merely
-// `throws` is a developer signal and stays in English on purpose.
 const FALLBACKS = {
   upload_not_configured: 'File uploads are not configured',
   upload_too_large: 'File is too large (%{size} MB). Maximum allowed is %{max} MB.',
-  upload_failed: 'Upload failed (%{status})'
+  upload_failed: 'Upload failed (%{status})',
+  upload_failed_without_status: 'Upload failed'
 }
+
+const usableUrl = (url) => typeof url === 'string' && (url.startsWith('/') || /^https?:\/\//i.test(url))
 
 export function useFileUpload (uploadUrl, container = null, translations = {}) {
   return useCallback(async (file) => {
     const t = (key, values = {}) => interpolate(translations[key] ?? FALLBACKS[key], values)
-
-    if (!uploadUrl) {
-      const message = t('upload_not_configured')
+    const fail = (message) => {
       showUploadError(message, container)
-      throw new Error(message)
+      return new Error(message)
     }
 
+    if (!uploadUrl) throw fail(t('upload_not_configured'))
+
     if (file.size > MAX_UPLOAD_SIZE) {
-      const message = t('upload_too_large', {
+      throw fail(t('upload_too_large', {
         size: (file.size / (1024 * 1024)).toFixed(1),
         max: Math.round(MAX_UPLOAD_SIZE / (1024 * 1024))
-      })
-      showUploadError(message, container)
-      throw new Error(message)
+      }))
     }
 
     const formData = new FormData()
@@ -64,11 +63,16 @@ export function useFileUpload (uploadUrl, container = null, translations = {}) {
     // reaches the toast below.
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
 
-    const response = await fetch(uploadUrl, {
-      method: 'POST',
-      body: formData,
-      headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
-    })
+    let response
+    try {
+      response = await fetch(uploadUrl, {
+        method: 'POST',
+        body: formData,
+        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
+      })
+    } catch {
+      throw fail(t('upload_failed_without_status'))
+    }
 
     if (!response.ok) {
       let message = t('upload_failed', { status: response.status })
@@ -76,14 +80,14 @@ export function useFileUpload (uploadUrl, container = null, translations = {}) {
         const err = await response.json()
         if (err.error) message = err.error
       } catch { /* response wasn't JSON, use default */ }
-      showUploadError(message, container)
-      throw new Error(message)
+      throw fail(message)
     }
 
-    const data = await response.json()
-    if (data.url && (data.url.startsWith('/') || /^https?:\/\//i.test(data.url))) {
-      return data.url
-    }
-    throw new Error('Invalid URL returned from upload endpoint')
+    // A 2xx is no upload without a URL to show: a login page answered in place of the endpoint,
+    // or a body with no `url`, said nothing either.
+    const data = await response.json().catch(() => null)
+    if (usableUrl(data?.url)) return data.url
+
+    throw fail(t('upload_failed_without_status'))
   }, [uploadUrl, container, translations])
 }

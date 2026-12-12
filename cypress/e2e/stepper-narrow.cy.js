@@ -2,6 +2,22 @@
 // spilled out of its column and the strip's `overflow: auto hidden` cut it (#1657). The block at
 // the end of bali/utilities.css lets that column widen, and redraws the line so it still joins
 // the circles once the columns differ.
+// The text a step paints. Its state (`Completed`, `Pending`) is `sr-only`: a 1px box whose text
+// is laid out past it but never drawn, and a Range over the whole step counts that text too.
+function paintedText (step) {
+  const range = step.ownerDocument.createRange()
+  const walker = step.ownerDocument.createTreeWalker(step, step.ownerDocument.defaultView.NodeFilter.SHOW_TEXT)
+  const rects = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement.closest('.sr-only') || !node.textContent.trim()) continue
+    range.selectNodeContents(node)
+    rects.push(...range.getClientRects())
+  }
+  // Math.min of nothing is Infinity, which every comparison below lets through.
+  expect(rects, `painted text of ${step.textContent.trim()}`).to.have.length.above(0)
+  return { left: Math.min(...rects.map(r => r.left)), right: Math.max(...rects.map(r => r.right)) }
+}
+
 describe('Stepper in a narrow strip', () => {
   beforeEach(() => {
     cy.visit('/bali/stepper/narrow')
@@ -11,9 +27,7 @@ describe('Stepper in a narrow strip', () => {
     cy.get('#narrow-stepper li.step').should(($steps) => {
       const outside = [...$steps].filter((step) => {
         // The text, not the box: `scrollWidth` rounds away a cut under a pixel.
-        const range = step.ownerDocument.createRange()
-        range.selectNodeContents(step)
-        const text = range.getBoundingClientRect()
+        const text = paintedText(step)
         const box = step.getBoundingClientRect()
         return text.left < box.left - 0.5 || text.right > box.right + 0.5
       })
@@ -97,16 +111,25 @@ describe('Stepper in a narrow strip', () => {
     })
   })
 
+  // A step's state is `sr-only`, absolutely positioned: unless its step is positioned, its
+  // containing block is outside the strip, so it escaped the strip's clip and widened the page.
+  it("keeps each step's state inside a strip that scrolls", () => {
+    cy.viewport(360, 660)
+    cy.get('#narrow-stepper-scrolls ul.steps').should(($strip) => {
+      expect($strip[0].scrollWidth, 'the strip scrolls').to.be.greaterThan($strip[0].clientWidth)
+      expect($strip.find('.sr-only'), 'steps that say their state').to.have.length(7)
+    })
+    cy.document().should((doc) => {
+      expect(doc.documentElement.scrollWidth, 'page width').to.be.at.most(doc.documentElement.clientWidth)
+    })
+  })
+
   // Without daisyUI's 4rem a stepper that is not full width sizes every column to its widest
   // label, so «Step 1»…«Step 4» touched: the padding is what keeps them apart now.
   it('keeps short labels apart in a stepper that is not full width', () => {
     cy.visit('/bali/stepper/colors')
     cy.get('ul.steps').each(($strip) => {
-      const texts = [...$strip[0].children].map((step) => {
-        const range = step.ownerDocument.createRange()
-        range.selectNodeContents(step)
-        return range.getBoundingClientRect()
-      })
+      const texts = [...$strip[0].children].map(paintedText)
       const gaps = texts.slice(1).map((text, index) => text.left - texts[index].right)
 
       expect(Math.min(...gaps), 'space between neighbouring labels').to.be.at.least(4)

@@ -56,6 +56,8 @@ module Rrule
         add plural?(count_option) ? "times" : "time"
       end
 
+      # A date alone, `UNTIL=20270630`, is that day: ruby-rrule `Time.parse`s it at local midnight.
+      # The form's recurrent_event_rule_form/index.js shows the same day in any browser zone.
       if until_option
         add "until #{MONTH_NAMES[until_option.month - 1]} #{until_option.day}, " \
             "#{until_option.year}"

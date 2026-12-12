@@ -44,6 +44,13 @@ module Bali
         bottom_end: "direction: :bottom, align: :end"
       }.freeze
 
+      # A JS action sends no request Turbo could hold for a question, so the key was painted as
+      # a `confirm` attribute nobody reads and the click went ahead. A GET item is a Bali::Link,
+      # which refuses it itself.
+      CONFIRM_ON_BUTTON_MESSAGE = "Bali::Dropdown asks `confirm:` only on an item that sends " \
+                                  "`method: :post`, `:patch`, `:put` or `:delete`. A `tag: :button` " \
+                                  "item runs a JavaScript action: ask in that action instead."
+
       WIDE_REMOVED_MESSAGE = "Bali::Dropdown::Component no longer accepts `wide:`. " \
                              "`wide: true` is `width: :xl` (w-80) and `wide: false` is the " \
                              "default `width: :md` (w-52)."

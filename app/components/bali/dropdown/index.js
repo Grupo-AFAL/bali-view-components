@@ -3,12 +3,23 @@ import zIndexFor from '../../../assets/javascripts/bali/utils/z-index.js'
 import { topLayerHost } from '../../../assets/javascripts/bali/utils/top-layer.js'
 import { optionalPeer } from '../../../assets/javascripts/bali/utils/optional-peer.js'
 import { PORTALED_POPUPS } from '../../../assets/javascripts/bali/utils/portaled-popups.js'
+import { focusableIn } from '../../../assets/javascripts/bali/utils/focusable.js'
 
 // tippy's own `preventOverflow` padding, so both modes stop the same distance from the edge.
 const VIEWPORT_PADDING = 5
 
 // The open state of the CSS mode lives in these two classes on the wrapper — see `close()`.
 const MARKS = ['dropdown-open', 'dropdown-close']
+
+// How a press ends when it ends in no `click`: a touch that scrolls, a right and a middle click.
+const PRESS_ENDS = ['click', 'pointercancel', 'contextmenu', 'auxclick']
+
+// A group of radios is one tab stop: the browser enters it at its checked radio and leaves it
+// from any of them, so a control at either end of the panel stands for its whole group.
+const sameStop = (node, control) => node === control || (
+  node.type === 'radio' && control?.type === 'radio' && node.name !== '' &&
+  node.name === control.name && node.form === control.form
+)
 
 export class DropdownController extends Controller {
   static targets = ['trigger', 'menu']
@@ -30,6 +41,10 @@ export class DropdownController extends Controller {
 
     if (this.closeOnClickValue) {
       document.addEventListener('click', this.handleOutsideClick)
+    } else {
+      document.addEventListener('focusout', this.handlePopupFocusOut)
+      document.addEventListener('pointerdown', this.rememberPress, true)
+      for (const end of PRESS_ENDS) document.addEventListener(end, this.forgetPress, true)
     }
     this.listenOn(this.element)
     this.element.addEventListener('turbo:before-morph-element', this.rememberMarks)
@@ -50,6 +65,10 @@ export class DropdownController extends Controller {
   disconnect () {
     if (this.closeOnClickValue) {
       document.removeEventListener('click', this.handleOutsideClick)
+    } else {
+      document.removeEventListener('focusout', this.handlePopupFocusOut)
+      document.removeEventListener('pointerdown', this.rememberPress, true)
+      for (const end of PRESS_ENDS) document.removeEventListener(end, this.forgetPress, true)
     }
     this.stopListeningOn(this.element)
     if (this.menu) this.stopListeningOn(this.menu)
@@ -58,12 +77,14 @@ export class DropdownController extends Controller {
     this.element.removeEventListener('turbo:morph-element', this.restoreAfterMorph)
     this.element.removeEventListener('mousedown', this.holdTriggerFocus)
     this.element.removeEventListener('click', this.handleTriggerClick, true)
+    document.removeEventListener('turbo:before-render', this.keepOpenPanelOutOfMorph)
 
     // destroy() leaves the menu inside the popper it is about to throw away, so put it
     // back where the server rendered it. Without this, a Turbo Frame re-render that
     // disconnects and reconnects the controller comes back with no panel at all.
     if (this.tippy) {
-      const menu = this.menu
+      const menu = this.servedPanel ?? this.menu
+      this.servedPanel = null
       this.tippy.destroy()
       if (menu && !this.element.contains(menu)) {
         menu.classList.add('dropdown-content')
@@ -123,8 +144,26 @@ export class DropdownController extends Controller {
       onHide: this.onPopoverHide
     })
 
+    // A refresh morphs `<body>`, and the server's page has no popper in it: the open menu went
+    // with it, leaving `dropdown-open` and `aria-expanded="true"` over nothing. Turbo's morph
+    // neither removes nor morphs a permanent node, and the popper carries the `id` Turbo also
+    // asks of one. A closed popper is not in the page to remove.
+    this.tippy.popper.setAttribute('data-turbo-permanent', '')
+    document.addEventListener('turbo:before-render', this.keepOpenPanelOutOfMorph)
     this.element.addEventListener('mousedown', this.holdTriggerFocus)
     if (this.openOnMount) this.open()
+  }
+
+  // `data-turbo-permanent` is not enough when the open panel has controls with an `id`: a refresh
+  // matches ids across all of `<body>`, pulled them into the server's copy of the panel, and
+  // dropped the popper they left through Idiomorph's pantry, which asks no node whether it is
+  // permanent (Turbo 8.0.23). With that copy out of the page to come, the ids match nothing.
+  keepOpenPanelOutOfMorph = ({ detail }) => {
+    if (detail.renderMethod !== 'morph' || !this.tippy?.state.isVisible) return
+
+    for (const { id } of [this.menu, ...this.menu.querySelectorAll('[id]')]) {
+      if (id) detail.newBody.querySelector(`#${window.CSS.escape(id)}`)?.closest('[data-dropdown-target="menu"]')?.remove()
+    }
   }
 
   // daisyUI's CSS dropdown opens from `:focus-within`, so Tab alone unfolded the menu and the
@@ -182,6 +221,7 @@ export class DropdownController extends Controller {
   }
 
   onPopoverShow = () => {
+    this.adoptServedPanel()
     this.element.classList.add('dropdown-open')
     this.syncExpanded()
   }
@@ -222,13 +262,15 @@ export class DropdownController extends Controller {
     this.marks = MARKS.filter((mark) => this.element.classList.contains(mark))
   }
 
-  // Not in popover mode: the morph puts a second panel in the wrapper, where tippy took the
-  // first from, and `dropdown-open` would keep that one on screen too.
-  //
   // A morph that replaces the focused item leaves the focus on `<body>`, where Escape no longer
   // reaches this menu: that is the focus leaving, and it closes like it.
   restoreAfterMorph = (event) => {
-    if (this.tippy || event.target !== this.element || !this.marks) return
+    if (event.target !== this.element) return
+    if (this.tippy) {
+      this.restorePopoverAfterMorph()
+      return
+    }
+    if (!this.marks) return
 
     MARKS.forEach((mark) => this.element.classList.toggle(mark, this.marks.includes(mark)))
     this.marks = null
@@ -240,11 +282,67 @@ export class DropdownController extends Controller {
     if (this.isOpen) this.keepInViewport()
   }
 
+  // In popover mode the morph puts the server's panel back in the wrapper, where tippy took the
+  // first from: shown by `:focus-within` beside the popper, with `aria-expanded="false"`, and
+  // with a closed menu the copy came up on the next focus of the trigger. The server's panel
+  // waits out of the page for the next show, the last one served winning: an open menu keeps its
+  // own, and the focus in it, until then. On show and not on hidden, because a show can cancel
+  // the fade-out, and hidden never comes.
+  restorePopoverAfterMorph () {
+    this.marks = null
+    if (this.hasMenuTarget) {
+      this.servedPanel = this.menuTarget
+      this.servedPanel.remove()
+    }
+    this.element.classList.toggle('dropdown-open', this.tippy.state.isVisible)
+    this.syncExpanded()
+  }
+
+  adoptServedPanel () {
+    const panel = this.servedPanel
+    if (!panel) return
+
+    this.servedPanel = null
+    this.stopListeningOn(this.menu)
+    this.menu.removeEventListener('click', this.closeOnItem)
+    panel.classList.remove('dropdown-content')
+    this.menu = panel
+    this.listenOn(panel)
+    panel.addEventListener('click', this.closeOnItem)
+    this.tippy.setContent(panel)
+  }
+
   handleFocusOut = (event) => {
     // Focus can jump BETWEEN children (from the trigger to an item): that is not closing.
     if (event.relatedTarget && this.owns(event.relatedTarget)) return
 
     this.letGo()
+  }
+
+  // A portaled popup counts as this dropdown's own (`owns`), but it hangs outside the wrapper and
+  // the menu, where `handleFocusOut` does not listen: with the focus in SlimSelect's search box
+  // and `close_on_click: false`, a click outside left the panel open, out of Escape's reach.
+  //
+  // A press on one of SlimSelect's options, which take no focus, sends the focus to <body> just
+  // as a press outside does (measured: `relatedTarget` null for both); where it landed tells
+  // them apart. With neither, the window lost the focus (Alt+Tab) and the panel stays.
+  //
+  // The press is forgotten on the click that ends it, not on a timer: a touch moves the focus
+  // only when the finger lifts, 400 ms after `pointerdown` for a 400 ms tap, and before `click`.
+  // A touch that scrolls ends in `pointercancel` and no click (PRESS_ENDS); a mouse drag still
+  // clicks.
+  handlePopupFocusOut = (event) => {
+    if (!event.target.closest?.(PORTALED_POPUPS)) return
+    const landed = event.relatedTarget ?? this.pressed
+    if (landed && !this.owns(landed) && this.isOpen) this.letGo()
+  }
+
+  rememberPress = (event) => {
+    this.pressed = event.target
+  }
+
+  forgetPress = () => {
+    this.pressed = null
   }
 
   letGo () {
@@ -390,12 +488,41 @@ export class DropdownController extends Controller {
         // trigger: Tab from its last item left the document and Shift+Tab from its first
         // landed on whatever comes before it there. From the trigger, the browser's own Tab
         // carries on in the trigger's place.
-        if (this.tippy && this.menu.contains(event.target)) {
-          this.close()
-          this.triggerTarget.focus()
+        if (!this.tippy) break
+        if (this.menu.getAttribute('role') !== 'menu') {
+          this.tabThroughPanel(event)
+        } else if (this.menu.contains(event.target)) {
+          this.tabOut()
         }
         break
     }
+  }
+
+  // A panel of controls (`menu: false`) is no menu, where Tab leaves: Tab walks it as if it sat
+  // right after its trigger, which is where the CSS mode has it. Closing on any Tab, a form in
+  // the panel could not be filled from the keyboard, and Tab from the trigger went past it.
+  tabThroughPanel (event) {
+    const controls = focusableIn(this.menu)
+    const [first, last] = [controls[0], controls.at(-1)]
+
+    if (event.target === this.triggerTarget) {
+      if (event.shiftKey || !this.isOpen || controls.length === 0) return
+      event.preventDefault()
+      ;(controls.find((control) => control.checked && sameStop(control, first)) ?? first).focus()
+    } else if (event.shiftKey && (event.target === this.menu || sameStop(event.target, first))) {
+      event.preventDefault()
+      this.triggerTarget.focus()
+    } else if (!event.shiftKey && sameStop(event.target, last)) {
+      this.tabOut()
+    }
+  }
+
+  // `unmount()` and not the fade: the box stays `visibility: visible` until the fade ends, and
+  // the browser's Tab from the trigger walked into the closing panel wherever it is the next
+  // stop — a panel ends `<body>` — and on to `<body>` when it hid. Measured in Chromium.
+  tabOut () {
+    this.tippy.unmount()
+    this.triggerTarget.focus()
   }
 
   get triggerFocused () {

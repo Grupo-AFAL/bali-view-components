@@ -27,14 +27,17 @@ module Bali
         #   values — "12 months", "Optimistic" — not views with an iconography)
         # @param href [String] Path this view links to
         # @param active [Boolean, nil] Explicit active state; when nil (default)
-        #   it is autodetected by matching the request path against href
+        #   it is autodetected by matching the request URL against href, see
+        #   PathHelper#current_link?
+        # @param among [Array<String>] The `href:` of every view in the switch
         # rubocop:disable Metrics/ParameterLists
-        def initialize(name:, icon: nil, href:, active: nil, icon_only: false, size: :sm,
+        def initialize(name:, icon: nil, href:, active: nil, among: [ href ], icon_only: false, size: :sm,
                        mode: :navigation, **options)
           @name = name
           @icon = icon
           @href = href
           @active = active
+          @among = among
           @icon_only = icon_only
           @size = size&.to_sym
           @mode = mode&.to_sym
@@ -60,7 +63,7 @@ module Bali
         def active?
           return @active unless @active.nil?
 
-          active_path?(request.fullpath, href)
+          current_link?(href, request.fullpath, among: @among)
         end
 
         # `aria-current` and not `aria-pressed`: this is an `<a>` that NAVIGATES (role=link)

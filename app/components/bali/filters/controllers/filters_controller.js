@@ -514,6 +514,13 @@ export class FiltersController extends Controller {
     template.querySelectorAll('[data-condition-group-index-value]').forEach((el) => {
       el.dataset.conditionGroupIndexValue = newIndex
     })
+
+    // The group's row template (filter_group_controller.js#addCondition) is a <template> of its
+    // own, whose content querySelectorAll does not enter: left alone, every row added to this
+    // group submitted under `q[g][NaN]`.
+    template.querySelectorAll('template').forEach((nested) => {
+      this.updateTemplateIndices(nested.content, placeholder, newIndex)
+    })
   }
 
   /**

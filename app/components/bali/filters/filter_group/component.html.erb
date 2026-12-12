@@ -1,5 +1,6 @@
 <div class="filter-group bg-base-content/8 rounded-xl p-4"
      data-controller="filter-group"
+     data-action="change->filter-group#holdRangeCombinator"
      data-filter-group-index-value="<%= index %>"
      data-filter-group-combinator-value="<%= combinator %>"
      data-filters-target="group">
@@ -55,6 +56,10 @@
       </div>
     <% end %>
   </div>
+
+  <p class="<%= Bali::Filters::FilterGroup::Component::RANGE_LOCKED_REASON %> mt-2 sm:pl-20 text-xs text-base-content/70">
+    <%= t('bali_view.filters.between_and_only') %>
+  </p>
 
   <%# Add condition button %>
   <div class="mt-3 sm:pl-20">

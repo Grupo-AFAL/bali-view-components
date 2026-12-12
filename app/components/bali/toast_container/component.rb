@@ -51,7 +51,7 @@ module Bali
       def initialize(flash: nil, position: :bottom_end,
                      duration: Bali::Toast::Component::DEFAULT_DURATION, **options)
         @flash = flash
-        @position = position&.to_sym
+        @position_classes = position_classes(position)
         @duration = duration
         @options = prepend_class_name(options, container_classes)
         @options[:data] = { controller: "toast-container" }.merge(@options[:data] || {})
@@ -74,7 +74,16 @@ module Bali
       attr_reader :duration, :options
 
       def container_classes
-        class_names(BASE_CLASSES, POSITIONS.fetch(@position, POSITIONS[:bottom_end]))
+        class_names(BASE_CLASSES, @position_classes)
+      end
+
+      def position_classes(position)
+        return POSITIONS[:bottom_end] if position.nil?
+
+        POSITIONS.fetch(position.to_sym) do
+          raise ArgumentError, "Bali::ToastContainer: unknown position #{position.to_sym.inspect}. " \
+                               "Valid: #{POSITIONS.keys.map(&:inspect).join(', ')}."
+        end
       end
     end
   end

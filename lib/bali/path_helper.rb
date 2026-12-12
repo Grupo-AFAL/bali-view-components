@@ -31,6 +31,27 @@ module Bali
       end
     end
 
+    # Returns true when +href+ is the page at +current_path+: the same path, and the
+    # same value for every query parameter named by a link of +among+ to that path.
+    # On the path alone, links told apart by their query (`?tab=summary`,
+    # `?tab=team`) are all the current page. A parameter none of them names, such
+    # as `page`, does not count, nor does one named only by a link to another path.
+    #
+    # @param href [String] the link
+    # @param current_path [String] currently active URL, query included
+    # @param among [Array<String>] the hrefs of the set +href+ belongs to, itself included
+    def current_link?(href, current_path, among:)
+      return false unless active_path?(href, current_path)
+
+      path = href.split("?").first
+      wanted = url_query(href)
+      current = url_query(current_path)
+
+      among.select { |link| link.split("?").first == path }
+           .flat_map { |link| url_query(link).keys }
+           .all? { |key| wanted[key] == current[key] }
+    end
+
     # Returns true when any +active_when+ matcher matches the current path.
     # Complements +active_path?+ so an item can stay highlighted on nested
     # full-page routes (e.g. /departments/1/merges/new) without the
@@ -60,6 +81,10 @@ module Bali
     end
 
     private
+
+    def url_query(url)
+      Rack::Utils.parse_query(url.split("#", 2).first.split("?", 2)[1].to_s)
+    end
 
     def new_or_show_or_edit_path?(path, current_request_path)
       %r{\A#{path}/([[:digit:]]+(/edit)?|new)\Z}.match(current_request_path)

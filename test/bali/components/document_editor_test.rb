@@ -208,8 +208,31 @@ class BaliDocumentEditorComponentTest < ComponentTestCase
       initial_content: [],
       document_url: "/documents/1"
     ))
-    assert_selector("[data-document-editor-target='tocPanel']")
-    assert_selector("[id^='document-editor-toc-']")
+    assert_selector("[data-document-editor-target='tocPanel'] #document-editor-documents-1-toc")
+  end
+
+  # A morph compares the editor's portal ids with the ones it mounted with: a new id per render
+  # remounted it on every refresh.
+  def test_names_its_portal_containers_the_same_on_every_render
+    ids = Array.new(2) do
+      render_inline(Bali::DocumentEditor::Component.new(
+        title: "My Document", initial_content: [], document_url: "/documents/1",
+        config: { comments: { url: "/comments", user: { id: "1", username: "Ana" } } }
+      ))
+      page.all("[data-block-editor-table-of-contents-container-id-value], [id$='-comments']")
+          .map { |node| node["data-block-editor-table-of-contents-container-id-value"] || node["id"] }
+    end
+
+    assert_equal [ "document-editor-documents-1-toc", "document-editor-documents-1-comments" ], ids.first
+    assert_equal ids.first, ids.last
+  end
+
+  def test_names_its_portal_containers_after_its_id
+    render_inline(Bali::DocumentEditor::Component.new(
+      title: "My Document", initial_content: [], document_url: "/documents/1", id: "minutes"
+    ))
+
+    assert_selector("#minutes[data-controller='document-editor'] #minutes-toc")
   end
 
   def test_passes_custom_input_name_to_controller

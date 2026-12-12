@@ -146,17 +146,23 @@ export class FilterGroupController extends Controller {
     event.preventDefault()
     event.stopPropagation()
 
-    const newCombinator = event.currentTarget.dataset.combinator
+    this.applyCombinator(event.currentTarget.dataset.combinator)
+  }
 
-    // Update the value
-    this.combinatorValue = newCombinator
+  // A "between" travels as its `_gteq` and `_lteq` side by side in this group, which under "or"
+  // read "≥ a or ≤ b". Choosing one holds the group on "and", hidden `m` included, which a group
+  // of one row has with no toggle to press; its "or" buttons hide by CSS
+  // (FilterGroup::Component::RANGE_LOCKED_OR). The server folds the pair back into one row only
+  // under "and" (FilterGroupParser#parse_filter_group).
+  holdRangeCombinator () {
+    if (this.element.querySelector('option[data-range="true"]:checked')) this.applyCombinator('and')
+  }
 
-    // Update the hidden field
+  applyCombinator (combinator) {
+    this.combinatorValue = combinator
     if (this.hasCombinatorTarget) {
-      this.combinatorTarget.value = newCombinator
+      this.combinatorTarget.value = combinator
     }
-
-    // Update all toggle buttons in this group
     this.updateAllToggleButtons()
   }
 
@@ -210,12 +216,7 @@ export class FilterGroupController extends Controller {
       controller?.reset()
     }
 
-    // Reset combinator
-    this.combinatorValue = FilterGroupController.DEFAULT_COMBINATOR
-    if (this.hasCombinatorTarget) {
-      this.combinatorTarget.value = FilterGroupController.DEFAULT_COMBINATOR
-    }
-    this.updateAllToggleButtons()
+    this.applyCombinator(FilterGroupController.DEFAULT_COMBINATOR)
   }
 
   /**

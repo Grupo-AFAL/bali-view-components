@@ -538,7 +538,7 @@
     <%# List with Actions %>
     <%= render Bali::Card::Component.new(style: :bordered) do %>
       <h3 class="font-semibold mb-4"><%= t('showcase.recent_files') %></h3>
-      <%= render Bali::List::Component.new(relaxed_spacing: true) do |list| %>
+      <%= render Bali::List::Component.new do |list| %>
         <% list.with_item do |item| %>
           <%= render Bali::Icon::Component.new('file-text', class: 'text-primary') %>
           <div class="list-col-grow">
