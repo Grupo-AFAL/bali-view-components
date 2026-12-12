@@ -169,9 +169,10 @@ export class ModalController extends Controller {
   // the panel in the top layer without the class that shows it.
   //
   // Listens on `document`, not `this.element`: the panel and the controller element are
-  // often different subtrees (the shared body-level overlay), and the event bubbles.
+  // often different subtrees (the shared body-level overlay), and the event bubbles. So it hears
+  // every element a refresh morphs, and compares with `_panel` before any target query.
   _keepOpenPanelThroughMorph = event => {
-    if (!this.hasTemplateTarget || event.target !== this.templateTarget) return
+    if (event.target !== this._panel) return
 
     this._takeServerContent(event.detail.newElement)
     if (this._panelOpen) event.preventDefault()
@@ -253,6 +254,7 @@ export class ModalController extends Controller {
   // disconnects it after `disconnect()`. On the template (overlay), not the backdrop, because
   // daisyUI 5's modal-backdrop has z-index: -1 and clicks may never reach it.
   templateTargetConnected (template) {
+    this._panel = this.templateTarget
     template.addEventListener('mousedown', this._onOverlayMousedown)
     template.addEventListener('click', this._onOverlayClick)
     template.addEventListener('cancel', this._onDialogCancel)
@@ -262,6 +264,7 @@ export class ModalController extends Controller {
   // longer reaches it (the panel left the page, or `modal` left `data-controller`), and the
   // getter throws there. `handleTabKey` too: on a panel still open it would read the wrapper.
   templateTargetDisconnected (template) {
+    this._panel = this.hasTemplateTarget ? this.templateTarget : null
     template.removeEventListener('mousedown', this._onOverlayMousedown)
     template.removeEventListener('click', this._onOverlayClick)
     template.removeEventListener('cancel', this._onDialogCancel)
