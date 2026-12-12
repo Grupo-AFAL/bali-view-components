@@ -71,6 +71,45 @@
     </div>
   </section>
 
+  <!-- truncate: true -->
+  <section>
+    <h3 class="text-lg font-semibold mb-3">Cut to the container (<code>truncate: true</code>)</h3>
+    <p class="text-sm text-base-content/70 mb-3 max-w-prose">
+      The pill stops at the width of its container and the label ends in «…». The whole label
+      stays in the page and in the <code>title</code>; the icon is never cut.
+    </p>
+    <div class="space-y-4">
+      <div class="w-[200px] flex flex-wrap gap-1 border border-dashed border-base-300 p-2" data-testid="truncate-box">
+        <%= render Bali::Tag::Component.new(text: 'Restaurant alarms in SmartSuite for every branch office',
+                                            size: :sm, truncate: true) %>
+        <%= render Bali::Tag::Component.new(text: 'Regional Operations Supervisor', icon: 'user',
+                                            color: :primary, style: :soft, truncate: true) %>
+      </div>
+      <div class="w-48 border border-dashed border-base-300 p-2" data-testid="truncate-block">
+        <%= render Bali::Tag::Component.new(text: 'Quality Assurance Analyst, second shift', color: :info,
+                                            href: '/lookbook', truncate: true) %>
+      </div>
+      <div class="w-64 border border-dashed border-base-300 p-2" data-testid="truncate-row">
+        <div class="flex items-center gap-2">
+          <%= render Bali::Avatar::Component.new(initials: 'AG', size: :xs) %>
+          <%= render Bali::Tag::Component.new(text: 'Pending stakeholder approval from the board',
+                                              color: :warning, truncate: true) %>
+        </div>
+      </div>
+      <div class="max-w-sm border border-dashed border-base-300 p-2" data-testid="truncate-header">
+        <%= render Bali::PageHeader::Component.new(title: 'Weekly review') do |c| %>
+          <% c.with_title_tag do %>
+            <%= render Bali::Tags::Component.new(gap: :xs) do |tags| %>
+              <% tags.with_item(text: 'Restaurant alarms in SmartSuite · project Restaurant alarms in SmartSuite',
+                                size: :sm, style: :outline, truncate: true) %>
+              <% tags.with_item(text: 'Operations', size: :sm, style: :outline, truncate: true) %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
   <!-- Every size, with descenders, against the fixed pill height -->
   <section>
     <h3 class="text-lg font-semibold mb-3">Descenders at every size</h3>

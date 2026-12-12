@@ -1,0 +1,19 @@
+/* Emitted by `radio_group`'s `html: { variant: :card }` and an option's `meta:`
+   (lib/bali/form_builder/radio_fields.rb). */
+.radio-card {
+  @apply flex cursor-pointer items-center gap-3 rounded-box border border-base-300 px-3 py-2 text-sm;
+
+  &:has(:checked) {
+    @apply border-primary bg-primary/5;
+  }
+
+  .radio-meta {
+    @apply ms-auto text-end text-base-content/70;
+  }
+}
+
+/* No colour of its own in the plain list: daisyUI's `.label` paints the option at
+   /60, and a /70 meta read darker than the option it qualifies. */
+.radio-meta {
+  @apply text-xs;
+}

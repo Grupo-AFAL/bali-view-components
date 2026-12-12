@@ -2,4 +2,8 @@
   <%= render Bali::Icon::Component.new(icon, class: 'mr-1') if icon %>
   <span><%= title %></span>
   <%= tag.span(count, class: class_names('badge badge-sm ml-1', count_color_class)) unless count.nil? %>
+  <% if disabled_reason.present? %>
+    <%= tag.span(disabled_reason, id: reason_id, hidden: true) %>
+    <template data-tooltip-target="content"><%= tag.span(disabled_reason, 'aria-hidden': true) %></template>
+  <% end %>
 <% end %>

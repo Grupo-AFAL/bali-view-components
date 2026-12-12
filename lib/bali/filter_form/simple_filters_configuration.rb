@@ -57,7 +57,8 @@ module Bali
               placeholder_min: attr[:placeholder_min],
               placeholder_max: attr[:placeholder_max],
               auto_submit: attr[:auto_submit],
-              presets: attr[:presets]
+              presets: attr[:presets],
+              formerly: attr[:formerly]
             }
           end
         end
@@ -225,7 +226,7 @@ module Bali
       # — the same contract {FilterForm#apply_saved_view_state} applies to the
       # declared attributes. Values that are not a hash apply none (#1347).
       def apply_simple_filter_state(values)
-        @q_params = values.is_a?(Hash) ? values.stringify_keys : {}
+        @q_params = values.is_a?(Hash) ? with_current_simple_filter_keys(values.stringify_keys) : {}
       end
 
       def simple_date_range_attributes
@@ -238,21 +239,7 @@ module Bali
       def simple_filters_permitted_keys
         return [] unless simple_filters_enabled?
 
-        keys = []
-        simple_filters.each do |filter|
-          type, predicate = resolve_filter_type_and_predicate(filter)
-          key = simple_filter_key(filter[:attribute], predicate)
-
-          if self.class.list_input?(type, filter[:multiple])
-            keys << { key => [] }
-          elsif type == :number_range
-            keys << "#{filter[:attribute]}_gteq"
-            keys << "#{filter[:attribute]}_lteq"
-          else
-            keys << key
-          end
-        end
-        keys
+        simple_filters.flat_map { |filter| permitted_keys_for(filter) }
       end
 
       # The same keys, flattened for lookup. {#simple_filters_permitted_keys} is shaped for
@@ -260,10 +247,47 @@ module Bali
       #
       # @return [Array<String>]
       def simple_filter_param_names
-        simple_filters_permitted_keys.flat_map { |key| key.is_a?(Hash) ? key.keys : key }.map(&:to_s)
+        param_names_for(simple_filters_permitted_keys)
       end
 
       private
+
+      def permitted_keys_for(filter)
+        type, predicate = resolve_filter_type_and_predicate(filter)
+        key = simple_filter_key(filter[:attribute], predicate)
+
+        if self.class.list_input?(type, filter[:multiple])
+          [ { key => [] } ]
+        elsif type == :number_range
+          [ "#{filter[:attribute]}_gteq", "#{filter[:attribute]}_lteq" ]
+        else
+          [ key ]
+        end
+      end
+
+      def param_names_for(permitted_keys)
+        permitted_keys.flat_map { |key| key.is_a?(Hash) ? key.keys : key }.map(&:to_s)
+      end
+
+      # The keys of a simple filter declared with `formerly:` under its current ones, from the URL,
+      # a saved view or the filter memory (#1608). Before `permit`, which drops a key it does not
+      # know.
+      def with_current_simple_filter_keys(values)
+        return values if former_simple_filter_keys.empty?
+
+        renamed = with_current_keys(unwrap_params(values)) { |key| former_simple_filter_keys[key] }
+        values.is_a?(ActionController::Parameters) ? ActionController::Parameters.new(renamed) : renamed
+      end
+
+      # Each former key of a simple filter => its current one, `state_eq` => `status_eq`.
+      def former_simple_filter_keys
+        @former_simple_filter_keys ||= simple_filters.each_with_object({}) do |filter, keys|
+          current = param_names_for(permitted_keys_for(filter))
+          Array(filter[:formerly]).each do |former|
+            keys.merge!(param_names_for(permitted_keys_for(filter.merge(attribute: former))).zip(current).to_h)
+          end
+        end
+      end
 
       # Resolve type and predicate from a filter hash, normalizing to symbols.
       # Date range filters have no predicate (handled via where clause).

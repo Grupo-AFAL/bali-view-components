@@ -4,12 +4,13 @@
  * Self-contained CSS for Flatpickr without vendor CSS dependency.
  * Built from scratch using DaisyUI patterns and Tailwind utilities.
  *
- * UNLAYERED ON PURPOSE (see ../bali.css). Flatpickr names one of its state
- * classes `static`, which collides with the Tailwind utility of the same name
- * (`.static{position:static}`) — present in any app that uses it anywhere.
- * Cascade layers beat specificity, so from @layer components
- * `.flatpickr-calendar.static` (reachable through the controller's `static:`
- * value) would lose its `position` and the calendar would render in the wrong
+ * UNLAYERED ON PURPOSE (see ../bali.css). Flatpickr names two of its state
+ * classes `inline` and `static`, which collide with the Tailwind utilities of
+ * the same name (`.inline{display:inline}`, `.static{position:static}`) — both
+ * present in any app that uses them anywhere, and Bali's own submit wrapper
+ * writes `inline`. Cascade layers beat specificity, so from @layer components
+ * `.flatpickr-calendar.inline` and `.flatpickr-calendar.static` would lose
+ * their `display` / `position` and the calendar would render in the wrong
  * place. daisyUI is the other adversary: with `alt_input: false` the field
  * itself carries `.input`, whose `cursor: text` would beat
  * `.flatpickr-input[readonly]` from there. Apart from that field, nothing here
@@ -72,7 +73,8 @@
   animation: none;
 }
 
-.flatpickr-calendar.open {
+.flatpickr-calendar.open,
+.flatpickr-calendar.inline {
   display: inline-block;
   opacity: 1;
   max-height: 640px;
@@ -96,6 +98,17 @@
   inset: auto;
   margin: 0;
   color: inherit;
+}
+
+/* No Bali controller asks for `inline: true`, but a host calling flatpickr
+ * itself does (afal-apps' day pickers): taken for dead in 2086b90a6, it left
+ * that calendar `display: none` (#1637). In flow, so no popover z-index —
+ * flatpickr's own sheet gives one only to `.open`. */
+.flatpickr-calendar.inline {
+  display: block;
+  position: relative;
+  top: 2px;
+  z-index: auto;
 }
 
 .flatpickr-calendar.static {

@@ -23,17 +23,35 @@ module Bali
 
       attr_reader :current, :orientation, :color
 
-      def initialize(current: 0, orientation: :horizontal, color: :primary, **options)
+      # @param label [String, nil] Accessible name of the `<nav>` the list is
+      #   wrapped in once any step has an `href:`. Defaults to
+      #   `bali_view.stepper.navigation`. Ignored when no step links.
+      def initialize(current: 0, orientation: :horizontal, color: :primary, label: nil, **options)
         @index = -1
         @current = current
         @orientation = orientation
         @color = color
+        @label = label
         @options = options
+      end
+
+      # Some steps may link and others not — going back to a finished step
+      # while the next ones are still closed is the common case.
+      def navigation?
+        steps.any? { |step| step.href.present? }
+      end
+
+      def nav_label
+        @label || I18n.t("bali_view.stepper.navigation")
       end
 
       private
 
       attr_reader :options
+
+      def nav_wrapper(&)
+        navigation? ? tag.nav("aria-label": nav_label, &) : capture(&)
+      end
 
       def component_classes
         class_names(

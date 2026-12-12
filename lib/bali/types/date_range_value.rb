@@ -44,25 +44,31 @@ module Bali
 
         return parse_stringify_range(range) if range.include?("..")
 
-        result = range.split(self.class.separator)
-
-        # Searching in a day instead of date range
-        result = [ result.first, result.first ] if result.size == 1
-
-        result[0] = Time.zone.parse(result.first).beginning_of_day
-        result[1] = Time.zone.parse(result.last).end_of_day
-        result[0]..result[1]
+        # A single date searches that whole day.
+        parts = range.split(self.class.separator)
+        start_time = parse_time(parts.first)
+        end_time = parse_time(parts.last)
+        start_time.beginning_of_day..end_time.end_of_day if start_time && end_time
       end
 
+      # An end given and unreadable makes the whole range unreadable: read as open, it would
+      # filter "from January" for `2026-01-01..garbage`.
       def parse_stringify_range(range)
-        start_range, end_range = range.split("..")
-        if start_range.present? && end_range.present?
-          Time.zone.parse(start_range)..Time.zone.parse(end_range)
-        elsif start_range.present?
-          Time.zone.parse(start_range)..
-        elsif end_range.present?
-          ..Time.zone.parse(end_range)
-        end
+        start_range, end_range = range.split("..", 2).map(&:presence)
+        start_time = parse_time(start_range)
+        end_time = parse_time(end_range)
+        return if start_time.nil? && end_time.nil?
+        return if (start_range && start_time.nil?) || (end_range && end_time.nil?)
+
+        start_time..end_time
+      end
+
+      # nil for a date nobody can read: the range is then no filter (#1601). `Date::Error`, on a
+      # month 13, is an `ArgumentError`.
+      def parse_time(value)
+        Time.zone.parse(value) if value.present?
+      rescue ArgumentError
+        nil
       end
     end
   end

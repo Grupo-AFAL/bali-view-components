@@ -537,8 +537,10 @@ that is not `class:` is passed through to the tag.
 
 Dialog overlay for focused interactions. Renders a native `<dialog>` and opens it with
 `showModal()`, so the panel is painted in the top layer, the page behind it is inert, and
-Escape comes from the element. Closing gives the focus back to what opened it; when nothing
-did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
+Escape comes from the element. Opening gives the focus to the content's `autofocus`, else to
+its first control, or to the panel itself when that control is a date or time field (flatpickr),
+whose calendar would open by itself. Closing gives the focus back to what opened it; when
+nothing did — a modal rendered `active:` — it goes to the page's `<main>`, which outside
 `Bali::AppLayout` needs `tabindex="-1"` to take it. See
 [Overlays and the top layer](overlays-and-the-top-layer.md) for what that means for
 anything you render over it.
@@ -586,6 +588,14 @@ open event that names no modal must never open this one alongside the layout's s
 `#main-modal` (#854) — and gives it its own controller instance so the event naming it is
 answered by this dialog and not the first one in the DOM.
 
+**On a page that refreshes by morph**, an open modal or drawer is left as it is, so what the
+reader is looking at or typing does not move under them. A `turbo-frame` with `src:` and
+`refresh: :morph` inside it still reloads, as Turbo reloads that frame anywhere else on the
+page: put there what has to stay current while the panel is open. Closing puts back the
+content of the latest refresh — a remote panel's skeleton, a local panel's server-rendered
+content — so a local panel opened again shows what the page shows, and a form left half
+typed is discarded.
+
 #### Drawer
 
 Slide-in panel from edge of screen. Like `Modal`, a native `<dialog>` opened with
@@ -620,6 +630,13 @@ the browser's own submit does: `f.submit "Approve", name: "decision", value:
 "approve", drawer: true`. `Bali::Button` sends no pair: it renders
 `type="button"` unless given `type: :submit`, and its `name:` is the label, not
 the attribute.
+
+The submit validates when the browser's own would: `novalidate` on the form, or
+`formnovalidate` on the button, sends the form as it is, so a required field left
+empty reaches the server and its errors are the ones shown. It sends the page's
+token (`meta[name="csrf-token"]`) in `X-CSRF-Token`, as Turbo does, so a button
+carrying `name: "_method"` is not refused for a form token minted for another
+method.
 
 ```erb
 <%# In the drawer content %>
@@ -1089,8 +1106,11 @@ no `href`. A crumb without `href` before it — a menu group, a level the viewer
 plain text. `active: true` makes a crumb the current page even with an `href`; `active: false`
 never does.
 
-A trail wider than its box shows its end and scrolls sideways; the edge where crumbs are cut
-fades out. The fade comes from `BreadcrumbController`, which `registerAll` registers; an app
+A crumb wider than 40% of the screen (20rem from 800px up) ends in «…», so one long name — a
+record's, in the middle of the trail — does not push the crumbs before it out of the box. The
+current page is not capped. The whole name stays in the page and in the crumb's `title`; pass
+`title:` to say something else there. A trail still wider than its box shows its end and scrolls sideways; the edge where
+crumbs are cut fades out. The fade comes from `BreadcrumbController`, which `registerAll` registers; an app
 that registers controllers one by one registers it as `breadcrumb` (the identifier the template
 sets), or the trail is cut with no fade.
 
@@ -1124,7 +1144,8 @@ second set's `aria-controls` names the first set's panels.
 
 **Tabs that navigate** — every trigger has an `href:`, so the click leaves the page. There is
 no panel to control, so this renders `<nav aria-label>` with plain links and
-`aria-current="page"` on the active one, and no Stimulus controller.
+`aria-current="page"` on the active one, and no Stimulus controller (except with
+`wrap: false`, below).
 
 ```erb
 <%= render Bali::Tabs::Component.new(style: :border, label: "Project sections") do |tabs| %>
@@ -1170,6 +1191,35 @@ same semantic table every other `color:` takes (`:neutral :primary :secondary :a
 <% tabs.with_tab(title: "Discovery", count: 3, count_color: :warning, href: discovery_path) %>
 ```
 
+**Disabled tabs.** A bar that always shows the same tabs disables the ones that do not apply
+yet, with the reason. `disabled: true` renders no link and no panel (its block is never
+rendered), and says so with `aria-disabled`; it is never active, whatever `active:` or the URL
+say, and among panel tabs an `active: true` on it opens the first enabled tab. The tab stays reachable
+from the keyboard (Tab among links, the arrows among panel tabs), because `disabled_reason:`
+is a tooltip on hover and focus and the tab's accessible description. A disabled tab needs no
+`href:`.
+
+```erb
+<%= render Bali::Tabs::Component.new(label: "Initiative") do |tabs| %>
+  <% tabs.with_tab(title: "Summary", href: initiative_path(@initiative)) %>
+  <% tabs.with_tab(title: "Approval", disabled: true,
+                   disabled_reason: "Opens once the business case is complete") %>
+<% end %>
+```
+
+**One row on a phone.** daisyUI's tabs wrap: the ones that do not fit drop to the next row,
+and on a phone two long tabs stacked one per row read as a list of links. `wrap: false` keeps
+them in one row that scrolls sideways, each tab at its natural width, and opens the row scrolled
+to the active tab (the `tabs` controller comes along for that, in navigation mode too). It works
+with panels as well.
+
+```erb
+<%= render Bali::Tabs::Component.new(label: "Administration", wrap: false) do |tabs| %>
+  <% tabs.with_tab(title: "Who can organize", href: organizers_path) %>
+  <% tabs.with_tab(title: "Cost of minutes and items", href: costs_path) %>
+<% end %>
+```
+
 **Mixing the two raises `ArgumentError`.** A `role="tablist"` where half the children are
 links leaving the page and half own a panel is not a widget ARIA describes, and it used to
 render in silence. Split it into two components, or drop `href:` from all of them.
@@ -1178,9 +1228,10 @@ render in silence. Split it into two components, or drop `href:` from all of the
 - `style` - `:default`, `:border` (default), `:box`, `:lift`
 - `size` - `:xs`, `:sm`, `:md` (default), `:lg`, `:xl`
 - `label` - Accessible name for the `<nav>` in navigation mode. Pass it whenever a page has more than one; defaults to `bali_view.tabs.navigation`. Ignored when the tabs have panels (default: nil)
+- `wrap` - `false` keeps the tabs in one row that scrolls sideways, opened on the active tab, instead of wrapping onto more rows (default: `true`)
 - `**options` - Additional HTML attributes for the wrapper
 
-**Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, **options)`.
+**Slots:** `with_tab(title:, icon:, active:, src:, reload:, href:, count:, turbo_action:, disabled:, disabled_reason:, **options)`.
 In panel mode the tab's `**options` go to its `role="tabpanel"` div; in navigation mode they
 go to the `<a>`. `turbo_action:` only applies in navigation mode (default `:advance`,
 `false` omits it).
@@ -1213,11 +1264,29 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 <% end %>
 ```
 
+**A value that is saved** — "Room / Remote" stored on a record, saved on the click — is not
+a link: a GET must not change data. `with_option` renders each choice as a submit button of
+*your* form, named after the switch's `param:` and carrying its `value:`; the saved one gets
+`aria-pressed="true"`, the rest `"false"`. Same look, no JavaScript. `value: ""` is a value
+too ("automatic", "none"). A switch holds either views or options, never both, and options
+without `param:` raise.
+
+```erb
+<%= form_with url: participant_place_path(participant), method: :patch do %>
+  <%= render Bali::ViewSwitch::Component.new(aria_label: "Where Ana will be", param: :place) do |switch| %>
+    <% switch.with_option(name: "Automatic", value: "", active: participant.place.nil?) %>
+    <% switch.with_option(name: "Room", value: "room", active: participant.place == "room") %>
+    <% switch.with_option(name: "Remote", value: "remote", active: participant.place == "remote") %>
+  <% end %>
+<% end %>
+```
+
 **Options:**
 - `aria_label` - Accessible label for the button group (required)
 - `size` - Button size: `:xs`, `:sm`, `:md`, `:lg`, `:xl` (default: `:sm`)
 - `icon_only` - `true` for square icon-only buttons at every size, or `:responsive` to collapse only the label below `sm` (what `DataTable` uses: above `sm` the switch shrinks instead of folding into the `⋯` menu; below, it sits in the `⋯`, icons only). Either way each view's `name:` becomes the native tooltip (`title`) and the accessible label, so the buttons never lose their accessible name (default: `false`)
 - `mode` - `:navigation` for sibling views of the same content — the active view gets `aria-current="page"`. `:selector` for a control that slices the data shown (year, scenario, months window) — the active view gets `aria-current="true"` ("the current item of a set"). The links navigate either way; only the announced semantics change. Never `aria-pressed`: browsers discard it on links (default: `:navigation`)
+- `param` - Name of the form field the `with_option` buttons submit, e.g. `"participant[place]"`. Required with `with_option` (default: `nil`)
 - `**options` - Additional HTML attributes for the container `div`
 
 **Each `with_view`:**
@@ -1226,6 +1295,13 @@ Segmented control (DaisyUI `join` of buttons) to switch between sibling views of
 - `href` - Path this view links to
 - `active` - Explicit active state; when omitted it is autodetected by matching the request path against `href` (query strings ignored)
 - `**options` - Additional HTML attributes for the link, e.g. `data: { turbo_action: "replace" }`
+
+**Each `with_option`:**
+- `name` - Label of the option (visible text, or tooltip + `aria-label` when `icon_only`)
+- `value` - Submitted as the value of `param`
+- `icon` - Icon name rendered before the label (default: `nil`)
+- `active` - Whether this is the value saved now; there is no path to detect it from (default: `false`)
+- `**options` - Additional HTML attributes for the `<button>`, e.g. `form: "place_form"`
 
 #### Dropdown
 
@@ -1358,10 +1434,34 @@ title, or a free content block for arbitrary markup.
 <% end %>
 ```
 
+**In a narrow strip.** A label wider than its share of the strip widens its own column and the
+others give it room, so it is never cut at the strip's edge. Each step keeps `--step-gutter`
+(`.25rem`) either side so labels do not touch; change it through that variable, not with
+`px-*`, which the line does not follow. `class: "min-w-16"` on a step brings back daisyUI's
+4rem floor.
+
+**Steps that link.** A step with `href:` is a link over the whole step, circle included,
+and the list is wrapped in a `<nav>` named by `label:`. `current_page:` marks the step whose
+page is open with `aria-current="page"`; it is independent of `current:`, which says how far
+the flow got (a meeting on its third stage can show its first). There is no detection from the
+URL: stages told apart by the query string (`?tab=`) would all match. Steps with and without
+`href:` can share a stepper.
+
+```erb
+<%= render Bali::Stepper::Component.new(current: 2, label: "Meeting stages") do |s| %>
+  <% Meetings::Stages::NAMES.each do |name| %>
+    <% s.with_step(title: t(".stages.#{name}"), href: meeting_path(@meeting, tab: name),
+                   current_page: name == @tab,
+                   link_options: { data: { turbo_frame: "meeting_tab", turbo_action: "advance" } }) %>
+  <% end %>
+<% end %>
+```
+
 **Options:**
 - `current` - Zero-based index of the active step
 - `orientation` - `:horizontal` (default) or `:vertical`
 - `color` - DaisyUI step color for completed/active steps
+- `label` - Accessible name of the `<nav>` once any step has `href:` (default: `bali_view.stepper.navigation`, "Steps")
 
 **Step options:**
 - `title` - The step's name (required)
@@ -1371,6 +1471,9 @@ title, or a free content block for arbitrary markup.
   leaves the step exactly as one declared with no block at all. Blank is read off
   the rendered string, so markup that shows no text (a Stimulus mount, a hidden
   field) does keep the wrapper.
+- `href` - Makes the whole step a link. Controls inside its block stay clickable
+- `current_page` - `aria-current="page"` on that step's link (default: `false`)
+- `link_options` - HTML attributes for the `<a>`, e.g. `data: { turbo_frame: }`
 - HTML attributes for the `li` pass through
 
 #### WorkflowSteps
@@ -2471,6 +2574,9 @@ Labels and status indicators.
 - `text_color` - Hex text color, written inline: over the one `custom_color` picks, which a class such as `text-white` cannot beat, and over a `color` variant's own text too (default: nil)
 - `rounded` - Fully rounded pill (default: false)
 - `icon` - Icon name, drawn before the text at the pill's own font-size so it fits every badge size (default: nil)
+- `truncate` - Cuts the label with «…» at the width of its container; the whole label stays in the page and in the `title`. A `title:` of your own (not `nil`) replaces it, so the tooltip shows yours instead of the whole label (default: false)
+- `removable` - Draws a ✕ that takes the tag off a list; see below. Not with `href:`: a `<button>` cannot sit inside an `<a>`, so the pair raises (default: false)
+- `value` - What `bali:tag:remove` carries in `detail.value` (default: nil, the label's text)
 
 **Slots:** `with_icon(name, **options)` — the `icon:` keyword written as a slot; it takes
 `Bali::Icon` options (`size:`, `class:`, …) and wins over the keyword when both are given.
@@ -2486,10 +2592,52 @@ a CSS string in `style:` too, since `style:` is the variant. The Bulma
 names v2 accepted (`:danger`, `:small`, `light: true`, …) are gone; the error names their
 replacement, and the full table is in the [migration guide](migration-v2-to-v3.md).
 
+**A removable tag.** `removable: true` draws a ✕ button after the label, named
+«Remove <label>» («Quitar <label>» in Spanish) for screen readers. Pressing it sends
+`bali:tag:remove`, which bubbles from the tag with `{ value }` in its `detail`, and then takes the
+tag off the page. If the ✕ had the focus, it moves to the next tag's ✕ (or the previous one's); a
+listener that moves the focus somewhere else keeps it there, which is how to place it once the
+last tag is gone (otherwise it falls to `<body>`). A listener that calls `event.preventDefault()`
+keeps the tag where it is — to confirm first, or to let the server draw the list again. The app
+only listens:
+
+```erb
+<div data-controller="invitees" data-action="bali:tag:remove->invitees#remove">
+  <%= f.hidden_field :emails, value: invitees.map(&:email).join("\n"),
+                      data: { invitees_target: "emails" } %>
+  <%= render Bali::Tags::Component.new(gap: :xs) do |tags| %>
+    <% invitees.each do |person| %>
+      <% tags.with_item(text: person.name, value: person.email, removable: true,
+                        style: :soft, rounded: true) %>
+    <% end %>
+  <% end %>
+</div>
+```
+
+```javascript
+// app/javascript/controllers/invitees_controller.js
+import { Controller } from '@hotwired/stimulus'
+
+export default class extends Controller {
+  static targets = ['emails']
+
+  remove ({ detail: { value } }) {
+    this.emailsTarget.value = this.emailsTarget.value.split('\n').filter((email) => email !== value).join('\n')
+  }
+}
+```
+
+The ✕ comes from `TagController`, which `registerAll` registers; an app that registers
+controllers one by one registers it as `tag`.
+
 **A Tag never wraps.** daisyUI's `.badge` is a fixed-height box, so a wrapped label renders
 its extra lines outside the pill. The component sets `white-space: nowrap`, which means a
 long tag widens its container instead of breaking — inside `Bali::Table` the table scrolls,
-inside a fixed-width card the pill overhangs. Opt out per call site with
+inside a fixed-width card the pill overhangs. Where the label can be longer than the room it
+has — a record's name beside a page title, a list of e-mails — pass `truncate: true`: the pill
+stops at its container's width (and gives way in a flex row, a `Bali::Tags` list included) and
+the label ends in «…»; the icon is never cut. The cap is `max-width: 100%` in
+`@layer components`, so a `max-w-*` of yours wins. Opt out of the nowrap per call site with
 `class: "whitespace-normal"`; the rule is in `@layer components`, so a plain utility wins.
 
 #### Status
@@ -3804,7 +3952,7 @@ Groups multiple Tag components in a wrapping flex container with configurable ga
 **Options:**
 - `gap` - Spacing between tags: `:none`, `:xs`, `:sm`, `:md`, `:lg` (default: :sm)
 
-**Slots:** `with_item(text:, href:, **options)` — each item accepts any `Bali::Tag` option (`color`, `style`, `size`, `rounded`); `href` renders it as a link.
+**Slots:** `with_item(text:, href:, **options)` — each item accepts any `Bali::Tag` option (`color`, `style`, `size`, `rounded`, `truncate`, `removable`, `value`); `href` renders it as a link.
 
 #### Timeago
 
@@ -4502,6 +4650,32 @@ The `data-bali-confirm-*` are read off the button that submits, then off its for
 a button (`button_to`, `Bali::Button`), and it also works without JavaScript; a link that already
 carries `method:` (`Bali::Link` with `method: :delete`) is read too, off the link itself, because
 Turbo submits it through a form of its own that carries none of them.
+
+**A list under the message.** `data-bali-confirm-details` names a `<template>` on the page,
+and the dialog shows a copy of its content under the `data-turbo-confirm` text — what the
+action does not undo, say. It is read like the other `data-bali-confirm-*`. The content is
+yours: the classes on it have to be in your Tailwind build, as anything in your views is.
+
+```erb
+<template id="reopen-consequences">
+  <ul class="list-disc space-y-1 pl-5">
+    <li>The email the 12 attendees received stays sent.</li>
+    <li>The 4 tasks created from the action items stay open.</li>
+  </ul>
+</template>
+
+<%= button_to "Reopen", reopen_minute_path(minute), method: :post,
+      form: { data: {
+        turbo_confirm: "The minutes go back to draft. Reopening does not undo:",
+        bali_confirm_title: "Reopen the minutes?",
+        bali_confirm_details: "reopen-consequences"
+      } } %>
+```
+
+A refresh by morph leaves an open dialog where it is. When the form submits to the page (not
+to a `<turbo-frame>`), Turbo itself stops the submission that asked as the refresh's visit
+starts, so accepting that one question sends nothing (#1750); the confirmations after it ask
+and act as usual.
 
 A button the trigger leaves unlabelled reads **Aceptar**/**Cancelar** under
 `<html lang="es">` (or any `es-*`) and **OK**/**Cancel** under any other
@@ -5538,6 +5712,37 @@ What evaluates the panel's operators by name (an in-memory filter that switches 
 declares no attributes, a link with `q[g][0][name_null]=1` now reaches `filter_groups` as
 `null`.
 
+#### Renaming a filter's key (`formerly:`)
+
+A saved view, the filter memory and a bookmark keep the key they were written with. Rename the
+attribute and every condition under the old key is no filter: the listing comes out whole,
+under the view's name, with no error. `formerly:` names the keys it had before (#1608):
+
+```ruby
+class TasksFilterForm < Bali::FilterForm
+  filter_attribute :owner_id, type: :select, formerly: :assignee_id,
+                   options: -> { User.order(:name).pluck(:name, :id) }
+end
+```
+
+`q[g][0][assignee_id_eq]=3` then applies, is painted and counts as `owner_id_eq`, from a URL,
+a saved view or the filter memory, and a saved view written under the old key still reads as
+unmodified. On `simple: true` it covers the row's keys too (`q[assignee_id_eq]`, the
+`_gteq`/`_lteq` of a range, the bare key of a date range). It takes an array for an attribute
+renamed more than once. Where a request carries both keys, the current one wins.
+
+**Declare it where the panel reads the attribute.** A form that overrides
+`available_attributes` builds its panel from those hashes, not from the `filter_attribute`
+lines: there `formerly:` goes in the attribute's hash. On a `filter_attribute` with
+`advanced: false` it renames only the simple row's keys. An instance-level `simple_filters:`
+hash takes it too.
+
+`groupings` keeps the key as it arrived; read `filter_groups`, which speaks the current one.
+
+It covers the keys of `filter_attribute`, not a flat `attribute :old_eq`: a flat attribute the
+form no longer declares is no filter, and the filter memory that still holds one restores the
+rest (#1701).
+
 #### A filter with no caption (`label: false` + `aria_label:`)
 
 A SimpleFilters row is tight, and some filters read fine without a caption over them — a
@@ -5699,6 +5904,7 @@ Month, week, day, or year calendar that displays events grouped by date, with op
 
 **Options:**
 - `template` - Path to an HTML partial rendered for each day's events (default: nil)
+- `template_locals` - Hash of extra locals for every render of `template`, beside `events:`, `period:` and `day:`; naming one of those three raises `ArgumentError` (default: `{}`)
 - `start_date` - Date or string to center the calendar on (default: `Date.current`)
 - `period` - Calendar view, one of `:month`, `:week`, `:day`, or `:year` (default: `:month`)
 - `events` - Array of events; each must respond to `start_attribute` (default: `[]`)
@@ -5710,10 +5916,106 @@ Month, week, day, or year calendar that displays events grouped by date, with op
 - `day_url` - Year view only. `->(day, events) { url }`; `nil`, or a `nil` return, leaves that day unlinked (default: nil)
 - `day_variant` - Year view only. `->(day, events) { :success }`, a name from `Bali::Color::NAMES` (default: nil)
 - `month_summary` - Year view only. `->(month, events) { "11" }`, drawn beside the month name (default: nil)
+- `hours` - Week view only. A range of whole hours, `8..18`: draws an hour column and every timed event at its time (default: nil, the week of day cells). Not a range within 0..24 raises `ArgumentError`
+- `slot_url` - With `hours` only. `->(time) { url }`; each empty half hour links there to create an event. `nil`, or a `nil` return, leaves it plain (default: nil)
 - `month_size` - Year view only. How big one miniature month gets: `:xs`, `:sm`, `:md`, `:lg`, `:xl` (default: `:md`). Unknown levels raise `ArgumentError`
 
 **Slots:** `header` (navigation with period switch, accepts `route_path:`, `period_switch:`,
-`min_date:` / `max_date:` and `drop_params:`), `footer`.
+`min_date:` / `max_date:`, `drop_params:`, `today:` and `week_range:`, or a block that replaces
+it), `footer`.
+
+**«Today» and the week's days.** Both are off by default. `today: true` draws a «Today» link (the
+`today` key, «Hoy» in Spanish) beside the title, to the period that holds `Date.current`; like the
+arrows it needs `route_path:` and goes disabled when `min_date:` / `max_date:` leave that period
+out. `week_range: true` titles a week with the days its grid shows instead of the month of
+`start_date` — «16 – 20 de noviembre de 2026», «30 de noviembre – 4 de diciembre de 2026»,
+«28 de diciembre de 2026 – 3 de enero de 2027» — counting the weekend only when the grid draws
+it. The month names are the locale's `date.month_names` as they come, lowercase in Spanish; the
+three shapes are the `bali_view.calendar.header.week_range` keys.
+
+```erb
+<% c.with_header(route_path: events_path, today: true, week_range: true) %>
+```
+
+**Your own bar.** A block given to `with_header` replaces Bali's bar — arrows, title and switch —
+and is drawn in its place, inside the calendar's card and above the grid, so it comes first in the
+tab order. That is the way to a switch with a view that is not a calendar («Agenda»), or to links
+that follow your own routes:
+
+```erb
+<% c.with_header do %>
+  <%= render 'events/calendar_toolbar', period: @period %>
+<% end %>
+```
+
+Outside the year view, the phone template (`request.variant = :mobile`) draws neither: it has
+its own day title and arrows, which keep reading `route_path:`, `min_date:` and `max_date:` from
+`with_header`. Its year view draws the header like any other, block and «Today» included.
+
+**Template locals.** The day partial is rendered with `events:`, `period:` (the calendar's own
+— `:week`, `:month`, `:year`, or `:day` on a phone — not your page's) and `day:`. Whatever the
+page worked out once for every day goes in `template_locals:`, and reaches the month and week
+grid, the phone's day view and the year view's hover cards alike, so a partial with strict locals
+can declare it:
+
+```erb
+<%# events/_calendar_day.html.erb %>
+<%# locals: (events:, period:, day:, holidays:) %>
+
+<%= render Bali::Calendar::Component.new(
+  events: @events, template: 'events/calendar_day',
+  template_locals: { holidays: @holidays }
+) %>
+```
+
+**Week with hours.** `hours: 8..18` on `period: :week` turns the week into an agenda: an hour
+column on the left, a line every hour, and each event placed by `start_attribute` /
+`end_attribute` at its time and of its length. The range is the least the grid shows: an event at
+7:30 or until 19:00 widens it for the whole week, so the days stay aligned with the hour column.
+
+```erb
+<%= render Bali::Calendar::Component.new(
+  period: :week, start_date: params[:start_time], weekdays_only: true,
+  events: @meetings, start_attribute: :starts_at, end_attribute: :ends_at,
+  template: 'meetings/calendar_event',
+  hours: 8..18,
+  slot_url: ->(time) { new_meeting_path(starts_at: time.iso8601) }
+) do |c| %>
+  <% c.with_header(route_path: meetings_path, today: true, week_range: true) %>
+<% end %>
+```
+
+- **The template is rendered once per event**, with `events: [event]`, `period: :week`, `day:`
+  and your `template_locals:`, inside a block that already shows the event's time
+  («10:00 – 11:30», a `<time datetime>`). A day partial written for the month view works as it is.
+  Without `template:` a block shows only its time.
+- **Overlapping events** split the column into lanes, side by side; a lane is reused as soon as it
+  is free. There is no «+N»: five events at the same hour are five narrow lanes. A block narrower
+  than 5rem keeps its name in sight and its time for a screen reader only.
+- **The block's frame is Bali's** (`.calendar-event`: background, border, padding); the template
+  fills it and cannot colour it.
+- **Short events** are drawn half an hour long, so their time fits; under an hour the time and
+  the content share one line. An event with no end is a half-hour block at its start.
+- **Dates and events that run past their day** — a holiday stored as a `Date`, an off-site from
+  Tuesday to Thursday, a session from 22:00 to 01:00, an event from midnight to midnight as Outlook
+  stores an all-day one — go in an «All day» row above the hours, on every day they touch, the
+  template once per event as in the hours. A timed one says its span: «22:00 → 01:00» for a
+  night, «Mon 09:00 → Tue 17:00» for anything longer. An event ending at midnight belongs to the
+  day before. Without `template:` the row shows only those spans: a date has nothing to show.
+- **`slot_url:`** makes each half hour no event touches a link, named for a screen reader
+  «Create at 09:30, Monday 16» («Crear a las 09:30, lunes 16»). The callable receives the slot's
+  start in `Time.zone`, on the wall clock like the labels: the day the clock goes back, the 10:00
+  slot is 10:00, not 09:00.
+- **Slots are out of the tab order** (`tabindex="-1"`): the preview's week, 07:00–19:00 on five
+  days, has 102, and in the tab order a Friday event sat behind the 78 of Monday to Thursday.
+  The pointer and a screen reader's browse mode still reach them; the keyboard does not, so the
+  page must offer another way to create — a «New» button beside the calendar.
+- Today's column carries a line at the current time while it falls within the grid.
+- One hour is `--calendar-hour`, 3rem unless you set it; set it on any ancestor of the calendar
+  to make the grid taller or shorter.
+- `hours:` changes nothing on a month, a year, or the phone template, which keeps its day list.
+- Seven columns do not fit a phone: at 390px a block is 29px wide with one lane and 10–12px
+  with several, too narrow to read. A page that phones reach serves the `:mobile` variant there.
 
 **Header bounds.** `min_date:` / `max_date:` (default: nil, no limit) disable the arrow whose
 destination period no longer contains the bound — inclusive on the period, so `min_date:
@@ -5730,8 +6032,8 @@ stale next to the new one — `?year=2026&date=2027-01-01` — so name it in `dr
 events is dimmed; a day with events takes the colour `day_variant` returns, and a day holding
 more than one gets a `has-multiple` dot in the corner — one colour per day, because only the
 host knows which of its own states outranks the others. The `template:` partial is rendered
-inside a hover card on the days that have events, with the same three locals as the month view
-(`events:`, `period:`, `day:`), so one partial serves both. All three lambdas are optional.
+inside a hover card on the days that have events, with the same locals as the month view
+(`events:`, `period:`, `day:` and your `template_locals:`), so one partial serves both. All three lambdas are optional.
 
 ```erb
 <%= render Bali::Calendar::Component.new(
