@@ -122,30 +122,12 @@ module Bali
         private
 
         # A static shortcut is active when its URL's query describes the SAME state the form
-        # has applied. Its query is translated into the payload's shape: q[g]→groupings,
-        # q[m]→combinator, the search predicate→search_value (the form carries it there, not in
-        # attributes), `group_by` (a top-level param, outside q) and the rest of q→attributes.
-        # Translating less gave both false positives (a shortcut that only groups normalized to
-        # empty) and false negatives (a shortcut with a search never matched).
+        # has applied (FilterForm#query_matches_current_state?).
         def default_view_active?(view)
           uri = URI.parse(view.url.to_s)
-          params = uri.query.present? ? Rack::Utils.parse_nested_query(uri.query) : {}
-          q = params.fetch("q", {})
-          q = {} unless q.is_a?(Hash)
-          filter_form.state_matches_current_state?(
-            "attributes" => q.except("g", "m", *search_predicates),
-            "groupings" => q["g"],
-            "combinator" => q["m"],
-            "search_value" => q.values_at(*search_predicates).compact.first,
-            "group_by" => params["group_by"]
-          )
+          filter_form.query_matches_current_state?(uri.query.present? ? Rack::Utils.parse_nested_query(uri.query) : {})
         rescue URI::InvalidURIError
           false
-        end
-
-        # Every name the form reads the quick search from, which a shortcut's URL may carry.
-        def search_predicates
-          @search_predicates ||= filter_form.try(:search_param_names) || []
         end
       end
     end

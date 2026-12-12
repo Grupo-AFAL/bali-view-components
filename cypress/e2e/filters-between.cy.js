@@ -87,6 +87,27 @@ describe('A between condition', () => {
     })
   })
 
+  // flatpickr discards a lone first click when the calendar closes (`clear(false)`, no change
+  // event): the picker shows nothing, and the pair the server painted travelled all the same.
+  it('sends nothing once the picker drops the range it was opened on', () => {
+    cy.visit(`${movies()}?q[g][0][created_at_gteq]=2020-01-01&q[g][0][created_at_lteq]=2030-12-31&q[g][0][m]=and`)
+    cy.get('[data-action="click->filters#toggleDropdown"]').first().click()
+
+    cy.get(`${container} [data-condition-target="rangeInput"]`)
+      .should(($input) => expect($input[0]._flatpickr, 'flatpickr mounted').to.exist)
+      .then(($input) => cy.wrap($input[0]._flatpickr.altInput).click())
+    cy.get('.flatpickr-calendar.open .flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)').eq(14).click()
+    cy.get('[data-filters-target="groupsContainer"]').click(3, 3)
+    cy.get(`${container} [data-condition-target="rangeInput"]`)
+      .should(($input) => expect($input[0]._flatpickr.altInput.value, 'what the row shows').to.equal(''))
+    cy.get('.filters button').contains('Apply').click()
+
+    cy.location('search').should((search) => {
+      expect(decodeURIComponent(search)).to.include('q[g][0][m]=and')
+      expect(decodeURIComponent(search)).not.to.include('created_at_')
+    })
+  })
+
   it('shows a datetime range as the whole days it sends', () => {
     cy.visit('/bali/filters/all_field_types?popover=false')
 

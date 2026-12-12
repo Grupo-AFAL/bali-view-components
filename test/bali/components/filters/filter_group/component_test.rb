@@ -115,6 +115,22 @@ class BaliFiltersFilterGroupComponentTest < ComponentTestCase
     assert_equal("and", component.combinator)
   end
 
+  # filter_group_controller.js#holdRangeCombinator and the CSS hide key on the chosen operator's
+  # `data-range` (#1764).
+  def test_a_row_with_between_chosen_carries_the_mark_the_or_lock_keys_on
+    render_inline(Bali::Filters::FilterGroup::Component.new(
+      group: { combinator: "and", conditions: [ { attribute: "created_at", operator: "between",
+                                                  value: { start: "2026-01-01", end: "2026-01-31" } },
+                                                { attribute: "name", operator: "cont", value: "John" } ] },
+      index: 0, available_attributes: @available_attributes + [ { key: :created_at, label: "Created", type: :date } ]
+    ))
+
+    assert_selector(".filter-group[data-action~='change->filter-group#holdRangeCombinator'] option[data-range=true][selected]", visible: :all)
+    assert_includes page.find("button[data-combinator=or]")[:class], Bali::Filters::FilterGroup::Component::RANGE_LOCKED_OR
+    reason = page.find("p", visible: :all, text: I18n.t("bali_view.filters.between_and_only"))
+    assert_includes reason[:class], Bali::Filters::FilterGroup::Component::RANGE_LOCKED_REASON
+  end
+
   def test_group_field_prefix_builds_the_correct_ransack_field_prefix
     component = Bali::Filters::FilterGroup::Component.new(
       group: @default_group, index: 2, available_attributes: @available_attributes

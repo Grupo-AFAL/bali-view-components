@@ -122,13 +122,17 @@ class BaliLinkComponentTest < ComponentTestCase
     assert_no_selector("a.active")
   end
 
-  def test_method_parameter_renders_turbo_method_for_non_get_requests
-    render_inline(Bali::Link::Component.new(name: "Delete", href: "#", method: :post))
+  def test_a_non_get_method_still_renders_turbo_method_and_warns_it_is_deprecated
+    assert_deprecated(%r{`method: :post` \(href: /items/7\) is deprecated.*Bali::Button::Component}, Bali.deprecator) do
+      render_inline(Bali::Link::Component.new(name: "Delete", href: "/items/7", method: :post))
+    end
     assert_selector('a[data-turbo-method="post"]', text: "Delete")
   end
 
   def test_method_parameter_renders_data_method_for_get_requests
-    render_inline(Bali::Link::Component.new(name: "Fetch", href: "#", method: :get))
+    assert_not_deprecated(Bali.deprecator) do
+      render_inline(Bali::Link::Component.new(name: "Fetch", href: "#", method: :get))
+    end
     assert_selector("a.link", text: "Fetch")
     assert_no_selector('a[data-turbo-method="get"]')
     assert_selector('a[data-method="get"]')

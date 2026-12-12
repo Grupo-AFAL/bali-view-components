@@ -38,6 +38,7 @@ en:
         and: "AND"
         or: "OR"
       host_condition_and_only: "This page applies one of these conditions itself, so they combine with AND."
+      between_and_only: "A “between” condition is one range, so its group combines with AND."
       combinator_toggle: "Combine conditions with"
 
       # Accessible names of a condition's controls (no visible caption)
@@ -1434,6 +1435,10 @@ en:
       save_failed: "Couldn't save the move"
     stepper:
       navigation: "Steps"
+      # Read after each step's title; the active step is `aria-current="step"`.
+      states:
+        done: "Completed"
+        pending: "Pending"
     tabs:
       navigation: "Section navigation"
       load_failed: "Failed to load content"
@@ -1497,6 +1502,9 @@ en:
       # and a tab stop needs a name. One key for both, because the string says
       # what the row is, not which shape drew it.
       rail_label: "Workflow steps"
+      # The N/M bar's accessible name. N counts the steps with a verdict
+      # (TERMINAL_STATES), so a skipped step is resolved too.
+      progress_label: "Resolved steps"
     split_view:
       close: "Close"
       back: "Back"

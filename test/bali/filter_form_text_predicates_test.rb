@@ -150,7 +150,7 @@ class BaliFilterFormTextPredicatesTest < ComponentTestCase
       opened = open_view(payload)
 
       assert_equal [ [ "name", "i_cont", "seidor" ] ], conditions(opened)
-      assert opened.state_matches_current_state?(payload)
+      assert opened.view_matches_current_state?(View.new(1, "Seidor", payload))
     end
     as_ransack(false) { assert_empty open_view({ "groupings" => { "0" => { "name_i_cont" => "seidor" } } }).filter_groups }
   end

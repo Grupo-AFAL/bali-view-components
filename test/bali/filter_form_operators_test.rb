@@ -11,6 +11,7 @@ class BaliFilterFormOperatorsTest < ComponentTestCase
     filter_attribute :name, type: :text, operators: %i[eq start]
     filter_attribute :genre, type: :text, default_operator: :eq
     filter_attribute :release_date, type: :date, operators: %i[between]
+    filter_attribute :budget, type: :number, operators: %i[between]
     filter_attribute :website_url, type: :text
   end
 
@@ -23,8 +24,8 @@ class BaliFilterFormOperatorsTest < ComponentTestCase
 
   def setup
     studio = Tenant.create!(name: "Acme")
-    @ana = Movie.create!(name: "Ana", genre: "Drama", release_date: "2026-01-10", studio: studio)
-    @anabel = Movie.create!(name: "Anabel", genre: "Action", release_date: "2026-03-10", studio: studio)
+    @ana = Movie.create!(name: "Ana", genre: "Drama", release_date: "2026-01-10", budget: 1_000, studio: studio)
+    @anabel = Movie.create!(name: "Anabel", genre: "Action", release_date: "2026-03-10", budget: 9_000, studio: studio)
   end
 
   test "the panel offers the attribute what it declares, in that order" do
@@ -84,6 +85,18 @@ class BaliFilterFormOperatorsTest < ComponentTestCase
 
     assert_equal [ @anabel ], from_view.result.to_a
     assert_equal [ [ "gteq", false, [ "q[g][0][release_date_gteq]" ] ] ], drawn(from_view)
+  end
+
+  # What condition_controller.js#hasValue sends for a "between" with one end filled: that end alone
+  # (filters-more-operators.cy.js, on a number that offers only "between" too).
+  test "half a between-only number filters by the end it has and comes back drawn with that end's operator" do
+    from_five_thousand = form("0" => { "budget_gteq" => "5000" })
+    up_to_five_thousand = form("0" => { "budget_lteq" => "5000" })
+
+    assert_equal [ @anabel ], from_five_thousand.result.to_a
+    assert_equal [ [ "gteq", false, [ "q[g][0][budget_gteq]" ] ] ], drawn(from_five_thousand)
+    assert_equal [ @ana ], up_to_five_thousand.result.to_a
+    assert_equal [ [ "lteq", false, [ "q[g][0][budget_lteq]" ] ] ], drawn(up_to_five_thousand)
   end
 
   test "a date that does not offer between paints its bounds apart" do
