@@ -287,19 +287,30 @@ class BaliDataTableSavedViewsComponentTest < ComponentTestCase
     SimpleMovieFilterForm.new(Movie.all, ActionController::Parameters.new(params), saved_views_store: FakeStore.new([]), **options)
   end
 
+  # The live state is built from the shortcut's own query, blanks and all: that is the click. The
+  # SimpleFilters form submits every control, so a URL copied after it carries the empty ones.
   def test_a_shortcut_on_a_simple_filter_is_active
-    {
+    missed = {
       "genre_eq" => [ "q%5Bgenre_eq%5D=Drama", "q%5Bgenre_eq%5D=Action", { "genre_eq" => "Drama" } ],
       "status_in" => [ "q%5Bstatus_in%5D%5B%5D=done", "q%5Bstatus_in%5D%5B%5D=planned", { "status_in" => [ "done" ] } ],
       "release_date" => [ "q%5Brelease_date%5D=this_month", "q%5Brelease_date%5D=today", { "release_date" => "this_month" } ],
-      "name_eq, both a simple filter and an attribute" => [ "q%5Bname_eq%5D=Ana", "q%5Bname_eq%5D=Bob", { "name_eq" => "Ana" } ]
-    }.each do |label, (marked, other, state)|
+      "name_eq, both a simple filter and an attribute" => [ "q%5Bname_eq%5D=Ana", "q%5Bname_eq%5D=Bob", { "name_eq" => "Ana" } ],
+      "an emptied filter beside one with a value" => [
+        "q%5Bgenre_eq%5D=&q%5Bstatus_in%5D%5B%5D=done", "q%5Bgenre_eq%5D=&q%5Bstatus_in%5D%5B%5D=planned",
+        { "genre_eq" => "", "status_in" => [ "done" ] }
+      ],
+      "an empty member in a list" => [
+        "q%5Bstatus_in%5D%5B%5D=&q%5Bstatus_in%5D%5B%5D=done", "q%5Bstatus_in%5D%5B%5D=&q%5Bstatus_in%5D%5B%5D=planned",
+        { "status_in" => [ "", "done" ] }
+      ]
+    }.reject do |_label, (marked, other, state)|
       render_component(simple_form({ q: state }),
                        default_views: [ { name: "Marked", url: "/listado?#{marked}" }, { name: "Other", url: "/listado?#{other}" } ])
 
-      assert page.has_selector?("a.text-primary", text: "Marked", wait: 0), label
-      assert page.has_no_selector?("a.text-primary", text: "Other", wait: 0), label
+      page.has_selector?("a.text-primary", text: "Marked", wait: 0) && page.has_no_selector?("a.text-primary", text: "Other", wait: 0)
     end
+
+    assert_empty missed.keys
   end
 
   def test_a_shortcut_on_a_simple_filter_is_active_once_the_memory_restores_it

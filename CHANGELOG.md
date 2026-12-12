@@ -235,12 +235,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Búsqueda rápida con la regla de la app: `search_fields …, ransack: false` y `html:`** (#1733,
   #1684). La caja manda `q[name_or_email]`, sin predicado; Bali la dibuja, la cuenta y la guarda
   como siempre, Ransack no la ve y la app aplica `search_value` (un `q[…_i_cont]` viejo se sigue
-  leyendo, y declarado como `attribute` tampoco llega a Ransack ni cuenta dos veces). `html:`
-  (`search_html:` en el form) llega al `<input>` para sugerir al escribir. **Qué hacer:**
-  costa-norte y afal-apps (`suppressions`, `stakeholders`) pueden cambiar el `ransack_params` que
-  quita la llave por `ransack: false`. El nombre de la caja no puede ser una llave que el form ya
-  lee (un `attribute`, un filtro simple, la llave pelona de un rango de fechas), ni un filtro
-  simple llevar el predicado viejo: el form levanta `ArgumentError` al construirse.
+  leyendo, declarado como `attribute` tampoco llega a Ransack ni cuenta dos veces, y una vista
+  guardada con él no se lee como modificada). `html:` (`search_html:` en el form) llega al
+  `<input>` para sugerir al escribir. **Qué hacer:** costa-norte y afal-apps (`suppressions`,
+  `stakeholders`) pueden cambiar el `ransack_params` que quita la llave por `ransack: false`. El
+  nombre de la caja no puede ser una llave que el form ya lee (un `attribute`, un filtro simple,
+  la llave pelona de un rango de fechas), ni un filtro simple llevar el predicado viejo: el form
+  levanta `ArgumentError` al construirse.
 
 ### Changed
 
@@ -723,10 +724,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparaba toda la `q` plana del atajo con los atributos del form, y el valor de un filtro simple
   se guarda aparte, así que un atajo como `q[status_eq]=active` nunca se marcaba ni le daba su
   nombre al botón. Ahora las llaves de un filtro simple se comparan con los filtros simples (una
-  lista, un rango de fechas y una llave de `formerly:` incluidos). Lo ven los atajos de
-  centinela-web (alertas, incidencias, rondines y turnos) y afal-apps (entregables,
-  retroalimentación y pagos). **Qué hacer:** nada; con el estado del atajo aplicado, el botón
-  «Vistas» dice su nombre.
+  lista, un rango de fechas, una llave de `formerly:` y los controles vacíos que manda el
+  formulario incluidos). Lo ven los atajos de centinela-web (alertas, incidencias, rondines y
+  turnos) y afal-apps (entregables, retroalimentación y pagos).
+  `FilterForm#state_matches_current_state?` pasa a privado; ninguna app lo llama, y para un atajo
+  está `query_matches_current_state?`. **Qué hacer:** nada; con el estado del atajo aplicado, el
+  botón «Vistas» dice su nombre.
 
 ### Dependencies
 

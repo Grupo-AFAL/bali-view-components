@@ -103,6 +103,36 @@ class BaliFilterFormHostSearchTest < ActiveSupport::TestCase
     assert_nil host.current_view_payload["attributes"]&.dig(predicate)
   end
 
+  View = Struct.new(:id, :name, :payload)
+
+  Store = Struct.new(:view) do
+    def list = [ view ]
+    def find(_id) = view
+  end
+
+  # What `current_view_payload` saved while the box still went through Ransack: the old predicate
+  # among the attributes, beside the term.
+  test "a view saved before ransack: false reads as applied, not modified" do
+    predicate = Bali::RansackParamName.predicate(%i[name genre])
+    view = View.new(1, "Ana", { "attributes" => { predicate => "Ana" }, "search_value" => "Ana" })
+    ransack_form = Class.new(Bali::FilterForm) do
+      search_fields :name, :genre
+      attribute predicate.to_sym
+    end
+
+    missed = {
+      "the predicate undeclared" => HostSearchForm,
+      "the predicate declared" => DeclaredPredicateForm
+    }.reject do |_label, form_class|
+      form_class.new(Movie.all, ActionController::Parameters.new(saved_view: "1"), saved_views_store: Store.new(view))
+                .view_matches_current_state?(view)
+    end
+
+    assert_empty missed.keys
+    assert form(ransack_form, { predicate => "Ana" }).view_matches_current_state?(view), "a form that still searches through Ransack"
+    refute form(ransack_form, { predicate => "Bob" }).view_matches_current_state?(view), "another term"
+  end
+
   test "a box named like a key the form reads raises, declared in either order" do
     shapes = {
       "date range after" => proc do
