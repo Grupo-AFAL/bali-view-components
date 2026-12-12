@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "input_name_option_test"
 
 # The accessibility contract every `*_group` owes its caller:
 #
@@ -86,32 +87,9 @@ class BaliFormBuilderAccessibleNameContractTest < FormBuilderTestCase
     "range_group" => ->(b, o) { b.range_group(:name, **o) }
   }.freeze
 
-  # The families that take `input_id:`, each told what it is called and where.
-  LISTABLE = {
-    "text_group" => ->(b, o) { b.text_group(:name, **o) },
-    "email_group" => ->(b, o) { b.email_group(:name, **o) },
-    "url_group" => ->(b, o) { b.url_group(:name, **o) },
-    "password_group" => ->(b, o) { b.password_group(:name, **o) },
-    "number_group" => ->(b, o) { b.number_group(:budget, **o) },
-    "month_group" => ->(b, o) { b.month_group(:release_date, **o) },
-    "text_area_group" => ->(b, o) { b.text_area_group(:synopsis, **o) },
-    "date_group" => ->(b, o) { b.date_group(:release_date, **o) },
-    "datetime_group" => ->(b, o) { b.datetime_group(:release_date, **o) },
-    "time_group" => ->(b, o) { b.time_group(:duration, **o) },
-    "file_group" => ->(b, o) { b.file_group(:name, **o) },
-    "search_group" => ->(b, o) { b.search_group(:name, **o) },
-    "currency_group" => ->(b, o) { b.currency_group(:budget, **o) },
-    "percentage_group" => ->(b, o) { b.percentage_group(:budget, **o) },
-    "numeric_group" => ->(b, o) { b.numeric_group(:budget, **o) },
-    "step_number_group" => ->(b, o) { b.step_number_group(:duration, **o) },
-    "range_group" => ->(b, o) { b.range_group(:rating, **o) },
-    "boolean_group" => ->(b, o) { b.boolean_group(:indie, **o) },
-    "switch_group" => ->(b, o) { b.switch_group(:indie, **o) },
-    "select_group" => ->(b, o) { b.select_group(:status, [ %w[One 1] ], **o) },
-    "slim_select_group" => ->(b, o) { b.slim_select_group(:status, [ %w[One 1] ], **o) },
-    "time_zone_select_group" => ->(b, o) { b.time_zone_select_group(:name, **o) },
-    "rich_text_area_group" => ->(b, o) { b.rich_text_area_group(:synopsis, **o) }
-  }.freeze
+  # The families that take `input_id:`.
+  LISTABLE = BaliFormBuilderInputNameOptionTest::RENAMES
+             .except(*BaliFormBuilderInputNameOptionTest::IGNORES_INPUT_ID.keys).freeze
 
   # A list of rows that repeats one attribute with no `fields_for` index tells its
   # rows apart by `input_id:` alone. The fieldset, the caption and the two messages
