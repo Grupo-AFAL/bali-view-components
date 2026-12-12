@@ -1258,7 +1258,10 @@ is a preset of this one, not a second implementation.
   either way.
 - `menu` - `<ul role="menu">` semantics (default: `true`). Pass `false` when the panel holds
   a form or checkboxes rather than menu items: `role="menu"` exposes children it does not
-  allow and puts a screen reader into menu mode over a form.
+  allow and puts a screen reader into menu mode over a form. A `slim_select_group` or a
+  `date_group` works in that panel: their list and calendar hang off `<body>`, and a click
+  or the focus there still counts as inside the dropdown. With `popover: true` any Tab inside
+  the panel closes it, so a form panel that is filled from the keyboard wants the CSS mode.
 
 **Items.** `with_item` builds the right element from what the item does, and `icon:`
 means the same in all of them:
@@ -1266,7 +1269,7 @@ means the same in all of them:
 | The item… | Write | Renders |
 |---|---|---|
 | navigates | `href:` | `<a>` (`Bali::Link`) |
-| mutates state | `href:` + `method: :post/:patch/:put` | a real `button_to` styled as an item — the transition survives without JavaScript (#641) |
+| mutates state | `href:` + `method: :post/:patch/:put` | a real `button_to` styled as an item — the transition survives without JavaScript (#641). `confirm:` asks first, as on a delete item, but there is no default question |
 | deletes | `href:` + `method: :delete` | `button_to` via `DeleteLink`, with the confirm dialog |
 | opens a remote modal/drawer | `href:` + `modal: true` (or `{ id: }`) / `drawer:` | `<a>` that fetches the href into the overlay |
 | opens an overlay already on the page | `modal: { id:, local: true }` / `drawer:` — no `href:` | a real `<button>` that opens the named overlay as it is; nothing is fetched |
@@ -1277,7 +1280,8 @@ means the same in all of them:
 ```erb
 <% dd.with_item(tag: :title, name: "Export") %>            <%# section heading %>
 <% dd.with_item(name: "CSV", href: "/x.csv", icon: "download") %>
-<% dd.with_item(name: "Approve", href: "/x/approval", method: :post, icon: "check") %>
+<% dd.with_item(name: "Approve", href: "/x/approval", method: :post, icon: "check",
+                confirm: "Approve it?") %>                <%# asks first %>
 <% dd.with_item(name: "Delete", href: "/x", method: :delete) %>   <%# DeleteLink + confirm %>
 <% dd.with_item(name: "Edit health", icon: "heart-pulse",
                 modal: { id: "health-modal", local: true }) %>    <%# no fetch %>
@@ -1287,6 +1291,14 @@ means the same in all of them:
 <% dd.with_item(name: "Retire", href: "/x/retirement", icon: "archive",
                 authorized: can_retire) %>
 ```
+
+Activating an item closes the menu and hands the focus back to the trigger, unless the item took
+it elsewhere. It closes also when the item does not leave the page (a download with
+`data: { turbo: false }`, a Turbo Stream, a Stimulus action), and also with
+`close_on_click: false`, which is about clicks outside. A `menuitemcheckbox` and an
+`aria-disabled` item leave it open, and so does any item of a `hoverable:` dropdown, which
+closes when the pointer and the focus leave it. An item of a dropdown nested in the panel closes
+both.
 
 The local mode requires the `id:` — an open event that names no overlay is a broadcast,
 and a broadcast opens every shared overlay on the page (#854). Render the modal it names
