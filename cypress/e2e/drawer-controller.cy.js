@@ -534,6 +534,22 @@ describe('DrawerController', () => {
       })
     })
 
+    // `Filters` puts the controller on the input itself, so once mounted the field the reader
+    // types into is flatpickr's altInput, beside the original and outside the controller.
+    it('also gives the panel the focus when the date field carries the controller itself', () => {
+      cy.get('#due-date-drawer [data-drawer-target="content"]').then($content => {
+        $content[0].innerHTML = '<input type="text" name="on" data-controller="datepicker" class="input">' +
+                                '<input type="text" name="note" class="input">'
+      })
+      cy.get('#due-date-drawer input[name="on"]').should($input => expect($input[0]._flatpickr).to.exist)
+
+      cy.contains('button', 'Set due date').click()
+      cy.get('#due-date-drawer').should('have.class', 'drawer-open')
+
+      cy.get('.flatpickr-calendar.open').should('not.exist')
+      cy.focused().should('match', PANEL)
+    })
+
     // The content a 422 brings is a field before its controller mounts: what opened the calendar
     // there was the datepicker finding the focus already on it.
     it('leaves the calendar closed when a rejected submit puts the form back', () => {
